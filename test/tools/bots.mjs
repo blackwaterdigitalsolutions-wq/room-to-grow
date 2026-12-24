@@ -24,10 +24,18 @@ const credit = s => {
   const list = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => { const t = { carry: true, staff: true }; return { h, t, n: G.needOf(s, h) - G.talkWorth(s, h, t) + .002 }; }).filter(x => x.n < 1.15 && G.noi(x.h) / G.value(x.h) > .05).sort((a, b) => a.n - b.n);
   for (const { h, t, n } of list) if (G.plan(s, h, n, t, 1).cash < c.cash - 6e4 && G.talkOpen(s, h)) { G.talkOffer(s, n, t, 1); break; }
 };
+const office = s => {
+  const q = s.hq, c = s.co.you, n = G.hqNext(s); if (n && n.ok && c.cash > n.c * 1.4 + 2e5) G.moveHq(s); if (!q.lv) return;
+  for (const k in G.DEPT) if (c.cash > G.deptCost(s, k) + 3e5 && G.dept(s, k) < 3 && s.week % 4 === 0) { const g = G.deptGain(s, k), run = 150 + 25 * G.mine(s).length; if (g > run * 1.3) G.growDept(s, k); }
+  if (s.led && s.led.net > 9e3) { const i = q.pool.findIndex((p, i) => p.k > 3.5 && G.execCheck(s, i).ok && !q.exec[p.r]); if (i >= 0 && c.cash > 2e5) G.hireExec(s, i); }
+  for (const r in q.exec) if (q.exec[r] && q.exec[r].mood < 40) G.raiseExec(s, r);
+};
 export const bots = {
   idle: () => { }, tidy: care,
   steady: s => { care(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
   full: s => { bots.steady(s); living(s); },
+  // the full player, who also grows a head office and hands the daily work to executives
+  chief: s => { bots.full(s); office(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   credit: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); },
   // steady, plus better amenities and extra rooms that pay back within about three years, rooms only once there are three hotels

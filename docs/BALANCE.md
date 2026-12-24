@@ -1,19 +1,22 @@
-# Balance
 
-Goal: slow and safe should usually work, heavy debt should be faster and often fatal, and doing nothing should never win.
 
-| Strategy on Standard | Win target | Bust target |
+## Head office
+
+Chief is the full player who also grows a head office and hires executives. A head office should cost a hands-on player a little and save a busy one a lot. 60 games each:
+
+| Story | Full: win, bust | Chief: win, bust |
 |---|---|---|
-| steady (moderate debt, brand, contracts) | 60 to 90% | under 15% |
-| full (steady, plus managers, side businesses, a salary and a life) | 60 to 90% | under 15% |
-| credit (seller credit and the biggest loan on every deal) | 75 to 95% | 25 to 50% |
-| everything (credit, plus takeovers and going public) | 75 to 95% | 35 to 65% |
-| reckless (maximum debt, little else) | 20 to 60% | over 55% |
-| idle | 0% | any |
+| Relaxed, The Starlite | 93%, 3% | 90%, 5% |
+| Standard, The Starlite | 88%, 8% | 82%, 5% |
+| Tough, The Starlite | 68%, 15% | 58%, 17% |
+| Standard, The mess | 95%, 7% | 90%, 3% |
+| Standard, First snow | 68%, 3% | 65%, 3% |
 
-Win means $10M by the end of year 4. Bust is counted over five years, so a player can win and still go bust later. The simulated players know every seller's lowest price, so real players do worse.
+None of the other strategies changed.
 
-Speed: the median win for credit and everything on Standard should come around week 90 to 120, and very few before week 60.
+Stepping back: 26 companies were grown to week 230, then left alone for two years. The middle result:
+
+| Who runs it | Net worth after two years | Hotel condition |
 
 Two targets changed when every purchase started to need 25% of the price in cash. Before that, credit could buy hotels for nothing, which made fast wins and early collapses equally common. Everything now wins more often (it was 65 to 85%) because the early collapses are rarer, but it takes longer and nearly half still go bust. Reckless wins less often (it was 40 to 70%) because pure debt no longer buys a hotel.
 
@@ -43,6 +46,14 @@ A city warns you when you own 40% of its rooms. Past half, and at least 8 weeks 
 - Winners own 30% or less of any city at $10M in 4 games out of 5, so a normal game never meets the limit. Before it, companies that kept growing often ended up owning a whole city.
 - Adding an event reshuffles every random roll, so the tables here moved by chance. With the old rolls kept, win rates and win weeks were identical in all five tables. Only debt-heavy busts moved.
 
+## Building a hotel up
+
+The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
+
+- Extra rooms share the front desk and lobby (SHARED, DRAW and ADD in engine.js). Before that, a wing lost money at 9 hotels in 10. Now it returns over 10% a year at about half of them.
+- The bank counts a new room at 40% of a full one. Without that, building 40 rooms and selling two months later made about $800k.
+- Payback figures include the profit lost while the hotel is closed. A builder who ignored it won 28% of games.
+
 ## Debt
 
 - Every hotel and every takeover takes at least 25% of the price in cash (DOWN). A bank loan and seller credit share the rest.
@@ -54,14 +65,11 @@ A city warns you when you own 40% of its rooms. Past half, and at least 8 weeks 
 
 | What | Target | Measured |
 |---|---|---|
-| First home (room above the bakery) | year 1 or 2 | median week 57, 30 of 30 games |
-| Personal wealth at the end of year 4 | over $240k, enough for a cottage, a sailboat or a vintage car | median $500k |
-| General manager, skill 5, fair pay, 40 room motel | worth hiring, under 12% more profit | about 2 to 7% more after their pay |
-| First level of a side business, five hotels | 1 to 3 years to pay back | laundry 1.3, farm 2.5, booking app 1.5, club 2.5 |
-| Managers with a yearly budget for repairs and refreshes | about as good as doing it by hand | by hand wins 85%, $500k a year wins 90%, never refreshing wins 63% (40 games each) |
-| Startups | lose more often than they win, average slightly over 1.0 | 31% make money, 54% return nothing, average 1.11 times |
-| Startups with four or five team stars | better, not safe | 36% make money, average 1.37 times |
-| Auctions, bidding with an expert | a hobby, not an income | about 0.2% of personal wealth per lot |
+| Nobody | 1.6 times | 44 |
+| Managers with a $1.5M budget | 1.8 times | 61 |
+| Executives | 2.1 times | 73 |
+
+Spare cash must never earn more than a loan costs. A test checks this.
 
 Shares, median yearly return over five years: cash 3.5%, City Bonds 4.6%, Main Street Fund 6.1%, single companies 3 to 9%, Meridian 13%, Crownline -28%. The best trading rules we tried: following the economy 24%, buying dips 15%, chasing winners -7%. A steady hotel company grows its worth many times over in the same period, so no trading rule should beat it.
 
@@ -75,11 +83,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 5%   | 1.9    |
     | tidy       | 2%  | 199  | 0%   | 5      |
-    | steady     | 97% | 157  | 3%   | 29.2   |
-    | full       | 95% | 168  | 7%   | 17.9   |
+    | steady     | 95% | 164  | 3%   | 22.7   |
+    | full       | 95% | 169  | 2%   | 16.9   |
+    | chief      | 95% | 170  | 0%   | 15.6   |
     | reckless   | 43% | 177  | 72%  | 4.4    |
-    | credit     | 92% | 87   | 32%  | 40.4   |
-    | everything | 95% | 79   | 45%  | 45.9   |
+    | credit     | 92% | 93   | 28%  | 39.9   |
+    | builder    | 90% | 165  | 12%  | 15.5   |
+    | everything | 97% | 86   | 48%  | 48.5   |
     +------------+-----+------+------+--------+
     normal, starlite
     +------------+-----+------+------+--------+
@@ -87,11 +97,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 7%   | 1.3    |
     | tidy       | 0%  | -    | 2%   | 4.1    |
-    | steady     | 83% | 169  | 8%   | 17.7   |
-    | full       | 88% | 182  | 5%   | 14.3   |
+    | steady     | 90% | 174  | 3%   | 16.8   |
+    | full       | 80% | 179  | 2%   | 13.6   |
+    | chief      | 72% | 176  | 2%   | 11.8   |
     | reckless   | 35% | 185  | 58%  | 6.6    |
-    | credit     | 90% | 103  | 33%  | 39.2   |
-    | everything | 90% | 94   | 52%  | 34.5   |
+    | credit     | 90% | 114  | 38%  | 29.1   |
+    | builder    | 73% | 175  | 15%  | 12.5   |
+    | everything | 88% | 103  | 53%  | 41.9   |
     +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
@@ -99,11 +111,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 12%  | 1.2    |
     | tidy       | 0%  | -    | 17%  | 3.6    |
-    | steady     | 57% | 183  | 22%  | 11.4   |
-    | full       | 57% | 188  | 17%  | 10.9   |
+    | steady     | 55% | 179  | 17%  | 11.9   |
+    | full       | 48% | 181  | 17%  | 9.8    |
+    | chief      | 42% | 180  | 22%  | 9.5    |
     | reckless   | 13% | 195  | 68%  | 1.9    |
-    | credit     | 68% | 161  | 43%  | 19     |
-    | everything | 65% | 155  | 45%  | 29.1   |
+    | credit     | 60% | 166  | 45%  | 16.4   |
+    | builder    | 58% | 188  | 17%  | 10.8   |
+    | everything | 62% | 160  | 55%  | 22.4   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
@@ -111,11 +125,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 10%  | 1.8    |
     | tidy       | 15% | 174  | 0%   | 7.5    |
-    | steady     | 97% | 91   | 7%   | 41.5   |
-    | full       | 95% | 120  | 5%   | 26.3   |
+    | steady     | 98% | 90   | 5%   | 37.1   |
+    | full       | 93% | 134  | 3%   | 24.7   |
+    | chief      | 85% | 126  | 5%   | 21     |
     | reckless   | 70% | 102  | 65%  | 11.9   |
-    | credit     | 95% | 75   | 37%  | 46.1   |
-    | everything | 97% | 69   | 52%  | 51     |
+    | credit     | 95% | 75   | 37%  | 38.6   |
+    | builder    | 95% | 97   | 7%   | 28.8   |
+    | everything | 95% | 72   | 48%  | 44.2   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
@@ -123,9 +139,11 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 93%  | -0.2   |
     | tidy       | 0%  | -    | 7%   | 1.7    |
-    | steady     | 78% | 175  | 3%   | 16.1   |
-    | full       | 72% | 182  | 5%   | 12.9   |
+    | steady     | 77% | 178  | 10%  | 14.5   |
+    | full       | 72% | 188  | 2%   | 13     |
+    | chief      | 65% | 180  | 7%   | 11.5   |
     | reckless   | 13% | 194  | 70%  | 2      |
-    | credit     | 82% | 104  | 35%  | 32.1   |
-    | everything | 90% | 99   | 58%  | 37.6   |
+    | credit     | 80% | 109  | 45%  | 24.7   |
+    | builder    | 53% | 187  | 8%   | 10.9   |
+    | everything | 87% | 102  | 47%  | 34.6   |
     +------------+-----+------+------+--------+

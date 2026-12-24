@@ -20,7 +20,7 @@ function gmWeek(s) {
   for (const h of mine(s)) {
     const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
-    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + [-14, 0, 6][h.staff] - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
+    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + [-14, 0, 6][h.staff] + dept(s, 'hr') * 5 - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
     if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
     else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
@@ -63,10 +63,10 @@ const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
-function setPx(s) { const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
+function setPx(s) { const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0) * (1 + dept(s, 'prod') * .15); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
-  if (s.sig.w && !--s.sig.w.left) { const k = s.sig.w.k, gm = mine(s).reduce((a, h) => Math.max(a, h.gm ? h.gm.k : 0), 0), q = clamp(Math.round(1 + rnd(s) * 2.4 + skill(s, 'ops') * .3 + gm * .14), 1, 5), n = `The ${SIG[k].w[rnd(s) * SIG[k].w.length | 0]} ${SIG[k].e}`; s.sig.list.push({ k, n, q, at: s.week }); if (s.sig.list.length > 20) s.sig.list.splice(s.sig.list.indexOf([...s.sig.list].sort((a, b) => a.q - b.q)[0]), 1); s.sig.w = null; say(s, `Guests tried ${n} and gave it ${q} out of 5.`, q > 3 ? 'good' : q < 2 ? 'bad' : ''); }
+  if (s.sig.w && !--s.sig.w.left) { const k = s.sig.w.k, gm = mine(s).reduce((a, h) => Math.max(a, h.gm ? h.gm.k : 0), 0), q = clamp(Math.round(1 + rnd(s) * 2.4 + skill(s, 'ops') * .3 + gm * .14 + dept(s, 'prod') * .35), 1, 5), n = `The ${SIG[k].w[rnd(s) * SIG[k].w.length | 0]} ${SIG[k].e}`; s.sig.list.push({ k, n, q, at: s.week }); if (s.sig.list.length > 20) s.sig.list.splice(s.sig.list.indexOf([...s.sig.list].sort((a, b) => a.q - b.q)[0]), 1); s.sig.w = null; say(s, `Guests tried ${n} and gave it ${q} out of 5.`, q > 3 ? 'good' : q < 2 ? 'bad' : ''); }
   setPx(s);
 }
 // ---------- your own life ----------
@@ -187,8 +187,9 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); lawWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); }
 function lifeStart(s) {
+  hqStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
