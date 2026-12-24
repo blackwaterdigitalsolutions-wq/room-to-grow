@@ -13,10 +13,10 @@ const extras = s => { G.mine(s).forEach(h => { h.surge = 20; }); s.bids.slice().
 // uses the people, side businesses, interiors, salary and market
 const living = s => {
   for (const h of G.mine(s)) { const g = h.gm; if (!g) { const i = s.gms.findIndex(p => p.k >= 3 + h.t && p.pay < h.rooms * 22); if (i >= 0 && s.co.you.cash > 8e4) G.hireGm(s, h, i); } else { if (g.mood < 45) { G.raiseGm(s, h); G.bonusGm(s, h); } if (g.k < 8 && s.co.you.cash > 2e5) G.trainGm(s, h); } }
-  const c = s.co.you; if (G.mine(s).length > 3) for (const k in G.BIZ) if (c.cash > 14e5) G.startBiz(s, k); if (c.cash > 5e5 && G.mine(s).length > 2) G.startSig(s, Object.keys(G.SIG)[s.week % 5]);
-  if (c.cash > 9e5) for (const h of G.mine(s)) if (!h.deco) { G.setDeco(s, h, ['nord', 'sea', 'garden'][G.D[h.d].mix.indexOf(Math.max(...G.D[h.d].mix))]); break; }
-  G.setPay(s, s.led && s.led.net > 3e4 ? 3 : s.led && s.led.net > 8e3 ? 2 : 1); if (G.stake(s) > 15e6 && c.cash > 4e6) G.dividend(s, Math.min(1e6, G.divMax(s)));
-  if (s.me.cash > 5e4) G.trade(s, 'TOWN', s.me.cash * .5); for (const k of ['cottage', 'house', 'jet']) if (s.me.cash > G.THING[k].c * 1.5) G.buyThing(s, k); if (s.auc && !s.auc.over && s.auc.price < s.auc.est * .9) G.bidUp(s);
+  const c = s.co.you; if (G.mine(s).length > 3) for (const k in G.BIZ) if (c.cash > 6e5) G.startBiz(s, k); if (c.cash > 5e5 && G.mine(s).length > 2) G.startSig(s, Object.keys(G.SIG)[s.week % 5]);
+  if (c.cash > 5e5) for (const h of G.mine(s)) if (!h.deco) { G.setDeco(s, h, ['nord', 'sea', 'garden'][G.D[h.d].mix.indexOf(Math.max(...G.D[h.d].mix))]); break; }
+  G.setPay(s, s.led && s.led.net > 3e4 ? 3 : s.led && s.led.net > 8e3 ? 2 : 1); if (s.week % 13 === 0 && G.mine(s).length > 3 && c.cash > 8e5) G.dividend(s, Math.min(c.cash * .1, G.divMax(s)));
+  for (const k of ['loft', 'cottage', 'conv', 'sail', 'house', 'chalet', 'pent', 'jet', 'team']) if (s.me.cash > G.THING[k].c * 1.15) G.buyThing(s, k); if (s.me.cash > 6e4 && s.week % 4 === 0) G.trade(s, 'TOWN', s.me.cash * .1); for (const o of s.vc.offers.slice()) if (o.team > 3 && o.idea > 3 && o.ask < s.me.cash * .15) G.backVc(s, o.id); if (s.auc && !s.auc.over && s.auc.price < s.auc.est * .8) G.bidUp(s);
 };
 export const bots = {
   idle: () => { }, tidy: care,

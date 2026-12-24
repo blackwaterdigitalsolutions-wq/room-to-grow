@@ -62,8 +62,8 @@ const full = h => shut(h) ? 0 : h.rooms * 7 * (h.work ? h.work.k === 'refresh' ?
 const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 0; // nights promised to a contract
 const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
-function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && DECO[h.deco.k].s === i ? 1.07 : 1) * Math.exp(ELA[i] * (1 - r / f)) * (1 + h.am.reduce((a, k) => a + AM[k].s[i], 0))); }
-const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.o === 'you' ? 1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + lvl(s, 'app') * .02 + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? .04 : 0) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
+function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * Math.exp(ELA[i] * (1 - r / f)) * (1 + h.am.reduce((a, k) => a + AM[k].s[i], 0))); }
+const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.o === 'you' ? 1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + lvl(s, 'app') * .06 + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? .04 : 0) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
   let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) * noise;
@@ -82,8 +82,8 @@ function costs(s, h, n) {
   if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, amen: 0, ads: 0, mgr: 0 };
   return {
     building: h.rooms * t.fix * D[h.d].land * (c ? .5 : 1),
-    staff: h.rooms * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .006 : 0) - (has(h, 'thrifty') ? .05 : 0)) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
-    supplies: n * t.v * (you ? 1 - lvl(s, 'laundry') * .1 : 1), amen: (c ? 0 : h.am.reduce((a, k) => a + AM[k].w * h.rooms, 0)) * (you ? 1 - lvl(s, 'farm') * .14 : 1),
+    staff: h.rooms * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
+    supplies: n * t.v * (you ? 1 - lvl(s, 'laundry') * .2 : 1), amen: (c ? 0 : h.am.reduce((a, k) => a + AM[k].w * h.rooms, 0)) * (you ? 1 - lvl(s, 'farm') * .25 : 1),
     ads: c ? 0 : ADS[h.ads].c, mgr: you ? h.gm ? h.gm.pay : h.mgr ? 350 : 0 : 0 };
 }
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -95,7 +95,7 @@ function market(s, sd = .07) {
     for (const [h, free] of alloc(s, d, noise)) {
       const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * rt(s, h) + (q ? q * h.con.rate : 0) + n * extra(h); h.last = Math.round(h.rev - sum(costs(s, h, n)));
       if (!h.work) { h.hist.push(h.last); if (h.hist.length > 26) h.hist.shift(); }
-      const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 3) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 1.2 : 0) - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
+      const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 2.5 : 0) - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
       h.rep += (target - h.rep) * .08; h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1), 5, 100);
       if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
       else if (h.mgr) { if (h.occ > (has(h, 'sharp') ? .81 : .86)) h.rate *= 1.035; else if (h.occ < .64) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); }
@@ -142,7 +142,9 @@ const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a
 const room = (s, xs = [], more = 0) => Math.max(0, line(s, xs) - s.co.you.debt - more);
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
-function give(s, h, to, price) { if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; }
+// a hotel that leaves you takes nothing of yours along: no manager, no contract, no interior, no promises
+function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.mgr = true; }
+function give(s, h, to, price) { if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * fin), room(s, [h])), c = s.co.you;
@@ -156,14 +158,14 @@ const group = (s, o) => ({ eq: Math.max(worth(s, o), port(s, o) * .1), hs: mine(
 const groupNeed = (s, o) => s.co[o].want - (heldPct(s, o) >= .25 ? .1 : 0) - (s.co[o].cash < 2e5 ? .12 : 0);
 function takeover(s, o, pct) {
   const g = group(s, o), held = heldPct(s, o), price = Math.round(g.eq * pct * (1 - held)), c = s.co.you, r = s.co[o], loan = Math.min(price, room(s, g.hs, r.debt));
-  if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more weeks.` };
+  if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };
   if (price - loan > c.cash) return { ok: 0, msg: `You are ${usd(price - loan - c.cash)} short in cash.` };
   if (pct < groupNeed(s, o)) { r.cool = 13; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(groupNeed(s, o) * 100)}% of net worth. No talks for a quarter.` }; }
   c.cash += r.cash - (price - loan); c.debt += loan + r.debt;
   g.hs.forEach(h => { h.o = 'you'; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
-  delete s.me.port[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; say(s, `You bought out ${CO[o]}. All ${g.hs.length} of their hotels are yours.`, 'good'); return { ok: 1 };
+  delete s.me.port[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
-function sell(s, h) { const p = Math.round(value(h) * .95); s.co.you.cash += p; h.o = 'ind'; h.ask = 0; h.mgr = true; h.want = 1.1 + rnd(s) * .2; h.cool = 12; h.pledge = 0; h.surge = 0; h.flaw = null; h.gm = null; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.`); }
+function sell(s, h) { const p = Math.round(value(h) * .95); s.co.you.cash += p; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.`); }
 function openCity(s, i) { const c = s.co.you; if (s.cities.includes(i) || stake(s) < CITY[i].open || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? 1 - skill(s, 'dev') * .03 : 1;
@@ -179,7 +181,7 @@ const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt
 function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) return false; s.co.you.cash -= p.pay * 4; s.team[p.r] = p; s.pool.splice(i, 1); say(s, `${p.name} joined as head of ${ROLE[p.r].n.toLowerCase()}.`, 'good'); return true; }
 // ---------- shares ----------
 const canList = s => !s.pub.on && worth(s) >= 8e6 && mine(s).length >= 4;
-const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = worth(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.35); };
+const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = stake(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.35); };
 function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; s.pub = { on: true, own: 1 - f, sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s);
 function issue(s) { if (!s.pub.on || s.pub.cool) return false; const r = mcap(s) * .1 / .9; s.co.you.cash += r * .96; s.pub.own *= .9; s.pub.sent = clamp(s.pub.sent - .06, .5, 1.8); s.pub.cool = 13; say(s, `You sold new shares and raised ${usd(r * .96)}.`); return true; }
@@ -222,7 +224,7 @@ const EV = [
   { t: 'A travel writer checked in', f: s => pick(s), b: h => `A travel writer is staying at ${h.name} this week. Condition is ${Math.round(h.cond)} and reputation is ${Math.round(h.rep)}.`,
     c: h => [[`Roll out the welcome for ${usd(h.rooms * 70)}`, s => { pay(s, h.rooms * 70); const g = h.cond > 60; h.rep += g ? 10 : 2; say(s, g ? `${h.name} got a glowing review.` : 'The review liked the staff, not the carpet.', g ? 'good' : ''); }], ['Treat them like anyone', s => { const g = h.cond + h.rep > 125; h.rep += g ? 6 : -6; say(s, g ? `${h.name} got a kind review.` : `${h.name} got a rough review.`, g ? 'good' : 'bad'); }]] },
   { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: h => `A private buyer will pay ${usd(value(h) * 1.18)} for ${h.name}. The bank values it at ${usd(value(h))}.`,
-    c: h => [['Sell it', s => { pay(s, -value(h) * 1.18); h.o = 'ind'; h.mgr = true; h.cool = 26; h.surge = 0; h.flaw = null; h.gm = null; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
+    c: h => [['Sell it', s => { pay(s, -value(h) * 1.18); h.o = 'ind'; release(h); h.cool = 26; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
   { t: 'A big wedding', f: s => pick(s, h => h.t > 1 || h.am.includes('pool')), b: h => `A family wants all of ${h.name} for a wedding weekend. You'd have to move guests who already booked.`,
     c: h => [[`Host it for ${usd(h.rooms * h.rate * 1.3)}`, s => { pay(s, -h.rooms * h.rate * 1.3); h.rep -= 5; }], ['Honor the bookings', () => { h.rep += 3; }]] },
   { t: 'Film crew in town', f: s => pick(s, h => h.cond > 55), b: h => `A film crew wants to shoot at ${h.name}. It would be noisy, but the place would be on screen.`,
