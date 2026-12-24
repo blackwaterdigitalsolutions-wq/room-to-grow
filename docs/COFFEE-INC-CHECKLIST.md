@@ -40,7 +40,7 @@ Status is for the full game build in issue #19, read from the code:
 | Bank loans | Loans, rate lock, seller loans | Have | |
 | Business line of credit | None | No | |
 | Going public | Yes, with share sales and buybacks | Have | |
-| Buy other companies | Buy out Meridian or Crownline | Part | Only the two rivals |
+| Buy other companies | Buy out any rival group | Part | Only hotel rivals |
 | Antitrust limits and fines | One price-fixing event | No | Nothing stops you owning everything |
 | Politics: bills, elections, lobbying | None | No | |
 | Weekly newspaper | News line and news list | Part | No front page |
@@ -51,7 +51,7 @@ Status is for the full game build in issue #19, read from the code:
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
-| Stock market | Ten companies plus both rivals | Have | |
+| Stock market | Ten companies plus every rival | Have | |
 | Investment division for the company | None | No | Only you can invest, not the company |
 | Real estate as an investment | Homes that change in value | Part | Nothing earns rent |
 | Startups | Startup pitches | Have | |
@@ -68,7 +68,7 @@ Status is for the full game build in issue #19, read from the code:
 | Thirteen cities | Three invented cities | Part | Trevor: "Start with 3, we will plan to expand out later" |
 | Several currencies | One | No | Fits when more cities come |
 | Name, portrait and logo for your company | Brand name and hotel names | Part | No portrait or logo |
-| Difficulty and number of rivals | Three levels, three stories | Part | Always two rivals |
+| Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
 | Save slots, sync between devices | Three slots and save codes | Part | No automatic sync |
 | Several languages | English | No | |
@@ -87,8 +87,8 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Board meetings with real votes once you are public.
 3. Full statements by quarter and year.
-4. Limits on size: antitrust, city politics, more rivals with visible plans.
+4. Limits on size: antitrust and city politics.
 5. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
-6. Founder setup: portrait, logo, number of rivals.
+6. Founder setup: portrait and logo.
 7. Deeper supply, online services and giving.
 8. Later: more cities, currencies, languages, automatic sync.
