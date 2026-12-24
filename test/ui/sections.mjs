@@ -1,10 +1,11 @@
 // Opens every section of a long-running game on a phone and a desktop. Fails on page errors, sideways scrolling, bad text or small buttons.
 import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
-let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 150).s; if (!s.over && G.mine(s).length > 2) break; }
+let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 150, null, 4).s; if (!s.over && G.mine(s).length > 2) break; }
 Object.assign(s, { ev: null, report: null, over: null }); s.me.cash = 34e5; s.co.you.cash = -123456789; for (const k of ['house', 'conv', 'jet', 'team']) s.me.things[k] = { w: 100 }; G.trade(s, 'TOWN', 4e5);
 s.me.art = [{ k: 'vase', n: 'Tide Vase', seed: 5, val: 4e4, paid: 5e4, w: 9 }]; s.auc = { k: 'paint', n: 'Three Umbrellas', seed: 4242, val: 21e4, est: 18e4, price: 81000, lead: null, caps: { mer: 15e4, cro: 12e4, gal: 9e4 }, until: s.week + 2, looked: false };
 s.vc.offers = [{ id: 9991, n: 'SnoozeNest', d: 'Self-making beds.', ask: 15e4, q: .6, team: 4, idea: 3, until: s.week + 4 }]; const other = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h)));
+G.setPlan(s, 'mer', { k: 'build', d: 1, i: 2 }); if (!s.co.mar.gone) G.setPlan(s, 'mar', { k: 'woo', h: G.mine(s)[0].id }); s.fresh = [];
 const SUBS = { hotel: [], deals: [], money: ['money', 'people', 'team', 'labs'], stocks: ['stocks', 'rivals', 'vc'], you: ['you', 'shop', 'auction', 'rich'] };
 let n = 0; for (const [width, height] of [[360, 740], [1280, 800], [844, 390]]) for (const colorScheme of ['light', 'dark']) {
   const p = await (await b.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(`${width}: ${e.message}`)); await p.goto(URL_);

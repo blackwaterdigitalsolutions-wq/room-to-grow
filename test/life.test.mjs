@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { game as G, bad } from './load.mjs'; import { run, bots } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), first = s => G.mine(s)[0], near = (a, b, d = 1) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const rich = (seed = 5, cash = 1e7) => { const s = G.newGame(seed); s.co.you.cash = cash; s.me.cash = cash; return s; };
@@ -149,3 +149,25 @@ test('managers leave a cash cushion, need a manager in place, and never close mo
 });
 test('older saves start with managers asking first', () => { const o = copy(grown); delete o.care; const s = G.migrate(o); assert.equal(s.care, 0); G.step(s); assert.ok(!bad(s)); });
 test('The mess starts deep in debt and takes a while', () => { const s = G.newGame(3, 'normal', 'mess'); assert.equal(G.mine(s).length, 3); assert.ok(G.ltv(s) > 1.05 && G.stake(s) < 2e5); const w = Array.from({ length: 40 }, (_, i) => run('steady', i * 7919 + 3, 'normal', 'mess').win).filter(Boolean).sort((a, b) => a - b); assert.ok(w[w.length >> 1] > 85, 'median win week ' + w[w.length >> 1]); });
+// ---------- one to four rivals, with plans you can see ----------
+test('one to four rivals, and two is the default', () => {
+  for (const [n, want] of [[1, 'cro'], [2, 'mer,cro'], [3, 'mer,cro,pik'], [4, 'mer,cro,pik,mar']]) for (const t in G.SCEN) { const s = G.newGame(9, 'normal', t, n); assert.equal(G.foes(s).join(), want); for (const o of G.foes(s)) assert.ok(G.mine(s, o).length > 2 && G.worth(s, o) > 1e6, `${o} in ${t}`); for (let w = 0; w < 120 && !s.over; w++) { G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); assert.ok(!bad(s)); } }
+  assert.equal(JSON.stringify(G.newGame(9)), JSON.stringify(G.newGame(9, 'normal', 'starlite', 2))); assert.ok(!G.newGame(9, 'normal', 'starlite', 1).hotels.some(h => /Meridian/.test(h.name)));
+});
+test('older saves keep their two rivals', () => { const o = copy(grown); delete o.co.pik; delete o.co.mar; const s = G.migrate(o); assert.equal(G.foes(s).join(), 'mer,cro'); for (let i = 0; i < 30; i++) { G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); assert.ok(!bad(s)); } assert.ok(!s.hotels.some(h => h.o === 'pik' || h.o === 'mar')); });
+test('every big move is announced weeks before it happens', () => {
+  let n = 0; for (let i = 0; i < 12; i++) { const s = G.newGame(i * 31 + 5, 'normal', 'starlite', 4), told = {}; for (let w = 0; w < 200; w++) { const was = Object.fromEntries(G.foes(s).map(o => [o, s.co[o].plan])), own = Object.fromEntries(s.hotels.map(h => [h.id, h.o])); G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); if (s.over) s.over = null;
+    for (const h of s.hotels) for (const o of G.foes(s)) if (h.o === o && own[h.id] === 'ind') { n++; assert.equal(was[o] && was[o].k, 'buy', `${h.name} was bought without warning`); assert.equal(was[o].h, h.id); }
+    for (const o of G.foes(s)) { const p = s.co[o].plan; if (p && p !== was[o]) assert.ok(p.at - s.week >= 2, p.k + ' came too soon'); } } } assert.ok(n > 20, n + ' purchases seen');
+});
+test('each rival plays its own way', () => { const seen = {}; for (let i = 0; i < 16; i++) { const s = G.newGame(i * 37 + 3, 'normal', 'starlite', 4); for (let w = 0; w < 220; w++) { bots.steady(s); G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); s.over = null; for (const o of G.foes(s)) if (s.co[o].plan) (seen[o] ||= new Set()).add(s.co[o].plan.k); } } assert.ok(seen.cro.has('war') && seen.pik.has('sell') && seen.mar.has('woo') && seen.mar.has('lift')); for (const o of ['mer', 'pik', 'mar']) assert.ok(!seen[o].has('war')); for (const o of ['mer', 'cro', 'pik']) assert.ok(!seen[o].has('woo')); });
+test('you can answer a plan, and it costs what the screen says', () => {
+  const s = rich(5, 1e7), war = G.mine(s, 'cro').find(h => h.d === 0); G.setPlan(s, 'cro', { k: 'war', h: war.id }); assert.match(G.planText(s, 'cro'), /cut rates at Runway Inn/); const c = G.stopCost(s, 'cro'), cash = s.co.you.cash; assert.ok(c > 0); assert.ok(G.stopPlan(s, 'cro').ok); near(s.co.you.cash, cash - c); assert.equal(s.co.cro.plan, null); assert.equal(G.stopPlan(s, 'cro').ok, 0);
+  G.setPlan(s, 'cro', { k: 'war', h: war.id }); s.co.you.cash = 5; assert.equal(G.stopPlan(s, 'cro').ok, 0); assert.ok(s.co.cro.plan); assert.equal(s.co.you.cash, 5);
+  let won = 0; for (let i = 0; i < 200; i++) { const q = rich(i, 1e7); G.setPlan(q, 'mer', { k: 'build', d: 0, i: 2 }); won += G.stopPlan(q, 'mer').ok; if (q.co.mer.plan) assert.equal(G.stopCost(q, 'mer'), 0, 'only one try'); } assert.ok(won > 85 && won < 135, 'permits stopped: ' + won);
+});
+test('a plan falls through when you act first', () => { const s = rich(5, 5e7), h = s.hotels.find(x => x.name === 'Cedar Court'); G.setPlan(s, 'mer', { k: 'buy', h: h.id }); assert.ok(G.offer(s, h, 1.4, 0).ok); assert.equal(G.planText(s, 'mer'), ''); for (let i = 0; i < 5; i++) { G.step(s); if (s.ev) G.resolve(s, 0); } assert.equal(h.o, 'you'); });
+test('no two scripts define the same function, because they share one page', () => {
+  const src = Object.fromEntries(['engine', 'systems', 'life', 'art', 'art-life', 'host', 'ui'].map(f => [f, readFileSync(new URL(`../public/js/${f}.js`, import.meta.url), 'utf8')])), at = {}, twice = [];
+  for (const f in src) for (const m of src[f].matchAll(f === 'ui' ? /^ {0,2}function (\w+)/gm : /^(?:function|const|let) (\w+)/gm)) { if (at[m[1]] && at[m[1]] !== f) twice.push(`${m[1]} in ${at[m[1]]} and ${f}`); at[m[1]] = f; } assert.deepEqual(twice, []);
+});
