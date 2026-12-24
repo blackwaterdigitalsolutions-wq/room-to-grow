@@ -18,3 +18,5 @@ Every issue gets an owner label and a priority label. Anything that needs doing 
 2. Open a pull request. Checks run on their own.
 3. Trevor plays the preview link, then merges or comments.
 4. Merging to main deploys the live site.
+
+Design and UI work follows docs/DESIGN.md (no AI slop). Read it before changing any screen.
