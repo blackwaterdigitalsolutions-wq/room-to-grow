@@ -8,7 +8,7 @@ const WHY = {
   fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'We hold forty of these. Send a number.', tip: 'Only cares about the number.' },
   rival: { mod: 0, v: { staff: 0, name: 0, cash: .04, carry: -.12 }, hi: '', tip: 'A competitor. They will sell if the price makes sense.' } };
 const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Owed to the seller in 2 years, at 9%' } };
-const FLAW = { roof: { n: 'The roof leaks', c: .05 }, wire: { n: 'The wiring is unsafe', c: .06 }, boiler: { n: 'The boiler is failing', c: .035 }, base: { n: 'The foundation is moving', c: .1 }, damp: { n: 'There is mold in the walls', c: .045 } };
+const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
 function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
 const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
 const flawCost = h => Math.round(Math.max(value(h), h.rooms * 15e3) * FLAW[h.flaw.k].c);
@@ -156,9 +156,9 @@ const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + owed(s) *
 // ---------- starting points ----------
 const SCEN = {
   starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
-  mess: { n: 'The mess', d: 'Four tired hotels, all losing money, and far too much debt. Fix it or sell it.' },
+  mess: { n: 'The mess', d: 'Three tired hotels, and you owe more than they are worth. Fix them or sell one.' },
   snow: { n: 'First snow', d: 'A small inn in Pine Summit. Winter is everything.' } };
-const START = { starlite: 'one tired motel', mess: 'four tired hotels and a pile of debt', snow: 'one small inn in the snow' };
+const START = { starlite: 'one tired motel', mess: 'three tired hotels and a pile of debt', snow: 'one small inn in the snow' };
 // Goal hints are written for The Starlite. These are the ones that differ by story.
 function goalHint(s, i) {
   const h = mine(s)[0];
@@ -171,8 +171,8 @@ function startOf(scen = 'starlite', level = 'normal') { const m = mood, s = newG
 function setup(s, scen) {
   s.scen = scen; const y = s.hotels[0], c = s.co.you;
   for (const h of s.hotels) if (h.o === 'ind') { h.rooms = Math.round(h.rooms * (.88 + rnd(s) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(s) - .5) * 22, 30, 88); meet(s, h); }
-  if (scen === 'mess') { for (const n of ['Cedar Court', 'The Alder', 'Gull House']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rate = Math.round(fair(h) * .8); h.val *= .85; } c.debt = Math.round(port(s) * .75); c.cash += 3e5; say(s, 'You took over four tired hotels, and the bank is watching closely.'); }
-  else if (scen === 'snow') { const t = s.hotels.find(h => h.name === 'Snowdrop'), a = { ...t }; s.hotels = s.hotels.filter(h => h !== y); Object.assign(t, { o: 'you', mgr: false, cond: 46, rep: 50, rooms: 36, flaw: null, ask: 0 }); t.val = Math.max(a.val, 7e5); t.rate = Math.round(fair(t) * .85); c.debt = Math.round(t.val * .55); s.cities = [1]; const e = s.hotels.find(h => h.name === 'Trailhead'); e.ask = 1.03; e.listed = 6; say(s, 'You bought the Snowdrop on a whim. The snow is already falling.'); }
+  if (scen === 'mess') { for (const n of ['Cedar Court', 'Corner Rooms']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rooms = Math.round(h.rooms * .6 / 2) * 2; h.rate = Math.round(fair(h) * .8); h.val *= .5; } c.debt = Math.round(port(s) * 1.1); say(s, 'You took over three tired hotels, and you owe more than they are worth.'); }
+  else if (scen === 'snow') { const t = s.hotels.find(h => h.name === 'Snowdrop'), a = { ...t }; s.hotels = s.hotels.filter(h => h !== y); Object.assign(t, { o: 'you', mgr: false, cond: 46, rep: 50, rooms: 40, flaw: null, ask: 0 }); c.cash += 1e5; t.val = Math.max(a.val, 7e5); t.rate = Math.round(fair(t) * .85); c.debt = Math.round(t.val * .55); s.cities = [1]; const e = s.hotels.find(h => h.name === 'Trailhead'); e.ask = 1.03; e.listed = 6; say(s, 'You bought the Snowdrop on a whim. The snow is already falling.'); }
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }

@@ -25,6 +25,26 @@ function gmWeek(s) {
     else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
 }
+// ---------- repairs and refreshes, handled by managers ----------
+// y: the most one hotel's manager may spend in a year. s.care is the choice for every hotel, h.care overrides it for one
+const CARE = [{ n: 'Ask me', y: 0 }, { n: '$150k', y: 15e4 }, { n: '$500k', y: 5e5 }, { n: '$1.5M', y: 15e5 }, { n: 'No limit', y: Infinity }], SAFE = 1e5; // managers never take company cash below SAFE
+const careMax = (s, h) => h.gm && h.o === 'you' ? CARE[h.care ?? s.care ?? 0].y : 0;
+const careSpent = (s, h) => h.kept && s.week - h.kept.w < 52 ? h.kept.x : 0;
+const careLeft = (s, h) => Math.max(0, careMax(s, h) - careSpent(s, h));
+function setCare(s, i, h) { if (h ? i !== null && !CARE[i] : !CARE[i]) return false; if (h) h.care = i; else s.care = i; return true; }
+// the next job a manager would do here: a known repair first, then worn rooms, which can wait for a quieter season unless they are bad
+function careJob(s, h) { if (h.work) return null; if (h.flaw && h.flaw.known) return { k: 'fix', c: flawCost(h) }; return h.cond < 55 && (h.cond < 42 || season(h.d, s.week) < 1.1) ? { k: 'refresh', c: workCost(s, h, 'refresh') } : null; }
+// why a job is waiting, for the screens: 'budget', 'cash' or nothing
+function careWait(s, h) { const j = careMax(s, h) ? careJob(s, h) : null; return !j ? '' : j.c > careLeft(s, h) ? 'budget' : s.co.you.cash - j.c < SAFE ? 'cash' : ''; }
+function careWeek(s) {
+  const hs = mine(s), did = []; let busy = hs.filter(h => h.work).length, sum = 0;
+  for (const h of [...hs].sort((a, b) => a.cond - b.cond)) {
+    if (!careMax(s, h)) continue; const j = careJob(s, h); if (!j || careWait(s, h) || j.k === 'refresh' && busy >= Math.max(1, Math.ceil(hs.length / 3))) continue; // never most of the company at once
+    if (j.k === 'fix') { did.push(`${FLAW[h.flaw.k].fix} at ${h.name}`); s.co.you.cash -= j.c; h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; did.push(`started a refresh at ${h.name}`); }
+    if (!h.kept || s.week - h.kept.w >= 52) h.kept = { w: s.week, x: 0 }; h.kept.x += j.c; sum += j.c;
+  }
+  if (did.length) say(s, `Your managers ${did.length > 1 ? did.slice(0, -1).join(', ') + ' and ' : ''}${did[did.length - 1]}. Cost: ${usd(sum)}.`, 'good');
+}
 // ---------- side businesses ----------
 const BIZ = {
   laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
@@ -167,12 +187,12 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); }
 function lifeStart(s) {
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
