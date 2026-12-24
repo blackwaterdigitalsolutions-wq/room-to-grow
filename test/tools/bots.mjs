@@ -18,12 +18,19 @@ const living = s => {
   G.setPay(s, s.led && s.led.net > 3e4 ? 3 : s.led && s.led.net > 8e3 ? 2 : 1); if (s.week % 13 === 0 && G.mine(s).length > 3 && c.cash > 8e5) G.dividend(s, Math.min(c.cash * .1, G.divMax(s)));
   for (const k of ['loft', 'cottage', 'conv', 'sail', 'house', 'chalet', 'pent', 'jet', 'team']) if (s.me.cash > G.THING[k].c * 1.15) G.buyThing(s, k); if (s.me.cash > 6e4 && s.week % 4 === 0) G.trade(s, 'TOWN', s.me.cash * .1); for (const o of s.vc.offers.slice()) if (o.team > 3 && o.idea > 3 && o.ask < s.me.cash * .15) G.backVc(s, o.id); if (s.auc && !s.auc.over && s.auc.price < s.auc.est * .8) G.bidUp(s);
 };
+// asks the seller to wait for a fifth of the price and borrows the rest: as little cash down as the rules allow
+const credit = s => {
+  const c = s.co.you; for (let i = 0; i < 3; i++) if (G.stake(s) > G.CITY[i].open && c.cash > G.CITY[i].fee * 2) G.openCity(s, i);
+  const list = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => { const t = { carry: true, staff: true }; return { h, t, n: G.needOf(s, h) - G.talkWorth(s, h, t) + .002 }; }).filter(x => x.n < 1.15 && G.noi(x.h) / G.value(x.h) > .05).sort((a, b) => a.n - b.n);
+  for (const { h, t, n } of list) if (G.plan(s, h, n, t, 1).cash < c.cash - 6e4 && G.talkOpen(s, h)) { G.talkOffer(s, n, t, 1); break; }
+};
 export const bots = {
   idle: () => { }, tidy: care,
   steady: s => { care(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
   full: s => { bots.steady(s); living(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
-  everything: s => { care(s); amenities(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, g = G.group(s, o); if (g.eq * q - G.room(s, g.hs, s.co[o].debt) < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
+  credit: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); },
+  everything: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, p = G.takePlan(s, o, q); if (p.cash < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
 export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch) {
   const s = G.newGame(seed, level, story); let win = 0, nw4 = null;
   for (let w = 0; w < weeks; w++) { bots[bot](s); G.step(s); s.report = null; if (s.ev) G.resolve(s, Math.min(G.evView(s).c.length - 1, G.rnd(s) < .6 ? 0 : 1)); if (watch) watch(s); if (w === 206) nw4 = G.stake(s); if (s.over === 'win') win = s.week; if (s.over === 'win' || s.over === 'time') s.over = null; if (s.over) break; }

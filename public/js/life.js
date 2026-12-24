@@ -73,7 +73,7 @@ function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.
 function buyThing(s, k) { const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') s.me.rec = [0, 0]; return true; }
 function meWeek(s) {
-  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); for (const k in m.things) m.cash -= THING[k].up; if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
   m.glow *= .97; m.fame = fameOf(s);
   if (owns(s, 'team')) { const w = s.week % 52; if (w > 12 && w < 40) { const win = rnd(s) < .53; m.rec[win ? 0 : 1]++; m.cash += win ? 9e4 : 25e3; } else m.cash -= 3e4; if (w === 40) { const good = m.rec[0] > m.rec[1] + 2; say(s, `The Gulls finished ${m.rec[0]} and ${m.rec[1]}.${good ? ' The whole city is in a good mood.' : ''}`, good ? 'good' : ''); m.glow += good ? 12 : 0; m.rec = [0, 0]; } }
   if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
@@ -123,8 +123,9 @@ function vcWeek(s) {
 }
 function backVc(s, id) { const o = s.vc.offers.find(x => x.id === id); if (!o || s.me.cash < o.ask) return false; s.me.cash -= o.ask; s.vc.held.push({ n: o.n, in: o.ask, q: o.q, due: s.week + 35 + (rnd(s) * 70 | 0) }); s.vc.offers = s.vc.offers.filter(x => x !== o); say(s, `You put ${usd(o.ask)} into ${o.n}.`); return true; }
 // ---------- auctions ----------
-const LOTS = { paint: ['Morning on the Pier', 'Three Umbrellas', 'The Blue Lobby', 'Harbor, Asleep', 'Woman With a Suitcase', 'Last Ferry'], vase: ['Tide Vase', 'Vase With Foxes', 'The Leaning Urn'], clock: ['Station Clock No. 4', 'Captain\'s Clock', 'The Late Clock'], stamp: ['The Upside Down Gull', 'One Cent Lighthouse'] };
-function auctionWeek(s) { if (s.auc && s.week >= s.auc.until) { if (!s.auc.over) say(s, `${s.auc.n} sold to someone else.`); s.auc = null; } if (!s.auc && s.week > 12 && s.week % 9 === 0) { const ks = Object.keys(LOTS), k = ks[Math.min(3, rnd(s) * 5 | 0) % 4], base = Math.max(3e4, Math.min(12e6, meWorth(s) * .12, 12e6)) * (.4 + rnd(s) * 1.2), val = Math.round(base / 1e3) * 1e3, est = Math.round(val * (.72 + rnd(s) * .6) / 1e3) * 1e3; s.auc = { k, n: LOTS[k][rnd(s) * LOTS[k].length | 0], seed: rnd(s) * 1e6 | 0, val, est, price: Math.round(est * .45 / 1e3) * 1e3, lead: null, caps: { mer: val * (.55 + rnd(s) * .6), cro: val * (.45 + rnd(s) * .75), gal: val * (.6 + rnd(s) * .35) }, until: s.week + 3, looked: false }; say(s, `The auction house has ${s.auc.n} up for sale.`, 'deal'); } }
+const LOTS = { paint: ['Morning on the Pier', 'Three Umbrellas', 'The Blue Lobby', 'Harbor, Asleep', 'Woman With a Suitcase', 'Last Ferry', 'Rain on Station Road', 'The Night Porter', 'Two Chairs, One Window', 'Breakfast for Nobody', 'Lighthouse at Noon'], vase: ['Tide Vase', 'Vase With Foxes', 'The Leaning Urn', 'Vase With a Crack', 'The Blue Jug', 'Heron Vase'], clock: ['Station Clock No. 4', 'Captain\'s Clock', 'The Late Clock', 'Ballroom Clock', 'The Clock With No Hands'], stamp: ['The Upside Down Gull', 'One Cent Lighthouse', 'The Two Penny Trout', 'Airmail, Wrong Way Up'] };
+const lotsLeft = (s, k) => LOTS[k].filter(n => !s.me.art.some(x => x.n === n)); // nobody sells you what is already on your wall
+function auctionWeek(s) { if (s.auc && s.week >= s.auc.until) { if (!s.auc.over) say(s, `${s.auc.n} sold to someone else.`); s.auc = null; } const ks = Object.keys(LOTS).filter(k => lotsLeft(s, k).length); if (!s.auc && s.week > 12 && s.week % 9 === 0 && ks.length) { const k = ks[(rnd(s) * 5 | 0) % ks.length], left = lotsLeft(s, k), base = Math.max(3e4, Math.min(12e6, meWorth(s) * .12, 12e6)) * (.4 + rnd(s) * 1.2), val = Math.round(base / 1e3) * 1e3, est = Math.round(val * (.72 + rnd(s) * .6) / 1e3) * 1e3; s.auc = { k, n: left[rnd(s) * left.length | 0], seed: rnd(s) * 1e6 | 0, val, est, price: Math.round(est * .45 / 1e3) * 1e3, lead: null, caps: { mer: val * (.55 + rnd(s) * .6), cro: val * (.45 + rnd(s) * .75), gal: val * (.6 + rnd(s) * .35) }, until: s.week + 3, looked: false }; say(s, `The auction house has ${s.auc.n} up for sale.`, 'deal'); } }
 const BIDDER = { mer: 'Helena Voss', cro: 'Dex Crowley', gal: 'A quiet gallery' };
 const aucStep = a => Math.max(1000, Math.round(a.price * .08 / 1e3) * 1e3);
 const lookCost = a => Math.max(500, Math.round(a.est * .02));
@@ -146,15 +147,24 @@ EV.push(
     c: (h, s) => { const x = clamp(Math.round(s.me.cash * .06 / 5e3) * 5e3, 5e3, 5e5); return [[`Give ${usd(x)} of your own money`, s => { s.me.cash -= x; s.me.glow += 9; mine(s).forEach(h => { h.rep += 1; }); say(s, 'Your name is on a new playroom.', 'good'); }], ['Send regrets', () => { }]]; } },
   { t: 'Magazine cover', f: s => s.me && s.me.fame > 14 && pick(s), b: h => `A business magazine wants you on the cover, photographed at ${h.name}. The writer has a reputation for sharp questions.`,
     c: h => [['Sit for the interview', s => { if (rnd(s) < .68) { s.me.glow += 12; h.rep += 5; say(s, 'The cover story called you "the last romantic in the hotel business."', 'good'); } else { s.me.glow -= 4; h.rep -= 4; say(s, 'The story was mostly about your parking.', 'bad'); } }], ['Say you are busy', () => { }]] });
+EV.push(
+  { t: 'A school trip', f: s => pick(s, h => h.occ < .85), b: h => `Forty children and two very tired teachers want three nights at ${h.name}. The coach is already on the road.`,
+    c: h => [[`Take them in for ${usd(h.rooms * 80)}`, s => { pay(s, -h.rooms * 80); h.cond -= 3; h.rep -= 1; }], ['Say you are full', () => { }], ['Take them in for free', s => { pay(s, h.rooms * 20); h.rep += 5; say(s, `The whole school drew pictures of ${h.name}.`, 'good'); }]] },
+  { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: h => `Mr. Abernathy has had room 9 at ${h.name} every spring for eleven years. He turns eighty on Thursday, and he has not told anyone.`,
+    c: h => [[`Throw him a party, ${usd(h.rooms * 25)}`, s => { pay(s, h.rooms * 25); h.rep += 3; say(s, 'He cried a little. So did the cook.', 'good'); }], ['Leave a card in his room', () => { h.rep += 1; }]] },
+  { t: 'The power is out', f: s => pick(s), b: h => `The whole street is dark, and ${h.name} has a lobby full of people holding phones up like candles.`,
+    c: h => [[`Rent a generator for ${usd(h.rooms * 60)}`, s => { pay(s, h.rooms * 60); h.rep += 2; }], ['Hand out real candles and tell stories', s => { if (rnd(s) < .5) { h.rep += 4; say(s, 'Guests called it the best night of the trip.', 'good'); } else { h.rep -= 5; say(s, 'Someone set off the sprinklers.', 'bad'); } }]] },
+  { t: 'A new sofa supplier', f: s => pick(s, h => h.cond < 80 && !h.work), b: h => `A closing department store will sell you its lobby furniture for ${h.name}. It is very green.`,
+    c: h => [[`Take it all for ${usd(h.rooms * 110)}`, s => { pay(s, h.rooms * 110); h.cond += 6; say(s, 'The green grows on you. People photograph it.', 'good'); }], ['Keep the old chairs', () => { }]] });
 // ---------- goals, added at the end because saves store their position ----------
 GO.push(
   { t: 'Hire a general manager', h: 'A good one lifts a hotel every single week. Look under Company, then People.', r: 1e4, go: 'people', p: s => mine(s).some(h => h.gm) ? 1 : 0 },
-  { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && s.me.cash >= 5000 ? 1 : s.me ? s.me.cash / 5000 : 0 },
+  { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && (s.me.paid || s.me.divs > 0) ? 1 : 0 },
   { t: 'Buy your first home', h: 'You have been sleeping above the lobby.', r: 0, go: 'shop', p: s => s.me ? (Object.keys(s.me.things).some(k => THING[k].cat === 'home') ? 1 : Math.min(.99, s.me.cash / THING.loft.c)) : 0 },
   { t: 'Win an auction', h: 'New lots arrive every nine weeks.', r: 0, go: 'auction', p: s => s.wins ? 1 : 0 },
   { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper.', r: 0, go: 'stocks', p: s => Math.max(...RIV.map(o => s.co[o].gone ? .1 : heldPct(s, o))) / .1 },
   { t: 'Reach the top 3 on the rich list', h: 'Ximena Duarte is watching her mirrors.', r: 0, go: 'rich', p: s => s.me ? clamp((13 - rankOf(s)) / 10, 0, 1) : 0 });
-const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 16, 9, 17, 10, 11, 18, 12, 19, 13];
+const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
 function lifeWeek(s) { gmWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); }
@@ -163,6 +173,25 @@ function lifeStart(s) {
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
   if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+}
+// ---------- answers for the screens ----------
+// f averaged over the four seasons, with no festival in town
+function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(9).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
+const bestRate = (s, h) => { const f = fair(h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r))); return b; };
+const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
+const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };
+// what a department head of skill k is worth each week against an empty chair, before their pay
+function roleSaves(s, r, k) {
+  const was = s.team[r], hs = mine(s).filter(h => !shut(h)), at = p => { s.team[r] = p; return yearly(s, () => hs.reduce((a, h) => a + profitAt(s, h, h.rate), 0)) - s.co.you.debt * rateOf(s) / 52; }; if (!ROLE[r]) return 0;
+  if (r === 'dev') return Math.round(mine(s).reduce((a, h) => a + h.rooms * T[h.t].ref * .6, 0) / 160 * .03 * k); // a refresh at every hotel about every three years
+  const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
+}
+// extra dollars a week from a finished job, averaged over a year, with the rate set well before and after
+function workGain(s, h, k, a) {
+  if (!WEEKS[k] || k === 'build' || k === 'upgrade' && h.t > 2) return 0;
+  const keep = { t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h));
+  if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') h.rooms += 20; if (k === 'amen') h.am = [...h.am, a];
+  const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
 }
 // ---------- which screens are open yet ----------
 Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
