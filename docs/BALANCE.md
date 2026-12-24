@@ -35,7 +35,7 @@ Rivals: their combined net worth should peak below 2.8 times its starting level 
 | First home (room above the bakery) | year 1 or 2 | median week 57, 30 of 30 games |
 | Personal wealth at the end of year 4 | over $240k, enough for a cottage, a sailboat or a vintage car | median $500k |
 | General manager, skill 5, fair pay, 40 room motel | worth hiring, under 12% more profit | about 2 to 7% more after their pay |
-| First level of a side business, five hotels | 1 to 3 years to pay back | laundry 1.3, farm 2.5, booking app 1.5, club about 2.8 |
+| First level of a side business, five hotels | 1 to 3 years to pay back | laundry 1.3, farm 2.5, booking app 1.5, club 2.5 |
 | Startups | lose more often than they win, average slightly over 1.0 | 31% make money, 54% return nothing, average 1.11 times |
 | Startups with four or five team stars | better, not safe | 36% make money, average 1.37 times |
 | Auctions, bidding with an expert | a hobby, not an income | about 0.2% of personal wealth per lot |
