@@ -13,7 +13,7 @@ padded, and unconsidered.
    sizes, fewer boxes inside boxes, fewer icons. Whitespace is a tool, not
    emptiness to fill. If you add an element, state what job it does. If you
    cannot, delete it. One primary action per screen; everything else is
-   visibly secondary.
+   visibly secondary. Motion that marks a real moment stays.
 3. **Hierarchy before decoration.** A player should know in two seconds: what
    is this, what is most important, what do I do next. Achieve that with size,
    weight, spacing, and position, not gradients, shadows, badges, pills, and
@@ -26,7 +26,8 @@ padded, and unconsidered.
 5. **Consistency beats novelty.** Reuse the existing type scale, spacing,
    colors, and components before inventing new ones. A new pattern needs a
    reason the old one failed. Match the surrounding screens' voice and
-   density; do not "improve" neighboring screens unasked.
+   density; do not "improve" neighboring screens unasked. A new look
+   Trevor has approved replaces the old one.
 6. **No AI tells.** Avoid purple-blue gradients, glassmorphism by default,
    rounded-everything, drop shadows on every card, three-column feature grids
    with icon + bold title + two lines of fluff, symmetrical layouts with no
