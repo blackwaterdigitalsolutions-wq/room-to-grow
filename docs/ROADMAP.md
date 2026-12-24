@@ -8,4 +8,4 @@
 
 Before it earns money: Trevor gets outside business activity approval from his firm. Before choosing a final name: check trademarks and store listings. Change appId in capacitor.config.json before the first store build, because it cannot change later.
 
-Known gaps: one save slot, rivals' net worth still climbs quickly, no accessibility review with a real screen reader, English only.
+Known gaps: no accessibility review with a real screen reader, English only.
