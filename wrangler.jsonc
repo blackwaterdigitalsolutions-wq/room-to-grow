@@ -6,5 +6,7 @@
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Run: npx wrangler d1 create room-to-grow   then paste the id it prints here.
   "d1_databases": [{ "binding": "DB", "database_name": "room-to-grow", "database_id": "1a177b4b-0d4b-4f19-860e-fe4e01370855", "migrations_dir": "migrations" }],
+  // Previews share the live database (docs/DEPLOY.md).
+  "env": { "previews": { "d1_databases": [{ "binding": "DB", "database_name": "room-to-grow", "database_id": "1a177b4b-0d4b-4f19-860e-fe4e01370855", "migrations_dir": "migrations" }] } },
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }
