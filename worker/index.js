@@ -14,6 +14,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname !== '/api/event') return url.pathname.startsWith('/api/') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(req);
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
+    if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: req.headers.get('cf-connecting-ip') || 'unknown' }); if (!success) return new Response('Too many requests', { status: 429 }); }
     const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
     if (!(Number(req.headers.get('content-length')) <= 2048) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
     let e = null; try { e = check(await req.json()); } catch { /* bad JSON */ }
