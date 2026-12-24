@@ -10,7 +10,7 @@
     "db:remote": "wrangler d1 migrations apply room-to-grow --remote",
     "deploy": "npm test && wrangler deploy",
     "test": "node --test test/engine.test.mjs",
-    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/fuzz.mjs",
+    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/fuzz.mjs",
     "balance": "node test/tools/balance.mjs",
     "app:sync": "cap sync"
   },
