@@ -107,10 +107,10 @@ const STOCK = {
   TOWN: { n: 'Main Street Fund', d0: 'A bit of everything', p: 50, b: 1, v: .016, g: .06, d: .02, sec: 'Fund' }, BOND: { n: 'City Bonds', d0: 'Slow, safe and dull', p: 100, b: -.25, v: .004, g: .005, d: .042, sec: 'Fund' },
   WING: { n: 'Tern Airways', d0: 'Flies your guests in', p: 38, b: 2.4, v: .042, g: .09, d: .01, sec: 'Travel' }, SNAX: { n: 'Pebble Foods', d0: 'Vending machines and granola', p: 64, b: .3, v: .018, g: .045, d: .034, sec: 'Food' }, VOLT: { n: 'Everlight Power', d0: 'Keeps the signs on', p: 72, b: .1, v: .014, g: .03, d: .046, sec: 'Power' },
   CHIP: { n: 'Quillon Systems', d0: 'Makes the chips in everything', p: 120, b: 1.7, v: .046, g: .11, d: 0, sec: 'Tech' }, BOTS: { n: 'Tidy Robotics', d0: 'Robots that fold towels, mostly', p: 21, b: 1.5, v: .075, g: .13, d: 0, sec: 'Tech' }, BLDR: { n: 'Barrow and Sons', d0: 'Builds half the city', p: 44, b: 2, v: .034, g: .08, d: .02, sec: 'Building' }, PILL: { n: 'Sable Health', d0: 'Medicine and patience', p: 88, b: .2, v: .028, g: .075, d: .014, sec: 'Health' }, BANK: { n: 'Vale National', d0: 'Yes, that Marguerite Vale', p: 57, b: 1.6, v: .03, g: .06, d: .03, sec: 'Bank' } };
-const RSYM = { MRDN: 'mer', CRWN: 'cro' }, SHARES = 1e7, FEE = .004;
+const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
-function newMarket(s) { s.mkt = { q: {}, hot: null }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
+function newMarket(s) { s.mkt = { q: {}, hot: null }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) if (s.co[RSYM[y]].gone !== 'none') { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
 const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / SHARES * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
 const heldPct = (s, o) => { const y = symOf(o), p = s.me && s.me.port[y]; return p ? p.n / SHARES : 0; };
@@ -182,7 +182,7 @@ GO.push(
   { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && (s.me.paid || s.me.divs > 0) ? 1 : 0 },
   { t: 'Buy your first home', h: 'You have been sleeping above the lobby.', r: 0, go: 'shop', p: s => s.me ? (Object.keys(s.me.things).some(k => THING[k].cat === 'home') ? 1 : Math.min(.99, s.me.cash / THING.loft.c)) : 0 },
   { t: 'Win an auction', h: 'New lots arrive every nine weeks.', r: 0, go: 'auction', p: s => s.wins ? 1 : 0 },
-  { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper.', r: 0, go: 'stocks', p: s => Math.max(...RIV.map(o => s.co[o].gone ? .1 : heldPct(s, o))) / .1 },
+  { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper.', r: 0, go: 'stocks', p: s => Math.max(...foes(s).map(o => s.co[o].gone ? .1 : heldPct(s, o))) / .1 },
   { t: 'Reach the top 3 on the rich list', h: 'Ximena Duarte is watching her mirrors.', r: 0, go: 'rich', p: s => s.me ? clamp((13 - rankOf(s)) / 10, 0, 1) : 0 });
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);

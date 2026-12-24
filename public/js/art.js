@@ -1,6 +1,6 @@
 // Room to Grow: city drawings. Each city is 1560 units wide, three districts of 520, street level at y 500.
 // Many small shapes of one colour are joined into one path, so a full street stays cheap on a phone.
-const OWN = { you: '#cf3f2b', mer: '#23568c', cro: '#6a4596', ind: '#7d6234' };
+const OWN = { you: '#cf3f2b', mer: '#23568c', cro: '#6a4596', pik: '#2f7340', mar: '#3b3b46', ind: '#7d6234' };
 const WALL = [['#f7ead2', '#dcc6a2'], ['#efc09f', '#d19b78'], ['#bfe0d8', '#92bdb5'], ['#f5d489', '#d8b15f'], ['#e39a86', '#c27562'], ['#cddcec', '#a3b8ce'], ['#f4f1ea', '#d2cbbd']];
 const LIT = 'var(--lit)', DARK = 'var(--pane)';
 const R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
@@ -17,10 +17,10 @@ const aSpan = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 // Hotels are redrawn every week. Tying loops to the clock keeps them from jumping back to the start.
 const aSync = (sec, off = 0) => `style="animation-delay:-${((performance.now() / 1000 + off) % sec).toFixed(2)}s"`;
 let artQ = 2; // season of the scene being drawn: winter, spring, summer, fall
-// ---------- company marks: a star, a globe, a crown, a front door ----------
-const MARKS = { you: 'M0-5l1.500 3.200 3.500.400-2.600 2.400.700 3.500L0 2.800l-3.100 1.700.700-3.500L-5-1.400l3.500-.400z', cro: 'M-5 3.800L-5.400-3l3 2.700L0-4.800l2.400 4.500 3-2.700L5 3.800z', ind: 'M-5.400-.400L0-5l5.400 4.600H3.800v4.800H1.400V1.200h-2.800v3.200h-2.400V-.4z' };
+// ---------- company marks: a star, a globe, a crown, an arrow, a diamond, a front door ----------
+const MARKS = { you: 'M0-5l1.500 3.200 3.500.400-2.600 2.400.700 3.500L0 2.800l-3.100 1.700.700-3.500L-5-1.400l3.500-.400z', cro: 'M-5 3.800L-5.400-3l3 2.700L0-4.800l2.400 4.500 3-2.700L5 3.800z', pik: 'M0-5.200l4 4.700H1.600V5h-3.200V-.5H-4z', mar: 'M0-5.400L4.600 0 0 5.400-4.600 0z', ind: 'M-5.400-.400L0-5l5.400 4.600H3.800v4.800H1.400V1.200h-2.800v3.200h-2.400V-.4z' };
 const coMark = (o, x, y, k = 1, f = '#fff') => o === 'mer' ? aLine('M0-4.600a4.600 4.600 0 100 9.200 4.600 4.600 0 000-9.200zM0-4.600q-4.600 4.600 0 9.200M0-4.600q4.600 4.600 0 9.200M-4.600 0h9.200', f, 1.2, `transform="translate(${x} ${y}) scale(${k})"`) : P(MARKS[o], f, `transform="translate(${x} ${y}) scale(${k})"`);
-const coPlate = (o, x, y, w, h) => P(o === 'mer' ? `M${x} ${y}h${w}v${h}h${-w}z` : o === 'cro' ? `M${x + 5} ${y}h${w - 10}l5 5v${h - 10}l-5 5h${10 - w}l-5-5v${10 - h}z` : o === 'ind' ? `M${x} ${y + 1}l${w}-1v${h}l${-w} 1z` : `M${x + 8} ${y}h${w - 16}q8 0 8 8v${h - 16}q0 8-8 8h${16 - w}q-8 0-8-8v${16 - h}q0-8 8-8z`, OWN[o]);
+const coPlate = (o, x, y, w, h) => P(o === 'mer' ? `M${x} ${y}h${w}v${h}h${-w}z` : o === 'cro' ? `M${x + 5} ${y}h${w - 10}l5 5v${h - 10}l-5 5h${10 - w}l-5-5v${10 - h}z` : o === 'pik' ? `M${x + 5} ${y}h${w - 5}l-5 ${h}h${5 - w}z` : o === 'mar' ? `M${x} ${y + 6}l6-6h${w - 12}l6 6v${h - 6}h${-w}z` : o === 'ind' ? `M${x} ${y + 1}l${w}-1v${h}l${-w} 1z` : `M${x + 8} ${y}h${w - 16}q8 0 8 8v${h - 16}q0 8-8 8h${16 - w}q-8 0-8-8v${16 - h}q0-8 8-8z`, OWN[o]);
 const flag = (x, y, c, n = 26, o) => aLine(`M${x} ${y}V${y - n}`, '#3b4a4f') + `<g class="a-wave" ${aSync(2.4, x)}>${P(`M${x} ${y - n}q9-5 18 0t9 0v13q-9 5-18 0t-9 0z`, c)}${o ? coMark(o, x + 13, y - n + 6.5, .85) : ''}</g>`;
 // ---------- windows ----------
 const aGrid = (x, y, w, rows, cols, rh, ww, hh) => { const g = w / cols, a = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) a.push([x + c * g + (g - ww) / 2, y + r * rh, ww, hh]); return a; };

@@ -21,6 +21,21 @@ The table is for The Starlite. In The mess and First snow, steady play should al
 
 Rivals: their combined net worth should peak below 2.8 times its starting level after year 3 (median). It still rises in booms and falls in recessions on purpose.
 
+## One to four rivals
+
+Two rivals, Meridian and Crownline, is the default, and every target above is for that game. The Starlite on Standard, 60 games each, with players who never answer a rival's plan:
+
+| Rivals | Steady wins | Steady busts | Full wins | Full busts |
+|---|---|---|---|---|
+| 1, Crownline | 88% | 3% | 92% | 2% |
+| 2 | 95% | 3% | 92% | 3% |
+| 3, adds Pikestaff | 75% | 12% | 60% | 8% |
+| 4, adds Marrowby | 67% | 2% | 45% | 3% |
+
+- Big moves (price wars, purchases, new buildings, sales, upgrades and going after your guests) are planned 3 to 6 weeks ahead and shown on the Rivals screen.
+- A rival holds one plan at a time, so the odds of starting one are higher than the old weekly odds. Over 100 steady games that gives 5.4 price wars, 4.4 purchases and 1.2 new hotels a game. Before plans it was 5.2, 4.3 and 1.2.
+- Extra rivals bring new hotels, and each new hotel brings some guests to its street (s.pull). Without that, grand hotels lose money for everyone.
+
 ## Debt
 
 - Every hotel and every takeover takes at least 25% of the price in cash (DOWN). A bank loan and seller credit share the rest.
@@ -51,59 +66,59 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 0%   | 1.9    |
-    | tidy       | 10% | 193  | 0%   | 5.4    |
-    | steady     | 95% | 158  | 5%   | 28.6   |
-    | full       | 93% | 168  | 3%   | 16.3   |
-    | reckless   | 55% | 174  | 68%  | 8.5    |
-    | credit     | 95% | 89   | 32%  | 42.2   |
-    | everything | 95% | 76   | 55%  | 45.3   |
+    | idle       | 0%  | -    | 5%   | 1.9    |
+    | tidy       | 0%  | -    | 2%   | 5.5    |
+    | steady     | 90% | 156  | 10%  | 26     |
+    | full       | 90% | 167  | 2%   | 16.9   |
+    | reckless   | 52% | 169  | 73%  | 6.1    |
+    | credit     | 92% | 86   | 40%  | 40.8   |
+    | everything | 97% | 81   | 40%  | 53.8   |
     +------------+-----+------+------+--------+
     normal, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.5    |
-    | tidy       | 0%  | -    | 2%   | 4.1    |
-    | steady     | 90% | 169  | 12%  | 19.7   |
-    | full       | 88% | 176  | 8%   | 14.6   |
-    | reckless   | 28% | 172  | 73%  | 4      |
-    | credit     | 93% | 116  | 30%  | 39.9   |
-    | everything | 95% | 95   | 48%  | 41     |
+    | idle       | 0%  | -    | 5%   | 1.4    |
+    | tidy       | 0%  | -    | 0%   | 5      |
+    | steady     | 95% | 168  | 3%   | 19.7   |
+    | full       | 92% | 176  | 3%   | 15.5   |
+    | reckless   | 32% | 190  | 62%  | 4.9    |
+    | credit     | 92% | 113  | 38%  | 31.2   |
+    | everything | 92% | 95   | 42%  | 42.8   |
     +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 18%  | 1.2    |
-    | tidy       | 0%  | -    | 17%  | 3.4    |
-    | steady     | 72% | 183  | 8%   | 12.8   |
-    | full       | 68% | 193  | 15%  | 11.1   |
-    | reckless   | 17% | 185  | 57%  | 4.2    |
-    | credit     | 73% | 161  | 38%  | 18.6   |
-    | everything | 75% | 155  | 47%  | 31.6   |
+    | idle       | 0%  | -    | 15%  | 1.1    |
+    | tidy       | 0%  | -    | 13%  | 3.5    |
+    | steady     | 68% | 180  | 8%   | 13.6   |
+    | full       | 57% | 181  | 13%  | 11.1   |
+    | reckless   | 15% | 189  | 52%  | 2.9    |
+    | credit     | 73% | 162  | 35%  | 19.4   |
+    | everything | 72% | 159  | 42%  | 28.1   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 20%  | 2      |
-    | tidy       | 17% | 186  | 0%   | 7.9    |
-    | steady     | 97% | 103  | 5%   | 35.5   |
-    | full       | 95% | 136  | 7%   | 28.4   |
-    | reckless   | 72% | 96   | 70%  | 7.2    |
-    | credit     | 92% | 78   | 33%  | 45.6   |
-    | everything | 92% | 72   | 50%  | 49.2   |
+    | idle       | 0%  | -    | 8%   | 2      |
+    | tidy       | 28% | 195  | 0%   | 7.9    |
+    | steady     | 97% | 101  | 3%   | 38.3   |
+    | full       | 97% | 143  | 3%   | 26.1   |
+    | reckless   | 77% | 97   | 58%  | 10.9   |
+    | credit     | 95% | 76   | 43%  | 36.8   |
+    | everything | 97% | 71   | 47%  | 51.8   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 92%  | -0.2   |
-    | tidy       | 2%  | 178  | 7%   | 1.5    |
-    | steady     | 87% | 173  | 2%   | 14.1   |
-    | full       | 68% | 181  | 3%   | 13.2   |
-    | reckless   | 13% | 189  | 72%  | 1.6    |
-    | credit     | 92% | 105  | 32%  | 36.5   |
-    | everything | 88% | 96   | 60%  | 38.5   |
+    | idle       | 0%  | -    | 95%  | -0.2   |
+    | tidy       | 0%  | -    | 5%   | 1.7    |
+    | steady     | 87% | 175  | 7%   | 17.1   |
+    | full       | 75% | 180  | 3%   | 12.7   |
+    | reckless   | 13% | 176  | 75%  | 1.4    |
+    | credit     | 88% | 107  | 43%  | 27.8   |
+    | everything | 90% | 101  | 50%  | 33.6   |
     +------------+-----+------+------+--------+
