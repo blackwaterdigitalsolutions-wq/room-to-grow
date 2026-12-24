@@ -16,7 +16,7 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
-| Equipment | Eleven amenities, each can be improved, and extra rooms | Have | |
+| Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
 | Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
 | Design your own layouts | None | No | Trevor chose hotel upgrades instead, #43 and #58 |

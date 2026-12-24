@@ -26,14 +26,16 @@ const AM = {
   dine: { n: 'Restaurant', c: 4200, w: 34, s: [.1, .14, .1], p: .04, inc: 6, t: 2, d: 'Extra income from every guest' },
   roof: { n: 'Rooftop bar', c: 3800, w: 24, s: [.14, .16, .1], p: .04, inc: 4, t: 2, d: 'Business, leisure and bar income' },
   spa: { n: 'Spa', c: 5500, w: 42, s: [0, .32, .06], p: .07, t: 3, d: 'Leisure guests who pay more' },
-  gym: { n: 'Fitness room', c: 1500, w: 13, s: [.17, .05, .05], p: .02, t: 1, d: 'Business guests' },
-  park: { n: 'Covered parking', c: 1700, w: 6, s: [.05, .05, .08], p: .01, inc: 2, t: 1, d: 'Parking fees from every guest' },
+  gym: { n: 'Gym', c: 1500, w: 13, s: [.17, .05, .05], p: .02, t: 1, d: 'Business guests' },
+  park: { n: 'Parking garage', c: 1700, w: 6, s: [.05, .05, .08], p: .01, inc: 2, t: 1, d: 'Parking fees from every guest' },
   kids: { n: 'Kids club', c: 2300, w: 22, s: [0, .27, .04], p: .02, t: 2, d: 'Leisure guests with families' },
   lounge: { n: 'Executive lounge', c: 4200, w: 32, s: [.32, 0, .05], p: .05, t: 3, d: 'Business guests who pay more' },
-  ball: { n: 'Ballroom', c: 5200, w: 30, s: [.05, .05, .62], p: .03, inc: 4, t: 3, d: 'Groups, weddings and event income' } };
+  ball: { n: 'Ballroom', c: 5200, w: 30, s: [.05, .05, .62], p: .03, inc: 4, t: 3, d: 'Groups, weddings and event income' },
+  garden: { n: 'Garden terrace', c: 1900, w: 14, s: [.03, .19, .16], p: .03, t: 1, d: 'Leisure guests and small groups' },
+  shop: { n: 'Gift shop', c: 1500, w: 11, s: [0, .06, .04], p: 0, inc: 3, t: 1, d: 'Sales to every guest' } };
 // an improved amenity (its key is in h.plus) draws and earns half as much again
 const BETTER = 1.5, amUp = (h, k) => h.plus && h.plus.includes(k) ? BETTER : 1, amSum = (h, f) => h.am.reduce((a, k) => a + f(AM[k]) * amUp(h, k), 0);
-const amA = k => ['conf', 'park'].includes(k) ? AM[k].n.toLowerCase() : (k === 'lounge' ? 'an ' : 'a ') + AM[k].n.toLowerCase();
+const amA = k => k === 'conf' ? AM[k].n.toLowerCase() : (k === 'lounge' ? 'an ' : 'a ') + AM[k].n.toLowerCase();
 // New rooms: how many, weeks closed, and the price per room against a whole new hotel. They share the lobby and front desk
 // that are already there, so rooms added this way (h.more) cost less to run and bring in more guests.
 const ADD = { 10: { w: 7, c: .55 }, 20: { w: 10, c: .5 }, 40: { w: 15, c: .46 } }, SHARED = .4, DRAW = .4, runs = h => h.rooms - SHARED * (h.more || 0), addN = a => ADD[a] ? +a : 20;
