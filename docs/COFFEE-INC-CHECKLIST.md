@@ -31,8 +31,8 @@ Status is for the full game build in issue #19, read from the code:
 
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
-| Offices with departments | Four department heads | Part | No head office to buy or grow. No HR, products, engineering or investment |
-| Executives (COO, CFO, CTO, CMO) | Department heads | Part | No executive level above them |
+| Offices with departments | Three offices to move into, four new departments, four department heads | Have | |
+| Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
 | Stock options for executives | None | No | |
 | Board meetings, executive pay | The board can replace you | Part | No meetings or votes |
 | Dividends | Payouts to yourself and shareholders | Have | |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 17 have, 19 part, 8 no.
+Count: 19 have, 17 part, 8 no.
 
 ## Extras Coffee Inc 2 does not list
 

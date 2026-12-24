@@ -142,7 +142,7 @@ const GRACE = 26; // you took over a loan you did not choose, so the bank waits 
 function deeper(s) {
   brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
   const cover = coverage(s); if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < 1 || ltv(s) > .85)) { s.weak = (s.weak || 0) + 1; if (s.weak === 8 && !s.sur) { s.sur = .01; s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > 1.15 && ltv(s) < .78) { s.sur = 0; say(s, 'The bank took the extra point off your rate.', 'good'); } }
-  const f = s.week - (s.trouble || -99) >= 6 && mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev) { s.ev = { i: EVI('Trouble in the building'), h: f.id }; s.trouble = s.week; }
+  const f = s.week - (s.trouble || -99) >= 6 && mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev && !cooFix(s, f)) { s.ev = { i: EVI('Trouble in the building'), h: f.id }; s.trouble = s.week; }
   if (!s.ev) opening(s);
   if (!s.ev) { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: typeof WALT[i][1] === 'function' ? WALT[i][1](s) : WALT[i][1] } }; } }
   if (s.talk) { s.talk.pat--; if (s.talk.pat <= 0) s.talk = null; }
