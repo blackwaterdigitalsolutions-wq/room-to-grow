@@ -35,7 +35,7 @@ const EXEC = {
   coo: { n: 'Chief operating officer', s: 'COO', r: 'ops', d: 'Runs the hotels day to day.', jobs: { care: ['Repairs and refreshes', 'Even where there is no manager.'], staff: ['Hiring managers', 'Fills empty desks, trains people and keeps them happy.'], rates: ['Room rates', 'Turns on managed rates everywhere.'] } },
   cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'Whenever you owe more than 45% of what your hotels are worth.'], lock: ['Locking good rates', 'When bank rates are low.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
   cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
-  cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Keeps trying new ideas until you have three great ones.'], amen: ['Amenities', 'Adds what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } } };
+  cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Keeps trying new ideas until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } } };
 const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }], KEEP = [1e5, 5e5, 2e6];
 const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r) { const k = +clamp(1.5 + rnd(s) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(s) * .25) / 10) * 10, mood: 68 }; }
@@ -86,9 +86,9 @@ const RUN = {
     const hs = mine(s); if (!hs.length) return;
     if (x.on.ideas) { const c = sigCost(s), top = topSigs(s); if ((top.length < 3 || top[2].q < 4) && may(s, x, c)) { const ks = Object.keys(SIG), k = ks[s.sig.list.length % ks.length]; if (startSig(s, k)) { spend(s, x, c); note_(s, x, `is testing ${SIG[k].n.toLowerCase()}`, c); } } }
     const h = hs[s.week % hs.length]; if (h.work || shut(h)) return; // one hotel gets a proper look each week
-    if (x.on.amen && h.am.length < T[h.t].am && h.cond > 55) {
-      const a = Object.keys(AM).filter(k => AM[k].t <= h.t && !h.am.includes(k)).map(k => ({ k, c: workCost(s, h, 'amen', k), g: workGain(s, h, 'amen', k) })).filter(o => o.g > 0 && o.c / o.g < 156).sort((p, q) => p.c / p.g - q.c / q.g);
-      const o = a[a.length > 1 && rnd(s) > .55 + x.k * .05 ? 1 : 0]; if (o && may(s, x, o.c) && doWork(s, h, 'amen', o.k)) { spend(s, x, o.c); note_(s, x, `is adding a ${AM[o.k].n.toLowerCase().replace(/s$/, '')} at ${h.name}`, o.c); return; }
+    if (x.on.amen && h.cond > 55) { // a new amenity while there is space, or a better version of one that is there
+      const a = Object.keys(AM).filter(k => AM[k].t <= h.t && (h.am.includes(k) ? amUp(h, k) === 1 : h.am.length < T[h.t].am)).map(k => ({ k, j: h.am.includes(k) ? 'better' : 'amen' })).map(o => ({ ...o, c: workCost(s, h, o.j, o.k), g: workGain(s, h, o.j, o.k) })).filter(o => o.g > 0 && o.c / o.g < 156).sort((p, q) => p.c / p.g - q.c / q.g);
+      const o = a[a.length > 1 && rnd(s) > .55 + x.k * .05 ? 1 : 0]; if (o && may(s, x, o.c) && doWork(s, h, o.j, o.k)) { spend(s, x, o.c); note_(s, x, `is ${o.j === 'better' ? `improving the ${AM[o.k].n.toLowerCase()}` : `adding ${amA(o.k)}`} at ${h.name}`, o.c); return; }
     }
     if (x.on.look && fresh(s, h) < .15) { const m = D[h.d].mix, g = m.indexOf(Math.max(...m)), k = Object.keys(DECO).find(k => DECO[k].s === g), c = decoCost(s, h); if (may(s, x, c) && setDeco(s, h, k)) { spend(s, x, c); note_(s, x, `gave ${h.name} a new look`, c); } }
   } };

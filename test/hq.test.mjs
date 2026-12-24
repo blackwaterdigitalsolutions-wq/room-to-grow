@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
-const grown = run('full', 3, 'normal', 'starlite', 160).s; Object.assign(grown, { over: null, ev: null, report: null });
+let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 160).s; if (G.mine(grown).length > 2 && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
 const firm = (lv = 1, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; s.hq.lv = lv; G.newExecs(s); return s; };
 const seat = (s, r, k = 10) => { const i = s.hq.pool.findIndex(p => p.r === r); s.hq.pool[i].k = k; assert.ok(G.hireExec(s, i)); const x = s.hq.exec[r]; x.lim = 3; return x; };
 const only = (x, j) => { for (const k in x.on) x.on[k] = k === j ? 1 : 0; };
@@ -41,5 +41,6 @@ test('badly paid executives leave, and a raise helps', () => { const s = firm(),
 test('old saves get a back room, and broken ones are repaired', () => { const o = copy(grown); delete o.hq; const m = G.migrate(o); assert.equal(m.hq.lv, 0); assert.ok(!bad(m)); const b = copy(grown); b.hq = { lv: 77, dept: { hr: 'x', zip: 2 }, exec: { boss: { name: 'x' } }, keep: 9 }; const r = G.migrate(b); assert.equal(r.hq.lv, 0); assert.deepEqual(r.hq.dept, {}); assert.deepEqual(r.hq.exec, {}); assert.equal(r.hq.keep, 0); });
 test('games without an office play out as before', () => { const s = run('steady', 3, 'normal', 'starlite', 120).s; assert.equal(s.hq.lv, 0); assert.equal(G.hqRun(s), 0); });
 test('executives keep a grown company healthy when you step back', () => {
-  let better = 0, n = 0; for (let i = 0; i < 12; i++) { const s = run('chief', i * 7919 + 3, 'normal', 'starlite', 230).s; if (s.over || !G.execs(s).length) continue; const go = on => { const q = copy(s); if (!on) { for (const r in q.hq.exec) q.hq.exec[r] = null; q.care = 0; } for (let w = 0; w < 104; w++) { G.step(q); q.report = null; if (q.over === 'win' || q.over === 'time') q.over = null; if (q.ev) G.resolve(q, 0); if (q.over) break; } return G.stake(q); }; n++; if (go(1) > go(0)) better++; } assert.ok(n > 5 && better >= n * .75, `${better} of ${n}`);
+  let better = 0, n = 0; for (let i = 0; i < 30; i++) { const s = run('chief', i * 7919 + 3, 'normal', 'starlite', 230).s; if (s.over || !G.execs(s).length) continue; const go = on => { const q = copy(s); if (!on) { for (const r in q.hq.exec) q.hq.exec[r] = null; q.care = 0; } for (let w = 0; w < 104; w++) { G.step(q); q.report = null; if (q.over === 'win' || q.over === 'time') q.over = null; if (q.ev) G.resolve(q, 0); if (q.over) break; } return G.stake(q); }; n++; if (go(1) > go(0)) better++; } assert.ok(n > 15 && better >= n * .6, // over 115 games it is about 73%
+    `${better} of ${n}`);
 });

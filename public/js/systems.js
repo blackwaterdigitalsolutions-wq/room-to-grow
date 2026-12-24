@@ -81,6 +81,7 @@ const RV = {
   warm: ['They remembered my name.', 'The front desk fixed everything in a minute.', 'Staff here really care.'],
   work: ['Drilling at 8 in the morning.', 'It will be nice when it is finished.'],
   pool: ['The kids lived in the pool.'], spa: ['The spa alone is worth the trip.'], dine: ['Dinner downstairs was better than downtown.'], roof: ['Sunset from the rooftop bar. Wow.'], conf: ['Meeting rooms worked perfectly.'], bfast: ['Great breakfast. I had it twice.'],
+  gym: ['A real gym, not a closet with a bike.'], park: ['Easy parking, and the car stayed dry.'], kids: ['The kids club gave us two quiet hours.'], lounge: ['The lounge upstairs is worth the extra.'], ball: ['We danced until one in the ballroom.'],
   meh: ['It was fine.', 'Did the job for one night.', 'Clean enough, quiet enough.'] };
 function reviews(s, h) {
   const p = fair(h) / rt(s, h), a = []; const add = (k, n, w) => a.push({ k, n, w });

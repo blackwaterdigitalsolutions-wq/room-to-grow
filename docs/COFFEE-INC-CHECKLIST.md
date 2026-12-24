@@ -16,10 +16,10 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
-| Equipment | Six amenities | Have | |
+| Equipment | Eleven amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
 | Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
-| Design your own layouts | None | No | Ask Trevor first. He did not pick this one |
+| Design your own layouts | None | No | Trevor chose hotel upgrades instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
@@ -41,7 +41,7 @@ Status is for the full game build in issue #19, read from the code:
 | Business line of credit | None | No | |
 | Going public | Yes, with share sales and buybacks | Have | |
 | Buy other companies | Buy out any rival group | Part | Only hotel rivals |
-| Antitrust limits and fines | One price-fixing event | No | Nothing stops you owning everything |
+| Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
 | Politics: bills, elections, lobbying | None | No | |
 | Weekly newspaper | News line and news list | Part | No front page |
 | Insolvency weeks before bankruptcy | Six overdrawn weeks with warnings | Part | No recovery choices offered |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 19 have, 17 part, 8 no.
+Count: 21 have, 16 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
@@ -87,7 +87,7 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Board meetings with real votes once you are public.
 3. Full statements by quarter and year.
-4. Limits on size: antitrust and city politics.
+4. Limits on size: city politics.
 5. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
 6. Founder setup: portrait and logo.
 7. Deeper supply, online services and giving.
