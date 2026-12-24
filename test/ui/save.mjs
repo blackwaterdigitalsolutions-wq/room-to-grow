@@ -1,7 +1,7 @@
 // Moves a real game between two separate phone browsers with a save code. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
 const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
-const phone = async width => { const c = await b.newContext({ viewport: { width, height: 740 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_); return p; };
+const phone = async width => { const c = await b.newContext({ reducedMotion: 'reduce', viewport: { width, height: 740 }, hasTouch: true, isMobile: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_); return p; };
 const clear = async p => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); };
 const stats = async p => (await p.locator('#stats').innerText()).replace(/\n/g, ' ');
 const one = await phone(360); await one.click('[data-a=play]'); for (let i = 0; i < 9; i++) { await clear(one); await one.click('#next'); } await clear(one);

@@ -4,7 +4,7 @@ Trevor asked for "All of coffee Inc's feature plus more that would make the game
 
 The features come from the developer's App Store pages and version history (Dec 2026) and two player guides. Nobody on this project has checked them by playing it. We copy no names, text or art. Each feature is turned into its hotel version.
 
-Status is for the branch `full-game` at 45af038, read from the code:
+Status is for the full game build in issue #19, read from the code:
 
 - Have: works in the game.
 - Part: something close exists, but less than the original.
