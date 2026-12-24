@@ -1,0 +1,23 @@
+name: Test
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: npm run db:local
+      - name: Press random buttons
+        run: |
+          npx wrangler dev --port 8787 > dev.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://localhost:8787/ > /dev/null && break; sleep 1; done
+          CHROME=$(which google-chrome) npm run test:ui

@@ -1,0 +1,180 @@
+// Room to Grow: the deeper systems. Sellers, inspections, brand, calendar, reports, scenarios.
+const CEO = { mer: { name: 'Helena Voss', face: 44 }, cro: { name: 'Dex Crowley', face: 320 }, bank: { name: 'Marguerite Vale', face: 109 }, walt: { name: 'Uncle Walt', face: 272 } };
+// ---------- sellers ----------
+const WHY = {
+  retire: { mod: 0, v: { staff: .06, name: .02, cash: .02, carry: .04 }, hi: 'My knees are done with these stairs. I want to know the staff will be all right.', tip: 'Cares about the staff. Open to being paid over time.' },
+  cash: { mod: -.02, v: { staff: 0, name: 0, cash: .09, carry: -.12 }, hi: 'I need this closed quickly. Please don\'t bring me a bank and a stack of paper.', tip: 'Wants cash fast. A deal with no loan is worth a lot.' },
+  proud: { mod: .05, v: { staff: .03, name: .08, cash: 0, carry: 0 }, hi: 'My father hung that sign himself. I won\'t see it in a dumpster.', tip: 'Cares about the name on the sign.' },
+  fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'We hold forty of these. Send a number.', tip: 'Only cares about the number.' },
+  rival: { mod: 0, v: { staff: 0, name: 0, cash: .04, carry: -.12 }, hi: '', tip: 'A competitor. They will sell if the price makes sense.' } };
+const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Owed to the seller in 2 years, at 9%' } };
+const FLAW = { roof: { n: 'The roof leaks', c: .05 }, wire: { n: 'The wiring is unsafe', c: .06 }, boiler: { n: 'The boiler is failing', c: .035 }, base: { n: 'The foundation is moving', c: .1 }, damp: { n: 'There is mold in the walls', c: .045 } };
+function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
+const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
+const flawCost = h => Math.round(Math.max(value(h), h.rooms * 15e3) * FLAW[h.flaw.k].c);
+const inspectCost = h => 6000 + h.rooms * 90;
+function inspect(s, h) { if (s.co.you.cash < inspectCost(h) || h.seen) return false; s.co.you.cash -= inspectCost(h); h.seen = true; if (h.flaw) { h.flaw.known = true; h.want -= FLAW[h.flaw.k].c * .85; if (h.ask) h.ask = Math.max(.75, h.ask - FLAW[h.flaw.k].c * .85); if (s.talk && s.talk.id === h.id) { s.talk.need -= FLAW[h.flaw.k].c * .85; s.talk.ask -= FLAW[h.flaw.k].c * .7; s.talk.line = 'All right. You found it. I can come down a little.'; } } return true; }
+function armFlaw(s, h) { h.seen = false; if (h.flaw) h.flaw.due = s.week + 3 + (rnd(s) * 8 | 0); }
+// ---------- negotiation ----------
+const needOf = (s, h) => (econ(s) < .93 ? -.05 : econ(s) > 1.06 ? .04 : 0) + (h.ask ? Math.min(h.ask, Math.max(h.want, h.ask - .07)) : lowest(s, h));
+function talkOpen(s, h) { if (h.cool || h.work || !s.cities.includes(cityOf(h))) return false; const need = needOf(s, h), p = sellerOf(s, h); s.talk = { id: h.id, need, ask: Math.max(h.ask || 0, need + (h.ask ? .03 : .11)), pat: 4, line: h.o === 'ind' ? WHY[p.why].hi : h.o === 'mer' ? 'I will hear you out. Meridian does not sell in a hurry.' : 'Everything has a price, friend. Impress me.', log: [] }; return true; }
+const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] ? v[k] : 0), 0); };
+function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.min(Math.round((price - carry) * fin), room(s, [h])); return { price, carry, loan, cash: price - carry - loan }; }
+function talkOffer(s, pct, terms, fin) {
+  const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
+  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `You are ${usd(p.cash - s.co.you.cash)} short in cash.` };
+  const eff = pct + talkWorth(s, h, terms);
+  if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }
+  const gap = t.need - eff; t.pat -= gap > .2 ? 2 : 1; t.log.push(Math.round(pct * 100));
+  if (t.pat <= 0) { h.cool = 8; s.talk = null; return { ok: 0, end: 1, msg: 'They walked away. No talks for 8 weeks.' }; }
+  t.ask = Math.max(t.need, t.ask - (t.ask - t.need) * (gap > .2 ? .1 : .5));
+  t.line = gap > .2 ? ['Is that a typo?', 'You are wasting my afternoon.', 'I have had better offers from tourists.'][t.pat % 3] : gap > .08 ? ['We are not close yet.', 'You will have to do better than that.', 'I expected more from you.'][t.pat % 3] : ['Now we are talking. A bit more.', 'So close. Meet me there.', 'One more push and we shake hands.'][t.pat % 3];
+  return { ok: 0, msg: '' };
+}
+const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
+function closeDeal(s, h, p, terms) {
+  const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; const flag = h.flag; give(s, h, 'you', p.price); h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
+  if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
+}
+const sellerNote = h => h.seller ? h.seller.name : 'the seller';
+function notesWeek(s) { let x = 0; for (const n of s.notes) { x += n.amt * .09 / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x; }
+function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; s.notes.splice(i, 1); return true; }
+function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
+// ---------- brand and franchise ----------
+const flags = s => s.hotels.filter(h => h.flag);
+const fees = s => flags(s).reduce((a, h) => a + (h.rev || 0) * .09, 0);
+const support = s => flags(s).length * 160 + (s.brand ? 300 : 0);
+const feeValue = s => { if (!s.brand) return 0; s.brand.avg = s.brand.avg || 0; return Math.round(Math.max(0, s.brand.avg) * 52 * 5); };
+const BRANDFEE = 5e4, canBrand = s => !s.brand && best(s, h => h.rep) >= 70;
+function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE) return false; s.co.you.cash -= BRANDFEE; s.brand = { n, str: 22, avg: 0, camp: 0 }; say(s, `${n} is now a brand.`, 'good'); return true; }
+const flagNeed = h => Math.round(12 + h.t * 8 + h.rep * .2 + D[h.d].land * 4 + (h.id * 7 % 9));
+const flagFee = h => h.rooms * 500;
+const flagMax = s => 1 + 2 * mine(s).length;
+function askFlag(s, h) { if (!s.brand || h.o !== 'ind' || h.flag || h.fcool > s.week || !s.cities.includes(cityOf(h))) return { ok: 0, msg: 'They are not taking calls.' }; if (flags(s).length >= flagMax(s)) return { ok: 0, msg: `You can support ${flagMax(s)} franchise hotels, two for each hotel you own plus one. Own more to sign more.` }; if (s.brand.str >= flagNeed(h)) { h.flag = { since: s.week }; s.co.you.cash += flagFee(h); say(s, `${h.name} now flies the ${s.brand.n} flag and paid ${usd(flagFee(h))} to join.`, 'good'); return { ok: 1 }; } h.fcool = s.week + 8; return { ok: 0, msg: `${h.seller.name} would join a brand with a strength of about ${flagNeed(h)}. Yours is ${Math.round(s.brand.str)}. Ask again in 8 weeks.` }; }
+const campCost = s => 15e3 + 5e3 * (mine(s).length + flags(s).length);
+function campaign(s) { if (!s.brand || s.brand.camp || s.co.you.cash < campCost(s)) return false; s.co.you.cash -= campCost(s); s.brand.camp = 8; say(s, `The ${s.brand.n} campaign is running for 8 weeks.`); return true; }
+function brandWeek(s) {
+  const b = s.brand; if (!b) return; const own = mine(s).filter(h => !shut(h)), rep = own.length ? own.reduce((a, h) => a + h.rep, 0) / own.length : 0;
+  const goal = clamp((rep - 40) * .95 + Math.min(30, (own.length + flags(s).length) * 2) + (b.camp ? 22 : 0) + skill(s, 'mkt') * 2, 0, 100); b.str += (goal - b.str) * .035; if (b.camp) b.camp--; b.avg = (b.avg || 0) + (fees(s) - support(s) - (b.avg || 0)) * .06;
+  for (const h of flags(s)) if (h.o === 'ind' && b.str < flagNeed(h) - 12) { h.flag = null; h.fcool = s.week + 26; say(s, `${h.name} dropped the ${b.n} flag. The brand is slipping.`, 'bad'); }
+}
+// ---------- calendar ----------
+const FEST = [['Air Expo', 'Logistics Summit'], ['Medical Convention', 'Film Festival', 'Book Fair'], ['Regatta', 'Seafood Festival', 'Jazz Weekend'], ['Truck Rally', 'Snowmobile Meet'], ['Lantern Festival', 'Chocolate Fair'], ['Downhill Cup', 'Freestyle Week'], ['Rail Centenary', 'Student Games'], ['Banking Forum', 'Tech Congress'], ['State Visit', 'Flower Show', 'Opera Season']];
+const BADN = ['Roadworks', 'Transit strike', 'Water main repairs'];
+function calendar(s) {
+  s.cal = s.cal.filter(e => e.w + e.len > s.week); const far = Math.max(s.week, ...s.cal.map(e => e.w));
+  if (s.cal.filter(e => e.w > s.week).length < 5) { const cs = s.cities.length < 3 ? [...s.cities, ...s.cities] : s.cities, d = cs[rnd(s) * cs.length | 0] * 3 + (rnd(s) * 3 | 0), bad = rnd(s) < .24; s.cal.push({ w: Math.max(far + 2 + (rnd(s) * 6 | 0), s.week + 4), d, len: bad ? 3 : 1 + (rnd(s) * 3 | 0), n: bad ? BADN[rnd(s) * 3 | 0] : FEST[d][rnd(s) * FEST[d].length | 0], up: bad ? .7 : +(1.35 + rnd(s) * .55).toFixed(2) }); }
+  s.boost = Array(9).fill(1); for (const e of s.cal) { if (e.w <= s.week && s.week < e.w + e.len) s.boost[e.d] *= e.up; if (e.w === s.week && s.cities.includes(Math.floor(e.d / 3))) say(s, `${e.n} started on ${D[e.d].name}.`, e.up > 1 ? 'good' : 'bad'); }
+}
+// ---------- reviews ----------
+const RV = {
+  worn: ['The carpet has seen things. So have I, now.', 'Shower ran brown for a minute.', 'My lamp was held together with tape.', 'Nice people. Tired building.'],
+  fresh: ['Everything looked brand new.', 'Spotless room and a great bed.', 'Best sleep I have had on the road.'],
+  dear: ['Fine room, silly price.', 'I paid how much for this?', 'Lovely, but the bill stung.'],
+  cheap: ['Could not believe the price.', 'Great value. I will be back.', 'A bargain for this street.'],
+  thin: ['Nobody at the desk for 20 minutes.', 'I made my own bed.', 'One person was running the whole place.'],
+  warm: ['They remembered my name.', 'The front desk fixed everything in a minute.', 'Staff here really care.'],
+  work: ['Drilling at 8 in the morning.', 'It will be nice when it is finished.'],
+  pool: ['The kids lived in the pool.'], spa: ['The spa alone is worth the trip.'], dine: ['Dinner downstairs was better than downtown.'], roof: ['Sunset from the rooftop bar. Wow.'], conf: ['Meeting rooms worked perfectly.'], bfast: ['Great breakfast. I had it twice.'],
+  meh: ['It was fine.', 'Did the job for one night.', 'Clean enough, quiet enough.'] };
+function reviews(s, h) {
+  const p = fair(h) / rt(s, h), a = []; const add = (k, n, w) => a.push({ k, n, w });
+  if (h.cond < 50) add('worn', 2, 60 - h.cond); if (h.cond > 82) add('fresh', 5, 14); if (p < .92) add('dear', 2, (1 - p) * 90); if (p > 1.32) add('cheap', 5, 9); if (!h.staff) add('thin', 2, 16); if (h.staff === 2) add('warm', 5, 12); if (h.work) add('work', 2, 13); h.am.forEach(k => add(k, 5, 7)); add('meh', 3, 5);
+  a.sort((x, y) => y.w - x.w); const q = Math.floor(s.week / 3); return a.slice(0, 3).map((x, i) => ({ stars: x.n, t: RV[x.k][(q + h.id + i) % RV[x.k].length], by: FIRST[(q * 5 + h.id * 3 + i * 7) % FIRST.length] }));
+}
+function alerts(s, h) {
+  const a = []; if (h.work) a.push([0, `${h.work.w} weeks of work left`]); if (h.flaw && h.flaw.known) a.push([2, 'Needs a repair']); if (h.cond < 45 && !h.work) a.push([2, 'Rooms are worn out']); if (!h.work && h.last < 0) a.push([2, 'Losing money']);
+  if (!h.mgr && !h.work && h.occ > .93) a.push([1, 'Full. Try a higher rate']); if (!h.mgr && !h.work && h.occ < .5) a.push([1, 'Half empty. Try a lower rate']); const e = s.cal.find(e => e.d === h.d && e.up > 1 && e.w > s.week && e.w - s.week < 5); if (e && !h.surge && !h.work) a.push([1, `${e.n} in ${e.w - s.week} week${e.w - s.week === 1 ? '' : 's'}`]); return a.sort((x, y) => y[0] - x[0]);
+}
+// ---------- more calls and letters ----------
+EV.push(
+  { t: 'Crowley wants a quiet word', who: 'cro', f: s => !s.co.cro.gone && s.week > 16 && pick(s, h => s.hotels.some(x => x.o === 'cro' && x.d === h.d)), b: h => `"You keep ${D[h.d].name} high, I keep it high, nobody gets hurt. Just between us." It is also illegal.`,
+    c: () => [['Hang up on him', s => { s.rep0 = 1; mine(s).forEach(h => h.rep += 1); }], ['Go along with it', s => { if (rnd(s) < .4) { const f = Math.max(4e4, port(s) * .015); pay(s, f); mine(s).forEach(h => h.rep -= 6); say(s, `Regulators found out about the price fixing. You paid a ${usd(f)} fine.`, 'bad'); } else { pay(s, -port(s) * .008); say(s, `The arrangement paid ${usd(port(s) * .008)}. Nobody noticed this time.`); } }]] },
+  { t: 'Crowley needs a favor', who: 'cro', f: s => { if (s.co.cro.gone || s.week < 14) return null; const h = mine(s, 'cro').filter(h => !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; return h && s.co.you.cash > value(h) * .3 && mine(s, 'cro').length > 2 ? h : null; }, b: h => `"I need money by Friday. ${h.name} is yours for ${usd(value(h) * .88)}. The bank says ${usd(value(h))}. No inspections, no questions."`,
+    c: (h, s) => { const p = plan(s, h, .88, {}, .8); return [[`Shake on it, ${usd(p.cash)} cash and a ${usd(p.loan)} loan`, s => { if (s.co.you.cash >= p.cash) { if (rnd(s) < .4) h.flaw = { k: Object.keys(FLAW)[rnd(s) * 5 | 0], known: false }; closeDeal(s, h, p, {}); } else say(s, 'You did not have the cash.'); }], ['Too good to be true', () => { }]]; } },
+  { t: 'Voss makes an offer', who: 'mer', f: s => !s.co.mer.gone && mine(s).length > 2 && s.co.mer.cash > 4e5 && pick(s, h => !h.work && h.rep > 60), b: h => `"You have looked after ${h.name}. Meridian will pay ${usd(value(h) * 1.27)}, a good deal more than the bank says. Do take your time."`,
+    c: h => [['Keep it', () => { }], [`Sell it to her`, s => { pay(s, -value(h) * 1.27); s.co.mer.debt += value(h) * 1.27; h.o = 'mer'; h.mgr = true; h.surge = 0; h.flaw = null; h.cool = 26; say(s, `Meridian now owns ${h.name}.`, 'rival'); }]] },
+  { t: 'Your banker is calling', who: 'bank', skip: 1, f: () => null, b: () => '"Your hotels no longer cover what you owe. I have to add a point to your rate until they do. Sell something, pay some down, or fix what is losing money."', c: () => [['Understood', () => { }]] },
+  { t: 'Trouble in the building', skip: 1, f: () => null, b: h => `${FLAW[h.flaw.k].n} at ${h.name}.${h.flaw.known ? ' You knew this was coming.' : ' An inspection would have caught it.'}`,
+    c: h => { const c = flawCost(h); return [[`Fix it for ${usd(c)}`, s => { pay(s, c); h.flaw = null; }], ['Live with it', s => { h.cond -= 22; h.rep -= 12; h.flaw.due = s.week + 12; h.flaw.known = true; }]]; } },
+  { t: 'A letter from Uncle Walt', who: 'walt', skip: 1, f: () => null, b: (h, s, x) => x.t, c: () => [['Fold it back up', () => { }]] });
+const EVI = t => EV.findIndex(e => e.t === t);
+const WALT = [
+  [s => s.done.includes(0) && s.week > 3, '"They tell me the Starlite has new carpet. Your aunt picked the old one. She hated it by Tuesday. Watch the rate, kid. An empty room is a banana. It does not keep."'],
+  [s => mine(s).length >= 2, '"Two hotels. That is when it stops being a building and starts being a business. I never got past one. Do not tell anyone I said so."'],
+  [s => s.co.you.debt > 6e6, '"I hear you owe the bank more than I earned in my life. Debt is a fine horse. Just know who is riding."'],
+  [s => s.cities.length > 1, '"Pine Summit! I honeymooned there. It rained. Save your winter money, because summer up there is one long nap."'],
+  [s => stake(s) > 8e6, '"I bet your cousin you would not make ten million. I would like to lose that bet. Hurry up, I am old."']];
+// ---------- each week ----------
+function deeper(s) {
+  brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
+  const cover = coverage(s); if (s.co.you.debt > 3e5 && (cover < 1 || ltv(s) > .85)) { s.weak = (s.weak || 0) + 1; if (s.weak === 8 && !s.sur) { s.sur = .01; s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > 1.15 && ltv(s) < .78) { s.sur = 0; say(s, 'The bank took the extra point off your rate.', 'good'); } }
+  const f = mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev) s.ev = { i: EVI('Trouble in the building'), h: f.id };
+  if (!s.ev) { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: WALT[i][1] } }; } }
+  if (s.talk) { s.talk.pat--; if (s.talk.pat <= 0) s.talk = null; }
+  if (s.week % 52 === 1 && s.week > 2) for (const i of s.cities) { const a = s.hotels.filter(h => cityOf(h) === i && !shut(h)).sort((x, y) => y.rep - x.rep)[0]; if (!a) continue; const you = a.o === 'you'; if (you) { a.rep = Math.min(100, a.rep + 5); if (s.brand) s.brand.str = Math.min(100, s.brand.str + 6); s.awards = (s.awards || 0) + 1; } say(s, `${a.name} won hotel of the year in ${CITY[i].n}.`, you ? 'good' : 'rival'); }
+  if ((s.week - 1) % 13 === 0) {
+    const q = s.qtr, now = stake(s), was = q.nw || now, b = mine(s).filter(h => !h.work && h.hist.length).sort((x, y) => noi(y) / value(y) - noi(x) / value(x)), g = was > 0 ? now / was - 1 : 0;
+    s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.co[o].gone ? null : worth(s, o) - ((q.riv || [])[k] || worth(s, o))), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
+  }
+}
+const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026); return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
+// ---------- starting points ----------
+const SCEN = {
+  starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
+  mess: { n: 'The mess', d: 'Four tired hotels and far too much debt. Fix it or sell it.' },
+  snow: { n: 'First snow', d: 'A small inn in Pine Summit. Winter is everything.' } };
+function setup(s, scen) {
+  s.scen = scen; const y = s.hotels[0], c = s.co.you;
+  for (const h of s.hotels) if (h.o === 'ind') { h.rooms = Math.round(h.rooms * (.88 + rnd(s) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(s) - .5) * 22, 30, 88); meet(s, h); }
+  if (scen === 'mess') { for (const n of ['Cedar Court', 'The Alder', 'Gull House']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rate = Math.round(fair(h) * .8); h.val *= .85; } c.debt = Math.round(port(s) * .75); say(s, 'You took over four tired hotels, and the bank is watching closely.'); }
+  else if (scen === 'snow') { const t = s.hotels.find(h => h.name === 'Snowdrop'), a = { ...t }; s.hotels = s.hotels.filter(h => h !== y); Object.assign(t, { o: 'you', mgr: false, cond: 46, rep: 50, rooms: 36, flaw: null, ask: 0 }); t.val = Math.max(a.val, 7e5); t.rate = Math.round(fair(t) * .85); c.debt = Math.round(t.val * .55); s.cities = [1]; const e = s.hotels.find(h => h.name === 'Trailhead'); e.ask = 1.03; e.listed = 6; say(s, 'You bought the Snowdrop on a whim. The snow is already falling.'); }
+  else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
+  calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
+}
+function hydrate(s) { s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } return s; }
+// ---------- badges, kept across games ----------
+const BADGE = [
+  ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
+  ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own a hotel in every city', s => new Set(mine(s).map(cityOf)).size === 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => s.done.includes(10) && s.week <= END + 1],
+  ['ipo', 'Ring the bell', 'Go public', s => s.pub.on], ['buyout', 'Whole table', 'Buy out a rival group', s => RIV.some(o => s.co[o].gone === 'bought')], ['mess', 'Cleaned up', 'Reach $5M from The mess', s => s.scen === 'mess' && stake(s) >= 5e6], ['snow', 'Snowed in', 'Reach $5M from First snow', s => s.scen === 'snow' && stake(s) >= 5e6]];
+
+// ---------- the economy ----------
+let mood = 1; // how generous valuations are right now
+const ECON = [
+  { n: 'Steady', v: 1, len: [38, 62], d: 'Travel is normal. Nothing to fear, nothing to chase.' },
+  { n: 'Boom', v: 1.08, len: [24, 38], d: 'Everyone is traveling and sellers are greedy. A good time to sell, or to pay down debt.' },
+  { n: 'Cooling', v: .95, len: [10, 18], d: 'Bookings are softening. Hold more cash than feels comfortable.' },
+  { n: 'Recession', v: .84, len: [18, 30], d: 'Rooms sit empty and owners get nervous. If you kept cash, this is when you buy.' }];
+const econ = s => { const v = s.econ ? s.econ.v : 1; mood = 1 + (v - 1) * .7; return v; };
+function economy(s) {
+  const e = s.econ, P = ECON[e.k]; e.v += (P.v - e.v) * .12; e.left--; econ(s);
+  if (e.left === 7) { const nx = (e.k + 1) % 4, right = rnd(s) < .8, say2 = { 1: 'Airlines are adding flights. Some expect a travel boom.', 2: 'Business bookings are slipping. Some expect the boom to end.', 3: 'Factories are cutting hours. Some expect a recession.', 0: 'Hiring is picking up. Some think the worst is over.' }; if (right) say(s, say2[nx], nx === 2 || nx === 3 ? 'bad' : 'good'); }
+  if (e.left <= 0) { e.k = (e.k + 1) % 4; const L = ECON[e.k].len; e.left = L[0] + (rnd(s) * (L[1] - L[0]) | 0); say(s, { 0: 'The economy has settled down.', 1: 'It is a boom. Hotels are filling up everywhere.', 2: 'The boom is over. Bookings are cooling.', 3: 'A recession has started. Travel is falling fast.' }[e.k], e.k > 1 ? 'bad' : 'good'); }
+}
+// ---------- corporate contracts ----------
+const FIRM = [['Northgate Airlines', 'crew rooms'], ['Halden Rail', 'track crews'], ['Bright Dental', 'training weeks'], ['State University', 'visiting staff'], ['Marlin Pictures', 'a film crew'], ['Oakline Insurance', 'claims teams'], ['City Opera', 'touring singers'], ['Tern Shipping', 'dock engineers'], ['Everlight Power', 'line crews'], ['Summit Tours', 'coach groups']];
+function bidsWeek(s) {
+  s.bids = s.bids.filter(b => b.until > s.week && s.hotels.some(h => h.id === b.h && h.o === 'you' && !h.con && !shut(h)));
+  for (const h of mine(s)) { const c = h.con; if (!c) continue; if (h.rep < c.rep - 10 || h.cond < 38) { h.con = null; h.rep = Math.max(0, h.rep - 5); say(s, `${c.n} pulled out of ${h.name}. Standards slipped.`, 'bad'); } else if (s.week >= c.until) { h.con = null; h.rep = Math.min(100, h.rep + 2); say(s, `The ${c.n} contract at ${h.name} ended on good terms.`); } }
+  if (s.week > 7 && s.bids.length < 3 && rnd(s) < .11) {
+    const a = mine(s).filter(h => !h.con && !h.work && h.rep > 45 && !s.bids.some(b => b.h === h.id)); if (!a.length) return; const h = a[rnd(s) * a.length | 0], f = FIRM[rnd(s) * FIRM.length | 0], m = D[h.d].mix, sh = .15 + rnd(s) * .27;
+    const wants = Object.keys(AM).filter(k => AM[k].t <= h.t && !h.am.includes(k)), need = wants.length && rnd(s) < .3 ? wants[rnd(s) * wants.length | 0] : null;
+    s.bids.push({ id: s.nid++, h: h.id, n: f[0], w: f[1], rooms: Math.max(4, Math.round(h.rooms * sh)), rate: Math.round(fair(h) * (.57 + rnd(s) * .2 + (m[0] > .4 ? .03 : 0) + (need ? .1 : 0))), len: [13, 26, 39][rnd(s) * 3 | 0], rep: Math.round(clamp(h.rep - 6 + rnd(s) * 6, 40, 85)), need, until: s.week + 5 }); say(s, `${f[0]} wants rooms at ${h.name}.`, 'deal');
+  }
+}
+const bidOk = (s, b) => { const h = s.hotels.find(x => x.id === b.h); return h && h.o === 'you' && !h.con && (!b.need || h.am.includes(b.need)) && h.rep >= b.rep; };
+function takeBid(s, id) { const b = s.bids.find(x => x.id === id); if (!b || !bidOk(s, b)) return false; const h = s.hotels.find(x => x.id === b.h); h.con = { n: b.n, w: b.w, rooms: b.rooms, rate: b.rate, until: s.week + b.len, rep: b.rep }; s.bids = s.bids.filter(x => x !== b); s.cons = (s.cons || 0) + 1; say(s, `${b.n} booked ${b.rooms} rooms at ${h.name} for ${b.len} weeks.`, 'good'); return true; }
+// ---------- paint ----------
+const PAINT = 3000;
+function paint(s, h, i) { if (h.paint === i || s.co.you.cash < PAINT) return false; s.co.you.cash -= PAINT; h.paint = i; h.rep = Math.min(100, h.rep + 1); return true; }
+// ---------- the end of the story ----------
+function legacy(s) {
+  const w = stake(s), f = flags(s).length, n = mine(s).length, out = RIV.filter(o => s.co[o].gone === 'bought').length, y = Math.max(1, Math.round(s.week / 52));
+  const t = out === 2 ? ['The Last Name in Town', 'There used to be three hotel groups. Now there is one phone number.'] : w >= 5e7 ? ['The Hotelier', 'They teach your deals in business school, mostly the lucky ones.'] : f >= 8 && f > n ? ['The Flag Planter', 'You own very little and your name is on everything.'] : s.pub.on && s.pub.own < .5 ? ['The Chair', 'You own less than half and still pick the carpet.'] : s.co.you.debt < 1 && w > 3e6 ? ['Free and Clear', 'Nobody holds paper on you. Banks send you fruit baskets.'] : ltv(s) > .6 ? ['The Tightrope Walker', 'You borrowed your way up and never once looked down.'] : n >= 8 ? ['The Collector', 'You never met a building you did not want to fix.'] : w >= GOAL ? ['The Long Bet', 'Your cousin paid up. Walt framed the check.'] : best(s, h => h.rep) > 88 ? ['The Innkeeper', 'Not the richest in town, but guests ask for you by name.'] : ['The Motel Keeper', 'You kept the lights on. Most people don\'t.'];
+  return { title: t[0], line: t[1], worth: w, week: s.week, years: y, hotels: n, flags: f, deals: s.deals || 0, awards: s.awards || 0, scen: s.scen, level: s.level };
+}
+BADGE.push(['con', 'Repeat business', 'Sign five corporate contracts', s => s.cons >= 5], ['storm', 'Weathered it', 'End a recession worth more than you started it', s => { if (s.econ.k === 3 && !s.rec) s.rec = stake(s); if (s.econ.k === 0 && s.rec) { const r = stake(s) > s.rec; s.rec = 0; return r; } return false; }], ['low', 'Bought the dip', 'Buy a hotel during a recession', s => s.econ.k === 3 && (s.deals || 0) > (s.d0 === undefined ? (s.d0 = s.deals || 0) : s.d0) || (s.econ.k !== 3 && (s.d0 = undefined, false))]);
+// ---------- what is open yet: the first weeks stay simple ----------
+const OPEN = { hotel: () => true, news: () => true, money: s => s.done.length > 0 || s.week > 5, deals: s => s.done.length > 0 || s.week > 5, team: s => !!s.brand || best(s, h => h.rep) >= 62 || s.week > 11, rivals: s => s.week > 9 || mine(s).length > 1 };
+const LOCK = { money: 'Refresh your hotel first. The bank can wait.', deals: 'Refresh your hotel first, then go shopping.', team: 'Opens when a hotel reaches a reputation of 62.', rivals: 'Opens in week 10. For now, look after your own place.' };
