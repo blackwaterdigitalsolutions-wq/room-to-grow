@@ -105,15 +105,17 @@ function market(s, sd = .07) {
       if (shut(h)) { h.last = -Math.round(sum(costs(s, h, 0))); h.occ = 0; h.rev = 0; h.nights = 0; }
       if (--h.work.w <= 0) finish(s, h);
     }
-    h.val += (target(h) - h.val) * (h.work && h.work.k === 'build' ? 1 : .1);
+    if (h.work && h.work.k === 'build') h.val = target(h); else if (!h.work) h.val += (target(h) - h.val) * .1; // no repricing while work is under way
   }
 }
+// Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
+const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5 };
 function finish(s, h) {
-  const { k, a, paid } = h.work; h.work = null;
-  if (k === 'refresh') { h.cond = 94; h.rep = Math.min(100, h.rep + 6); h.val += paid * .5; }
-  if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); h.hist = []; h.rate = Math.round(fair(h) * .85); h.val += paid * .9; }
-  if (k === 'wing') { h.rooms += 20; h.hist = []; h.val += paid * .9; }
-  if (k === 'amen') { h.am.push(a); h.val += paid * .5; }
+  const { k, a, paid, counted } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
+  if (k === 'refresh') { h.cond = 94; h.rep = Math.min(100, h.rep + 6); }
+  if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); h.hist = []; h.rate = Math.round(fair(h) * .85); }
+  if (k === 'wing') { h.rooms += 20; h.hist = []; }
+  if (k === 'amen') { h.am.push(a); }
   if (k === 'build') h.rate = Math.round(fair(h) * .82);
   if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' ? `${h.name} now has a ${AM[a].n.toLowerCase()}.`.replace('a meeting rooms', 'meeting rooms') : `The work at ${h.name} is finished.`, 'good');
 }
@@ -163,7 +165,7 @@ function openCity(s, i) { const c = s.co.you; if (s.cities.includes(i) || stake(
 const off = (s, h) => h.o === 'you' ? 1 - skill(s, 'dev') * .03 : 1;
 function workCost(s, h, k, a) { return Math.round(off(s, h) * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : 20 * T[h.t].repl * .95)); }
 const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, build: 14 };
-function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am)) return false; co.cash -= c; h.work = { k, a, w: WEEKS[k], paid: c }; return true; }
+function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am)) return false; co.cash -= c; h.work = { k, a, w: WEEKS[k], paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
 const buildCost = (s, t, d, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land) * (you ? 1 - skill(s, 'dev') * .03 : 1));
 function build(s, o, d, slot, t, name) { const c = buildCost(s, t, d, o === 'you'); if (s.co[o].cash < c) return null; s.co[o].cash -= c; const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
@@ -256,7 +258,7 @@ const nextGoal = s => GO.findIndex((g, i) => !s.done.includes(i));
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = [];
-  const c = s.co.you, before = c.cash; economy(s); calendar(s); market(s);
+  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s) }; economy(s); calendar(s); market(s);
   const hs = mine(s), op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * rateOf(s) / 52, am = Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s); c.cash += op - int - am - hq + fee - note; c.debt -= am; if (s.auto) hs.forEach(h => { if (h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, net: Math.round(op - int - am - hq + fee - note) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
@@ -273,6 +275,7 @@ function step(s) {
   deeper(s); checkGoals(s);
   if (!s.over && !s.ev && rnd(s) < .15 && s.week > 3) for (let q = 0; q < 6 && !s.ev; q++) { const i = rnd(s) * EV.length | 0, x = EV[i].skip ? null : EV[i].f(s); if (x && i !== s.lastEv) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; } }
   s.late = c.cash < 0 ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
+  s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee;
   track(s);
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
