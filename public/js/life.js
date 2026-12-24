@@ -187,12 +187,12 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); lawWeek(s); }
 function lifeStart(s) {
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
@@ -213,6 +213,39 @@ function workGain(s, h, k, a) {
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') h.rooms += 20; if (k === 'amen') h.am = [...h.am, a];
   const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
 }
+// ---------- limits on size ----------
+// Share of a city is your part of its rooms. Over WATCH the city warns you. Over LIMIT, and at least 8 weeks after the
+// warning, it opens an inquiry. s.law[city] = { warn: week of the warning, calm: no inquiry before this week,
+// till: sell down by this week, n: fines so far }
+const WATCH = .4, LIMIT = .5, NOTICE = 8, SELLBY = 26;
+const inCity = (s, c) => s.hotels.filter(h => cityOf(h) === c), roomsOf = a => a.reduce((n, h) => n + h.rooms, 0);
+const share = (s, c, o = 'you') => roomsOf(inCity(s, c).filter(h => h.o === o)) / (roomsOf(inCity(s, c)) || 1);
+// your share if you also owned these hotels, or built this many new rooms
+const shareWith = (s, c, more, built = 0) => (roomsOf(inCity(s, c).filter(h => h.o === 'you' || more.includes(h))) + built) / (roomsOf(inCity(s, c)) + built || 1);
+const cityVal = (s, c) => inCity(s, c).filter(h => h.o === 'you').reduce((a, h) => a + value(h), 0);
+const lawFine = (s, c) => Math.round(cityVal(s, c) * Math.min(.08, (.02 + Math.max(0, share(s, c) - LIMIT) * .06) * 1.5 ** (s.law[c] ? s.law[c].n : 0)));
+const lawFight = (s, c) => Math.round(cityVal(s, c) * .01), lawOdds = (s, c) => clamp(.6 - Math.max(0, share(s, c) - LIMIT) * .8 - (s.law[c] ? s.law[c].n : 0) * .08, .1, .6);
+function lawOrder(s, c) { s.law[c].till = s.week + SELLBY; say(s, `You have ${SELLBY} weeks to get down to half of the rooms in ${CITY[c].n}.`, 'bad'); }
+function lawWeek(s) {
+  for (const c of [0, 1, 2]) {
+    const x = share(s, c), l = s.law[c]; if (x <= WATCH && !(l && l.till)) { if (l) l.warn = 0; continue; }
+    const r = l || (s.law[c] = { warn: 0, calm: 0, till: 0, n: 0 }); if (!r.warn) { r.warn = s.week; say(s, `You own ${Math.round(x * 100)}% of the rooms in ${CITY[c].n}. Past half, the city opens an inquiry.`, 'bad'); }
+    if (r.till && x <= LIMIT) { r.till = 0; say(s, `${CITY[c].n} closed its case. You are back under the limit.`, 'good'); }
+    if (r.till && s.week < r.till) { const n = r.till - s.week; if (n === 13 || n === 4) say(s, `${n} weeks left to sell down in ${CITY[c].n}.`, 'bad'); }
+    else if (r.till && s.ev) continue; // an open question may be about one of these hotels, so wait
+    else if (r.till) { // out of time: the city sells your smallest hotels for you, cheaply
+      for (const h of inCity(s, c).filter(h => h.o === 'you' && !h.work).sort((a, b) => a.rooms - b.rooms)) { if (share(s, c) <= LIMIT) break; const p = Math.round(value(h) * .85); pay(s, -p); h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `The city forced the sale of ${h.name} for ${usd(p)}.`, 'bad'); }
+      if (share(s, c) <= LIMIT) r.till = 0;
+    } else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) s.ev = { i: EVI('The city opens an inquiry'), x: { c } };
+  }
+}
+// new events go after this one, because saves remember events by position
+EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Calloway', face: 61, bg: '#4a5a6a' }), f: () => null,
+  b: (h, s, x) => `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The law draws the line at half. You can pay, sell or see me in court."`,
+  c: (h, s, x) => { const c = x.c, r = s.law[c], f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];
+    if (cash >= f) o.push([`Settle for ${usd(f)}. They return in a year`, s => { pay(s, f); r.n++; r.calm = s.week + 52; say(s, `You settled with ${CITY[c].n} for ${usd(f)}. The next fine will be larger.`, 'bad'); }]);
+    if (cash >= q) o.push([`Fight it for ${usd(q)}, about ${Math.round(k * 100)}% to win. Lose and you must sell`, s => { pay(s, q); if (rnd(s) < k) { r.calm = s.week + 104; say(s, `The court sided with you. ${CITY[c].n} will leave you alone for two years.`, 'good'); } else { say(s, 'The court sided with the city.', 'bad'); lawOrder(s, c); } }]);
+    o.push([`Agree to sell down within ${SELLBY} weeks`, s => lawOrder(s, c)]); return o; } });
 // ---------- which screens are open yet ----------
 Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
 Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13.', rich: LOCK.you });
