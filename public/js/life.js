@@ -5,7 +5,7 @@ const TRAIT = {
   sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: 'Brings in 4% more guests.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
 const fairPay = k => 260 + k * 115;
 function gmPerson(s) { const lift = Math.min(2, (s.me ? s.me.fame : 0) / 40 + (s.brand ? s.brand.str / 80 : 0)), k = clamp(1 + rnd(s) * 5 + rnd(s) * lift, 1, 8), keys = Object.keys(TRAIT); return { name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, r: 'ops', k: +k.toFixed(1), t: keys[rnd(s) * keys.length | 0], pay: Math.round(fairPay(k) * (.88 + rnd(s) * .28) / 10) * 10, mood: 65 }; }
-const newGms = s => { s.gms = Array.from({ length: 4 }, () => gmPerson(s)); };
+const newGms = s => { s.gms = rename(s, Array.from({ length: 4 }, () => gmPerson(s))); };
 const has = (h, t) => !!h.gm && h.gm.t === t;
 function hireGm(s, h, i) { const p = s.gms[i]; if (!p || h.gm || h.o !== 'you' || s.co.you.cash < p.pay * 3) return false; s.co.you.cash -= p.pay * 3; h.gm = { ...p, since: s.week, weeks: 0 }; s.gms.splice(i, 1); h.mgr = true; say(s, `${p.name} now runs ${h.name}.`, 'good'); return true; }
 const trainCost = g => Math.round(3000 + g.k * 1600);
