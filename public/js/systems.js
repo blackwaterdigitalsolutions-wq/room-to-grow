@@ -23,6 +23,7 @@ function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct),
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
   if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${DOWN * 100}% of any price has to be cash.` };
+  if (!buyOk(s, p.price)) return { ok: 0, short: 1, msg: boardNo(s) };
   const eff = pct + talkWorth(s, h, terms);
   if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }
   const gap = t.need - eff; t.pat -= gap > LOW ? PEN.lowPatience : 1; t.log.push(Math.round(pct * 100));

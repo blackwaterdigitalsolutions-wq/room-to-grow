@@ -34,7 +34,7 @@ Status is for the full game build in issue #19, read from the code:
 | Offices with departments | Three offices to move into, four new departments, four department heads | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
 | Stock options for executives | None | No | |
-| Board meetings, executive pay | The board can replace you | Part | No meetings or votes |
+| Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
 | Income statement, balance sheet, cash flow | Last week's ledger, why net worth moved, quarter report | Part | No full statements, no quarter or year history |
 | Bank loans | Loans, rate lock, seller loans | Have | |
@@ -85,10 +85,9 @@ Haggling with sellers who have personalities, inspections, franchising, corporat
 A suggestion, not a decision. Trevor said on 2026-12-24 that the game should feel like business strategy and scale "from hands on to CEO level tasks", with stronger rivals and a better late game. So:
 
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
-2. Board meetings with real votes once you are public.
-3. Full statements by quarter and year.
-4. Limits on size: city politics.
-5. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
-6. Founder setup: portrait and logo.
-7. Deeper supply, online services and giving.
-8. Later: more cities, currencies, languages, automatic sync.
+2. Full statements by quarter and year.
+3. Limits on size: city politics.
+4. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
+5. Founder setup: portrait and logo.
+6. Deeper supply, online services and giving.
+7. Later: more cities, currencies, languages, automatic sync.
