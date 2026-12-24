@@ -9,6 +9,21 @@ export function check(b) {
   return e.week === null ? null : e;
 }
 
+// Cloudflare Access guards /stats on the live address only. Preview addresses skip it, so check the login token itself:
+// signed by our Access team, meant for this page, and not expired. Anything else is refused.
+const part = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)), read = s => JSON.parse(new TextDecoder().decode(part(s)));
+export async function signedIn(token, env, now = Date.now() / 1000) {
+  try {
+    if (!token || !env.ACCESS_TEAM || !env.ACCESS_AUD) return false;
+    const [h, p, sig, more] = token.split('.'); if (!sig || more !== undefined) return false;
+    const head = read(h), body = read(p), team = `https://${env.ACCESS_TEAM}`;
+    if (head.alg !== 'RS256' || body.iss !== team || ![].concat(body.aud).includes(env.ACCESS_AUD) || !(body.exp > now) || body.nbf > now + 60) return false;
+    const res = await fetch(`${team}/cdn-cgi/access/certs`, { cf: { cacheTtl: 300 } }); if (!res.ok) return false;
+    const jwk = (await res.json()).keys.find(k => k.kid === head.kid); if (!jwk) return false;
+    const alg = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, alg, false, ['verify']);
+    return await crypto.subtle.verify(alg, key, part(sig), new TextEncoder().encode(`${h}.${p}`));
+  } catch { return false; }
+}
 
 async function statsPage(env) {
   const q = async sql => (await env.DB.prepare(sql).all()).results;
@@ -32,7 +47,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/stats') {
-      if (!req.headers.get('cf-access-jwt-assertion')) return new Response('Forbidden', { status: 403 });
+      if (!await signedIn(req.headers.get('cf-access-jwt-assertion'), env)) return new Response('Forbidden', { status: 403 });
       return statsPage(env);
     }
     if (url.pathname !== '/api/event') return url.pathname.startsWith('/api/') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(req);

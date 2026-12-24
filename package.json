@@ -9,7 +9,7 @@
     "db:local": "wrangler d1 migrations apply room-to-grow --local",
     "db:remote": "wrangler d1 migrations apply room-to-grow --remote",
     "deploy": "npm test && wrangler deploy",
-    "test": "node --test test/engine.test.mjs test/life.test.mjs",
+    "test": "node --test test/engine.test.mjs test/life.test.mjs worker/stats.test.mjs",
     "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/answers.mjs && node test/ui/fuzz.mjs",
     "balance": "node test/tools/balance.mjs",
     "app:sync": "cap sync"
@@ -18,7 +18,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@capacitor/core": "^9.2.1"
+    "@capacitor/core": "^8.7.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.2",
