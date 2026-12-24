@@ -9,9 +9,32 @@ export function check(b) {
   return e.week === null ? null : e;
 }
 
+
+async function statsPage(env) {
+  const q = async sql => (await env.DB.prepare(sql).all()).results;
+  const [kinds, weeks, visits, levels] = await Promise.all([
+    q('SELECT kind, count(*) AS n FROM events GROUP BY kind ORDER BY n DESC'),
+    q('SELECT max_week, count(*) AS sessions FROM (SELECT session, max(week) AS max_week FROM events GROUP BY session) GROUP BY max_week ORDER BY max_week'),
+    q('SELECT visit, count(DISTINCT session) AS sessions FROM events GROUP BY visit ORDER BY visit'),
+    q("SELECT coalesce(level,'unknown') AS level, kind, count(*) AS n FROM events WHERE kind IN ('win','bust','fired','retire') GROUP BY level, kind ORDER BY level, kind"),
+  ]);
+  const table = (title, rows, cols) => `<h2>${title}</h2><table>${rows.map(r => '<tr>' + cols.map(c => `<td>${r[c]}</td>`).join('') + '</tr>').join('') || '<tr><td>No data yet</td></tr>'}</table>`;
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Room to Grow stats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui;margin:2rem;max-width:40rem}table{border-collapse:collapse;margin-bottom:1.5rem}td{border:1px solid #ccc;padding:.25rem .75rem}</style></head><body><h1>Room to Grow stats</h1>`
+    + table('Events by kind', kinds, ['kind', 'n'])
+    + table('Where players stop (max week reached)', weeks, ['max_week', 'sessions'])
+    + table('Visits', visits, ['visit', 'sessions'])
+    + table('Results by difficulty', levels, ['level', 'kind', 'n'])
+    + '</body></html>';
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/stats') {
+      if (!req.headers.get('cf-access-jwt-assertion')) return new Response('Forbidden', { status: 403 });
+      return statsPage(env);
+    }
     if (url.pathname !== '/api/event') return url.pathname.startsWith('/api/') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(req);
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
     if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: req.headers.get('cf-connecting-ip') || 'unknown' }); if (!success) return new Response('Too many requests', { status: 429 }); }
