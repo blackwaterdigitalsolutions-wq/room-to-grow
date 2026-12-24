@@ -12,3 +12,4 @@
 10. When a file in public/ is added or renamed, update the list and version in public/sw.js.
 11. No real hotel brands, real people, or gambling. No secrets in the repo.
 12. Plain ASCII in docs and game text.
+13. Design and UI changes follow docs/DESIGN.md.
