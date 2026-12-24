@@ -198,3 +198,7 @@ test('you choose how many rooms to add, and bigger wings are cheaper per room', 
   const [s, h] = idle(), r = h.rooms; h.work = { k: 'wing', w: 1, paid: 1e5, counted: 1 }; G.step(s); assert.equal(h.rooms, r + 20, 'a wing begun in an older save'); const [q, g] = idle(), m = g.rooms; assert.ok(G.doWork(q, g, 'wing', '9999')); wait(q, g); assert.equal(g.rooms, m + 20);
 });
 test('more rooms pay at some hotels and not at others', () => { let yes = 0, no = 0; for (let i = 0; i < 6; i++) { const s = run('steady', i * 7919 + 3, 'normal', 'starlite', 70).s; s.ev = null; for (const h of s.hotels) if (!h.work) { const o = h.o; h.o = 'you'; if (G.workGain(s, h, 'wing', 20) * 52 > G.workCost(s, h, 'wing', 20) * .1) yes++; else no++; h.o = o; } } assert.ok(yes > 20 && no > 20, `${yes} pay, ${no} do not`); });
+test('the first deal takes less cash, once, and selling down does not bring it back', () => {
+  const s = rich(4, 5e6), h = seller(s); assert.ok(G.firstDeal(s)); const p = G.plan(s, h, 1, {}, 1); assert.ok(p.cash >= p.price * G.FIRST_DOWN - 2); assert.equal(p.cash + p.loan + p.carry, p.price); assert.ok(G.offer(s, h, 1.4, 1).ok); assert.equal(G.downOf(s), G.DOWN); G.sell(s, G.mine(s)[1]); assert.equal(G.mine(s).length, 1); assert.equal(G.downOf(s), G.DOWN);
+  const m = G.newGame(4, 'normal', 'mess'); assert.equal(G.firstDeal(m), false); G.sell(m, G.mine(m)[0]); G.sell(m, G.mine(m)[0]); assert.equal(G.downOf(m), G.DOWN);
+});
