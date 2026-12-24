@@ -1,19 +1,22 @@
-# Balance
 
-Goal: slow and safe should usually work, heavy debt should be faster and often fatal, and doing nothing should never win.
 
-| Strategy on Standard | Win target | Bust target |
+## Head office
+
+Chief is the full player who also grows a head office and hires executives. A head office should cost a hands-on player a little and save a busy one a lot. 60 games each:
+
+| Story | Full: win, bust | Chief: win, bust |
 |---|---|---|
-| steady (moderate debt, brand, contracts) | 60 to 90% | under 15% |
-| full (steady, plus managers, side businesses, a salary and a life) | 60 to 90% | under 15% |
-| credit (seller credit and the biggest loan on every deal) | 75 to 95% | 25 to 50% |
-| everything (credit, plus takeovers and going public) | 75 to 95% | 35 to 65% |
-| reckless (maximum debt, little else) | 20 to 60% | over 55% |
-| idle | 0% | any |
+| Relaxed, The Starlite | 93%, 3% | 90%, 5% |
+| Standard, The Starlite | 88%, 8% | 82%, 5% |
+| Tough, The Starlite | 68%, 15% | 58%, 17% |
+| Standard, The mess | 95%, 7% | 90%, 3% |
+| Standard, First snow | 68%, 3% | 65%, 3% |
 
-Win means $10M by the end of year 4. Bust is counted over five years, so a player can win and still go bust later. The simulated players know every seller's lowest price, so real players do worse.
+None of the other strategies changed.
 
-Speed: the median win for credit and everything on Standard should come around week 90 to 120, and very few before week 60.
+Stepping back: 26 companies were grown to week 230, then left alone for two years. The middle result:
+
+| Who runs it | Net worth after two years | Hotel condition |
 
 Two targets changed when every purchase started to need 25% of the price in cash. Before that, credit could buy hotels for nothing, which made fast wins and early collapses equally common. Everything now wins more often (it was 65 to 85%) because the early collapses are rarer, but it takes longer and nearly half still go bust. Reckless wins less often (it was 40 to 70%) because pure debt no longer buys a hotel.
 
@@ -47,14 +50,11 @@ Two rivals, Meridian and Crownline, is the default, and every target above is fo
 
 | What | Target | Measured |
 |---|---|---|
-| First home (room above the bakery) | year 1 or 2 | median week 57, 30 of 30 games |
-| Personal wealth at the end of year 4 | over $240k, enough for a cottage, a sailboat or a vintage car | median $500k |
-| General manager, skill 5, fair pay, 40 room motel | worth hiring, under 12% more profit | about 2 to 7% more after their pay |
-| First level of a side business, five hotels | 1 to 3 years to pay back | laundry 1.3, farm 2.5, booking app 1.5, club 2.5 |
-| Managers with a yearly budget for repairs and refreshes | about as good as doing it by hand | by hand wins 85%, $500k a year wins 90%, never refreshing wins 63% (40 games each) |
-| Startups | lose more often than they win, average slightly over 1.0 | 31% make money, 54% return nothing, average 1.11 times |
-| Startups with four or five team stars | better, not safe | 36% make money, average 1.37 times |
-| Auctions, bidding with an expert | a hobby, not an income | about 0.2% of personal wealth per lot |
+| Nobody | 1.6 times | 44 |
+| Managers with a $1.5M budget | 1.8 times | 61 |
+| Executives | 2.1 times | 73 |
+
+Spare cash must never earn more than a loan costs. A test checks this.
 
 Shares, median yearly return over five years: cash 3.5%, City Bonds 4.6%, Main Street Fund 6.1%, single companies 3 to 9%, Meridian 13%, Crownline -28%. The best trading rules we tried: following the economy 24%, buying dips 15%, chasing winners -7%. A steady hotel company grows its worth many times over in the same period, so no trading rule should beat it.
 

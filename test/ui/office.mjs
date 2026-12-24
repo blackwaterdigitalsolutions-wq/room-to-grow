@@ -1,0 +1,14 @@
+// A player moves into an office, hires an executive, takes a job back, and finds it all after a reload. Needs Chrome and a running "npm run dev".
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 190).s; if (!s.over && G.mine(s).length > 3) break; } Object.assign(s, { ev: null, report: null, over: null }); s.co.you.cash = 5e6;
+const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); const shot = async n => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}${n}.png` }); };
+const load = async x => { await p.evaluate(x => { if (x) { localStorage.clear(); localStorage.setItem('roomtogrow1', x); } }, x); await p.reload(); await p.click('[data-a=play]'); await p.click('#nav [data-v=money]'); await p.click('#subs [data-v=hq]'); }, saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')));
+await p.goto(process.env.URL || 'http://localhost:8787/'); await load(JSON.stringify(s)); await shot(1); await p.click('[data-a=hqmove]'); assert.match(await p.locator('#body').innerText(), /Moving to rooms above a shop/i);
+s = await saved(); for (let i = 0; i < 6; i++) { s.week++; G.hqWeek(s); } await load(JSON.stringify(s)); await shot(2);
+const hire = p.locator('[data-a=exhire]:not([disabled])').first(), i = +await hire.getAttribute('data-v'), who = s.hq.pool[i]; await hire.click(); assert.match(await p.locator('#body').innerText(), new RegExp(who.name));
+const job = p.locator('[data-a=exjob]').first(); assert.equal(await job.getAttribute('aria-checked'), 'true'); await job.scrollIntoViewIfNeeded(); await shot(3); await job.click(); assert.equal(await job.getAttribute('aria-checked'), 'false');
+await p.click('[data-a=exkeep][data-v="1"]'); await p.locator('[data-a=dept]').first().scrollIntoViewIfNeeded(); await shot(4); await p.click('[data-a=dept][data-v=hr]');
+s = await saved(); assert.equal(s.hq.keep, 1); assert.equal(s.hq.dept.hr, 1); assert.equal(s.hq.exec[who.r].name, who.name); await load(); assert.match(await p.locator('#body').innerText(), new RegExp(who.name));
+await p.click('[data-a=exoff]'); assert.match(await p.locator('#dlg').innerText(), /jobs come back to you/); await p.click('dialog [data-a=exoffok]'); assert.equal((await saved()).hq.exec[who.r], null);
+await b.close(); assert.deepEqual(errs, []); console.log('Offices, executives and departments work on a phone.');
