@@ -100,10 +100,10 @@ EV.push(
   { t: 'A letter from Uncle Walt', who: 'walt', skip: 1, f: () => null, b: (h, s, x) => x.t, c: () => [['Fold it back up', () => { }]] });
 const EVI = t => EV.findIndex(e => e.t === t);
 const WALT = [
-  [s => s.done.includes(0) && s.week > 3, '"They tell me the Starlite has new carpet. Your aunt picked the old one. She hated it by Tuesday. Watch the rate, kid. An empty room is a banana. It does not keep."'],
+  [s => s.done.includes(0) && s.week > 3, s => s.scen === 'snow' ? '"They tell me you fixed up an inn in the snow. Sensible people buy boats. Watch the rate, kid. An empty room is a banana. It does not keep."' : '"They tell me the Starlite has new carpet. Your aunt picked the old one. She hated it by Tuesday. Watch the rate, kid. An empty room is a banana. It does not keep."'],
   [s => mine(s).length >= 2, '"Two hotels. That is when it stops being a building and starts being a business. I never got past one. Do not tell anyone I said so."'],
   [s => s.co.you.debt > 6e6, '"I hear you owe the bank more than I earned in my life. Debt is a fine horse. Just know who is riding."'],
-  [s => s.cities.length > 1, '"Pine Summit! I honeymooned there. It rained. Save your winter money, because summer up there is one long nap."'],
+  [s => s.scen !== 'snow' && s.cities.includes(1), '"Pine Summit! I honeymooned there. It rained. Save your winter money, because summer up there is one long nap."'],
   [s => stake(s) > 8e6, '"I bet your cousin you would not make ten million. I would like to lose that bet. Hurry up, I am old."']];
 // ---------- the first ten weeks: one small decision at a time, in order ----------
 EV.push(
@@ -132,7 +132,7 @@ function deeper(s) {
   const cover = coverage(s); if (s.co.you.debt > 3e5 && (cover < 1 || ltv(s) > .85)) { s.weak = (s.weak || 0) + 1; if (s.weak === 8 && !s.sur) { s.sur = .01; s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > 1.15 && ltv(s) < .78) { s.sur = 0; say(s, 'The bank took the extra point off your rate.', 'good'); } }
   const f = mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev) s.ev = { i: EVI('Trouble in the building'), h: f.id };
   if (!s.ev) opening(s);
-  if (!s.ev) { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: WALT[i][1] } }; } }
+  if (!s.ev) { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: typeof WALT[i][1] === 'function' ? WALT[i][1](s) : WALT[i][1] } }; } }
   if (s.talk) { s.talk.pat--; if (s.talk.pat <= 0) s.talk = null; }
   if (s.week % 52 === 1 && s.week > 2) for (const i of s.cities) { const a = s.hotels.filter(h => cityOf(h) === i && !shut(h)).sort((x, y) => y.rep - x.rep)[0]; if (!a) continue; const you = a.o === 'you'; if (you) { a.rep = Math.min(100, a.rep + 5); if (s.brand) s.brand.str = Math.min(100, s.brand.str + 6); s.awards = (s.awards || 0) + 1; } say(s, `${a.name} won hotel of the year in ${CITY[i].n}.`, you ? 'good' : 'rival'); }
   if ((s.week - 1) % 13 === 0) {
@@ -144,12 +144,20 @@ const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026); return d <
 // ---------- starting points ----------
 const SCEN = {
   starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
-  mess: { n: 'The mess', d: 'Four tired hotels and far too much debt. Fix it or sell it.' },
+  mess: { n: 'The mess', d: 'Four tired hotels, all losing money, and far too much debt. Fix it or sell it.' },
   snow: { n: 'First snow', d: 'A small inn in Pine Summit. Winter is everything.' } };
+const START = { starlite: 'one tired motel', mess: 'four tired hotels and a pile of debt', snow: 'one small inn in the snow' };
+// Goal hints are written for The Starlite. These are the ones that differ by story.
+function goalHint(s, i) {
+  const h = mine(s)[0];
+  if (i === 0 && h) return s.scen === 'mess' ? `Tired rooms are why guests stay away. Do one hotel at a time and keep cash back. Start with ${h.name}: open it, then Improve.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
+  if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
+  return GO[i].h;
+}
 function setup(s, scen) {
   s.scen = scen; const y = s.hotels[0], c = s.co.you;
   for (const h of s.hotels) if (h.o === 'ind') { h.rooms = Math.round(h.rooms * (.88 + rnd(s) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(s) - .5) * 22, 30, 88); meet(s, h); }
-  if (scen === 'mess') { for (const n of ['Cedar Court', 'The Alder', 'Gull House']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rate = Math.round(fair(h) * .8); h.val *= .85; } c.debt = Math.round(port(s) * .75); say(s, 'You took over four tired hotels, and the bank is watching closely.'); }
+  if (scen === 'mess') { for (const n of ['Cedar Court', 'The Alder', 'Gull House']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rate = Math.round(fair(h) * .8); h.val *= .85; } c.debt = Math.round(port(s) * .75); c.cash += 25e4; say(s, 'You took over four tired hotels, and the bank is watching closely.'); }
   else if (scen === 'snow') { const t = s.hotels.find(h => h.name === 'Snowdrop'), a = { ...t }; s.hotels = s.hotels.filter(h => h !== y); Object.assign(t, { o: 'you', mgr: false, cond: 46, rep: 50, rooms: 36, flaw: null, ask: 0 }); t.val = Math.max(a.val, 7e5); t.rate = Math.round(fair(t) * .85); c.debt = Math.round(t.val * .55); s.cities = [1]; const e = s.hotels.find(h => h.name === 'Trailhead'); e.ask = 1.03; e.listed = 6; say(s, 'You bought the Snowdrop on a whim. The snow is already falling.'); }
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
