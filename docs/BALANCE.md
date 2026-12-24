@@ -41,10 +41,19 @@ Two rivals, Meridian and Crownline, is the default, and every target above is fo
 
 ## Limits on size
 
-A city warns you when you own 40% of its rooms. Past half, and at least 8 weeks after the warning, it opens an inquiry: settle, fight or sell. The numbers are in the limits section of life.js.
+A city warns you when you own 40% of its rooms, and opens an inquiry past half. Trevor's rule: limits must not kill the late game. So the limit is a price, never a wall. One payment lifts it in that city for good, fines stay flat, and the city never takes a hotel.
 
-- Winners own 30% or less of any city at $10M in 4 games out of 5, so a normal game never meets the limit. Before it, companies that kept growing often ended up owning a whole city.
-- Adding an event reshuffles every random roll, so the tables here moved by chance. With the old rolls kept, win rates and win weeks were identical in all five tables. Only debt-heavy busts moved.
+- Most winners own 30% or less of any city at $10M, so a normal game never meets it.
+- Ten years of a careful empire that keeps buying, given $30M in year 3, 48 games each:
+
+| Answer to every inquiry | Median worth | Hotels |
+|---|---|---|
+| No limit at all | $338M | 30 |
+| Build the park | $310M | 29 |
+| Pay the fine | $299M | 29 |
+| Fight in court | $293M | 29 |
+
+The first version had growing fines and forced sales. There, over 24 games, the same empire ended at $208M to $247M with 12 to 19 hotels.
 
 ## Building a hotel up
 
@@ -89,7 +98,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | reckless   | 43% | 177  | 72%  | 4.4    |
     | credit     | 92% | 93   | 28%  | 39.9   |
     | builder    | 90% | 165  | 12%  | 15.5   |
-    | everything | 97% | 86   | 48%  | 48.5   |
+    | everything | 97% | 86   | 52%  | 49     |
     +------------+-----+------+------+--------+
     normal, starlite
     +------------+-----+------+------+--------+
@@ -100,10 +109,10 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | steady     | 90% | 174  | 3%   | 16.8   |
     | full       | 80% | 179  | 2%   | 13.6   |
     | chief      | 72% | 176  | 2%   | 11.8   |
-    | reckless   | 35% | 185  | 58%  | 6.6    |
+    | reckless   | 35% | 185  | 62%  | 6.6    |
     | credit     | 90% | 114  | 38%  | 29.1   |
     | builder    | 73% | 175  | 15%  | 12.5   |
-    | everything | 88% | 103  | 53%  | 41.9   |
+    | everything | 88% | 103  | 42%  | 41.4   |
     +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
@@ -117,7 +126,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | reckless   | 13% | 195  | 68%  | 1.9    |
     | credit     | 60% | 166  | 45%  | 16.4   |
     | builder    | 58% | 188  | 17%  | 10.8   |
-    | everything | 62% | 160  | 55%  | 22.4   |
+    | everything | 62% | 160  | 53%  | 22.4   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
@@ -129,9 +138,9 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 93% | 134  | 3%   | 24.7   |
     | chief      | 85% | 126  | 5%   | 21     |
     | reckless   | 70% | 102  | 65%  | 11.9   |
-    | credit     | 95% | 75   | 37%  | 38.6   |
+    | credit     | 95% | 75   | 37%  | 37.7   |
     | builder    | 95% | 97   | 7%   | 28.8   |
-    | everything | 95% | 72   | 48%  | 44.2   |
+    | everything | 95% | 72   | 48%  | 44.8   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
