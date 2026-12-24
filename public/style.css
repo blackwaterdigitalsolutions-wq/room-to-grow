@@ -69,6 +69,7 @@ dialog{border:0;border-radius:20px;padding:0;width:min(430px,calc(100vw - 32px))
 /* notches and home bars */
 #hud{padding-top:max(9px,env(safe-area-inset-top,0px))}
 #app{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+.pick{align-items:center}.pick select{font:600 16px Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;min-height:46px;padding:0 8px;max-width:62%}
 .slot{gap:8px}.hall .lab{align-items:center}.hall .lab button{min-height:44px;flex:none}
 .save{display:grid;gap:8px;margin:8px 0 14px}.save textarea{font:14px/1.4 ui-monospace,monospace;min-height:76px;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);resize:vertical}
 #stats dt,#stats dd{white-space:nowrap}

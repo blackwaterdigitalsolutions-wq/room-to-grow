@@ -106,3 +106,16 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | credit     | 88% | 154  | 40%  | 22.7   |
     | everything | 88% | 120  | 43%  | 35.2   |
     +------------+-----+------+------+--------+
+
+## Manager budgets
+
+Off in new games. Measured with the full player over 40 games on Standard, on the same 40 seeds. "Managers only" means the player never refreshes a hotel that has a manager.
+
+| Budget per hotel | Win, player also refreshes | Win, managers only |
+|---|---|---|
+| Ask me | 85% | 63% |
+| $100k a year | 85% | 65% |
+| $250k a year | 95% | 93% |
+| $750k a year or no limit | 95% | 93% |
+
+A budget replaces the chore. It should not beat a careful player by much.

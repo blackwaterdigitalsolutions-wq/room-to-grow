@@ -129,3 +129,17 @@ test('a new city office has festivals coming up', () => { const s = rich(5, 5e7)
 test('Walt stops doubting you once you have done it', () => { const s = rich(5, 9e6); s.me.cash = 0; assert.ok(G.WALT[4][0](s)); s.co.you.cash = 5e7; assert.ok(!G.WALT[4][0](s)); });
 test('figures for the screens: head savings, upgrade gains and cap rate leave the game untouched', () => { const s = copy(grown), h = G.mine(s).find(h => !h.work), was = JSON.stringify(s); for (const r in G.ROLE) assert.ok(G.roleSaves(s, r, 3) > 0, r); assert.ok(G.roleSaves(s, 'ops', 5) > G.roleSaves(s, 'ops', 1)); h.cond = 40; assert.ok(G.workGain(s, h, 'refresh') > 0); h.cond = JSON.parse(was).hotels.find(x => x.id === h.id).cond; for (const [k, a] of [['wing'], ['upgrade'], ['amen', 'bfast']]) assert.ok(Number.isFinite(G.workGain(s, h, k, a))); const c = G.capRate(s, h); assert.ok(c > -.3 && c < .4, c); s.week += 26; assert.ok(Math.abs(G.capRate(s, h) - c) < .02); s.week -= 26; assert.equal(JSON.stringify(s), was); });
 test('leaving the table costs two weeks', () => { const s = rich(), h = seller(s); assert.ok(G.talkOpen(s, h)); assert.ok(G.talkLeave(s)); assert.equal(h.cool, 2); assert.equal(s.talk, null); assert.equal(G.PEN.groupNo, 13); });
+
+// ---------- manager budgets ----------
+const worn = (o = {}, bud = 2) => { const s = rich(9, 3e6), h = first(s); s.week = 60; boss(h, o); h.cond = 40; h.work = null; h.flaw = null; G.setBud(s, null, bud); s.fresh = []; return [s, h]; };
+test('a manager refreshes worn rooms inside the budget and says so', () => {
+  const [s, h] = worn(), cost = G.workCost(s, h, 'refresh'), c = s.co.you.cash; G.gmWork(s); assert.equal(h.work.k, 'refresh'); near(c - s.co.you.cash, cost); near(G.spentOf(s, h), cost); near(G.budLeft(s, h), 25e4 - cost); assert.match(s.fresh.join(' '), /refresh at Starlite for \$/);
+});
+test('no manager, no budget, too little budget or too little cash means no work', () => {
+  for (const f of [(s, h) => { h.gm = null; }, s => G.setBud(s, null, 0), (s, h) => { h.used = { y: 1, x: 24e4 }; }, s => { s.co.you.cash = 9e4; }, (s, h) => G.setBud(s, h, 0)]) { const [s, h] = worn(); f(s, h); const c = s.co.you.cash; G.gmWork(s); assert.equal(h.work, null); assert.equal(s.co.you.cash, c); }
+});
+test('a manager fixes a hidden problem before it becomes a call', () => { const [s, h] = worn({}, 3); h.cond = 90; h.flaw = { k: 'boiler', known: false, due: 60 }; G.gmWork(s); assert.equal(h.flaw, null); });
+test('budgets start again each year, one hotel can differ, and bad values are refused', () => {
+  const [s, h] = worn(); h.used = { y: 1, x: 25e4 }; assert.equal(G.budLeft(s, h), 0); s.week = 105; assert.equal(G.budLeft(s, h), 25e4); assert.ok(G.setBud(s, h, 4)); assert.equal(G.budOf(s, h), 4); assert.ok(G.setBud(s, h, null)); assert.equal(G.budOf(s, h), 2); assert.equal(G.setBud(s, h, 9), false); h.bud = 'x'; assert.equal(G.budOf(s, h), 0);
+});
+test('budgets are off in new games and old saves', () => { const s = G.newGame(4); assert.equal(s.bud, 0); const o = copy(s); delete o.bud; const m = G.migrate(o); assert.equal(m.bud, 0); });

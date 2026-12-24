@@ -25,6 +25,24 @@ function gmWeek(s) {
     else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
 }
+// ---------- what a manager may spend without asking ----------
+// Dollars a year at one hotel. h.bud is a place in this list, or null to follow the company setting s.bud
+const BUD = [0, 1e5, 25e4, 75e4, 1e9], BUDN = ['Ask me', '$100k a year', '$250k a year', '$750k a year', 'No limit'];
+const budOf = (s, h) => BUD[h.bud ?? s.bud] === undefined ? 0 : h.bud ?? s.bud;
+const spentOf = (s, h) => h.used && h.used.y === Math.floor((s.week - 1) / 52) ? h.used.x : 0;
+const budLeft = (s, h) => h.gm ? Math.max(0, BUD[budOf(s, h)] - spentOf(s, h)) : 0;
+const setBud = (s, h, i) => { if (i !== null && BUD[i] === undefined) return false; if (h) h.bud = i; else s.bud = i || 0; return true; };
+function gmWork(s) {
+  const c = s.co.you, hs = mine(s), did = [], keep = 3e4 + 4 * hs.reduce((a, h) => a + (h.gm ? h.gm.pay : 0), 0) + 4 * c.debt * rateOf(s) / 52;
+  const can = (h, x) => x <= budLeft(s, h) && c.cash - x > keep, book = (h, x, t) => { h.used = { y: Math.floor((s.week - 1) / 52), x: spentOf(s, h) + x }; s.gmspent = (s.gmspent || 0) + x; did.push(`${t} at ${h.name} for ${usd(x)}`); };
+  for (const h of hs) {
+    if (!h.gm || h.work || !budOf(s, h)) continue;
+    if (h.flaw && (h.flaw.known || h.flaw.due && s.week >= h.flaw.due)) { const x = flawCost(h); if (can(h, x)) { c.cash -= x; h.flaw = null; book(h, x, 'a repair'); } }
+    // better managers act sooner, and only a third of the hotels are half shut at once
+    const x = workCost(s, h, 'refresh'); if (h.cond < 50 + h.gm.k * 1.5 && hs.filter(h => h.work).length < Math.max(1, hs.length / 3) && can(h, x) && doWork(s, h, 'refresh')) book(h, x, 'a refresh');
+  }
+  if (did.length) say(s, `Your managers paid for ${did.length > 1 ? did.slice(0, -1).join(', ') + ' and ' + did[did.length - 1] : did[0]}.`, 'good');
+}
 // ---------- side businesses ----------
 const BIZ = {
   laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
@@ -172,7 +190,7 @@ function lifeStart(s) {
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.bud === undefined) s.bud = 0; if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
