@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
 const old = run('steady', 11, 'normal', 'starlite', 60).s; old.ev = null; old.over = null; delete old.ch;
-const p = await (await b.newContext({ viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message));
+const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL_); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('roomtogrow1', s); }, JSON.stringify(old)); await p.reload();
 const clear = async () => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); }, week = async () => +(await p.locator('#stats').innerText()).match(/Week (\d+)/)[1], stored = n => p.evaluate(k => { const s = JSON.parse(localStorage.getItem('roomtogrow' + k)); return s && s.week; }, n);
 await p.click('[data-a=play]'); assert.equal(await week(), 61);

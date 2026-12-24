@@ -10,9 +10,18 @@ const amenities = s => G.mine(s).forEach(h => { if (h.work || h.cond < 55) retur
 const team = s => { if (G.mine(s).length < 3) return; const i = s.pool.findIndex(p => !s.team[p.r] && p.k > 2); if (i >= 0) G.hire(s, i); };
 const brand = s => { if (s.brand && G.flags(s).length >= G.flagMax(s)) return; if (G.canBrand(s) && s.co.you.cash > 75e3) G.launch(s, 'Test'); if (!s.brand) return; if (!s.brand.camp && s.brand.str < 62 && s.co.you.cash > G.campCost(s) + 1e5) G.campaign(s); for (const h of s.hotels) if (h.o === 'ind' && !h.flag && s.brand.str >= G.flagNeed(h)) G.askFlag(s, h); };
 const extras = s => { G.mine(s).forEach(h => { h.surge = 20; }); s.bids.slice().forEach(b => { const h = s.hotels.find(x => x.id === b.h); if (b.rate > G.fair(h) * .68 || h.occ < .72) G.takeBid(s, b.id); }); };
+// uses the people, side businesses, interiors, salary and market
+const living = s => {
+  for (const h of G.mine(s)) { const g = h.gm; if (!g) { const i = s.gms.findIndex(p => p.k >= 3 + h.t && p.pay < h.rooms * 22); if (i >= 0 && s.co.you.cash > 8e4) G.hireGm(s, h, i); } else { if (g.mood < 45) { G.raiseGm(s, h); G.bonusGm(s, h); } if (g.k < 8 && s.co.you.cash > 2e5) G.trainGm(s, h); } }
+  const c = s.co.you; if (G.mine(s).length > 3) for (const k in G.BIZ) if (c.cash > 14e5) G.startBiz(s, k); if (c.cash > 5e5 && G.mine(s).length > 2) G.startSig(s, Object.keys(G.SIG)[s.week % 5]);
+  if (c.cash > 9e5) for (const h of G.mine(s)) if (!h.deco) { G.setDeco(s, h, ['nord', 'sea', 'garden'][G.D[h.d].mix.indexOf(Math.max(...G.D[h.d].mix))]); break; }
+  G.setPay(s, s.led && s.led.net > 3e4 ? 3 : s.led && s.led.net > 8e3 ? 2 : 1); if (G.stake(s) > 15e6 && c.cash > 4e6) G.dividend(s, Math.min(1e6, G.divMax(s)));
+  if (s.me.cash > 5e4) G.trade(s, 'TOWN', s.me.cash * .5); for (const k of ['cottage', 'house', 'jet']) if (s.me.cash > G.THING[k].c * 1.5) G.buyThing(s, k); if (s.auc && !s.auc.over && s.auc.price < s.auc.est * .9) G.bidUp(s);
+};
 export const bots = {
   idle: () => { }, tidy: care,
   steady: s => { care(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
+  full: s => { bots.steady(s); living(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   everything: s => { care(s); amenities(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, g = G.group(s, o); if (g.eq * q - G.room(s, g.hs, s.co[o].debt) < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
 export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch) {

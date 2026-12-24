@@ -94,7 +94,7 @@ function scene(ci, wk) {
     s += R(0, 452, 500, 6, 'var(--h2)') + `<g class="train">${[0, 78, 156].map((x, i) => R(x - 240, 428, 74, 24, i === 2 ? '#cf3f2b' : '#f4f1ea', 'rx="5"') + [8, 28, 48].map(k => R(x - 240 + k, 433, 14, 9, '#3a5a66', 'rx="2"')).join('')).join('')}</g>` + Array.from({ length: 7 }, (_, i) => R(20 + i * 74, 458, 9, 42, 'var(--h2)')).join('');
     s += [8, 508, 1012, 1548].map(x => tree(x, 503, 1.1, leaf)).join('') + [1110, 1190, 1440, 1500].map((x, i) => tree(x, 498, .8 + i % 2 * .2, leaf)).join('');
   }
-  s += R(0, 500, 1560, 58, 'var(--walk)') + R(0, 500, 1560, 4, '#fff', 'opacity=".5"') + R(0, 554, 1560, 5, 'var(--kerb)') + R(0, 559, 1560, 400, 'var(--road)') + Array.from({ length: 26 }, (_, i) => R(12 + i * 60, 598, 32, 4, 'var(--dash)')).join('');
+  s += bird + (ci === 0 && q === 3 || ci === 2 && q === 1 ? rain : ''); s += R(0, 500, 1560, 58, 'var(--walk)') + R(0, 500, 1560, 4, '#fff', 'opacity=".5"') + R(0, 554, 1560, 5, 'var(--kerb)') + R(0, 559, 1560, 400, 'var(--road)') + Array.from({ length: 26 }, (_, i) => R(12 + i * 60, 598, 32, 4, 'var(--dash)')).join('');
   if (snow) s += R(0, 498, 1560, 7, '#fff') + `<g class="snowfall">${Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * i * 37 + i * 211) % 1560}" cy="${(i * i * 53 + i * 131) % 520 - 20}" r="${1.500 + i % 3}" fill="#fff" opacity=".85"/>`).join('')}</g>`;
   return s;
 }
@@ -106,7 +106,7 @@ function face(p, sz = 52) {
 }
 // ---------- inside a hotel ----------
 function inside(h, s) {
-  const o = OWN[h.o], t = h.t, W = 400, wall = [null, ['#f0d9ae', '#e8cb98'], ['#d5e6e1', '#c5dad4'], ['#efdcd0', '#e4cbbb']][t], wood = [null, '#b98754', '#8f6a4c', '#6d4a3a'][t], fl = t === 1 ? 2 : 3, cw = 60, rh = 54;
+  const o = h.deco ? DECO[h.deco.k].c[2] : OWN[h.o], t = h.t, W = 400, wall = h.deco ? DECO[h.deco.k].c : [null, ['#f0d9ae', '#e8cb98'], ['#d5e6e1', '#c5dad4'], ['#efdcd0', '#e4cbbb']][t], dc = h.deco && DECO[h.deco.k].c, wood = [null, '#b98754', '#8f6a4c', '#6d4a3a'][t], fl = t === 1 ? 2 : 3, cw = 60, rh = 54;
   const roof = h.am.includes('roof') ? 46 : 14, under = ['pool', 'spa'].filter(k => h.am.includes(k)), H = roof + fl * rh + 72 + (under.length ? 54 : 0) + 8, n = fl * 6, full = Math.round(h.occ * n), worn = h.cond < 50, wk = h.work && h.work.k;
   let g = R(0, 0, W, H, 'var(--s1)') + R(0, 0, W, H * .6, 'url(#in1)') + R(0, roof + fl * rh + 66, W, H, '#6e5846');
   const x0 = 20, y0 = roof, man = (x, y, c, k, q = 1) => `<g transform="translate(${x} ${y}) scale(${q})"><circle cy="-24" r="4.500" fill="${k}"/><path d="M-5-17q5-4 10 0l1.500 11h-13z" fill="${c}"/><path d="M-2.500-6v6M2.500-6v6" stroke="#2b3a40" stroke-width="2.600"/></g>`, SK = ['#f2cda8', '#8d5b3c', '#d79f74', '#5d3a26'], CL = ['#cf3f2b', '#23568c', '#e0a63d', '#2f7f86', '#8c5aa8'];

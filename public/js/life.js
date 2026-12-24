@@ -1,0 +1,158 @@
+// Room to Grow: people, personal wealth, markets, side businesses. Rules only, no drawing.
+// ---------- general managers ----------
+const TRAIT = {
+  warm: { n: 'Warm', d: 'Guests adore them. Better reputation.' }, thrifty: { n: 'Thrifty', d: 'Staff costs 5% lower.' }, handy: { n: 'Handy', d: 'Rooms wear out a quarter slower.' },
+  sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: 'Brings in 4% more guests.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
+const fairPay = k => 260 + k * 115;
+function gmPerson(s) { const lift = Math.min(2, (s.me ? s.me.fame : 0) / 40 + (s.brand ? s.brand.str / 80 : 0)), k = clamp(1 + rnd(s) * 5 + rnd(s) * lift, 1, 8), keys = Object.keys(TRAIT); return { name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, r: 'ops', k: +k.toFixed(1), t: keys[rnd(s) * keys.length | 0], pay: Math.round(fairPay(k) * (.88 + rnd(s) * .28) / 10) * 10, mood: 65 }; }
+const newGms = s => { s.gms = Array.from({ length: 4 }, () => gmPerson(s)); };
+const has = (h, t) => !!h.gm && h.gm.t === t;
+function hireGm(s, h, i) { const p = s.gms[i]; if (!p || h.o !== 'you' || s.co.you.cash < p.pay * 3) return false; s.co.you.cash -= p.pay * 3; h.gm = { ...p, since: s.week, weeks: 0 }; s.gms.splice(i, 1); h.mgr = true; say(s, `${p.name} now runs ${h.name}.`, 'good'); return true; }
+const trainCost = g => Math.round(3000 + g.k * 1600);
+function trainGm(s, h) { const g = h.gm; if (!g || g.tr || g.k >= 10 || s.co.you.cash < trainCost(g)) return false; s.co.you.cash -= trainCost(g); g.tr = 4; return true; }
+function bonusGm(s, h) { const g = h.gm; if (!g || g.bon > s.week || s.co.you.cash < g.pay * 3) return false; s.co.you.cash -= g.pay * 3; g.bon = s.week + 8; g.mood = Math.min(100, g.mood + 18); return true; }
+function raiseGm(s, h) { const g = h.gm; if (!g) return false; g.pay = Math.round(g.pay * 1.1 / 10) * 10; g.mood = Math.min(100, g.mood + 10); return true; }
+function letGo(s, h) { if (!h.gm) return false; say(s, `${h.gm.name} left ${h.name}.`); h.gm = null; h.rep = Math.max(0, h.rep - 2); return true; }
+const canPromote = h => !!h.gm && h.gm.k >= 5;
+function promote(s, h, r) { const g = h.gm; if (!canPromote(h) || !ROLE[r]) return false; const k = clamp(Math.round(g.k / 2), 1, 5); s.team[r] = { r, k, name: g.name, face: g.face, pay: Math.round((250 + k * 330) * .9 / 10) * 10, rose: h.name }; h.gm = null; say(s, `${g.name} went from running ${h.name} to head of ${ROLE[r].n.toLowerCase()}.`, 'good'); return true; }
+function gmWeek(s) {
+  if (s.week % 6 === 0) newGms(s);
+  for (const h of mine(s)) {
+    const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
+    if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
+    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + [-14, 0, 6][h.staff] - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
+    if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
+    else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
+  }
+}
+// ---------- side businesses ----------
+const BIZ = {
+  laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 10}% off supplies`, c: 45e4 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 14}% off amenity costs`, c: 6e5 },
+  app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 2}% more guests`, c: 8e5 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 1.2).toFixed(1)} reputation everywhere`, c: 7e5 } };
+const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
+const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
+function startBiz(s, k) { const c = bizCost(s, k), b = s.biz[k] || (s.biz[k] = { lv: 0, w: 0, paid: 0 }); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.co.you.cash -= c; b.paid += c; b.w = 10; return true; }
+const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
+const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0);
+const SIG = { bed: { n: 'The bed', w: ['Cloud', 'Feather', 'Harbor', 'Hush'], e: 'Bed' }, dish: { n: 'A breakfast dish', w: ['Golden', 'Sunday', 'Lighthouse', 'Maple'], e: 'Toast' }, drink: { n: 'A house drink', w: ['Sunset', 'Velvet', 'Copper', 'Alpine'], e: 'Fizz' }, bath: { n: 'A bath ritual', w: ['Salt', 'Cedar', 'Slow', 'Moon'], e: 'Soak' }, hello: { n: 'A welcome', w: ['Warm', 'Lantern', 'Porch', 'First'], e: 'Hello' } };
+const sigCost = s => 4e4 + 12e3 * mine(s).length;
+function startSig(s, k) { if (s.sig.w || !SIG[k] || s.co.you.cash < sigCost(s)) return false; s.co.you.cash -= sigCost(s); s.sig.w = { k, left: 8 }; return true; }
+const topSigs = s => [...s.sig.list].sort((a, b) => b.q - a.q).slice(0, 3);
+// ---------- interiors ----------
+const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }, nord: { n: 'Nordic', c: ['#eeeae2', '#dfd8cb', '#5d7a80'], s: 0 }, deco: { n: 'Art deco', c: ['#24434c', '#1b343b', '#d9a441'], s: 1 }, garden: { n: 'Garden', c: ['#dde8d2', '#c7d8b8', '#4f8a5b'], s: 2 }, night: { n: 'Midnight', c: ['#3b3557', '#302b48', '#e39a86'], s: 0 }, diner: { n: 'Diner', c: ['#f7ddd0', '#efc7b5', '#c93a26'], s: 2 } };
+const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * (1 - skill(s, 'dev') * .03));
+function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; h.deco = { k, w: s.week }; h.val += c * .4; return true; }
+const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
+function labsWeek(s) {
+  for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
+  if (s.sig.w && !--s.sig.w.left) { const k = s.sig.w.k, gm = mine(s).reduce((a, h) => Math.max(a, h.gm ? h.gm.k : 0), 0), q = clamp(Math.round(1 + rnd(s) * 2.4 + skill(s, 'ops') * .3 + gm * .14), 1, 5), n = `The ${SIG[k].w[rnd(s) * SIG[k].w.length | 0]} ${SIG[k].e}`; s.sig.list.push({ k, n, q, at: s.week }); if (s.sig.list.length > 20) s.sig.list.shift(); s.sig.w = null; say(s, `Guests tried ${n} and gave it ${q} out of 5.`, q > 3 ? 'good' : q < 2 ? 'bad' : ''); }
+  const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0);
+  for (const h of s.hotels) h.px = h.o === 'you' ? +(p + (h.deco ? .045 * fresh(s, h) : 0)).toFixed(4) : 0;
+}
+// ---------- your own life ----------
+const PAYS = [0, 1000, 3000, 8000, 20000, 50000], TAX = .3;
+const THING = {
+  loft: { n: 'Room above the bakery', c: 45e3, up: 40, f: 1, cat: 'home', g: .03, d: 'Small, warm, and it smells like bread at five in the morning.' }, cottage: { n: 'Harbor cottage', c: 24e4, up: 250, f: 3, cat: 'home', g: .03, d: 'Two rooms and a view of the boats.' }, house: { n: 'Hillside house', c: 12e5, up: 900, f: 6, cat: 'home', g: .035, d: 'You can see all your signs from the porch.' }, chalet: { n: 'Ski chalet', c: 36e5, up: 2400, f: 10, cat: 'home', g: .035, d: 'Pine Summit, right on the slope.' }, pent: { n: 'Kingsbridge penthouse', c: 95e5, up: 6000, f: 16, cat: 'home', g: .04, d: 'Forty floors up. The elevator knows you.' }, isle: { n: 'Private island', c: 42e6, up: 26000, f: 28, cat: 'home', g: .04, d: 'It has a dock, a dog and no neighbors.' },
+  truck: { n: 'Old pickup', c: 9e3, up: 20, f: 0, cat: 'car', g: 0, d: 'It starts most days. The radio only gets jazz.' }, coupe: { n: 'Electric coupe', c: 62e3, up: 60, f: 1, cat: 'car', g: -.12, d: 'Quiet and quick.' }, conv: { n: 'Vintage convertible', c: 19e4, up: 180, f: 3, cat: 'car', g: .05, d: 'Older than you. Better looking too.' }, gt: { n: 'Grand tourer', c: 46e4, up: 400, f: 5, cat: 'car', g: -.05, d: 'Built by eleven people in a shed.' },
+  sail: { n: 'Sailboat', c: 25e4, up: 300, f: 3, cat: 'craft', g: -.04, d: 'Sellers in Port Avalon like a sailor. Asking prices there soften a little.' }, yacht: { n: 'Yacht', c: 68e5, up: 11000, f: 14, cat: 'craft', g: -.05, d: 'Bankers come aboard. Your loan rate drops by a quarter point.' }, jet: { n: 'Private jet', c: 15e6, up: 24000, f: 18, cat: 'craft', g: -.05, d: 'You are everywhere at once. General managers stay happier.' },
+  team: { n: 'The Avalon Gulls', c: 32e6, up: 0, f: 24, cat: 'team', g: .06, d: 'The city ball club. Wins fill hotels in Port Avalon.' } };
+const owns = (s, k) => !!(s.me && s.me.things[k]);
+const thingVal = (s, k) => { const t = THING[k], y = (s.week - s.me.things[k].w) / 52; return Math.round(t.c * Math.max(.25, Math.pow(1 + t.g, y)) * .94); };
+const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
+const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
+const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
+const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
+const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + THING[k].f, 0) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
+const own1 = s => s.pub.on ? s.pub.own : 1;
+function setPay(s, i) { if (!(PAYS[i] >= 0)) return false; s.me.pay = i; return true; }
+const divMax = s => Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
+function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; s.co.you.cash -= x; const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; if (s.pub.on) s.pub.sent = clamp(s.pub.sent + .02, .5, 1.8); say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
+function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; s.me.cash -= x; s.co.you.cash += x; say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
+function buyThing(s, k) { const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
+function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; return true; }
+function meWeek(s) {
+  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); for (const k in m.things) m.cash -= THING[k].up; if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  m.glow *= .97; m.fame = fameOf(s);
+  if (owns(s, 'team')) { const w = s.week % 52; if (w > 12 && w < 40) { const win = rnd(s) < .53; m.rec[win ? 0 : 1]++; m.cash += win ? 9e4 : 25e3; } else m.cash -= 3e4; if (w === 40) { const good = m.rec[0] > m.rec[1] + 2; say(s, `The Gulls finished ${m.rec[0]} and ${m.rec[1]}.${good ? ' The whole city is in a good mood.' : ''}`, good ? 'good' : ''); m.glow += good ? 12 : 0; m.rec = [0, 0]; } }
+  if (m.cash < 0) { const y = Object.keys(m.port)[0]; if (y) { trade(s, y, -1e12); say(s, 'You were short on personal cash, so your broker sold some shares.', 'bad'); } else { const k = Object.keys(m.things).sort((a, b) => THING[a].c - THING[b].c)[0]; if (k) { say(s, `You were short on personal cash and had to sell the ${THING[k].n.toLowerCase()}.`, 'bad'); sellThing(s, k); } else m.cash = Math.max(m.cash, 0); } }
+}
+// ---------- the market ----------
+// b: how much it follows the economy, v: weekly swing, g: yearly growth, d: yearly dividend
+const STOCK = {
+  TOWN: { n: 'Main Street Fund', d0: 'A bit of everything', p: 50, b: 1, v: .016, g: .05, d: .02, sec: 'Fund' }, BOND: { n: 'City Bonds', d0: 'Slow, safe and dull', p: 100, b: -.25, v: .004, g: .005, d: .042, sec: 'Fund' },
+  WING: { n: 'Tern Airways', d0: 'Flies your guests in', p: 38, b: 2.4, v: .042, g: .05, d: .01, sec: 'Travel' }, SNAX: { n: 'Pebble Foods', d0: 'Vending machines and granola', p: 64, b: .3, v: .018, g: .045, d: .034, sec: 'Food' }, VOLT: { n: 'Everlight Power', d0: 'Keeps the signs on', p: 72, b: .1, v: .014, g: .03, d: .046, sec: 'Power' },
+  CHIP: { n: 'Quillon Systems', d0: 'Makes the chips in everything', p: 120, b: 1.7, v: .046, g: .11, d: 0, sec: 'Tech' }, BOTS: { n: 'Tidy Robotics', d0: 'Robots that fold towels, mostly', p: 21, b: 1.5, v: .075, g: .13, d: 0, sec: 'Tech' }, BLDR: { n: 'Barrow and Sons', d0: 'Builds half the city', p: 44, b: 2, v: .034, g: .055, d: .02, sec: 'Building' }, PILL: { n: 'Sable Health', d0: 'Medicine and patience', p: 88, b: .2, v: .028, g: .075, d: .014, sec: 'Health' }, BANK: { n: 'Vale National', d0: 'Yes, that Marguerite Vale', p: 57, b: 1.6, v: .03, g: .045, d: .03, sec: 'Bank' } };
+const RSYM = { MRDN: 'mer', CRWN: 'cro' }, SHARES = 1e7, FEE = .004;
+const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
+const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
+function newMarket(s) { s.mkt = { q: {}, hot: null }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
+const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, worth(s, RSYM[y])) / SHARES * .92 * sent).toFixed(3));
+const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
+const heldPct = (s, o) => { const y = symOf(o), p = s.me && s.me.port[y]; return p ? p.n / SHARES : 0; };
+const live = (s, y) => !RSYM[y] || !s.co[RSYM[y]].gone;
+function costOf(s, y, x) { const p = priceOf(s, y); if (!RSYM[y] || x <= 0) return p; const f = x / (p * SHARES); return p * (1 + Math.min(1, f * 1.4)); } // buying a lot of one rival pushes its price up
+function trade(s, y, x) { // x is dollars, negative sells
+  const m = s.me, p = priceOf(s, y); if (!(p > 0) || !live(s, y) || !Number.isFinite(x)) return false; const h = m.port[y];
+  if (x > 0) { x = Math.min(x, m.cash); if (x < 100) return false; const px = costOf(s, y, x); let n = x * (1 - FEE) / px; if (RSYM[y]) n = Math.min(n, SHARES * .49 - (h ? h.n : 0)); if (n <= 0) return false; const pay = Math.min(m.cash, n * px / (1 - FEE)); m.cash -= pay; m.port[y] = { n: (h ? h.n : 0) + n, cost: (h ? h.cost : 0) + pay }; return true; }
+  if (!h) return false; const n = Math.min(h.n, -x / p); m.cash += n * p * (1 - FEE); const left = h.n - n; if (left * p < 1) delete m.port[y]; else m.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
+}
+const MNEWS = { up: ['beat every forecast', 'landed a huge contract', 'is the talk of the market', 'raised its outlook'], down: ['missed its numbers', 'lost its biggest customer', 'is under investigation', 'recalled its newest product'] };
+function marketWeek(s) {
+  const k = s.mkt, e = econ(s);
+  if (k.hot && s.week > k.hot.to) k.hot = null;
+  if (!k.hot && rnd(s) < .09) { const ys = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund'), y = ys[rnd(s) * ys.length | 0], up = rnd(s) < .54; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][rnd(s) * 4 | 0]}.` }; k.q[y].f *= up ? 1.09 : .9; k.q[y].p *= up ? 1.06 : .93; }
+  for (const y in STOCK) { const c = STOCK[y], q = k.q[y]; q.f *= Math.exp((c.g - c.v * c.v * 5) / 52 + bell(s) * c.v * .45); const goal = q.f * (1 + (e - 1) * c.b * 1.5); q.p = Math.max(.5, +(q.p * Math.exp(Math.log(goal / q.p) * .12 + bell(s) * c.v * .8)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
+  for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
+  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * (STOCK[y] ? STOCK[y].d : .012) / 4; if (d > 1) { s.me.cash += d * .85; if (d > 500) say(s, `Your shares paid ${usd(d * .85)} in dividends.`, 'good'); } }
+}
+// ---------- startups ----------
+const VCN = [['Pillow', 'Key', 'Lobby', 'Porter', 'Snooze', 'Harbor', 'Tandem', 'Kite', 'Maple', 'Orbit'], ['ly', 'Works', 'Loop', 'Nest', 'Post', 'Grid', 'Kit', 'Lane']];
+const VCD = ['An app that finds lost luggage by smell.', 'Self-making beds. The demo bed is very confident.', 'Keys you cannot lose, because they follow you.', 'Room service by drone, windows permitting.', 'Turns old hotel soap into new hotel soap.', 'A translator for people who mumble.', 'Tiny saunas for tiny apartments.', 'Rents out empty lobbies at night.', 'Maps of every quiet place in a city.', 'Umbrellas that text you when it rains.'];
+function vcWeek(s) {
+  const v = s.vc; v.offers = v.offers.filter(o => o.until > s.week); if (v.offers.length < 2 && rnd(s) < .14) { const q = rnd(s), size = clamp(Math.round(s.me.cash * (.08 + rnd(s) * .2) / 1e4) * 1e4, 25e3, 5e6); v.offers.push({ id: s.nid++, n: VCN[0][rnd(s) * 10 | 0] + VCN[1][rnd(s) * 8 | 0], d: VCD[rnd(s) * VCD.length | 0], ask: size, q, team: clamp(Math.round(1 + q * 3 + rnd(s) * 1.6), 1, 5), idea: clamp(Math.round(1 + q * 2 + rnd(s) * 2.4), 1, 5), until: s.week + 6 }); }
+  for (const x of v.held) if (s.week >= x.due) { const r = rnd(s), m = r < .52 - x.q * .3 ? 0 : r < .8 - x.q * .15 ? .6 + rnd(s) * 1.6 : r < .965 - x.q * .06 ? 2.2 + rnd(s) * 3 : 8 + rnd(s) * 14, out = Math.round(x.in * m); s.me.cash += out; x.done = 1; say(s, m === 0 ? `${x.n} shut down. Your ${usd(x.in)} is gone.` : `${x.n} was sold. Your ${usd(x.in)} came back as ${usd(out)}.`, m > 1 ? 'good' : 'bad'); if (m > 7) s.me.glow += 10; }
+  v.held = v.held.filter(x => !x.done);
+}
+function backVc(s, id) { const o = s.vc.offers.find(x => x.id === id); if (!o || s.me.cash < o.ask) return false; s.me.cash -= o.ask; s.vc.held.push({ n: o.n, in: o.ask, q: o.q, due: s.week + 35 + (rnd(s) * 70 | 0) }); s.vc.offers = s.vc.offers.filter(x => x !== o); say(s, `You put ${usd(o.ask)} into ${o.n}.`); return true; }
+// ---------- auctions ----------
+const LOTS = { paint: ['Morning on the Pier', 'Three Umbrellas', 'The Blue Lobby', 'Harbor, Asleep', 'Woman With a Suitcase', 'Last Ferry'], vase: ['Tide Vase', 'Vase With Foxes', 'The Leaning Urn'], clock: ['Station Clock No. 4', 'Captain\'s Clock', 'The Late Clock'], stamp: ['The Upside Down Gull', 'One Cent Lighthouse'] };
+function auctionWeek(s) { if (s.auc && s.week >= s.auc.until) { if (!s.auc.over) say(s, `${s.auc.n} sold to someone else.`); s.auc = null; } if (!s.auc && s.week > 12 && s.week % 9 === 0) { const ks = Object.keys(LOTS), k = ks[Math.min(3, rnd(s) * 5 | 0) % 4], base = Math.max(3e4, Math.min(12e6, meWorth(s) * .12, 12e6)) * (.4 + rnd(s) * 1.2), val = Math.round(base / 1e3) * 1e3, est = Math.round(val * (.72 + rnd(s) * .6) / 1e3) * 1e3; s.auc = { k, n: LOTS[k][rnd(s) * LOTS[k].length | 0], seed: rnd(s) * 1e6 | 0, val, est, price: Math.round(est * .45 / 1e3) * 1e3, lead: null, caps: { mer: val * (.55 + rnd(s) * .6), cro: val * (.45 + rnd(s) * .75), gal: val * (.6 + rnd(s) * .35) }, until: s.week + 3, looked: false }; say(s, `The auction house has ${s.auc.n} up for sale.`, 'deal'); } }
+const BIDDER = { mer: 'Helena Voss', cro: 'Dex Crowley', gal: 'A quiet gallery' };
+const aucStep = a => Math.max(1000, Math.round(a.price * .08 / 1e3) * 1e3);
+const lookCost = a => Math.max(500, Math.round(a.est * .02));
+function look2(s) { const a = s.auc; if (!a || a.looked || s.me.cash < lookCost(a)) return false; s.me.cash -= lookCost(a); a.looked = true; return true; }
+function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && s.co[k].gone)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length && !(jump > 1 && rnd(s) < .22)) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
+function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; s.me.cash += x.val * .92; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(x.val * .92)}.`); return true; }
+// ---------- the rich list ----------
+const RICH = [['Augusta Finch', 'Shipping', 21e7, .05], ['Leopold Strand', 'Chips', 14e7, .09], ['Wilhelmina Oyelaran', 'Medicine', 95e6, .07], ['Cassius Roe', 'Concrete', 62e6, .05], ['Ottoline Park', 'Perfume', 41e6, .06], ['Barnaby Quill', 'Elevators', 27e6, .05], ['Ximena Duarte', 'Coffee carts', 17e6, .08], ['Hollis Grange', 'Orchards', 9e6, .04], ['Petra Lindholm', 'Ferries', 45e5, .05], ['Gus Mallory', 'Parking lots', 18e5, .04], ['Dot Whitaker', 'Laundromats', 6e5, .03]];
+const richList = s => [...RICH.map(([n, w, x, g]) => ({ n, w, x: x * Math.pow(1 + g, s.week / 52) * (1 + (econ(s) - 1) * 1.2) })), { n: 'You', w: 'Hotels', x: stake(s), you: 1 }].sort((a, b) => b.x - a.x);
+const rankOf = s => richList(s).findIndex(x => x.you) + 1;
+// ---------- calls and choices ----------
+EV.push(
+  { t: 'A manager with a problem', p: h => ({ name: h.gm.name, face: h.gm.face, bg: '#2f7f86' }), f: s => pick(s, h => h.gm && h.gm.mood < 70), b: h => `"I have covered four night shifts this week at ${h.name}. I am not quitting. I am just telling you before I start thinking about it."`,
+    c: h => [[`Pay for extra help, ${usd(h.rooms * 90)}`, s => { pay(s, h.rooms * 90); h.gm.mood = Math.min(100, h.gm.mood + 20); h.rep += 2; }], ['Thank them and move on', () => { h.gm.mood -= 14; }]] },
+  { t: 'The manager has an idea', p: h => ({ name: h.gm.name, face: h.gm.face, bg: '#2f7f86' }), f: s => pick(s, h => h.gm && h.gm.k > 4 && !h.idea), b: h => `"Give me ${usd(h.rooms * 150)} and let me redo the check-in at ${h.name}. If it flops, take it out of my hide."`,
+    c: h => [['Let them try it', s => { pay(s, h.rooms * 150); h.idea = 1; if (rnd(s) < .5 + h.gm.k * .04) { h.rep += 9; h.gm.mood += 15; h.gm.k = Math.min(10, h.gm.k + .4); say(s, `The new check-in at ${h.name} is a hit.`, 'good'); } else { h.gm.mood -= 5; say(s, `The new check-in at ${h.name} confused everyone.`, 'bad'); } }], ['Not this year', () => { h.gm.mood -= 6; }]] },
+  { t: 'The winter gala', f: s => s.me && s.me.cash > 6e4 && s.week > 20 && { r: 1 }, b: () => 'The children\'s hospital is holding its gala, and they have you down for a table. Everyone who matters will be there, including your rivals.',
+    c: (h, s) => { const x = clamp(Math.round(s.me.cash * .06 / 5e3) * 5e3, 5e3, 5e5); return [[`Give ${usd(x)} of your own money`, s => { s.me.cash -= x; s.me.glow += 9; mine(s).forEach(h => { h.rep += 1; }); say(s, 'Your name is on a new playroom.', 'good'); }], ['Send regrets', () => { }]]; } },
+  { t: 'Magazine cover', f: s => s.me && s.me.fame > 14 && pick(s), b: h => `A business magazine wants you on the cover, photographed at ${h.name}. The writer has a reputation for sharp questions.`,
+    c: h => [['Sit for the interview', s => { if (rnd(s) < .68) { s.me.glow += 12; h.rep += 5; say(s, 'The cover story called you "the last romantic in the hotel business."', 'good'); } else { s.me.glow -= 4; h.rep -= 4; say(s, 'The story was mostly about your parking.', 'bad'); } }], ['Say you are busy', () => { }]] });
+// ---------- goals, added at the end because saves store their position ----------
+GO.push(
+  { t: 'Hire a general manager', h: 'A good one lifts a hotel every single week. Look under Company, then People.', r: 1e4, go: 'people', p: s => mine(s).some(h => h.gm) ? 1 : 0 },
+  { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && s.me.cash >= 5000 ? 1 : s.me ? s.me.cash / 5000 : 0 },
+  { t: 'Buy your first home', h: 'You have been sleeping above the lobby.', r: 0, go: 'shop', p: s => s.me ? (Object.keys(s.me.things).some(k => THING[k].cat === 'home') ? 1 : Math.min(.99, s.me.cash / THING.loft.c)) : 0 },
+  { t: 'Win an auction', h: 'New lots arrive every nine weeks.', r: 0, go: 'auction', p: s => s.wins ? 1 : 0 },
+  { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper.', r: 0, go: 'stocks', p: s => Math.max(...RIV.map(o => s.co[o].gone === 'bought' ? .1 : heldPct(s, o))) / .1 },
+  { t: 'Reach the top 3 on the rich list', h: 'Ximena Duarte is watching her mirrors.', r: 0, go: 'rich', p: s => s.me ? clamp((13 - rankOf(s)) / 10, 0, 1) : 0 });
+const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 16, 9, 17, 10, 11, 18, 12, 19, 13];
+BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
+// ---------- each week, and older saves ----------
+function lifeWeek(s) { gmWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); }
+function lifeStart(s) {
+  if (!s.me) s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] };
+  if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+}
+// ---------- which screens are open yet ----------
+Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
+Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13.', rich: LOCK.you });
