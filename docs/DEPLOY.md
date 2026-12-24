@@ -8,7 +8,12 @@ First time:
 4. `npm run db:remote`
 5. `npm run deploy`
 
-After that, connect the repo in the Cloudflare dashboard (Workers Builds) so main deploys live and pull requests get preview links. Previews share the live database unless you give them their own.
+After that, connect the repo in the Cloudflare dashboard (Workers Builds) so main deploys live and pull requests get preview links. Previews write to their own database, room-to-grow-preview, so test games never show up in the live stats.
+
+When you add a migration, run it on both:
+
+    npm run db:remote
+    npx wrangler d1 execute room-to-grow-preview --remote --file migrations/NAME.sql
 
 Test after each deploy: the title screen loads, a week plays, `/privacy.html` opens, and a row shows up:
 
