@@ -27,8 +27,8 @@ function gmWeek(s) {
 }
 // ---------- side businesses ----------
 const BIZ = {
-  laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 25}% off amenity costs`, c: 15e4 },
-  app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 6}% more guests`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 2.5).toFixed(1)} reputation everywhere`, c: 16e4 } };
+  laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
+  app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
 function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || { lv: 0, w: 0, paid: 0 }; if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; b.paid += c; b.w = 10; return true; }
