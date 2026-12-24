@@ -43,7 +43,7 @@
     const h = H(), v = value(h), you = h.o === 'you';
     if (S.talk && S.talk.id === h.id) return pTalk(h);
     let b = `${mine(S).length > 1 || !you ? '<button class="back" data-a="list">All your hotels</button>' : ''}<p class="soft" style="margin:0">${T[h.t].n}, ${h.rooms} rooms, ${D[h.d].name}. ${you ? '<b class="yours">Yours.</b>' : h.o === 'ind' ? 'Independent.' : `Owned by ${CO[h.o]}.`}${h.style ? ` ${STYLE[h.style].n}.` : ''}</p>${figs([[you ? 'Made last week' : 'Last week', usd(h.last), h.last < 0 ? 'bad' : ''], ['Rooms full', pc(h.occ)], ['Bank value', usd(v)]])}`;
-    if (h.work) b += `<p class="bad">${JOB[h.work.k]}. ${h.work.w} week${h.work.w === 1 ? '' : 's'} left.</p>`; if (h.war) b += `<p class="bad">Price war for ${h.war} more weeks.</p>`;
+    if (h.work) b += `<p class="nudge good">${JOB[h.work.k]}. ${h.work.w} week${h.work.w === 1 ? '' : 's'} left.</p>`; if (h.war) b += `<p class="bad">Price war for ${h.war} more weeks.</p>`;
     if (!you) return [h.name, b + deal(h)];
     if (h.flaw && h.flaw.known && !h.work) b += item(FLAW[h.flaw.k].n, 'It gets worse until you fix it.', btn('Fix, ' + usd(flawCost(h)), 'fixflaw', '', S.co.you.cash < flawCost(h), 'go'));
     const al = alerts(S, h).find(x => x[0] && x[1] !== 'Needs a repair'); if (al) b += `<p class="nudge ${al[0] === 2 ? 'bad' : 'good'}">${al[1]}.</p>`;
@@ -238,15 +238,15 @@
   function party(n = 70) { if (calm) return; const b = document.createElement('div'); b.className = 'party'; b.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${['#c93a26', '#ffd34d', '#2f7f86', '#fff', '#e39a86'][i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.6 + Math.random() * 1.2}s"></i>`).join(''); document.body.append(b); setTimeout(() => b.remove(), 3400); }
   // banners wait their turn, so a deal and a goal in the same moment both get seen
   let bans = [], banT = 0;
-  function banner(t, d) { if (bans.length < 4) bans.push([t, d]); if (!banT) nextBan(); }
-  function nextBan() { if ($('dlg').open && bans.length) { $('banner').classList.remove('on'); banT = setTimeout(nextBan, 500); return; } const e = $('banner'), q = bans.shift(); e.classList.remove('on'); banT = 0; if (!q || intro) { bans = []; return; } e.innerHTML = `<b>${q[0]}</b><span>${q[1]}</span>`; void e.offsetWidth; e.classList.add('on'); banT = setTimeout(nextBan, 2600); }
+  function banner(t, d, go) { if (bans.length < 4) bans.push([t, d, go]); if (!banT) banT = setTimeout(nextBan, 40); }
+  function nextBan() { if ($('dlg').open && bans.length) { $('banner').classList.remove('on'); banT = setTimeout(nextBan, 500); return; } const e = $('banner'), q = bans.shift(); e.classList.remove('on'); banT = 0; if (!q || intro) { bans = []; return; } e.innerHTML = `<b>${q[0]}</b><span>${q[1]}</span>`; void e.offsetWidth; e.classList.add('on'); if (q[2]) q[2](); banT = setTimeout(nextBan, 2600); }
   // the one live region. On a phone it is also the pop-up message, since the news line is hidden behind an open screen
   let ready = false, toastT = 0; const toast = (t, k = '') => { const e = $('toast'); clearTimeout(toastT); e.className = k; e.textContent = t; if (!t) return; void e.offsetWidth; e.classList.add('on'); toastT = setTimeout(() => e.classList.remove('on'), 3600); };
   // what changed since the last draw: goals reached and sections opened
   let was_ = null, cheer = null;
   function moments() {
     const n = { S, done: S.done.length, open: Object.keys(TIP).filter(k => OPEN[k](S)) }, p = was_; was_ = n; if (!p || p.S !== S || intro) return;
-    if (n.done > p.done) { S.done.slice(p.done).forEach(i => banner('Goal done', `${GO[i].t}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`)); sfx.win(); party(); }
+    if (n.done > p.done) { S.done.slice(p.done).forEach(i => banner('Goal done', `${GO[i].t}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`, () => { sfx.win(); party(); })); }
     const fresh = n.open.filter(k => !p.open.includes(k)); if (!fresh.length) return;
     const names = NAV.filter(([g]) => GROUP[g].some(([k]) => fresh.includes(k))).map(([g, l]) => GROUP[g].some(([k]) => p.open.includes(k)) ? GROUP[g].filter(([k]) => fresh.includes(k)).map(x => x[1]).join(', ') : l); banner('Now open', names.join(', '));
   }
@@ -266,11 +266,11 @@
     $('app').classList.toggle('open', open); $('auto').setAttribute('aria-pressed', !!auto); $('auto').textContent = auto ? 'Pause' : 'Auto-play';
     $('snd').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="${sound ? 'M16.500 9q2 3 0 6M19 6.500q4 5.500 0 11' : 'M17 9.500l5 5M22 9.500l-5 5'}"/></svg>`; if (music) $('snd').innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/></svg>'; $('snd').setAttribute('aria-pressed', sound); $('snd').setAttribute('aria-label', music ? 'Music and sounds on' : sound ? 'Sounds on' : 'Sound off');
     if (open || wide()) { const [t, b] = { hotel: pHotel, deals: pDeals, money: pMoney, team: pTeam, rivals: pRivals, news: pNews, menu: pMenu, people: pPeople, labs: pLabs, stocks: pStocks, vc: pVc, you: pYou, shop: pShop, auction: pAuction, rich: pRich }[tab](), el = $('body'), y = el.scrollTop, k = tab !== 'hotel' ? tab + pickd : list ? 'list' : [sub, sel, lot, !!S.talk].join(), same = k === last, old = same && !calm ? [...el.querySelectorAll('.meter i')].map(e => e.style.width) : [];
-      $('head').textContent = t; $('why').hidden = !TIP[tab]; $('why').setAttribute('aria-expanded', tipOn === tab);
+      $('head').textContent = t; $('why').hidden = !TIP[tab] || tab === 'hotel' && !!(lot || S.talk); $('why').setAttribute('aria-expanded', tipOn === tab);
       const gp = GROUP[groupOf(tab)], own = tab === 'hotel' && !lot && !list && !S.talk && H().o === 'you', tabs = own ? [['run', 'Run'], ['fix', 'Improve'], ['num', 'Numbers']] : gp && gp.length > 1 ? gp : [];
       $('subs').hidden = !tabs.length; $('subs').innerHTML = tabs.map(([g, l]) => { const lk = !own && !OPEN[g](S); return `<button data-a="${own ? 'sub' : 'go'}" data-v="${g}" ${g === (own ? sub : tab) ? 'aria-current="page"' : ''} class="${lk ? 'locked' : ''}">${l}${lk ? lockIc : !own && isNew(g) ? dot : ''}</button>`; }).join('');
       if (!same && last) spots[last] = y; el.classList.remove('in');
-      el.innerHTML = (tipOn === tab ? `<div class="first-time"><p>${TIP[tab]}</p>${btn('Got it', 'tipoff')}</div>` : '') + b;
+      el.innerHTML = (tipOn === tab && !lot && !S.talk ? `<div class="first-time"><p>${TIP[tab]}</p>${btn('Got it', 'tipoff')}</div>` : '') + b;
       if (!same) { void el.offsetWidth; el.classList.add('in'); } split(); el.scrollTop = same ? y : goBack ? spots[k] || 0 : 0; goBack = false; last = k;
       if (old.length) { const ms = [...el.querySelectorAll('.meter i')]; if (ms.length === old.length) { const to = ms.map(e => e.style.width); if (to.some((w, i) => w !== old[i])) { ms.forEach((e, i) => { e.style.width = old[i]; }); void el.offsetWidth; ms.forEach((e, i) => { e.style.width = to[i]; }); } } }
     }
