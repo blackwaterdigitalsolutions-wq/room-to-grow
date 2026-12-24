@@ -11,35 +11,37 @@ Goal: slow and safe should usually work, heavy debt should be faster and often f
 
 Win means $10M by the end of year 4. Bust is counted over five years. The simulated players know every seller's lowest price, so real players do worse.
 
+Rivals: their combined net worth should peak below 2.8 times its starting level after year 3 (median). It still rises in booms and falls in recessions on purpose.
+
 Last run, 60 games each:
 
     easy
     +------------+-------+------+-------+--------+
     | (index)    | win   | week | bust  | worthM |
     +------------+-------+------+-------+--------+
-    | idle       | '0%'  | '-'  | '2%'  | 2      |
-    | tidy       | '2%'  | 207  | '0%'  | 4.8    |
-    | steady     | '97%' | 152  | '7%'  | 29.1   |
-    | reckless   | '75%' | 77   | '90%' | 7.1    |
-    | everything | '83%' | 61   | '52%' | 68.7   |
+    | idle       | '0%'  | '-'  | '0%'  | 1.9    |
+    | tidy       | '3%'  | 203  | '0%'  | 5.4    |
+    | steady     | '95%' | 141  | '5%'  | 30.5   |
+    | reckless   | '77%' | 70   | '92%' | 7.6    |
+    | everything | '82%' | 57   | '60%' | 34.5   |
     +------------+-------+------+-------+--------+
     normal
-    +------------+-------+------+--------+--------+
-    | (index)    | win   | week | bust   | worthM |
-    +------------+-------+------+--------+--------+
-    | idle       | '0%'  | '-'  | '5%'   | 1.4    |
-    | tidy       | '2%'  | 185  | '2%'   | 4.5    |
-    | steady     | '92%' | 170  | '12%'  | 16.3   |
-    | reckless   | '45%' | 68   | '100%' | 4.8    |
-    | everything | '78%' | 64   | '67%'  | 30.3   |
-    +------------+-------+------+--------+--------+
+    +------------+-------+------+-------+--------+
+    | (index)    | win   | week | bust  | worthM |
+    +------------+-------+------+-------+--------+
+    | idle       | '0%'  | '-'  | '7%'  | 1.6    |
+    | tidy       | '2%'  | 192  | '0%'  | 5.1    |
+    | steady     | '90%' | 176  | '3%'  | 18.8   |
+    | reckless   | '60%' | 72   | '90%' | 5.9    |
+    | everything | '82%' | 63   | '48%' | 73.6   |
+    +------------+-------+------+-------+--------+
     hard
     +------------+-------+------+-------+--------+
     | (index)    | win   | week | bust  | worthM |
     +------------+-------+------+-------+--------+
-    | idle       | '0%'  | '-'  | '8%'  | 1.2    |
-    | tidy       | '0%'  | '-'  | '3%'  | 3.7    |
-    | steady     | '67%' | 173  | '12%' | 13.7   |
-    | reckless   | '27%' | 158  | '95%' | 2.9    |
-    | everything | '58%' | 94   | '62%' | 15.5   |
+    | idle       | '0%'  | '-'  | '7%'  | 1.1    |
+    | tidy       | '0%'  | '-'  | '3%'  | 4      |
+    | steady     | '67%' | 179  | '12%' | 13.4   |
+    | reckless   | '35%' | 107  | '88%' | 4.5    |
+    | everything | '60%' | 99   | '75%' | 11     |
     +------------+-------+------+-------+--------+

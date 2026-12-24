@@ -26,6 +26,8 @@ const AM = {
   dine: { n: 'Restaurant', c: 4200, w: 34, s: [.1, .14, .1], p: .04, inc: 6, t: 2, d: 'Extra income from every guest' },
   roof: { n: 'Rooftop bar', c: 3800, w: 24, s: [.14, .16, .1], p: .04, inc: 4, t: 2, d: 'Business, leisure and bar income' },
   spa: { n: 'Spa', c: 5500, w: 42, s: [0, .32, .06], p: .07, t: 3, d: 'Leisure guests who pay more' } };
+// chosen once, at a reopening. Each draws 12% more of one kind of guest
+const STYLE = { quiet: { n: 'Quiet and quick', s: 0 }, retro: { n: 'Roadside retro', s: 1 }, group: { n: 'Room for everyone', s: 2 } };
 const STAFF = [{ n: 'Lean', c: .7, s: 8 }, { n: 'Standard', c: 1, s: 27 }, { n: 'Attentive', c: 1.35, s: 40 }];
 const ADS = [{ n: 'None', c: 0, b: 0 }, { n: 'Local', c: 700, b: .14 }, { n: 'Citywide', c: 2200, b: .32 }];
 const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', ind: 'Independent' };
@@ -60,7 +62,7 @@ const full = h => shut(h) ? 0 : h.rooms * 7 * (h.work ? h.work.k === 'refresh' ?
 const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 0; // nights promised to a contract
 const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
-function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * Math.exp(ELA[i] * (1 - r / f)) * (1 + h.am.reduce((a, k) => a + AM[k].s[i], 0))); }
+function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * Math.exp(ELA[i] * (1 - r / f)) * (1 + h.am.reduce((a, k) => a + AM[k].s[i], 0))); }
 const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.o === 'you' ? 1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
@@ -80,7 +82,7 @@ function costs(s, h, n) {
   if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, amen: 0, ads: 0, mgr: 0 };
   return {
     building: h.rooms * t.fix * D[h.d].land * (c ? .5 : 1),
-    staff: h.rooms * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops')) : 1),
+    staff: h.rooms * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops')) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0016), // rival groups give raises too, which keeps them from growing forever
     supplies: n * t.v, amen: c ? 0 : h.am.reduce((a, k) => a + AM[k].w * h.rooms, 0),
     ads: c ? 0 : ADS[h.ads].c, mgr: you && h.mgr ? 350 : 0 };
 }
@@ -94,29 +96,30 @@ function market(s, sd = .07) {
       const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * rt(s, h) + (q ? q * h.con.rate : 0) + n * extra(h); h.last = Math.round(h.rev - sum(costs(s, h, n)));
       if (!h.work) { h.hist.push(h.last); if (h.hist.length > 26) h.hist.shift(); }
       const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
-      h.rep += (target - h.rep) * .08; h.cond = clamp(h.cond - .08 - .24 * h.occ, 5, 100);
+      h.rep += (target - h.rep) * .08; h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1), 5, 100);
       if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
       else if (h.mgr) { if (h.occ > .86) h.rate *= 1.035; else if (h.occ < .64) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); }
     }
   }
   for (const h of s.hotels) {
-    if (h.cool) h.cool--;
+    if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
     if (h.work) {
       if (shut(h)) { h.last = -Math.round(sum(costs(s, h, 0))); h.occ = 0; h.rev = 0; h.nights = 0; }
       if (--h.work.w <= 0) finish(s, h);
     }
-    if (h.work && h.work.k === 'build') h.val = target(h); else if (!h.work) h.val += (target(h) - h.val) * .1; // no repricing while work is under way
+    if (h.work && h.work.k === 'build') h.val = target(h); else if (!h.work) h.val += (target(h) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1); // big groups are valued over a longer stretch, and no repricing while work is under way
   }
 }
 // Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
 const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5 };
 function finish(s, h) {
   const { k, a, paid, counted } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
-  if (k === 'refresh') { h.cond = 94; h.rep = Math.min(100, h.rep + 6); }
+  if (k === 'refresh') { if (h.fixed) h.cheap = 0; h.fixed = 1; h.cond = 94; h.rep = Math.min(100, h.rep + 6); }
   if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); h.hist = []; h.rate = Math.round(fair(h) * .85); }
   if (k === 'wing') { h.rooms += 20; h.hist = []; }
   if (k === 'amen') { h.am.push(a); }
   if (k === 'build') h.rate = Math.round(fair(h) * .82);
+  h.party = s.week + 2;
   if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' ? `${h.name} now has a ${AM[a].n.toLowerCase()}.`.replace('a meeting rooms', 'meeting rooms') : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
@@ -233,7 +236,7 @@ const EV = [
     c: h => [[`Give them a deal, earn ${usd(h.rooms * 95)}`, s => { pay(s, -h.rooms * 95); h.rep += 5; }], [`Full price, earn ${usd(h.rooms * 170)}`, s => { if (rnd(s) < .55) { pay(s, -h.rooms * 170); say(s, 'The conference paid full price.', 'good'); } else say(s, 'The conference went somewhere cheaper.'); }]] },
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120)}`, s => { pay(s, h.rooms * 120); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
-function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.who, t: e.t, b: e.b(h, s, s.ev.x), c: e.c(h, s, s.ev.x) }; }
+function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x), c: e.c(h, s, s.ev.x) }; }
 function resolve(s, i) { const v = evView(s), id = s.ev.h; s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
@@ -282,7 +285,7 @@ function step(s) {
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }
 }
 function newGame(seed, level = 'normal', scen = 'starlite') {
-  const L = LEVEL[level], s = { v: 2, level, seed: seed | 0, nid: 1, week: 1, hotels: [], cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 } }, base: .06, boost: Array(9).fill(1), bw: Array(9).fill(0), feed: [], fresh: [], nw: [], done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, late: 0, over: null, ev: null, wage: 1, auto: false, led: null };
+  const L = LEVEL[level], s = { v: 2, level, seed: seed | 0, nid: 1, week: 1, hotels: [], cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 } }, base: .06, boost: Array(9).fill(1), bw: Array(9).fill(0), feed: [], fresh: [], nw: [], done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null };
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);
   mk(s, 'Meridian One', 'mer', 1, 1, 2, 110, 76, 68, ['bfast', 'conf']); mk(s, 'The Alder', 'ind', 1, 3, 2, 48, 55, 60); mk(s, 'Crown Central', 'cro', 1, 4, 2, 90, 70, 60, ['bfast', 'roof']);

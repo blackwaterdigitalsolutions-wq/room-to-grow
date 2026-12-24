@@ -105,11 +105,33 @@ const WALT = [
   [s => s.co.you.debt > 6e6, '"I hear you owe the bank more than I earned in my life. Debt is a fine horse. Just know who is riding."'],
   [s => s.cities.length > 1, '"Pine Summit! I honeymooned there. It rained. Save your winter money, because summer up there is one long nap."'],
   [s => stake(s) > 8e6, '"I bet your cousin you would not make ten million. I would like to lose that bet. Hurry up, I am old."']];
+// ---------- the first ten weeks: one small decision at a time, in order ----------
+EV.push(
+  { t: 'The contractor has a question', skip: 1, p: () => ({ name: 'Gideon Barrow', face: 280, bg: '#8a5a22' }), f: () => null, b: h => `"The beds at ${h.name} are older than my truck. I can work around them, swap them, or save you some money on the carpet instead."`,
+    c: h => [[`New beds for ${usd(h.rooms * 220)}`, s => { pay(s, h.rooms * 220); h.rep += 6; say(s, `${h.name} is getting new beds.`, 'good'); }], ['Keep to the plan', () => { }], [`Cheaper carpet, save ${usd(h.rooms * 180)}`, s => { pay(s, -h.rooms * 180); h.cheap = 1; say(s, 'The cheaper carpet will wear out sooner.'); }]] },
+  { t: 'A guest has a complaint', skip: 1, p: () => ({ name: 'Mei Tan', face: 288, bg: '#2f7f86' }), f: () => null, b: h => `A nurse on night shifts is trying to sleep through the drilling at ${h.name}. She has two more nights booked.`,
+    c: h => [['Give her the nights for free', s => { pay(s, h.rate * 2); h.rep += 4; say(s, 'She told the whole hospital about it.', 'good'); }], ['Offer earplugs and an apology', s => { h.rep -= 2; say(s, 'She was polite about it. Her review was not.'); }]] },
+  { t: 'The grand reopening', skip: 1, f: () => null, b: h => `The dust is gone and the sign works. What kind of place is ${h.name} going to be? ${D[h.d].name} gets ${D[h.d].mix.map((m, i) => `${Math.round(m * 100)}% ${SEG[i].toLowerCase()}`).join(', ')}. This choice stays.`,
+    c: h => Object.keys(STYLE).map(k => [`${STYLE[k].n}. More ${['business guests', 'leisure guests', 'groups'][STYLE[k].s]}`, s => { h.style = k; h.rep += 2; say(s, `${h.name} reopened: ${STYLE[k].n.toLowerCase()}.`, 'good'); }]) },
+  { t: 'A neighbor stops by', skip: 1, p: (h, s, x) => ({ name: x.who, face: x.face, bg: '#7d6234' }), f: () => null, b: (h, s, x) => `${x.who} owns ${x.at} down the road. "You fixed that place up. I drive past and feel old." They look at your new sign for a long time.`,
+    c: (h, s, x) => { const n = () => s.hotels.find(q => q.id === x.id2); return [['Buy them a coffee', s => { pay(s, 12); const q = n(); if (q && q.o === 'ind') { q.want -= .05; if (q.ask) q.ask -= .04; } say(s, `${x.who} would rather sell to you than to a chain.`, 'deal'); }], ['Ask what they earn', s => { const q = n(); if (q) say(s, `${x.at} makes about ${usd(noi(q))} a year, by their own account.`, 'deal'); }]]; } },
+  { t: 'Crowley introduces himself', who: 'cro', skip: 1, f: () => null, b: h => `"Dex Crowley, Crownline. Cute sign. I own the purple ones. ${h.name} would look good in purple, when you get tired."`,
+    c: h => [['"I am just getting started."', s => { h.rep += 3; const r = mine(s, 'cro').find(x => cityOf(x) === cityOf(h) && !x.work); if (r) { r.war = 4; say(s, `Crowley cut his rates at ${r.name} for 4 weeks. You got under his skin.`, 'bad'); } }], ['Smile and take his card', s => { s.co.cro.want -= .03; say(s, 'He talks too much. Crownline owes the bank more than he lets on.', 'deal'); }]] });
+const CHAPTER = [
+  [2, 5, 'The contractor has a question', s => mine(s).find(h => h.work && h.work.k === 'refresh')],
+  [3, 6, 'A guest has a complaint', s => mine(s).find(h => h.work && h.work.k === 'refresh')],
+  [4, 11, 'The grand reopening', s => mine(s).find(h => !h.work && h.cond > 80 && !h.style)],
+  [7, 12, 'A neighbor stops by', s => { const h = mine(s)[0], n = h && s.hotels.filter(x => x.o === 'ind' && x.seller && cityOf(x) === cityOf(h)).sort((a, b) => Math.abs(a.d - h.d) - Math.abs(b.d - h.d) || value(a) - value(b))[0]; return n && { r: 1, id2: n.id, who: n.seller.name, face: n.seller.face, at: n.name }; }],
+  [9, 14, 'Crowley introduces himself', s => !s.co.cro.gone && mine(s)[0]]];
+function opening(s) {
+  while (s.ch < CHAPTER.length) { const [from, to, t, f] = CHAPTER[s.ch]; if (s.week < from) return; const x = s.week <= to && f(s); if (!x) { if (s.week < to) return; s.ch++; continue; } s.ch++; s.ev = { i: EVI(t), h: x.r ? undefined : x.id, x: x.r ? x : undefined }; return; }
+}
 // ---------- each week ----------
 function deeper(s) {
   brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
   const cover = coverage(s); if (s.co.you.debt > 3e5 && (cover < 1 || ltv(s) > .85)) { s.weak = (s.weak || 0) + 1; if (s.weak === 8 && !s.sur) { s.sur = .01; s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > 1.15 && ltv(s) < .78) { s.sur = 0; say(s, 'The bank took the extra point off your rate.', 'good'); } }
   const f = mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev) s.ev = { i: EVI('Trouble in the building'), h: f.id };
+  if (!s.ev) opening(s);
   if (!s.ev) { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: WALT[i][1] } }; } }
   if (s.talk) { s.talk.pat--; if (s.talk.pat <= 0) s.talk = null; }
   if (s.week % 52 === 1 && s.week > 2) for (const i of s.cities) { const a = s.hotels.filter(h => cityOf(h) === i && !shut(h)).sort((x, y) => y.rep - x.rep)[0]; if (!a) continue; const you = a.o === 'you'; if (you) { a.rep = Math.min(100, a.rep + 5); if (s.brand) s.brand.str = Math.min(100, s.brand.str + 6); s.awards = (s.awards || 0) + 1; } say(s, `${a.name} won hotel of the year in ${CITY[i].n}.`, you ? 'good' : 'rival'); }
@@ -132,10 +154,10 @@ function setup(s, scen) {
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }
-function hydrate(s) { s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } return s; }
+function hydrate(s) { if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } return s; }
 // ---------- badges, kept across games ----------
 const BADGE = [
-  ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
+  ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
   ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own a hotel in every city', s => new Set(mine(s).map(cityOf)).size === 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => s.done.includes(10) && s.week <= END + 1],
   ['ipo', 'Ring the bell', 'Go public', s => s.pub.on], ['buyout', 'Whole table', 'Buy out a rival group', s => RIV.some(o => s.co[o].gone === 'bought')], ['mess', 'Cleaned up', 'Reach $5M from The mess', s => s.scen === 'mess' && stake(s) >= 5e6], ['snow', 'Snowed in', 'Reach $5M from First snow', s => s.scen === 'snow' && stake(s) >= 5e6]];
 
