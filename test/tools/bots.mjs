@@ -30,6 +30,8 @@ export const bots = {
   full: s => { bots.steady(s); living(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   credit: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); },
+  // steady, plus better amenities and extra rooms that pay back within about three years, rooms only once there are three hotels
+  builder: s => { bots.steady(s); if (s.week % 4) return; for (const h of G.mine(s)) { if (h.work || h.cond < 55) continue; const o = [...h.am.filter(k => G.amUp(h, k) === 1).map(k => ['better', k]), ['wing', 10], ['wing', 20], ['wing', 40]].map(([k, a]) => [k, a, G.workGain(s, h, k, a) * 52 / G.workBill(s, h, k, a)]).filter(x => x[2] > (x[0] === 'better' ? .4 : .3) && (x[0] === 'better' || G.mine(s).length > 2) && s.co.you.cash > G.workCost(s, h, x[0], x[1]) + 1e5).sort((a, b) => b[2] - a[2])[0]; if (o) G.doWork(s, h, o[0], o[1]); } },
   everything: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, p = G.takePlan(s, o, q); if (p.cash < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
 export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2) {
   const s = G.newGame(seed, level, story, n); let win = 0, nw4 = null;

@@ -25,7 +25,17 @@ const AM = {
   conf: { n: 'Meeting rooms', c: 3000, w: 16, s: [.22, 0, .55], p: .03, t: 2, d: 'Business and groups' },
   dine: { n: 'Restaurant', c: 4200, w: 34, s: [.1, .14, .1], p: .04, inc: 6, t: 2, d: 'Extra income from every guest' },
   roof: { n: 'Rooftop bar', c: 3800, w: 24, s: [.14, .16, .1], p: .04, inc: 4, t: 2, d: 'Business, leisure and bar income' },
-  spa: { n: 'Spa', c: 5500, w: 42, s: [0, .32, .06], p: .07, t: 3, d: 'Leisure guests who pay more' } };
+  spa: { n: 'Spa', c: 5500, w: 42, s: [0, .32, .06], p: .07, t: 3, d: 'Leisure guests who pay more' },
+  gym: { n: 'Fitness room', c: 1500, w: 13, s: [.17, .05, .05], p: .02, t: 1, d: 'Business guests' },
+  park: { n: 'Covered parking', c: 1700, w: 6, s: [.05, .05, .08], p: .01, inc: 2, t: 1, d: 'Parking fees from every guest' },
+  kids: { n: 'Kids club', c: 2300, w: 22, s: [0, .27, .04], p: .02, t: 2, d: 'Leisure guests with families' },
+  lounge: { n: 'Executive lounge', c: 4200, w: 32, s: [.32, 0, .05], p: .05, t: 3, d: 'Business guests who pay more' },
+  ball: { n: 'Ballroom', c: 5200, w: 30, s: [.05, .05, .62], p: .03, inc: 4, t: 3, d: 'Groups, weddings and event income' } };
+// an improved amenity (its key is in h.plus) draws and earns half as much again
+const BETTER = 1.5, amUp = (h, k) => h.plus && h.plus.includes(k) ? BETTER : 1, amSum = (h, f) => h.am.reduce((a, k) => a + f(AM[k]) * amUp(h, k), 0);
+// New rooms: how many, weeks closed, and the price per room against a whole new hotel. They share the lobby and front desk
+// that are already there, so rooms added this way (h.more) cost less to run and bring in more guests.
+const ADD = { 10: { w: 7, c: .55 }, 20: { w: 10, c: .5 }, 40: { w: 15, c: .46 } }, SHARED = .4, DRAW = .4, runs = h => h.rooms - SHARED * (h.more || 0), addN = a => ADD[a] ? +a : 20;
 // chosen once, at a reopening. Each draws 12% more of one kind of guest
 const STYLE = { quiet: { n: 'Quiet and quick', s: 0 }, retro: { n: 'Roadside retro', s: 1 }, group: { n: 'Room for everyone', s: 2 } };
 const STAFF = [{ n: 'Lean', c: .7, s: 8 }, { n: 'Standard', c: 1, s: 27 }, { n: 'Attentive', c: 1.35, s: 40 }];
@@ -55,15 +65,15 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
   h.rate = Math.round(fair(h) * .85); s.hotels.push(h); return h;
 }
 // ---------- demand ----------
-const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + h.am.reduce((a, k) => a + AM[k].p, 0) + (h.px || 0));
-const shut = h => !!h.work && !['refresh', 'amen'].includes(h.work.k);
+const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0));
+const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);
 const rt = (s, h) => h.surge && s.boost[h.d] > 1 ? h.rate * (1 + h.surge / 100) : h.rate;
 const full = h => shut(h) ? 0 : h.rooms * 7 * (h.work ? h.work.k === 'refresh' ? .5 : .85 : 1);
 const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 0; // nights promised to a contract
 const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
-function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * Math.exp(ELA[i] * (1 - r / f)) * (1 + h.am.reduce((a, k) => a + AM[k].s[i], 0))); }
-const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.o === 'you' ? 1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + lvl(s, 'app') * .1 + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? .04 : 0) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
+function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * Math.exp(ELA[i] * (1 - r / f)) * (1 + amSum(h, m => m.s[i]))); }
+const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? 1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + lvl(s, 'app') * .1 + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? .04 : 0) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
   let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) * noise * (s.pull ? s.pull[d] : 1);
@@ -81,13 +91,13 @@ function costs(s, h, n) {
   const t = T[h.t], you = h.o === 'you', c = shut(h);
   if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, amen: 0, ads: 0, mgr: 0 };
   return {
-    building: h.rooms * t.fix * D[h.d].land * (c ? .5 : 1),
-    staff: h.rooms * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
-    supplies: n * t.v * (you ? 1 - lvl(s, 'laundry') * .2 : 1), amen: (c ? 0 : h.am.reduce((a, k) => a + AM[k].w * h.rooms, 0)) * (you ? 1 - lvl(s, 'farm') * .25 : 1),
+    building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1),
+    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
+    supplies: n * t.v * (you ? 1 - lvl(s, 'laundry') * .2 : 1), amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - lvl(s, 'farm') * .25 : 1),
     ads: c ? 0 : ADS[h.ads].c, mgr: you ? h.gm ? h.gm.pay : h.mgr ? 350 : 0 : 0 };
 }
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
-const extra = h => h.am.reduce((a, k) => a + (AM[k].inc || 0), 0) * T[h.t].m;
+const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
 const profitAt = (s, h, rate) => { const q = conN(h), n = forecast(s, h, rate) * full(h); return (n - q) * rate + (q ? q * h.con.rate : 0) + n * extra(h) - sum(costs(s, h, n)); };
 function market(s, sd = .07) {
   for (let d = 0; d < 9; d++) {
@@ -111,21 +121,21 @@ function market(s, sd = .07) {
   }
 }
 // Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
-const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5 };
+const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5, better: .5 };
 function finish(s, h) {
   const { k, a, paid, counted } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
   if (k === 'refresh') { if (h.fixed) h.cheap = 0; h.fixed = 1; h.cond = 94; h.rep = Math.min(100, h.rep + 6); }
   if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); h.hist = []; h.rate = Math.round(fair(h) * .85); }
-  if (k === 'wing') { h.rooms += 20; h.hist = []; }
-  if (k === 'amen') { h.am.push(a); }
+  if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); }
+  if (k === 'amen' && AM[a]) h.am.push(a); if (k === 'better' && h.am.includes(a)) h.plus = [...(h.plus || []), a];
   if (k === 'build') h.rate = Math.round(fair(h) * .82);
   h.party = s.week + 2;
-  if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' ? `${h.name} now has a ${AM[a].n.toLowerCase()}.`.replace('a meeting rooms', 'meeting rooms') : `The work at ${h.name} is finished.`, 'good');
+  if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
 const noi = h => { const a = h.hist.slice(-13); return a.length ? a.reduce((x, y) => x + y, 0) / a.length * 52 : h.val * T[h.t].cap * .8; };
 function target(h) {
-  const t = T[h.t], r = h.rooms * (t.repl + h.am.reduce((a, k) => a + AM[k].c * .6, 0)) * (.45 + .55 * h.cond / 100) * (.8 + .2 * D[h.d].land);
+  const t = T[h.t], r = (h.rooms - .6 * (h.more || 0)) * (t.repl + amSum(h, m => m.c * .6)) * (.45 + .55 * h.cond / 100) * (.8 + .2 * D[h.d].land);
   if (h.work && h.work.k === 'build') return h.work.paid * .85;
   if (!h.hist.length) return Math.max(h.val, r);
   return clamp(.35 * r + .65 * noi(h) / t.cap, r * .45, r * 2.3) * mood;
@@ -173,9 +183,10 @@ function sell(s, h) { const p = Math.round(value(h) * .95); s.co.you.cash += p; 
 function openCity(s, i) { const c = s.co.you; if (s.cities.includes(i) || stake(s) < CITY[i].open || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? 1 - skill(s, 'dev') * .03 : 1;
-function workCost(s, h, k, a) { return Math.round(off(s, h) * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : 20 * T[h.t].repl * .95)); }
-const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, build: 14 };
-function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am)) return false; co.cash -= c; h.work = { k, a, w: WEEKS[k], paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
+function workCost(s, h, k, a) { return Math.round(off(s, h) * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : k === 'better' ? h.rooms * AM[a].c * T[h.t].m : addN(a) * T[h.t].repl * ADD[addN(a)].c)); }
+const workWeeks = (k, a) => k === 'wing' ? ADD[addN(a)].w : WEEKS[k];
+const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, better: 2, build: 14 };
+function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
 const buildCost = (s, t, d, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land) * (you ? 1 - skill(s, 'dev') * .03 : 1));
 function build(s, o, d, slot, t, name) { const c = buildCost(s, t, d, o === 'you'); if (s.co[o].cash < c) return null; s.co[o].cash -= c; const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
