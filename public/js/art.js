@@ -224,7 +224,7 @@ function looks(p) {
   return { her, cl, hr: hr === '#a5632f' && r(1) < .4 ? '#c98f45' : hr, sk: [['#f2cda8', '#f6d7bb'], ['#d79f74', '#e0b088'], ['#a86f48', '#b98058'], ['#7a4a2e', '#8d5b3c']][f % 4][r(2) < .5 ? 0 : 1], hair: her ? pick(old ? ['bob', 'bun', 'pixie', 'wavy'] : ['long', 'bun', 'bob', 'wavy', 'curls', 'pony', 'pixie', 'braid'], 3) : pick(old ? ['side', 'bald', 'slick', 'crop'] : ['side', 'crop', 'slick', 'quiff', 'curlt', 'buzz', 'part'], 3), glass: (f >> 8) % 3 ? '' : pick(['round', 'thin', 'square'], 4), mouth: pick(['smile', 'grin', 'soft', 'open', 'smirk', 'smile'], 5), brow: Math.floor(r(6) * 3), wear: pick(['tie', 'blazer', 'crew', 'scarf', 'polo', 'pin', 'turtle'], 7), age: old ? 2 : r(8) < .22 ? 1 : 0, beard: !her && r(9) < .24 ? 1 : 0, tache: !her && r(10) < .14 ? 1 : 0, stub: !her && r(11) < .2 ? 1 : 0, freck: r(12) < .16, ear: her && r(13) < .6 ? pick(['#ffd34d', '#fff', '#3fc1cf'], 14) : '', lip: her && r(15) < .5, wide: r(16) };
 }
 function face(p, sz = 52) {
-  const l = looks(p), { sk, hr, cl, hair } = l, dk = 'rgba(70,25,10,.2)', w = 10.6 + (l.wide || .5) * 1.4; let back = '', top = '';
+  const l = looks({ ...p, face: Math.abs(Math.floor(+p.face)) || 0 }), { sk, hr, cl, hair } = l, dk = 'rgba(70,25,10,.2)', w = 10.6 + (l.wide || .5) * 1.4; let back = '', top = '';
   if (hair === 'long') { back = P('M16 26q-1-18 14-18t14 18l2 22H14z', hr); top = P('M18 29q-2-19 12-19t12 19q-1-9-8-12-6 8-16 12z', hr); }
   if (hair === 'bob') { back = P('M16 27q-2-19 14-19t14 19v12q-5 4-9 3H25q-4 1-9-3z', hr); top = P('M18.500 29q-2-19 11.500-19t11.500 19q0-8-3-11-9 0-14-2-5 4-6 13z', hr); }
   if (hair === 'bun') { back = aCirc(30, 8, 6, hr); top = P('M18 28q-1-17 12-17t12 17q-4-10-12-10t-12 10z', hr); }
