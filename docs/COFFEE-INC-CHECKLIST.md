@@ -22,7 +22,7 @@ Status is for the full game build in issue #19, read from the code:
 | Design your own layouts | None | No | Ask Trevor first. He did not pick this one |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
-| Hand daily work to managers | General managers | Part | They set rates and lift results. Repairs and refreshes still wait for you |
+| Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
 | Online services and apps | Booking app | Part | One app with three levels |
 | Grow your own supply | Farm and bakery, laundry plant | Part | No harvests, quality or regions |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 16 have, 20 part, 8 no.
+Count: 17 have, 19 part, 8 no.
 
 ## Extras Coffee Inc 2 does not list
 

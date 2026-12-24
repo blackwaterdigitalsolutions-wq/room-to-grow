@@ -146,8 +146,8 @@ const room = (s, xs = [], more = 0) => Math.max(0, line(s, xs) - s.co.you.debt -
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager, no contract, no interior, no promises
-function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.mgr = true; }
-function give(s, h, to, price) { if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; }
+function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
+function give(s, h, to, price) { if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - DOWN)), room(s, [h])), c = s.co.you;
@@ -274,7 +274,7 @@ function step(s) {
   if (s.over || s.ev) return; s.fresh = [];
   const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s) }; economy(s); calendar(s); market(s);
   const hs = mine(s), op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * rateOf(s) / 52, am = Math.min(c.debt, c.debt * .0005), hq = office(s);
-  const fee = fees(s) - support(s), note = notesWeek(s); c.cash += op - int - am - hq + fee - note; c.debt -= am; if (s.auto) hs.forEach(h => { if (h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
+  const fee = fees(s) - support(s), note = notesWeek(s); c.cash += op - int - am - hq + fee - note; c.debt -= am; if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, net: Math.round(op - int - am - hq + fee - note) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
   rivals(s); s.week++;
   if (s.pub.on) {

@@ -17,7 +17,7 @@ Speed: the median win for credit and everything on Standard should come around w
 
 Two targets changed when every purchase started to need 25% of the price in cash. Before that, credit could buy hotels for nothing, which made fast wins and early collapses equally common. Everything now wins more often (it was 65 to 85%) because the early collapses are rarer, but it takes longer and nearly half still go bust. Reckless wins less often (it was 40 to 70%) because pure debt no longer buys a hotel.
 
-The table is for The Starlite. In The mess and First snow, steady play should also win 60 to 90% (the mess may run a few points over) and go bust under 15%. The mess starts with four hotels, so every strategy wins it sooner and more often. It gets $300k extra cash so that a newcomer who only follows the first goal survives, even on Tough.
+The table is for The Starlite. In The mess and First snow, steady play should also win 60 to 90% (the mess may run a few points over) and go bust under 15%. The mess starts with three small hotels and a loan 10% bigger than they are worth, so you begin with almost nothing, like The Starlite. Careful play should usually win after week 100. A newcomer who only follows the first goal should survive, even on Tough. Adding cash or bigger debt here makes games end early either way, in a quick win or a quick bust.
 
 Rivals: their combined net worth should peak below 2.8 times its starting level after year 3 (median). It still rises in booms and falls in recessions on purpose.
 
@@ -36,6 +36,7 @@ Rivals: their combined net worth should peak below 2.8 times its starting level 
 | Personal wealth at the end of year 4 | over $240k, enough for a cottage, a sailboat or a vintage car | median $500k |
 | General manager, skill 5, fair pay, 40 room motel | worth hiring, under 12% more profit | about 2 to 7% more after their pay |
 | First level of a side business, five hotels | 1 to 3 years to pay back | laundry 1.3, farm 2.5, booking app 1.5, club 2.5 |
+| Managers with a yearly budget for repairs and refreshes | about as good as doing it by hand | by hand wins 85%, $500k a year wins 90%, never refreshing wins 63% (40 games each) |
 | Startups | lose more often than they win, average slightly over 1.0 | 31% make money, 54% return nothing, average 1.11 times |
 | Startups with four or five team stars | better, not safe | 36% make money, average 1.37 times |
 | Auctions, bidding with an expert | a hobby, not an income | about 0.2% of personal wealth per lot |
@@ -86,23 +87,23 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 22%  | 3.8    |
-    | tidy       | 95% | 70   | 3%   | 16.6   |
-    | steady     | 92% | 56   | 12%  | 58.1   |
-    | full       | 90% | 54   | 10%  | 60.1   |
-    | reckless   | 93% | 70   | 58%  | 19.7   |
-    | credit     | 92% | 55   | 32%  | 70.1   |
-    | everything | 92% | 52   | 38%  | 87     |
+    | idle       | 0%  | -    | 20%  | 2      |
+    | tidy       | 17% | 186  | 0%   | 7.9    |
+    | steady     | 97% | 103  | 5%   | 35.5   |
+    | full       | 95% | 136  | 7%   | 28.4   |
+    | reckless   | 72% | 96   | 70%  | 7.2    |
+    | credit     | 92% | 78   | 33%  | 45.6   |
+    | everything | 92% | 72   | 50%  | 49.2   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 95%  | -0.2   |
-    | tidy       | 0%  | -    | 15%  | 1.6    |
-    | steady     | 70% | 180  | 8%   | 13.9   |
-    | full       | 52% | 184  | 2%   | 9.7    |
-    | reckless   | 5%  | 180  | 78%  | 0.7    |
-    | credit     | 88% | 154  | 40%  | 22.7   |
-    | everything | 88% | 120  | 43%  | 35.2   |
+    | idle       | 0%  | -    | 92%  | -0.2   |
+    | tidy       | 2%  | 178  | 7%   | 1.5    |
+    | steady     | 87% | 173  | 2%   | 14.1   |
+    | full       | 68% | 181  | 3%   | 13.2   |
+    | reckless   | 13% | 189  | 72%  | 1.6    |
+    | credit     | 92% | 105  | 32%  | 36.5   |
+    | everything | 88% | 96   | 60%  | 38.5   |
     +------------+-----+------+------+--------+
