@@ -9,5 +9,7 @@
   // Previews use their own database, so test games never mix with real play stats (docs/DEPLOY.md).
   "previews": { "d1_databases": [{ "binding": "DB", "database_name": "room-to-grow-preview", "database_id": "c7adf697-7cc5-4a31-86e3-c2e9eb4e59a3", "migrations_dir": "migrations" }] },
   "ratelimits": [{ "name": "EVENT_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }],
+  // Which Cloudflare Access login may open /stats. These are public ids, not secrets. Previews have none, so /stats stays shut there.
+  "vars": { "ACCESS_TEAM": "misty-meadow-0e3f.cloudflareaccess.com", "ACCESS_AUD": "d8652f02e01bcae4adc597f7c9cacad7f112e7a1a0ee7e1ff00c4ef604373a0b" },
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }
