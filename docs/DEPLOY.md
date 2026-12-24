@@ -25,4 +25,6 @@ Test after each deploy: the title screen loads, a week plays, `/privacy.html` op
 
 Second visits: `SELECT visit, count(DISTINCT session) FROM events GROUP BY visit;`
 
-Consider a Cloudflare rate limiting rule on /api/event before sharing the link widely.
+The same numbers are on `/stats`, behind a Cloudflare Access login. The worker checks the login itself, using ACCESS_TEAM and ACCESS_AUD in wrangler.jsonc. If the Access application is ever recreated, copy its new audience tag into ACCESS_AUD or the page will refuse everyone. The page is always shut on previews.
+
+`/api/event` accepts 60 requests a minute from one address.
