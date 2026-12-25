@@ -188,6 +188,26 @@ Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. E
 
 The chief player buys when there is plenty of cash and rents when there is not. It wins 88% on Standard, against 90% when it could only buy. Moving money in circles between buying, selling and leasing back always loses. A test checks this.
 
+## Homes, the ball club and gifts
+
+All of this is bought with personal money (world.js). A player who never touches it gets the same game as before.
+
+- Renovations put 85% of their cost into the home's value. Rent is 6% of the price a year, before upkeep, and moves with the economy. Renting halves the home's fame.
+- Gifts are money gone. In return, fame never fades and hotels in that city drift up 1 to 5 points in reputation.
+- The Gulls, four years, 80 runs for each row. Steady, Regulars and Fair is how the club always worked:
+
+| Coach, players, tickets | Money a year | Titles in 4 years | Fans |
+|---|---|---|---|
+| Steady, Regulars, Fair | $941k | 0.35 | 50 |
+| Steady, Rookies, Fair | $1.11M | 0.06 | 41 |
+| Steady, Stars, Fair | $735k | 1.59 | 62 |
+| Teacher, Regulars, Fair | $1.12M | 0.69 | 59 |
+| Showman, Regulars, Fair | $1.02M | 0.25 | 61 |
+| Steady, Regulars, Dear | $1.00M | 0.35 | 32 |
+| Teacher, Stars, Cheap | $746k | 2.00 | 87 |
+
+Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.
+
 ## When the money runs out
 
 The first overdrawn week brings a call from the bank. The six week clock is unchanged.
