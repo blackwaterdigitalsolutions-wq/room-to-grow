@@ -42,7 +42,7 @@
 .a-boat{animation:a-boat 5s ease-in-out infinite}@keyframes a-boat{50%{transform:translateY(2.500px) rotate(.6deg)}}
 .a-rain{animation:a-rain 1.5s linear infinite}@keyframes a-rain{to{transform:translate(-40px,620px)}}
 
-/* Port Avalon in 3D */
+/* Cities in 3D */
 #city.three{overflow:hidden;display:block}#city.three .street3{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}#city.three .street3:active{cursor:grabbing}#city.three canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .street3 .tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .street3 .tag{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:0;width:max-content;max-width:180px;padding:3px 9px 3px 4px;border:0;border-radius:9px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap}
