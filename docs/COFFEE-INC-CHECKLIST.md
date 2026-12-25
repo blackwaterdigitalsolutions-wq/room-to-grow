@@ -36,7 +36,7 @@ Status is for the full game build in issue #19, read from the code:
 | Stock options for executives | None | No | |
 | Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
-| Income statement, balance sheet, cash flow | Last week's ledger, why net worth moved, quarter report | Part | No full statements, no quarter or year history |
+| Income statement, balance sheet, cash flow | The books: profit, cash and worth, by quarter and year | Have | |
 | Bank loans | Loans, rate lock, seller loans | Have | |
 | Business line of credit | None | No | |
 | Going public | Yes, with share sales and buybacks | Have | |
@@ -44,7 +44,7 @@ Status is for the full game build in issue #19, read from the code:
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
 | Politics: bills, elections, lobbying | None | No | |
 | Weekly newspaper | News line and news list | Part | No front page |
-| Insolvency weeks before bankruptcy | Six overdrawn weeks with warnings | Part | No recovery choices offered |
+| Insolvency weeks before bankruptcy | Six overdrawn weeks, with four ways out | Have | |
 
 ## Your own life
 
@@ -53,13 +53,13 @@ Status is for the full game build in issue #19, read from the code:
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
 | Investment division for the company | None | No | Only you can invest, not the company |
-| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn no rent, and there are no other buildings to buy |
+| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn rent, but there are no other buildings to buy |
 | Startups | Startup pitches | Have | |
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
-| Vacation homes in resort towns | Ski chalet and private island | Part | No rebuilding |
-| Own sports teams | The Avalon Gulls | Part | One team, no choices |
-| University donations | One yearly gala event | Part | Nothing lasting with your name on it |
+| Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
+| Own sports teams | The Avalon Gulls: coach, players, ticket prices and ballpark | Have | One team |
+| University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
 
 ## The game itself
 
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 22 have, 15 part, 7 no.
+Count: 24 have, 13 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
