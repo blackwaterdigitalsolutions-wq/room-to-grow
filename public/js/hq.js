@@ -39,7 +39,7 @@ const EXEC = {
 const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }], KEEP = [1e5, 5e5, 2e6];
 const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r) { const k = +clamp(1.5 + rnd(s) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(s) * .25) / 10) * 10, mood: 68 }; }
-const newExecs = s => { s.hq.pool = Object.keys(EXEC).map(r => execPerson(s, r)); };
+const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r))); };
 const hireFee = p => p.pay * 8;
 function execCheck(s, i) { const p = s.hq.pool[i]; if (!p) return { ok: false, why: 'gone' }; const old = s.hq.exec[p.r] || null, full = !old && execs(s).length >= seats(s), cost = hireFee(p); return { ok: !full && s.co.you.cash >= cost, why: full ? 'seats' : s.co.you.cash < cost ? 'cash' : '', cost, replaces: old }; }
 function hireExec(s, i) { const c = execCheck(s, i), p = s.hq.pool[i]; if (!c.ok) return false; s.co.you.cash -= c.cost; s.hq.exec[p.r] = { ...p, since: s.week, on: Object.fromEntries(Object.keys(EXEC[p.r].jobs).map(j => [j, 1])), lim: 1, used: { w: s.week, x: 0 }, log: [] }; s.hq.pool.splice(i, 1); say(s, `${p.name} is your new ${EXEC[p.r].n.toLowerCase()}.`, 'good'); return true; }
