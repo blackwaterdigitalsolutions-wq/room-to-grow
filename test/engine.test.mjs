@@ -24,3 +24,9 @@ test('the street marks an opening or a purchase for three weeks, and only yours'
   const x = s.hotels.find(h => h.o === 'ind'); G.give(s, x, 'you', 1e5); assert.equal(x.hung, s.week + 3); G.give(s, x, 'mer', 1e5); assert.equal(x.hung, 0);
   const o = JSON.parse(JSON.stringify(s)); for (const h of o.hotels) { delete h.grand; delete h.hung; } const m = G.migrate(o); G.step(m); assert.ok(!bad(m)); assert.ok(!G.mine(m)[0].hung);
 });
+test('picking a style is only for looks: free, yours alone, kept through saves, and the game plays out the same', () => {
+  const s = run('steady', 5, 'normal', 'starlite', 20).s, a = JSON.parse(JSON.stringify(s)), h = a.hotels.find(h => h.o === 'you'), foe = a.hotels.find(h => h.o !== 'you'), all = G.stylesIn(G.cityOf(h)); assert.ok(all.every(k => G.STYLES[k]));
+  assert.equal(G.restyle(a, foe, 'old'), false); assert.equal(G.restyle(a, h, 'nope'), false); assert.equal(G.restyle(a, h, 'nordic'), false, 'only Frosthaven builds it'); assert.equal(h.look, undefined); assert.equal(G.restyle(a, h, 'alpine'), true); assert.equal(G.restyle(a, h, 'alpine'), false);
+  for (let i = 0; i < 30; i++) { G.step(s); G.step(a); } assert.equal(h.look, 'alpine'); delete h.look; assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(s)));
+  h.look = 'alpine'; foe.look = '<b>'; const m = G.migrate(JSON.parse(JSON.stringify(a))); assert.equal(m.hotels.find(x => x.id === h.id).look, 'alpine'); assert.equal(m.hotels.find(x => x.id === foe.id).look, undefined);
+});

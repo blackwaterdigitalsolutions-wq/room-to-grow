@@ -72,13 +72,25 @@ export async function saveSync(req, env) {
   return Response.json({ updated });
 }
 
+// The iOS/Android app bundles the game and calls this worker cross-origin from
+// capacitor://localhost (iOS) or https://localhost (Android). Those two origins, and
+// only those, get CORS headers; the web game stays same-origin.
+const APP_ORIGINS = new Set(['capacitor://localhost', 'https://localhost']);
+const cors = origin => APP_ORIGINS.has(origin) ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, PUT, DELETE, POST', 'access-control-allow-headers': 'content-type, x-sync-code', vary: 'origin' } : {};
+const withCors = (res, origin) => { const h = cors(origin); if (!Object.keys(h).length) return res; const r = new Response(res.body, res); for (const [k, v] of Object.entries(h)) r.headers.set(k, v); return r; };
+const originOk = (origin, url) => !origin || origin === url.origin || APP_ORIGINS.has(origin);
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    const origin = req.headers.get('origin');
+    if ((url.pathname === '/api/save' || url.pathname === '/api/event') && req.method === 'OPTIONS') {
+      return APP_ORIGINS.has(origin) ? new Response(null, { status: 204, headers: cors(origin) }) : new Response('Forbidden', { status: 403 });
+    }
     if (url.pathname === '/api/save') {
-      const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
-      if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: 'save:' + (req.headers.get('cf-connecting-ip') || 'unknown') }); if (!success) return new Response('Too many requests', { status: 429 }); }
-      try { return await saveSync(req, env); } catch (err) { console.error(JSON.stringify({ msg: 'save sync failed', error: String(err) })); return new Response('Unavailable', { status: 503 }); }
+      if (!originOk(origin, url)) return new Response('Forbidden', { status: 403 });
+      if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: 'save:' + (req.headers.get('cf-connecting-ip') || 'unknown') }); if (!success) return withCors(new Response('Too many requests', { status: 429 }), origin); }
+      try { return withCors(await saveSync(req, env), origin); } catch (err) { console.error(JSON.stringify({ msg: 'save sync failed', error: String(err) })); return withCors(new Response('Unavailable', { status: 503 }), origin); }
     }
     if (url.pathname === '/stats') {
       if (!await signedIn(req.headers.get('cf-access-jwt-assertion'), env)) return new Response('Forbidden', { status: 403 });
@@ -87,12 +99,12 @@ export default {
     if (url.pathname !== '/api/event') return url.pathname.startsWith('/api/') ? new Response('Not found', { status: 404 }) : env.ASSETS.fetch(req);
     if (req.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
     if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: req.headers.get('cf-connecting-ip') || 'unknown' }); if (!success) return new Response('Too many requests', { status: 429 }); }
-    const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
+    if (!originOk(origin, url)) return new Response('Forbidden', { status: 403 });
     if (!(Number(req.headers.get('content-length')) <= 2048) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
     let e = null; try { e = check(await req.json()); } catch { /* bad JSON */ }
     if (!e) return new Response('Bad request', { status: 400 });
     try { await env.DB.prepare('INSERT INTO events (session, kind, week, hotels, worth, level, story, visit, day) VALUES (?,?,?,?,?,?,?,?,?)').bind(e.session, e.kind, e.week, e.hotels, e.worth, e.level, e.story, e.visit, e.day).run(); }
     catch (err) { console.error(JSON.stringify({ msg: 'event not saved', error: String(err) })); return new Response('Unavailable', { status: 503 }); }
-    return new Response(null, { status: 204 });
+    return withCors(new Response(null, { status: 204 }), origin);
   }
 };

@@ -18,7 +18,7 @@ Status is for the full game build in issue #19, read from the code:
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
 | Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
-| Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
+| Store looks, inside and out | Paint, six interiors, and a building style for each hotel | Part | No signs or awnings to pick on their own |
 | Design your own layouts | None | No | Hotel upgrades were chosen instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers, and team leads for the desk, rooms and kitchen, with skill, pay and mood | Have | |
@@ -66,7 +66,7 @@ Status is for the full game build in issue #19, read from the code:
 | Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Thirteen cities | Fifteen invented cities, all open from the start | Have | Each has its own 3D look |
-| Several currencies | One | No | |
+| Several currencies | One, on purpose. Trevor decided against more on 2026-12-25: the game is set in a made up world | Skipped | |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
 | Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
@@ -89,4 +89,4 @@ A suggestion, not a decision. The game should feel like business strategy and gr
 3. A line of credit.
 4. Founder setup: portrait and logo.
 5. Deeper supply, online services and giving.
-6. Later: currencies, languages, automatic sync.
+6. Later: languages, automatic sync.
