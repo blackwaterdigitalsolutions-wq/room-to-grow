@@ -19,10 +19,10 @@ function armFlaw(s, h) { h.seen = false; if (h.flaw) h.flaw.due = s.week + 3 + (
 const needOf = (s, h) => (econ(s) < .93 ? -.05 : econ(s) > 1.06 ? .04 : 0) - (owns(s, 'sail') && h.d < 3 ? .02 : 0) + (h.ask ? Math.min(h.ask, Math.max(h.want, h.ask - .07)) : lowest(s, h));
 function talkOpen(s, h) { if (h.cool || h.work || !s.cities.includes(cityOf(h))) return false; const need = needOf(s, h), p = sellerOf(s, h); s.talk = { id: h.id, need, ask: Math.max(h.ask || 0, need + (h.ask ? .03 : .11)), pat: 4, line: h.o === 'ind' ? WHY[p.why].hi : { mer: 'I will hear you out. Meridian does not sell in a hurry.', pik: 'New boiler, new beds, new price. Let us not waste a morning.', mar: 'One does not usually sell. One is prepared to listen.' }[h.o] || 'Everything has a price, friend. Impress me.', log: [] }; return true; }
 const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] ? v[k] : 0), 0); };
-function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - downOf(s))) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
+function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - downOf(s, h))) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
-  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${Math.round(downOf(s) * 100)}% of any price has to be cash.` };
+  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${Math.round(downOf(s, h) * 100)}% of any price has to be cash.` };
   if (!buyOk(s, p.price)) return { ok: 0, short: 1, msg: boardNo(s) };
   const eff = pct + talkWorth(s, h, terms);
   if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }
@@ -168,6 +168,7 @@ function goalHint(s, i) {
   const h = mine(s)[0];
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
+  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you need ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(DOWN * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
   return GO[i].h;
 }
 // real starting cash and loan for a story and level, for the new game screen
