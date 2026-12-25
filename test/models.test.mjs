@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
-const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupancy, plot, PLOT, PLACES, onRoof } = await import('../models/models.js');
+const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupancy, plot, PLOT, PLACES, onRoof, dress, drop, COMPANY, signMats } = await import('../models/models.js');
 const built = Object.fromEntries(list.map(m => [m.id, make(m.id)]));
 const tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += o.geometry.index.count / 3; }); return n; };
 
@@ -30,6 +30,30 @@ test('a hotel at its limit keeps every add-on on its own plot, palm leaves aside
     const low = pads.filter((p, i) => am[i] !== 'roof' || !onRoof(id)); for (const a of low) for (const b of low) if (a !== b) assert.ok(Math.abs(a.position.x - b.position.x) > 14 || Math.abs(a.position.z - b.position.z) > 11.9, `${id} ${a.name} is on ${b.name}`);
   }
 });
+const signs = g => { const a = []; g.traverse(o => { if (o.name === 'sign') a.push(o); }); return a; };
+test('every hotel has a sign that takes the name and color of its owner, and the shared model is left alone', () => {
+  for (const id in size) {
+    const plain = signs(plot(id)).map(o => o.material), g = plot(id, ['gym'], [], { name: 'Meridian One', ...COMPANY.mer }), hotel = signs(g).filter(o => o.userData.sign?.kind === 'hotel');
+    assert.ok(hotel.length > 0, `${id} has no name sign`); for (const o of hotel) assert.ok(!plain.includes(o.material), id);
+    assert.ok(g.getObjectByName('plate'), id); assert.deepEqual(signs(plot(id)).map(o => o.material), plain, id); drop(g);
+  }
+});
+test('dropping a dressed hotel leaves no sign pictures behind', () => {
+  plot('deco'); const n = signMats.size; for (let i = 0; i < 5; i++) drop(plot('deco', [], [], { name: 'The Quill', color: '#11747c', flag: COMPANY.pik })); assert.equal(signMats.size, n);
+});
+test('rival colors, marks and plate shapes match the game', () => {
+  const art = readFileSync(new URL('../public/js/art.js', import.meta.url), 'utf8');
+  for (const [k, c] of Object.entries(COMPANY)) { assert.ok(art.includes(`${k}: '${c.color}'`), `${k} color`); assert.ok(c.mark.d.split('zM').every(x => art.includes(x)), `${k} mark`); }
+  assert.equal(new Set(Object.values(COMPANY).map(c => c.plate)).size, 5);
+});
+test('your color reaches the office building', () => {
+  const g = make('towerOwn'), red = o => { const c = o.geometry.attributes.color; let n = 0; for (let i = 0; i < c.count; i++) if (c.getX(i) > .5 && c.getY(i) < .06) n++; return n; }, body = g.getObjectByName('body'); const was = red(body);
+  dress(g, { company: 'Blackwater', color: '#11747c' }); assert.ok(was > 0 && red(g.getObjectByName('body')) === 0);
+});
+test('open rooms are lit at night, and hotels are not lit all over', () => {
+  const lit = id => { const c = built[id].getObjectByName('body').geometry.attributes.color; let n = 0; for (let i = 0; i < c.count; i++) if (c.getW(i) < .9) n++; return n / c.count; };
+  for (const id of ['bfast', 'conf', 'gym', 'lounge', 'bfast2', 'conf2', 'gym2', 'lounge2', 'roof', 'roof2', 'park', 'park2']) assert.ok(lit(id) > .15, `${id} ${lit(id)}`); assert.equal(lit('corner'), 0);
+});
 test('building one more add-on never moves the others', () => {
   const at = (am, k) => plot('corner', am).getObjectByName('addon-' + k).position.toArray();
   assert.deepEqual(at(['pool', 'roof'], 'pool'), at(['pool', 'roof', 'gym', 'dine'], 'pool'));
@@ -41,6 +65,6 @@ test('lit windows follow how full the hotel is', () => {
 test('hotel signs only use hotel names from the game', () => {
   const src = readFileSync(new URL('../models/models.js', import.meta.url), 'utf8'), game = readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8').toLowerCase();
   const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY'];
-  for (const [, n] of src.matchAll(/sign\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
+  for (const [, n] of src.matchAll(/(?:sign|brand)\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
   assert.ok(!/[^\x00-\x7F]/.test(src), 'plain ASCII');
 });

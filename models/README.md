@@ -42,6 +42,25 @@ from back to front and never move, so building one thing leaves the rest alone.
 The rooftop bar goes on the roof where the roof is flat. The other hotels, like
 the chateau, get a raised terrace on the strip.
 
+## Names and companies
+
+Pass `who` to `plot()`, or call `dress(model, who)` on anything from `make()`:
+
+    plot('corner', h.am, h.plus, { name: h.name, ...COMPANY.mer });
+    plot('corner', h.am, h.plus, { name: h.name, color: OWN.you, mark: { d: MARKS.you } });
+
+- Hotel signs show `who.name`. Offices, gifts and event signs show `who.company`.
+- A plate on the pavement carries the company mark. Each company has its own plate
+  shape, so owners can be told apart without color.
+- `who.flag` adds a second, smaller plate for a franchise.
+- `COMPANY` holds the four rivals and independents, checked against `art.js`.
+- Call `drop(model)` when a dressed model leaves the street.
+
+## Night
+
+`setNight(1)` lights signs, lamps, and the inside of open-roof add-ons, rooftop
+bars and parking. How lit a surface is sits in the alpha of its vertex color.
+
 ## Other issues it covers
 
 - #63 offices: officeShop, officeFloor, towerRent, towerOwn
@@ -55,11 +74,8 @@ the chateau, get a raised terrace on the strip.
 - `lit`: glowing panes in random order. Hide it by day. `setOccupancy(model, 0.7)`
   lights 70 percent of them. It changes every copy that shares the geometry.
 - `lamps`: bulbs and floodlights. `setNight(1)` turns them on everywhere.
-- `sign`: sign faces. Names are drawn when the model is made.
+- `sign`: sign faces. `dress()` puts a name and colors on them.
 
 ## Still missing for #62
 
-- Company signs and colors for Meridian, Crownline, Pikestaff and Marrowby
-- Your own hotel name on a sign: names are fixed in the code today
-- Room lighting: open-roof add-ons (breakfast, meetings, gym, lounge) look dark at night
 - Simpler versions of the biggest hotels for older phones
