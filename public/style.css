@@ -188,3 +188,4 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 .col2 button{text-align:center}#codemsg{margin:10px 0 0;font-weight:600}#codemsg:empty{display:none}.save label{font-weight:600}
 dialog .col button:has(span){text-align:left}
 #show button{outline:1.5px solid light-dark(transparent,#ffffff38);outline-offset:-1.5px}#show button:focus-visible{outline:3px solid #ffd34d;outline-offset:0;box-shadow:0 0 0 5px #0f3d46}
+#goal .part{font-size:13px;font-weight:600;margin:0 0 1px;color:var(--soft)}.towninfo{display:block;margin-top:12px}dialog p .pick{margin-top:2px}
