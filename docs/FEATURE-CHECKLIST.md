@@ -21,7 +21,7 @@ Status is for the full game build in issue #19, read from the code:
 | Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
 | Design your own layouts | None | No | Hotel upgrades were chosen instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
-| Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
+| Hire staff and keep them happy | Staffing levels, general managers, and team leads for the desk, rooms and kitchen, with skill, pay and mood | Have | |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
 | Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 38 have, 3 part, 3 no.
+Count: 39 have, 2 part, 3 no.
 
 ## Extras beyond the genre
 
