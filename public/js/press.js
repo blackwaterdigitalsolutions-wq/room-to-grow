@@ -1,0 +1,78 @@
+// Room to Grow: the weekly paper. It only prints what happened in this game, so every story starts from a line in s.feed.
+const PAPER = 'The Harbor Herald';
+const pressMe = s => s.founder.co || s.founder.n || `${(mine(s)[0] || { name: 'Starlite' }).name} owner`;
+const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name) => { const h = at_(s, name); return h ? `${h.rooms} rooms on ${D[h.d].name}` : ''; };
+const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2]}.` : `The price was ${m[2]}.`; };
+// pattern in the feed, how big the news is, the headline, the line under it, and the hotel in the picture.
+// Lines with no pattern are private business. They stay in the news list and never make the paper.
+const STORY = [
+  [/^You bought out (.+?)\./, 100, (m, me) => `${me} takes over ${m[1]}`, () => 'The whole group changes hands.'],
+  [/^Your company is public\. The listing raised (.+)\.$/, 96, (m, me) => `${me} goes public`, m => `The listing raised ${m[1]}.`],
+  [/^(.+) has closed its doors\.$/, 95, m => `${m[1]} closes its doors`, () => 'The group is out of business.'],
+  [/^A recession has started/, 94, () => 'Recession begins', () => 'Travel is falling fast.'],
+  [/^It is a boom/, 93, () => 'Boom times are here', () => 'Hotels are filling up everywhere.'],
+  [/^The storm hit (.+?)\./, 92, m => `Storm hits ${m[1]}`, (m, me) => `${me} has repairs to make.`],
+  [/^Your staff in (.+) are on strike/, 91, m => `Hotel staff strike in ${m[1]}`, (m, me) => `Beds go unmade at ${me}.`],
+  [/^The papers found out about the oysters/, 90, (m, me) => `${me} kept quiet about bad oysters`, () => 'Forty guests fell ill. Nobody was told.'],
+  [/^The Gulls finished (\d+) and (\d+)\. They are champions/, 89, () => 'Gulls win the title', m => `They finished ${m[1]} and ${m[2]}.`, 'gulls'],
+  [/^You are overdrawn/, 87, (m, me) => `${me} runs out of cash`, () => 'The bank is watching closely.'],
+  [/^Bedbugs at (.+) made the local news/, 86, m => `Bedbugs at ${m[1]}`, () => 'Guests are checking their mattresses.', 1],
+  [/^(.+) won hotel of the year in (.+)\.$/, 85, m => `${m[1]} is hotel of the year`, m => `It took this year's ${m[2]} award.`, 1],
+  [/^The (.+) opened in (.+)\.$/, 84, m => `${m[1]} opens in ${m[2]}`, (m, me, s) => `A gift from ${s.founder.n || me}.`, 'gift'],
+  [/^The boom is over/, 83, () => 'The boom is over', () => 'Bookings are cooling.'],
+  [/^(.+) has a new park with your name on it/, 82, m => `${m[1]} gets a new park`, (m, me) => `${me} paid for it.`],
+  [/^You did not sell down in time\. (.+) fined you (.+)\.$/, 81, (m, me) => `${m[1]} fines ${me}`, m => `The bill is ${m[2]}.`],
+  [/^You paid (.+) a (.+) fine\.$/, 81, (m, me) => `${m[1]} fines ${me}`, m => `The bill is ${m[2]}.`],
+  [/^You bought (.+?) for (\$[\d,.]*\d[kM]?)/, 80, (m, me) => `${me} buys ${m[1]}`, (m, me, s) => cost_(s, m), 1],
+  [/^Price war: (.+) slashed its rates on (.+) for (\d+) weeks/, 78, m => `Price war on ${m[2]}`, m => `${m[1]} cuts its rates for ${m[3]} weeks.`, 1],
+  [/^The court sided with you/, 77, (m, me) => `${me} wins in court`, () => 'The city will not appeal.'],
+  [/^The court sided with the city\. You paid a (.+) fine/, 77, (m, me) => `${me} loses in court`, m => `The fine is ${m[1]}.`],
+  [/^You sold (.+?) for (\$[\d,.]*\d[kM]?)/, 76, (m, me) => `${me} sells ${m[1]}`, (m, me, s) => cost_(s, m), 1],
+  [/^(Meridian|Crownline|Pikestaff|Marrowby) bought (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
+  [/^(Meridian) now owns (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
+  [/^(.+) is building (.+) on (.+)\.$/, 72, m => `${m[1]} breaks ground on ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],
+  [/^The economy has settled down/, 71, () => 'The economy settles down', () => 'Travel is back to normal.'],
+  [/^The Gulls finished (\d+) and (\d+)/, 70, m => `Gulls finish ${m[1]} and ${m[2]}`, m => +m[1] > +m[2] + 2 ? 'The city is in a good mood.' : 'There is always next season.', 'gulls'],
+  [/^(.+) is open for business/, 68, m => `${m[1]} opens its doors`, (m, me, s) => `${where_(s, m[1])}.`, 1],
+  [/^(.+) is now a (hotel|grand hotel)\./, 67, m => `${m[1]} reopens as a ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
+  [/^(.+) is now a brand\.$/, 66, (m, me) => `${me} launches a brand`, m => `Look for ${m[1]} on a sign near you.`],
+  [/^(.+) sold (.+) to a private buyer/, 65, m => `${m[1]} sells ${m[2]}`, () => 'The buyer is private.', 2],
+  [/^(.+) closed (.+) to turn it into a (.+)\.$/, 64, m => `${m[1]} closes ${m[2]} for now`, m => `It comes back as a ${m[3]}.`, 2],
+  [/^You won (.+) for (\$[\d,.]*\d[kM]?)/, 62, m => `${m[1]} sells for ${m[2]}`, (m, me, s) => `The winning bid came from ${s.founder.n || me}.`],
+  [/^Bank rates went (up|down)/, 61, m => `Bank rates go ${m[1]} half a point`, m => m[1] === 'up' ? 'Loans cost more from this week.' : 'Loans cost less from this week.'],
+  [/^(.+) started on (.+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} on ${m[2]}` : `${m[1]} comes to ${m[2]}`, (m, me, s, f) => f.k === 'bad' ? 'Hotels there expect fewer guests.' : 'Hotels there expect a rush.', 'street'],
+  [/^Quarterly profit was (.+)\. Investors expected (.+)\.$/, 57, (m, me, s, f) => `${me} ${f.k === 'good' ? 'beats' : 'misses'} its target`, m => `Profit was ${m[1]}. Investors expected ${m[2]}.`],
+  [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, m => `Sources say about ${m[3]} weeks.`],
+  [/^(.+) dropped the (.+) flag/, 52, m => `${m[1]} drops the ${m[2]} name`, () => 'The owner wants out.', 1],
+  [/^(.+) now flies the (.+) flag/, 50, m => `${m[1]} joins ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
+  [/^(.+) is short of cash and will sell (.+) below value/, 58, m => `${m[1]} needs cash`, m => `${m[2]} is for sale below its value.`, 2],
+  [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, () => 'Bidding is open.'],
+  [/^(.+) on (.+) is for sale\.$/, 35, m => `For sale: ${m[1]}`, (m, me, s) => `${where_(s, m[1])}.`, 1]];
+function story(s, f) {
+  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : '', on: pic === 'street' ? D.findIndex(d => d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
+  return null;
+}
+// a week with no big news still has a town in it
+function quietStory(s) {
+  const c = cityOf(mine(s)[0] || s.hotels[0]), hs = s.hotels.filter(h => cityOf(h) === c && !shut(h)), top = f => [...hs].sort((a, b) => f(b) - f(a))[0], n = CITY[c].n; if (!hs.length) return { size: 0, head: `Quiet week in ${n}`, sub: 'Nothing to report.', id: 0, pic: '', on: -1, gift: '' };
+  const fest = s.cal.filter(e => e.up > 1 && e.w > s.week && Math.floor(e.d / 3) === c).sort((a, b) => a.w - b.w)[0], pick = [
+    () => { const h = top(h => h.rep); return [`Guests like ${h.name} best`, `No hotel in ${n} has a better reputation.`, h]; },
+    () => { const m = tape(s)[1]; return Math.abs(m.c) < .03 ? null : [`${m.n} shares ${m.c > 0 ? 'jump' : 'fall'} ${Math.round(Math.abs(m.c) * 100)}%`, 'Nothing on the market moved more this week.', top(h => h.occ)]; },
+    () => { const h = top(h => rt(s, h)); return [`A night at ${h.name} costs $${Math.round(rt(s, h))}`, `That is the highest rate in ${n}.`, h]; },
+    () => { const h = top(h => h.occ), full = hs.reduce((a, h) => a + h.occ * h.rooms, 0) / hs.reduce((a, h) => a + h.rooms, 0); return [`${n} hotels are ${Math.round(full * 100)}% full`, `${h.name} is the busiest, at ${Math.round(h.occ * 100)}%.`, h]; },
+    () => fest ? [`${D[fest.d].name} gets ready for the ${fest.n}`, `It starts in ${fest.w - s.week} week${fest.w - s.week === 1 ? '' : 's'}.`, hs.find(h => h.d === fest.d) || hs[0]] : null,
+    () => { const h = top(h => -rt(s, h)); return [`Beds from $${Math.round(rt(s, h))} at ${h.name}`, `Nobody in ${n} charges less.`, h]; }];
+  const [head, sub, h] = pick[s.week % pick.length]() || pick[0]();
+  return { size: 0, head, sub, id: h.id, pic: '', on: -1, gift: '' };
+}
+// this week's paper. s.ed is the edition being written: it moves on when a week starts, so a whole week lands in one paper
+function edition(s) {
+  const seen = new Set(), all = s.feed.filter(f => (f.e ?? f.w) === s.ed).map(f => story(s, f)).filter(x => x && !seen.has(x.head) && seen.add(x.head)).sort((a, b) => b.size - a.size);
+  return { lead: all[0] && all[0].size > 34 ? all.shift() : quietStory(s), more: all.slice(0, 4) };
+}
+// the fund, the biggest mover, and every rival still trading
+function tape(s) {
+  const row = y => { const h = s.mkt.q[y].h, p = h[h.length - 1], was = h[h.length - 2]; return { y, n: STOCK[y] ? STOCK[y].n : CO[RSYM[y]], p, c: was ? p / was - 1 : 0 }; };
+  const big = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund').map(row).sort((a, b) => Math.abs(b.c) - Math.abs(a.c))[0];
+  return [row('TOWN'), big, ...Object.keys(RSYM).filter(y => live(s, y)).map(row)];
+}

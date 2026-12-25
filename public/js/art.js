@@ -361,3 +361,12 @@ function signArt(f, name) {
   const [c] = TINT[f.c], w = 262, size = Math.min(30, (w - 78) / Math.max(1, name.length) / .56);
   return `<svg class="pic" viewBox="0 0 390 120" role="img" aria-label="Your sign: ${name}"><rect width="390" height="120" fill="var(--s1)"/>${R(0, 104, 390, 16, 'var(--walk)') + R(0, 104, 390, 2, 'var(--kerb)') + R(146, 78, 6, 28, '#4b5a5e') + R(336, 78, 6, 28, '#4b5a5e') + R(112, 24, w, 56, '#fff', 'rx="12"') + R(115, 27, w - 6, 50, c, 'rx="9.500"') + aCirc(143, 52, 17, '#ffd34d')}${P(LOGO[f.logo], TINT[f.c][1], 'transform="translate(143 52) scale(2.500)"')}<text x="170" y="${aNum(52 + size * .35)}" font-size="${aNum(size)}" font-weight="800" fill="#fff">${name}</text>${youFace(f, 92).replace('<svg', '<svg x="10" y="14"')}</svg>`;
 }
+// the picture in the paper: one hotel with the rest of its street around it, or whatever the story is about
+function paperPic(s, x) {
+  const back = (l, w) => R(l, 0, w, 620, 'var(--s2)'), wrap = (l, t, w, body, label) => `<svg viewBox="${aNum(l)} ${aNum(t)} ${aNum(w)} ${aNum(w * .5)}" role="img" aria-label="${label}">${body}</svg>`;
+  if (x.pic === 'gulls') return [wrap(-20, -4, 120, aStadium(), 'The ballpark'), 'The ballpark'];
+  if (x.gift) return [wrap(130, 305, 268, back(100, 330) + P('M100 430q160-40 330 0v60H100z', 'var(--h1)') + giftArt(x.gift, giftName(s, x.gift), 264), giftName(s, x.gift)), ''];
+  const h = s.hotels.find(h => h.id === x.id) || (x.on >= 0 && s.hotels.find(h => h.d === x.on)) || mine(s)[0] || s.hotels[0], pic = q => q.work && q.work.k === 'build' ? aBuild(q, slotX(q)) : tower(q, false), me = pic(h), H = 522 - me.top + 14, w = Math.max(230, H * 2), cx = slotX(h) + 46;
+  const near = s.hotels.filter(q => q !== h && cityOf(q) === cityOf(h) && Math.abs(slotX(q) - slotX(h)) < w / 2 + 60);
+  return [wrap(cx - w / 2, 522 - w / 2, w, back(cx - w / 2, w) + `<g opacity=".55">${near.map(q => pic(q).s).join('')}</g>` + R(cx - w / 2, 500, w, 60, 'var(--walk)') + R(cx - w / 2, 500, w, 3, 'var(--kerb)') + me.s, h.name), `${h.name}, ${D[h.d].name}`];
+}
