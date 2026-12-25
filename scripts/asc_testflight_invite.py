@@ -32,7 +32,10 @@ import urllib.parse
 
 from asc_prepare import Asc, BUNDLE_ID, error_text, make_jwt
 
-TESTER_EMAIL = os.environ.get("TESTER_EMAIL", "trevor2002p@gmail.com")
+TESTER_EMAIL = os.environ.get("TESTER_EMAIL", "").strip()
+if not TESTER_EMAIL:
+    sys.exit("Add a repo secret named TESTER_EMAIL with the address to invite. "
+             "This repo is public, so addresses never go in the code.")
 TESTER_FIRST = os.environ.get("TESTER_FIRST", "Trevor")
 TESTER_LAST = os.environ.get("TESTER_LAST", "Phillips")
 INTERNAL_GROUP_NAME = "Internal Testers"
