@@ -40,7 +40,7 @@ Status is for the full game build in issue #19, read from the code:
 | Bank loans | Loans, rate lock, seller loans | Have | |
 | Business line of credit | None | No | |
 | Going public | Yes, with share sales and buybacks | Have | |
-| Buy other companies | Buy out any rival group | Part | Only hotel rivals |
+| Buy other companies | Buy out any rival, or a linen supplier, a coach line, a builder and a travel site | Have | |
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
 | Politics: bills, elections, lobbying | None | No | |
 | Weekly newspaper | The Harbor Herald: a headline, a picture and share prices, from what happened that week | Have | |
@@ -87,7 +87,7 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Full statements by quarter and year.
 3. Limits on size: city politics.
-4. A line of credit, buying companies other than rivals.
+4. A line of credit.
 5. Founder setup: portrait and logo.
 6. Deeper supply, online services and giving.
 7. Later: more cities, currencies, languages, automatic sync.

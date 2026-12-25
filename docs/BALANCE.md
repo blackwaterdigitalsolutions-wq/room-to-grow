@@ -85,6 +85,13 @@ The steady player on Standard, 60 games each, also investing:
 
 Hotels should stay the best use of money while there are good ones to buy. If any row beats Nothing, look at PLOT in invest.js.
 
+## Companies that are not hotels
+
+Each earns about 9% of its price a year in a normal economy (EARN in firms.js), and helps hotels on top. The help is small for three hotels and large for twelve: Tidewater Linen saves 6% of its price a year at three hotels and 24% at twelve, if it puts yours first.
+
+- The race to $10M does not change. Steady wins 95% buying them with spare cash and 97% borrowing for them, against 97% without, 60 games each.
+- An empire over ten years, 48 games: about $337M with all four, about $281M without.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
