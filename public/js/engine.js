@@ -165,7 +165,9 @@ const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.
 const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one
 const firstDeal = s => !s.grew && mine(s).length === 1, downOf = s => firstDeal(s) ? FIRST_DOWN : DOWN;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + Math.max(0, ltv(s) - .4) * .12 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
+// a loan costs more the more you owe against your hotels, up to 120% of their value. Without a top, selling the last hotel made the rate endless
+const TOPRISK = .8;
+const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, TOPRISK) * .12 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
