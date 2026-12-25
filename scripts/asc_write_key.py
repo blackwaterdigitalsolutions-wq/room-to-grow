@@ -54,6 +54,38 @@ def candidates(raw):
         inner = re.sub(r"\s+", "", decoded.decode("ascii", "ignore"))
         if inner and re.fullmatch(r"[A-Za-z0-9+/=_-]+", inner):
             yield "double-base64", wrap(inner.replace("-", "+").replace("_", "/"))
+    if decoded:
+        # Salvage: extra copied characters around the key body shift or
+        # pad the DER. Find an embedded ASN.1 SEQUENCE of plausible
+        # length and offer exactly those bytes.
+        for offset in range(len(decoded)):
+            if decoded[offset] != 0x30 or offset + 2 > len(decoded):
+                continue
+            first_len = decoded[offset + 1]
+            if first_len & 0x80:
+                n = first_len & 0x7F
+                if n == 0 or n > 2 or offset + 2 + n > len(decoded):
+                    continue
+                length = int.from_bytes(decoded[offset + 2:offset + 2 + n], "big")
+                header = 2 + n
+            else:
+                length = first_len
+                header = 2
+            total = header + length
+            if 50 < total <= len(decoded) - offset:
+                chunk = decoded[offset:offset + total]
+                yield ("der-salvage@%d" % offset,
+                       wrap(base64.b64encode(chunk).decode()))
+    # A P-256 .p8 body is exactly 184 base64 chars. If the paste is a
+    # little longer, extra copied characters are in there somewhere:
+    # try deleting one contiguous run to get back to 184. OpenSSL
+    # validation makes a false positive effectively impossible.
+    excess = len(urlsafe.rstrip("=")) - 184
+    if 0 < excess <= 30:
+        core = urlsafe.rstrip("=")
+        for start in range(len(core) - excess + 1):
+            yield ("delete-%d@%d" % (excess, start),
+                   wrap(core[:start] + core[start + excess:]))
     if re.fullmatch(r"[0-9a-fA-F]+", compact) and len(compact) % 2 == 0:
         der = bytes.fromhex(compact)
         yield "hex", wrap(base64.b64encode(der).decode())
@@ -66,7 +98,14 @@ def is_valid(pem):
     try:
         proc = subprocess.run(["openssl", "pkey", "-in", path, "-noout"],
                               capture_output=True)
-        return proc.returncode == 0
+        if proc.returncode != 0:
+            return False
+        # pkey alone accepts some mangled keys; ec -check verifies the
+        # private scalar actually matches the embedded public point.
+        check = subprocess.run(
+            ["openssl", "ec", "-in", path, "-check", "-noout"],
+            capture_output=True)
+        return check.returncode == 0
     finally:
         os.unlink(path)
 
@@ -92,8 +131,8 @@ def diagnostics(raw):
         pass
     return ("secret shape: %d chars, %d lines, has BEGIN: %s, "
             "char classes %s, base64-decodes to %s bytes. A real .p8 "
-            "file is about 257 chars / 4 lines with BEGIN/END PRIVATE "
-            "KEY lines; its base64 body alone is about 200 chars and "
+            "file is about 241 chars / 4 lines with BEGIN/END PRIVATE "
+            "KEY lines; its base64 body alone is 184 chars and "
             "decodes to about 138 bytes."
             % (len(text), text.count("\n") + 1,
                "BEGIN" in text, classes, decoded_len))
