@@ -2,15 +2,15 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 160).s; if (G.mine(grown).length > 2 && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
-const firm = (lv = 1, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; s.hq.lv = lv; G.newExecs(s); return s; };
+const firm = (lv = 1, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; s.hq.lv = lv; s.hq.floors = Array(G.HQ[lv].spare).fill(null); G.newExecs(s); return s; };
 const seat = (s, r, k = 10) => { const i = s.hq.pool.findIndex(p => p.r === r); s.hq.pool[i].k = k; assert.ok(G.hireExec(s, i)); const x = s.hq.exec[r]; x.lim = 3; return x; };
 const only = (x, j) => { for (const k in x.on) x.on[k] = k === j ? 1 : 0; };
 const weeks = (s, n = 8) => { for (let i = 0; i < n; i++) { s.week++; G.hqWeek(s); } };
 
 test('an office needs hotels and cash, takes six weeks, and keeps part of its cost as value', () => {
   const s = G.newGame(5); s.co.you.cash = 1e7; assert.equal(G.hqNext(s).why, 'hotels'); assert.equal(G.moveHq(s), false);
-  const b = firm(0), w = G.worth(b), c = G.hqNext(b).c; assert.ok(G.moveHq(b)); near(G.worth(b), w - c * .4); assert.equal(G.moveHq(b), false); for (let i = 0; i < 6; i++) G.hqWeek(b); assert.equal(b.hq.lv, 1); assert.equal(b.hq.pool.length, 4);
-  const p = firm(0, 1000); assert.equal(G.hqNext(p).why, 'cash');
+  const b = firm(0), w = G.worth(b), c = G.hqNext(b).price; assert.ok(G.moveHq(b)); near(G.worth(b), w - c * .05); assert.equal(G.moveHq(b), false); for (let i = 0; i < 6; i++) G.hqWeek(b); assert.equal(b.hq.lv, 1); assert.equal(b.hq.pool.length, 4);
+  const p = firm(0, 1000); assert.deepEqual(G.hqNext(p).can, { rent: false, own: false, loan: false });
 });
 test('the tower is the last office', () => { const s = firm(3); assert.equal(G.hqNext(s), null); assert.equal(G.moveHq(s), false); });
 test('departments open with the office, cost money to run, and stop at size three', () => {
@@ -33,7 +33,7 @@ test('nobody goes over their yearly limit or under the cash you keep', () => {
     for (let i = 0; i < 50; i++) { s.week++; const c = s.co.you.cash; G.hqWeek(s); if (s.co.you.cash < c) assert.ok(s.co.you.cash >= G.KEEP[keep], `${s.co.you.cash}`); for (const x of G.execs(s)) assert.ok(G.execSpent(s, x) <= G.LIM[lim].y); }
   }
 });
-test('the CFO pays down heavy debt but does not empty the bank', () => { const s = firm(1, 4e6), x = seat(s, 'cfo'); only(x, 'debt'); s.co.you.debt = 9e6; if (G.ltv(s) < .46) s.co.you.debt *= .6 / G.ltv(s); const d = s.co.you.debt, w = G.worth(s); weeks(s, 12); assert.ok(s.co.you.debt < d); assert.ok(s.co.you.cash >= 1e5); near(G.worth(s), w); });
+test('the CFO pays down heavy debt but does not empty the bank', () => { const s = firm(1, 4e6), x = seat(s, 'cfo'); only(x, 'debt'); s.co.you.debt = 9e6; if (G.ltv(s) < .46) s.co.you.debt *= .6 / G.ltv(s); const d = s.co.you.debt, w = G.worth(s) - G.hqHeld(s); weeks(s, 12); assert.ok(s.co.you.debt < d); assert.ok(s.co.you.cash >= 1e5); near(G.worth(s) - G.hqHeld(s), w); });
 test('the CMO signs contracts and prices events', () => { const s = firm(), x = seat(s, 'cmo'), h = G.mine(s)[0]; h.con = null; h.rep = 80; h.surge = 0; h.work = null; s.bids = [{ id: 9e5, h: h.id, n: 'Tern Airways', w: 'crews', rooms: 6, rate: Math.round(G.fair(h) * .9), len: 13, rep: 40, need: null, until: s.week + 50 }]; weeks(s); assert.ok(h.con && h.con.n === 'Tern Airways'); assert.equal(h.surge, 20); assert.ok(x.log.length); });
 test('the product chief only adds amenities that pay back', () => { const s = firm(1, 5e7), x = seat(s, 'cto'); only(x, 'amen'); G.mine(s).forEach(h => { h.am = []; h.work = null; h.cond = 90; }); weeks(s, 12); const done = G.mine(s).filter(h => h.work && h.work.k === 'amen'); assert.ok(done.length); });
 test('a hidden problem goes to the COO first', () => { const s = firm(), x = seat(s, 'coo'), h = G.mine(s)[0]; h.flaw = { k: 'boiler', known: false, due: s.week }; assert.ok(G.cooFix(s, h)); assert.equal(h.flaw, null); h.flaw = { k: 'boiler', known: false, due: s.week }; x.on.care = 0; assert.equal(G.cooFix(s, h), false); assert.ok(h.flaw); });
@@ -46,4 +46,18 @@ test('executives keep a grown company healthy when you step back', () => {
 });
 test('nobody looking for work shares a name with anyone else', () => {
   for (let seed = 1; seed < 60; seed++) { const s = run('chief', seed * 31, 'normal', 'starlite', 40 + seed).s; if (s.hq.lv === 0) { s.hq.lv = 1; } G.newExecs(s); const all = [...s.gms, ...s.pool, ...s.hq.pool, ...Object.values(s.team), ...G.execs(s), ...G.mine(s).map(h => h.gm)].filter(Boolean).map(p => p.name), dup = all.filter((n, i) => all.indexOf(n) !== i); assert.deepEqual(dup, [], `seed ${seed}`); }
+});
+test('renting costs little now and more each week, and the deposit comes back', () => {
+  const s = firm(0), n = G.hqNext(s), c = s.co.you.cash, w = G.worth(s); assert.ok(n.dep < n.price * .03); assert.ok(G.moveHq(s, 'rent')); assert.equal(s.co.you.cash, c - n.dep); near(G.worth(s), w); const run = G.hqRun(s); for (let i = 0; i < 6; i++) G.hqWeek(s); assert.equal(s.hq.lv, 1); assert.equal(s.hq.how, 'rent'); near(G.hqRun(s) - run, n.rent + n.up);
+  const r = s.hq.rent; for (let i = 0; i < 53; i++) { s.week++; G.floorsWeek(s); } near(s.hq.rent, r * 1.04, 1); assert.equal(G.letIncome(s), 0);
+});
+test('a loan pays part of an office, inside what the bank allows', () => { const s = firm(0), n = G.hqNext(s), d = s.co.you.debt, c = s.co.you.cash; assert.ok(n.loan > 0 && n.loan <= G.room(s)); assert.ok(G.moveHq(s, 'loan')); assert.equal(s.co.you.debt, d + n.loan); assert.equal(c - s.co.you.cash, n.price - n.loan); });
+test('buying, selling and leasing back never makes money', () => {
+  const s = firm(2); s.hq.how = 'own'; for (let i = 0; i < 6; i++) { let w = G.worth(s); assert.ok(G.leaseBack(s)); near(G.worth(s), w); assert.equal(G.leaseBack(s), false); w = G.worth(s); assert.ok(G.buyHq(s, i % 2)); assert.ok(G.worth(s) < w); assert.equal(G.buyHq(s), false); }
+});
+test('spare floors fill up in a building you own, and lower rent fills them faster', () => {
+  const fill = ask => { let n = 0; for (let k = 0; k < 40; k++) { const s = firm(3); s.seed = k * 77 + 1; G.setAsk(s, ask); for (let i = 0; i < 8; i++) { s.week++; G.floorsWeek(s); } n += s.hq.floors.filter(Boolean).length; } return n; }; assert.ok(fill(0) > fill(1)); assert.ok(fill(1) > fill(2)); const s = firm(3); for (let i = 0; i < 60; i++) { s.week++; G.floorsWeek(s); } assert.ok(G.letIncome(s) > 0); const n = s.hq.floors.filter(Boolean).map(f => f.n); assert.equal(new Set(n).size, n.length); assert.ok(G.letIncome(s) * 52 < G.hqPrice(s, 3) * .15);
+});
+test('offices bought in older saves are owned, and a move under way still finishes', () => {
+  const o = firm(2); for (const k of ['how', 'rent', 'dep', 'since', 'ask', 'floors', 'next']) delete o.hq[k]; o.hq.w = 2; const m = G.migrate(copy(o)); assert.equal(m.hq.how, 'own'); assert.equal(m.hq.floors.length, 3); assert.ok(!bad(m)); G.hqWeek(m); G.hqWeek(m); assert.equal(m.hq.lv, 3); assert.equal(m.hq.how, 'own'); assert.equal(m.hq.floors.length, 8);
 });

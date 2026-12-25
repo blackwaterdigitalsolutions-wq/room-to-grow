@@ -151,7 +151,8 @@ const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : worth(s); // your
 const stake = s => firm(s) + meWorth(s); // everything you own
 // what you still owe sellers is debt too: it counts in loan to value, coverage and how much more you can borrow
 const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0);
-const DOWN = .25; // the part of every purchase that must be your own cash
+const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one
+const firstDeal = s => !s.grew && mine(s).length === 1, downOf = s => firstDeal(s) ? FIRST_DOWN : DOWN;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
 const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + Math.max(0, ltv(s) - .4) * .12 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0);
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
@@ -160,10 +161,10 @@ const room = (s, xs = [], more = 0) => Math.max(0, line(s, xs) - s.co.you.debt -
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager, no contract, no interior, no promises
 function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
-function give(s, h, to, price) { if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
+function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
-  const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - DOWN)), room(s, [h])), c = s.co.you;
+  const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s))), room(s, [h])), c = s.co.you;
   if (price - loan > c.cash) return { ok: 0, msg: `You are ${usd(price - loan - c.cash)} short in cash.` };
   if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   const need = lowest(s, h);
@@ -184,7 +185,7 @@ function takeover(s, o, pct) {
   g.hs.forEach(h => { h.o = 'you'; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
   delete s.me.port[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
-function sell(s, h) { const p = Math.round(value(h) * .95); s.co.you.cash += p; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.`); }
+function sell(s, h) { s.grew = 1; const p = Math.round(value(h) * .95); s.co.you.cash += p; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.`); }
 function openCity(s, i) { const c = s.co.you; if (s.cities.includes(i) || stake(s) < CITY[i].open || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? 1 - skill(s, 'dev') * .03 : 1;
@@ -332,7 +333,7 @@ const GO = [
   { t: 'Refresh your motel', h: 'Tired rooms are why guests stay away. Open the Starlite, then Improve.', r: 10e3, go: 'fix', p: s => best(s, h => h.cond) / 85 },
   { t: 'Earn a reputation of 65', h: 'Good condition, fair rates and enough staff all build it.', r: 10e3, go: 'run', p: s => best(s, h => h.rep) / 65 },
   { t: 'Add an amenity', h: 'Match it to the guests on your street.', r: 15e3, go: 'fix', p: s => best(s, h => h.am.length) },
-  { t: 'Own two hotels', h: 'Listed hotels are easiest, but anyone will talk for the right price.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },
+  { t: 'Own two hotels', h: 'Your first deal takes only 12% in cash. Listed hotels are easiest.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },
   { t: 'Hire a department head', h: 'One good hire helps every hotel you own.', r: 15e3, go: 'team', p: s => Object.values(s.team).some(Boolean) ? 1 : 0 },
   { t: 'Clear $15,000 in one week', h: 'After interest, payroll and head office.', r: 25e3, go: 'money', p: s => (s.led ? s.led.net : 0) / 15e3 },
   { t: 'Be worth $2M', h: 'This opens Pine Summit, the ski town.', r: 50e3, go: 'rivals', p: s => stake(s) / 2e6 },
@@ -350,7 +351,7 @@ const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Mat
 function step(s) {
   if (s.over || s.ev) return; s.fresh = [];
   const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s) }; economy(s); calendar(s); market(s);
-  const hs = mine(s), op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * rateOf(s) / 52, am = Math.min(c.debt, c.debt * .0005), hq = office(s);
+  const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * rateOf(s) / 52, am = Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int - am - hq + fee - note + inv; c.debt -= am; if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, net: Math.round(op - int - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
   rivals(s); s.week++;

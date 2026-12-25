@@ -19,10 +19,10 @@ function armFlaw(s, h) { h.seen = false; if (h.flaw) h.flaw.due = s.week + 3 + (
 const needOf = (s, h) => (econ(s) < .93 ? -.05 : econ(s) > 1.06 ? .04 : 0) - (owns(s, 'sail') && h.d < 3 ? .02 : 0) + (h.ask ? Math.min(h.ask, Math.max(h.want, h.ask - .07)) : lowest(s, h));
 function talkOpen(s, h) { if (h.cool || h.work || !s.cities.includes(cityOf(h))) return false; const need = needOf(s, h), p = sellerOf(s, h); s.talk = { id: h.id, need, ask: Math.max(h.ask || 0, need + (h.ask ? .03 : .11)), pat: 4, line: h.o === 'ind' ? WHY[p.why].hi : { mer: 'I will hear you out. Meridian does not sell in a hurry.', pik: 'New boiler, new beds, new price. Let us not waste a morning.', mar: 'One does not usually sell. One is prepared to listen.' }[h.o] || 'Everything has a price, friend. Impress me.', log: [] }; return true; }
 const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] ? v[k] : 0), 0); };
-function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - DOWN)) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
+function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - downOf(s))) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
-  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${DOWN * 100}% of any price has to be cash.` };
+  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${Math.round(downOf(s) * 100)}% of any price has to be cash.` };
   if (!buyOk(s, p.price)) return { ok: 0, short: 1, msg: boardNo(s) };
   const eff = pct + talkWorth(s, h, terms);
   if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }

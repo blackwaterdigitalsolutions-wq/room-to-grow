@@ -25,14 +25,16 @@ const credit = s => {
   for (const { h, t, n } of list) if (G.plan(s, h, n, t, 1).cash < c.cash - 6e4 && G.talkOpen(s, h)) { G.talkOffer(s, n, t, 1); break; }
 };
 const office = s => {
-  const q = s.hq, c = s.co.you, n = G.hqNext(s); if (n && n.ok && c.cash > n.c * 1.4 + 2e5) G.moveHq(s); if (!q.lv) return;
+  const q = s.hq, c = s.co.you, n = G.hqNext(s); if (n && !n.why && c.cash > n.price * 1.4 + 2e5) G.moveHq(s); else if (n && n.can.rent && c.cash > n.dep + 25e4 && s.led && s.led.net > n.rent * 6) G.moveHq(s, 'rent'); if (!q.lv) return;
   for (const k in G.DEPT) if (c.cash > G.deptCost(s, k) + 3e5 && G.dept(s, k) < 3 && s.week % 4 === 0) { const g = G.deptGain(s, k), run = 150 + 25 * G.mine(s).length; if (g > run * 1.3) G.growDept(s, k); }
   if (s.led && s.led.net > 9e3) { const i = q.pool.findIndex((p, i) => p.k > 3.5 && G.execCheck(s, i).ok && !q.exec[p.r]); if (i >= 0 && c.cash > 2e5) G.hireExec(s, i); }
   for (const r in q.exec) if (q.exec[r] && q.exec[r].mood < 40) G.raiseExec(s, r);
 };
+// the first purchase: the hotel that needs the least cash, with the biggest loan, paying 6% more than the seller would have taken
+const firstBuy = s => { if (!G.firstDeal(s) || s.week < 9) return; const o = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => ({ h, n: G.lowest(s, h) + .06 })).filter(x => x.n < 1.3 && G.noi(x.h) / G.value(x.h) > .05).map(x => ({ ...x, cash: G.plan(s, x.h, x.n, {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0]; if (o && o.cash < s.co.you.cash - 4e4) G.offer(s, o.h, o.n, 1); };
 export const bots = {
   idle: () => { }, tidy: care,
-  steady: s => { care(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
+  steady: s => { care(s); firstBuy(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
   full: s => { bots.steady(s); living(s); },
   // the full player, who also grows a head office and hands the daily work to executives
   chief: s => { bots.full(s); office(s); },
