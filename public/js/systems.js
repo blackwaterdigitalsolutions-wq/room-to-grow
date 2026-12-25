@@ -41,7 +41,7 @@ function closeDeal(s, h, p, terms) {
   if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
-function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x; }
+function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s); }
 function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
 // ---------- brand and franchise ----------
@@ -178,7 +178,7 @@ function setup(s, scen) {
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }
-function hydrate(s) { for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } moneyStart(s); return s; }
+function hydrate(s) { for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } capitalStart(s); moneyStart(s); return s; }
 // ---------- badges, kept across games ----------
 const BADGE = [
   ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
