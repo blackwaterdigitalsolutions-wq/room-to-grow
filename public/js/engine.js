@@ -345,7 +345,7 @@ const GO = [
   { t: 'Launch your brand', h: 'Then other owners can pay you to fly your flag. It needs one hotel with a reputation of 70.', r: 25e3, go: 'brand', p: s => s.brand ? 1 : 0 },
   { t: 'Be worth $6M', h: 'This opens Kingsbridge, the capital.', r: 1e5, go: 'rivals', p: s => stake(s) / 6e6 },
   { t: 'Be worth $10M by the end of year 4', h: 'This is the one your uncle bet you could not do.', r: 25e4, go: 'rivals', p: s => stake(s) / GOAL },
-  { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'money', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6) },
+  { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'public', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6) },
   { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => s.co[o].gone === 'bought') ? 1 : 0 },
   { t: 'Be worth $50M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 50e6 }];
 function checkGoals(s) { GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${g.t}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }

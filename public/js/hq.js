@@ -136,7 +136,7 @@ function hqStart(s) {
 }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(
-  { t: 'Open a head office', h: 'You need three hotels. Look under Company, then Office.', r: 2e4, go: 'hq', p: s => s.hq && s.hq.lv ? 1 : Math.min(.99, mine(s).length / 3) },
+  { t: 'Open a head office', h: 'You need three hotels. Look at your office, under People.', r: 2e4, go: 'hq', p: s => s.hq && s.hq.lv ? 1 : Math.min(.99, mine(s).length / 3) },
   { t: 'Hire an executive', h: 'Hand them the jobs you are tired of. You can take any job back.', r: 0, go: 'hq', p: s => s.hq && execs(s).length ? 1 : 0 },
   { t: 'Move into your own tower', h: 'It takes ten hotels, $3M and a sign you can see from the ferry.', r: 0, go: 'hq', p: s => s.hq ? s.hq.lv / 3 : 0 });
 ORDER.splice(ORDER.indexOf(8) + 1, 0, GO.length - 3); ORDER.splice(ORDER.indexOf(9) + 1, 0, GO.length - 2); ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);
