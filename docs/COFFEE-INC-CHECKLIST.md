@@ -53,13 +53,13 @@ Status is for the full game build in issue #19, read from the code:
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
 | Investment division for the company | None | No | Only you can invest, not the company |
-| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn no rent, and there are no other buildings to buy |
+| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn rent, but there are no other buildings to buy |
 | Startups | Startup pitches | Have | |
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
-| Vacation homes in resort towns | Ski chalet and private island | Part | No rebuilding |
-| Own sports teams | The Avalon Gulls | Part | One team, no choices |
-| University donations | One yearly gala event | Part | Nothing lasting with your name on it |
+| Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
+| Own sports teams | The Avalon Gulls: coach, players, ticket prices and ballpark | Have | One team |
+| University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
 
 ## The game itself
 
