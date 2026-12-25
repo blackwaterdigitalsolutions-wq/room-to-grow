@@ -84,11 +84,12 @@ const RV = {
   work: ['Drilling at 8 in the morning.', 'It will be nice when it is finished.'],
   pool: ['The kids lived in the pool.'], spa: ['The spa alone is worth the trip.'], dine: ['Dinner downstairs was better than downtown.'], roof: ['Sunset from the rooftop bar. Wow.'], conf: ['Meeting rooms worked perfectly.'], bfast: ['Great breakfast. I had it twice.'],
   gym: ['A real gym, not a closet with a bike.'], park: ['Easy parking, and the car stayed dry.'], kids: ['The kids club gave us two quiet hours.'], lounge: ['The lounge upstairs is worth the extra.'], ball: ['We danced until one in the ballroom.'], garden: ['Coffee on the terrace, every morning.'], shop: ['Forgot my toothbrush. The gift shop had one, and a snow globe.'],
+  desk: ['Ask for @ at the front desk.', '@ upgraded us and would not take a tip.'], chef: ['@ came out to ask how dinner was. It was great.', 'Whatever @ is cooking, order it.'], house: ['@ found my earring. In the drain. Heroic.', 'Corners on the bed you could cut paper with. Thank you, @.'],
   meh: ['It was fine.', 'Did the job for one night.', 'Clean enough, quiet enough.'] };
 function reviews(s, h) {
   const p = fair(h) / rt(s, h), a = []; const add = (k, n, w) => a.push({ k, n, w });
-  if (h.cond < 50) add('worn', 2, 60 - h.cond); if (h.cond > 82) add('fresh', 5, 14); if (p < .92) add('dear', 2, (1 - p) * 90); if (p > 1.32) add('cheap', 5, 9); if (!h.staff) add('thin', 2, 16); if (h.staff === 2) add('warm', 5, 12); if (h.work) add('work', 2, 13); h.am.forEach(k => add(k, 5, 7)); add('meh', 3, 5);
-  a.sort((x, y) => y.w - x.w); const q = Math.floor(s.week / 3); return a.slice(0, 3).map((x, i) => ({ stars: x.n, t: RV[x.k][(q + h.id + i) % RV[x.k].length], by: FIRST[(q * 5 + h.id * 3 + i * 7) % FIRST.length] }));
+  if (h.cond < 50) add('worn', 2, 60 - h.cond); if (h.cond > 82) add('fresh', 5, 14); if (p < .92) add('dear', 2, (1 - p) * 90); if (p > 1.32) add('cheap', 5, 9); if (!h.staff) add('thin', 2, 16); if (h.staff === 2) add('warm', 5, 12); if (h.work) add('work', 2, 13); h.am.forEach(k => add(k, 5, 7)); if (h.o === 'you') for (const p of leads(h)) if (p.k >= 4 && p.mood >= 50) add(p.r, 5, 5 + p.k); add('meh', 3, 5);
+  a.sort((x, y) => y.w - x.w); const q = Math.floor(s.week / 3); return a.slice(0, 3).map((x, i) => ({ stars: x.n, t: RV[x.k][(q + h.id + i) % RV[x.k].length].replace('@', () => leadOf(h, x.k).name.split(' ')[0]), by: FIRST[(q * 5 + h.id * 3 + i * 7) % FIRST.length] }));
 }
 function alerts(s, h) {
   const a = []; if (h.work) a.push([0, `${h.work.w} week${h.work.w === 1 ? '' : 's'} of work left`]); if (h.flaw && h.flaw.known) a.push([2, 'Needs a repair']); if (h.cond < 45 && !h.work) a.push([2, 'Rooms are worn out']); if (!h.work && h.last < 0) a.push([2, 'Losing money']);

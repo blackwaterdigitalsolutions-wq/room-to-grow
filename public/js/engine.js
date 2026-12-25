@@ -107,11 +107,11 @@ function costs(s, h, n) {
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1),
     staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * dept(s, 'hr') - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
-    supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? 1 - firmX(s, 'linen') : 1), amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n),
-    ads: c ? 0 : ADS[h.ads].c, mgr: you ? h.gm ? h.gm.pay : h.mgr ? 350 : 0 : 0 };
+    supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? (1 - firmX(s, 'linen')) * crewSupply(h) : 1), amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n),
+    ads: c ? 0 : ADS[h.ads].c, mgr: you ? (h.gm ? h.gm.pay : h.mgr ? 350 : 0) + crewPay(h) : 0 };
 }
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
-const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) : 0); // bars, parking, and what the booking app earns
+const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) + crewFood(h) : 0); // bars, parking, and what the booking app earns
 const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
 const profitAt = (s, h, rate) => { const q = conN(h), n = forecast(s, h, rate) * full(h); return (n - q) * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h) - sum(costs(s, h, n)); };
 function market(s, sd = .07) {
@@ -120,8 +120,8 @@ function market(s, sd = .07) {
     for (const [h, free] of alloc(s, d, noise)) {
       const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * rt(s, h) + (q ? q * h.con.rate : 0) + n * perNight(s, h); const cs = costs(s, h, n); h.last = Math.round(h.rev - sum(cs)); if (h.o === 'you') tally(s, h, cs);
       if (!h.work) { h.hist.push(h.last); if (h.hist.length > 26) h.hist.shift(); }
-      const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
-      h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? 1 - dept(s, 'eng') * .08 : 1), 5, 100);
+      const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
+      h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? (1 - dept(s, 'eng') * .08) * crewWear(h) : 1), 5, 100);
       if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
       else if (h.mgr) { if (h.occ > (has(h, 'sharp') ? .81 : .86)) h.rate *= 1.035; else if (h.occ < .64) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); }
     }
@@ -173,9 +173,9 @@ const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
-// a hotel that leaves you takes nothing of yours along: no manager, no contract, no interior, no promises
-function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
-function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
+// a hotel that leaves you takes nothing of yours along: no manager or leads, no contract, no interior, no promises
+function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
+function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s))), room(s, [h])), c = s.co.you;
@@ -217,7 +217,7 @@ const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hot
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round((250 + k * 330) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
 // nobody looking for work shares a name with anyone else you might meet. Uses no luck, so a seed still replays the same
 function rename(s, list) {
-  const used = new Set([...s.hotels.map(h => h.gm), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : [])].filter(p => p && !list.includes(p)).map(p => p.name));
+  const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : [])].filter(p => p && !list.includes(p)).map(p => p.name));
   for (const p of list) { const [a, b] = p.name.split(' '), i = LAST.indexOf(b), j = FIRST.indexOf(a); for (let n = 1; used.has(p.name) && n < FIRST.length * LAST.length; n++) p.name = `${FIRST[(j + Math.floor(n / LAST.length)) % FIRST.length]} ${LAST[(i + n) % LAST.length]}`; used.add(p.name); }
   return list;
 }
