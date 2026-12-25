@@ -84,11 +84,13 @@ const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + THING[k].f, 0) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1;
-function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i) return false; s.me.pay = i; return true; }
+function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
 const divMax = s => s.hold ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
-function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
+function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the board votes on payouts you ask for, see payOut
+  reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
+const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') s.me.rec = [0, 0]; return true; }
@@ -187,9 +189,9 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); }
 function lifeStart(s) {
-  hqStart(s);
+  hqStart(s); boardStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
@@ -249,6 +251,9 @@ EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Callo
     if (cash >= f) o.push([`Pay a ${usd(f)} fine. They return in two years`, s => { say(s, `You paid ${CITY[c].n} a ${finePaid(s, c)} fine.`); }]);
     if (cash >= f + q) o.push([`Fight it for ${usd(q)}. ${Math.round(k * 100)}% to win five years, or pay the fine too`, s => { pay(s, q); if (rnd(s) < k) { r.calm = s.week + 260; say(s, `The court sided with you. ${CITY[c].n} will leave you alone for five years.`, 'good'); } else say(s, `The court sided with the city. You paid a ${finePaid(s, c)} fine.`, 'bad'); }]);
     o.push([`Sell down to half within ${SELLBY} weeks`, s => { r.till = s.week + SELLBY; say(s, `You have ${SELLBY} weeks to get down to half of the rooms in ${CITY[c].n}.`); }]); return o; } });
+EV.push({ t: 'The board meets', skip: 1, p: (h, s, x) => SEAT[s.board.seats[x.i].p], f: () => null,
+  b: (h, s, x) => { const v = s.board.seats[x.i].v; return BRING[v].t(bringCost(s, v)); },
+  c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
 // ---------- which screens are open yet ----------
 Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
 Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13.', rich: LOCK.you });
