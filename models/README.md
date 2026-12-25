@@ -1,9 +1,10 @@
 # 3D model pack
 
-80 models for the 3D street (#62). `models.js` draws them all in code, so there
+84 models for the 3D street (#62). `models.js` draws them all in code, so there
 are no binary files here.
 
-`street.js` builds Port Avalon from the game's state. `npm run street` packs it, the
+`street.js` builds the cities from the game's state. `pine.js` holds Pine Summit's
+mountain, ski run, lift and lake. `npm run street` packs it, the
 models and three.js into `public/js/street3d.js`, which the game loads by itself.
 Run it after any change here, or the tests fail.
 
@@ -31,7 +32,8 @@ Styles line up with the three sizes in `engine.js`. See `size` in `models.js`.
 | Old money | gatehouse | manor | grand, chateau |
 | Modern | designMotel | stacked | skybridge |
 | City | walkUp | corner | deco |
-| Resort | bungalows | palazzo, lodge | resort |
+| Resort | bungalows | palazzo | resort |
+| Alpine | skiInn | lodge | summitLodge |
 
 ## Add-ons
 
@@ -65,10 +67,16 @@ Pass `who` to `plot()`, or call `dress(model, who)` on anything from `make()`:
 `setNight(1)` lights signs, lamps, and the inside of open-roof add-ons, rooftop
 bars and parking. How lit a surface is sits in the alpha of its vertex color.
 
+## Snow
+
+`setSnow(1)` turns everything that faces up white: roofs, lawns, trees. Pools stay
+blue, and open rooms stay clear. The game uses it for Pine Summit in fall and
+winter, the same seasons as the drawn city.
+
 ## Other issues it covers
 
 - #63 offices: officeShop, officeFloor, towerRent, towerOwn
-- #64 places and moments: bank, ballpark, auction, cityHall, ribbon, moving, signLift
+- #64 places and moments: bank, ballpark, chalet, auction, cityHall, ribbon, moving, signLift
 - #39 gifts: library, hospital
 
 ## Meshes in each model
@@ -82,7 +90,9 @@ bars and parking. How lit a surface is sits in the alpha of its vertex color.
 
 ## The street
 
-- Port Avalon only. Pine Summit and Kingsbridge are still drawn.
+- Port Avalon and Pine Summit. Kingsbridge is still drawn.
+- Pine Summit runs from Slopeside at the back to Highway Exit at the front, so the
+  slope hotels sit under the mountain.
 - `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
   buttons with the same actions as the drawn street.
 - A hotel gets its style from its district and id, so it keeps it when it is sold.

@@ -8,13 +8,13 @@ const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupanc
 const built = Object.fromEntries(list.map(m => [m.id, make(m.id)]));
 const tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += o.geometry.index.count / 3; }); return n; };
 
-test('all 80 models build and stand on the ground', () => {
-  assert.equal(list.length, 80);
+test('all 84 models build and stand on the ground', () => {
+  assert.equal(list.length, 84);
   for (const id in built) { const b = new Box3().setFromObject(built[id]); assert.ok(built[id].getObjectByName('body'), id); assert.ok(b.min.y > -.15 && b.max.y > .5, `${id} sits at ${b.min.y}`); assert.ok(tris(built[id]) < 65e3, `${id} has ${tris(built[id])} triangles`); }
 });
 test('every hotel fits the shared lot, and every style has all three sizes', () => {
   for (const id in size) { const s = new Box3().setFromObject(built[id]).getSize(new Vector3()); assert.ok(s.x < 46 && s.z < 36, `${id} is ${s.x} x ${s.z}`); }
-  for (const g of ['Starter', 'Old money', 'Modern', 'City style', 'Resort']) assert.deepEqual([...new Set(list.filter(m => m.group === g).map(m => m.size))].sort(), [1, 2, 3], g);
+  for (const g of ['Starter', 'Old money', 'Modern', 'City style', 'Resort', 'Alpine']) assert.deepEqual([...new Set(list.filter(m => m.group === g).map(m => m.size))].sort(), [1, 2, 3], g);
 });
 test('every amenity in the game has a basic and an improved model on the shared pad', () => {
   const game = readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8'), keys = [...game.slice(game.indexOf('const AM = {'), game.indexOf('const BETTER')).matchAll(/^  (\w+): \{ n:/gm)].map(m => m[1]);
@@ -64,10 +64,18 @@ test('lit windows follow how full the hotel is', () => {
 });
 test('hotel signs only use hotel names from the game', () => {
   const src = readFileSync(new URL('../models/models.js', import.meta.url), 'utf8'), game = readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8').toLowerCase();
-  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY'];
+  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY', 'SKI LIFT'];
   for (const [, n] of src.matchAll(/(?:sign|brand)\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
   assert.ok(!/[^\x00-\x7F]/.test(src), 'plain ASCII');
 });
 test('the packed 3D street is up to date', async () => {
   const { pack } = await import('../models/build.mjs'); assert.ok(await pack(false) === readFileSync(new URL('../public/js/street3d.js', import.meta.url), 'utf8'), 'run "npm run street" and commit public/js/street3d.js');
+});
+test('every hotel in both 3D cities gets a model of its own size, and keeps its style when it changes hands', async () => {
+  const { modelOf } = await import('../models/street.js'); const used = new Set();
+  for (let d = 0; d < 6; d++) for (let id = 1; id < 40; id++) for (const t of [1, 2, 3]) { const h = { d, id, t, cond: 80 }, m = modelOf(h); assert.equal(size[m], t, `${m} d${d}`); assert.equal(modelOf({ ...h, o: 'mer' }), m); used.add(d > 2 ? 'pine ' + m : m); }
+  for (const m of ['skiInn', 'lodge', 'summitLodge']) assert.ok(used.has('pine ' + m) && !used.has(m), m); for (const m of ['bungalows', 'palazzo', 'resort']) assert.ok(!used.has('pine ' + m), m);
+});
+test('the ski run is a clear slope and the town stands on flat ground', async () => {
+  const { ground } = await import('../models/pine.js'); for (let z = -200; z > -380; z -= 10) assert.ok(ground(34, z) > ground(34, z + 10), `slope at ${z}`); for (let x = -220; x < 125; x += 15) for (let z = -145; z < 170; z += 15) assert.ok(Math.abs(ground(x, z)) < .01, `${x},${z}`);
 });
