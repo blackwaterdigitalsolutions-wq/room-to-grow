@@ -18,7 +18,7 @@ Status is for the full game build in issue #19, read from the code:
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
 | Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
-| Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
+| Store looks, inside and out | Paint, six interiors, and a building style for each hotel | Part | No signs or awnings to pick on their own |
 | Design your own layouts | None | No | Hotel upgrades were chosen instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |

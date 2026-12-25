@@ -15,9 +15,10 @@ let at = 0, def = avalon; // the city on screen
 const back = d => def.order[d % 3];
 const cell = (d, slot) => slot < 3 ? [COL[slot], ROW(back(d) * 2)] : [COL.filter((_, i) => i !== CITY_COL[d % 3])[slot - 3], ROW(back(d) * 2 + 1)];
 const block = d => [COL[CITY_COL[d]], ROW(back(d) * 2 + 1)];
-// A hotel keeps its style for life, whoever owns it. The first motel is always the roadside one
+// A hotel keeps its style as it grows, whoever owns it: the one its owner picked (h.look), or the one the city gave it
 const STYLE = { starter: ['motelWorn', 'inn', 'business'], old: ['gatehouse', 'manor', 'grand'], modern: ['designMotel', 'stacked', 'skybridge'], city: ['walkUp', 'corner', 'deco'], resort: ['bungalows', 'palazzo', 'resort'], alpine: ['skiInn', 'lodge', 'summitLodge'] };
-export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
+const has = (o, k) => !!o && Object.hasOwn(o, k);
+export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = has(STYLE, h.look) || has(c.hotels, h.look) ? h.look : p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
 
 const SIN = DIR.y, HALF = Math.SQRT1_2;
 const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m); }); return o; };
@@ -72,7 +73,7 @@ export async function create({ calm, onReady, onSlow }) {
 
   // ---------- hotels, lots and your own buildings ----------
   // things: key -> what stands there now. look: a string that changes only when the model has to be rebuilt
-  let things = new Map(); let here = 0, queue = [], ready = false, night = null, mood = '', dirty = true, shade = true, mounted = false, running = false;
+  let things = new Map(); let here = 0, queue = [], ready = false, night = null, cover = 0, mood = '', dirty = true, shade = true, mounted = false, running = false;
   const ring = (() => { const g = new T.Group(), m = new T.MeshBasicMaterial({ color: '#ffd34d' }); for (const [w, d, x, z] of [[74, 1.4, 0, 19.2], [74, 1.4, 0, -19.2], [1.4, 39.8, 36.6, 0], [1.4, 39.8, -36.6, 0]]) { const b = new T.Mesh(new T.BoxGeometry(w, .5, d), m); b.position.set(x, .3, z); g.add(b); } g.visible = false; scene.add(g); return g; })();
   const ownLit = o => o.traverse(m => { if (m.name !== 'lit') return; const g = new T.BufferGeometry(); g.index = m.geometry.index; g.attributes = m.geometry.attributes; g.boundingSphere = m.geometry.boundingSphere; m.geometry = g; }); // same data, its own count of lit windows
   const fill = (o, occ) => o.traverse(m => { if (m.name === 'lit') lightUp(m.geometry, occ); });
@@ -98,7 +99,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (t.G) { scene.remove(t.G); drop(t.G); t.G.traverse(m => { if (m.userData.own) m.geometry.dispose(); }); } t.G = G; t.built = t.look; t.occ = -1; scene.add(G);
     const b = G.getObjectByName('hotel') || G; box.setFromObject(b); t.top = Math.min(box.max.y, 110); t.tall = box.clone(); box.setFromObject(G); t.all = box.clone(); t.all.max.y = Math.min(t.all.max.y, 7); lamps(G); dirty = shade = true;
   }
-  const lamps = G => G.traverse(m => { if (m.name === 'lit') m.visible = !!night; });
+  const lamps = (G, on = !!night) => G.traverse(m => { if (m.name === 'lit') m.visible = on; });
   function data(d) {
     here = d.city; if (!defs[here]) { load(here); return; }
     const moved = d.city !== at || !cities[at]; if (moved) { for (const t of things.values()) { if (t.G) t.G.visible = false; if (t.btn) { t.btn.remove(); t.btn = null; } } queue = []; things = sets[d.city] = sets[d.city] || new Map(); enter(d.city); mood = ''; for (const t of things.values()) if (t.G) t.G.visible = true; fly = null; vel = [0, 0]; shade = true; }
@@ -114,7 +115,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (pad !== d.pad) { pad = d.pad; if (W) aim(); }
     busy = d.busy.map(b => clamp(b, .5, 1.7));
     const look2 = [at, d.night, d.season].join(); if (mood !== look2) {
-      mood = look2; night = d.night; const season = d.season, cover = def.snow ? +def.snow(season) : 0, snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
+      mood = look2; night = d.night; const season = d.season; cover = def.snow ? +def.snow(season) : 0; const snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
       const sky = { bg: snow ? night ? '#5b7fa0' : '#dbe6ee' : night ? '#1f4d4a' : '#86b566', hemi: [night ? '#6d8fd0' : '#d8efff', night ? '#4a5378' : '#b9a98c', night ? snow ? 1.3 : 1.9 : snow ? 2 : 2.3], sun: [night ? '#8fb0ff' : '#fff1d6', night ? .8 : snow ? 2.9 : 3.2], ...def.sky && def.sky(season, night) };
       scene.background.set(sky.bg); hemi.color.set(sky.hemi[0]); hemi.groundColor.set(sky.hemi[1]); hemi.intensity = sky.hemi[2]; sun.color.set(sky.sun[0]); sun.intensity = sky.sun[1];
       town.traverse(m => { if (m.name === 'lit') { m.visible = !!night; lightUp(m.geometry, .55); } }); for (const t of things.values()) if (t.G) lamps(t.G); shade = true; }
@@ -157,19 +158,36 @@ export async function create({ calm, onReady, onSlow }) {
   const ray = new T.Raycaster(), hit = new T.Vector3();
   function tap(e) { const r = el.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / W * 2 - 1, 1 - (e.clientY - r.top) / Hh * 2), cam); let best = null, far = 1e9; for (const t of things.values()) if (t.tag && t.tag.a) for (const b of [t.all, t.kind === 'hotel' && t.tall]) if (b && ray.ray.intersectBox(b, hit)) { const n = hit.distanceTo(ray.ray.origin); if (n < far) { far = n; best = t; } } if (best) best.btn.click(); }
 
+  // ---------- pictures of one hotel in other styles, for the style picker ----------
+  const booth = new T.Scene(), eye = new T.OrthographicCamera(-1, 1, 1, -1, 1, 900), shots = new Map(), PW = 300, PH = 220; let film = [];
+  { const a = new T.HemisphereLight('#d8efff', '#b9a98c', 2.3), b = new T.DirectionalLight('#fff1d6', 3.2); b.position.set(-80, 120, 88); b.castShadow = true; b.shadow.mapSize.setScalar(1024); b.shadow.bias = -.0005; b.shadow.normalBias = .3; Object.assign(b.shadow.camera, { left: -60, right: 60, top: 90, bottom: -60, near: 10, far: 330 }); booth.add(a, b, b.target); }
+  const view = (h, k) => { const w = { ...h, look: k, cond: 80 }; return { id: modelOf(w), who: { ...h.who, name: h.name }, paint: h.paint }; }, keyOf = x => JSON.stringify([x.id, x.paint, x.who.name, x.who.color, x.who.mark.d]);
+  function shoot(x) { // drawn in a corner of the street's own canvas and copied out before the street is painted again
+    const G = make(x.id); dress(G, x.who); if (x.paint) repaint(G, x.id, x.paint); quiet(G); lamps(G, false); booth.add(G); const b = new T.Box3().setFromObject(G), mid = b.getCenter(new T.Vector3()), p = new T.Vector3();
+    eye.position.copy(mid).addScaledVector(DIR, 400); eye.lookAt(mid); eye.updateMatrixWorld(true); let l = 1e9, r = -1e9, u = -1e9, d = 1e9; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(eye.matrixWorldInverse); l = Math.min(l, p.x); r = Math.max(r, p.x); d = Math.min(d, p.y); u = Math.max(u, p.y); }
+    const n = Math.max((r - l) / PW, (u - d) / PH) * 1.03 / 2, cx = (l + r) / 2, cy = (u + d) / 2; Object.assign(eye, { left: cx - PW * n, right: cx + PW * n, top: cy + PH * n, bottom: cy - PH * n }); eye.updateProjectionMatrix();
+    const px = R.getPixelRatio(), old = R.shadowMap.needsUpdate; setNight(0); setSnow(0); R.shadowMap.needsUpdate = true; R.setViewport(0, 0, PW / px, PH / px); R.setScissor(0, 0, PW / px, PH / px); R.setScissorTest(true); booth.background = scene.background.clone().set('#dfe9ec'); R.render(booth, eye); R.setScissorTest(false); R.setViewport(0, 0, W, Hh); R.shadowMap.needsUpdate = old;
+    const c = document.createElement('canvas'); c.width = PW; c.height = PH; c.getContext('2d').drawImage(canvas, 0, canvas.height - PH, PW, PH, 0, 0, PW, PH); setNight(night ? 1 : 0); setSnow(cover); booth.remove(G); drop(G); G.traverse(m => { if (m.geometry) m.geometry.dispose(); }); dirty = true; return c.toDataURL('image/jpeg', .85);
+  }
+  // show(k, url, on) is called for each style, at once for pictures already taken. A new list replaces the one before
+  function pics(id, keys, show) {
+    film = []; const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (!t || !mounted || !W) return false; const now = modelOf({ ...t.want, cond: 80 });
+    for (const k of keys) { const x = view(t.want, k), key = keyOf(x), on = x.id === now, url = shots.get(key); show(k, url || '', on); if (!url) film.push(() => { const url = shoot(x); shots.set(key, url); if (shots.size > 40) shots.delete(shots.keys().next().value); show(k, url, on); }); } wake(); return true;
+  }
+
   // ---------- drawing ----------
   let then = 0, slow = 0, frames = 0, still = false, guard = true;
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if (t.kind === 'hotel' && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
   function tick(now) {
-    if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted) {
+    if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted && film.length) { film.shift()(); paint(0); then = now; } else if (mounted) {
       const dt = Math.min(.1, (now - then) / 1000), live = !calm && !still; if (live && !fly && !fingers.size && now - then < 30) return requestAnimationFrame(tick);
       if (live) { move(dt); if (guard && ++frames > 20) { slow += now - then > 90 ? 1 : 0; if (slow > 40 && slow > (frames - 20) * .6) { guard = false; onSlow(); } } }
       if (!fingers.size && (Math.abs(vel[0]) > .3 || Math.abs(vel[1]) > .3)) { slide(...vel); vel = vel.map(x => x * .92); } if (live || dirty || fly) paint(dt); then = now;
     }
-    if (document.hidden || !queue.length && (!mounted || (calm || still) && !dirty && !fly)) { running = false; return; } requestAnimationFrame(tick);
+    if (document.hidden || !queue.length && (!mounted || !film.length) && (!mounted || (calm || still) && !dirty && !fly)) { running = false; return; } requestAnimationFrame(tick);
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onSlow(); });
   el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
-  return { el, data, look, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
+  return { el, data, look, pics, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }

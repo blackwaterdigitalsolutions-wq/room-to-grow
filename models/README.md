@@ -39,6 +39,10 @@ Styles line up with the three sizes in `engine.js`. See `size` in `models.js`.
 Five cities have a style of their own, kept in the city's file: adobe (Red Mesa), nordic
 (Frosthaven), villa (Vinehurst), timber (Old Carrow) and island (Coral Key).
 
+The player picks a style per hotel under Improve (`h.look`, rules in `systems.js`). Without one, a
+hotel wears what its city gave it. The picker's pictures are taken of these models by `pics()` in
+`street.js`. A new city style also needs a line in `STYLES` and `LOCALS`.
+
 ## Add-ons
 
 All 13 amenities in `engine.js`. The basic model uses the same key and the
