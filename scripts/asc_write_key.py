@@ -98,7 +98,14 @@ def is_valid(pem):
     try:
         proc = subprocess.run(["openssl", "pkey", "-in", path, "-noout"],
                               capture_output=True)
-        return proc.returncode == 0
+        if proc.returncode != 0:
+            return False
+        # pkey alone accepts some mangled keys; ec -check verifies the
+        # private scalar actually matches the embedded public point.
+        check = subprocess.run(
+            ["openssl", "ec", "-in", path, "-check", "-noout"],
+            capture_output=True)
+        return check.returncode == 0
     finally:
         os.unlink(path)
 
