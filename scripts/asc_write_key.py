@@ -31,6 +31,21 @@ def wrap(body, label="PRIVATE KEY"):
             + "\n-----END %s-----\n" % label)
 
 
+def _apple_template():
+    """Fixed DER bytes of an Apple P-256 .p8 (None = key material)."""
+    fixed = bytes.fromhex(
+        "308193020100301306072a8648ce3d020106082a8648ce3d030107"
+        "047930770201010420")
+    middle = bytes.fromhex("a00a06082a8648ce3d030107a14403420004")
+    template = [None] * 150
+    for i, byte in enumerate(fixed):
+        template[i] = byte
+    start = len(fixed) + 32  # private scalar
+    for i, byte in enumerate(middle):
+        template[start + i] = byte
+    return template
+
+
 def candidates(raw):
     """Yield (format_name, pem_text) guesses, most likely first."""
     text = raw.strip().replace("\\n", "\n")
@@ -76,16 +91,37 @@ def candidates(raw):
                 chunk = decoded[offset:offset + total]
                 yield ("der-salvage@%d" % offset,
                        wrap(base64.b64encode(chunk).decode()))
-    # A P-256 .p8 body is exactly 184 base64 chars. If the paste is a
-    # little longer, extra copied characters are in there somewhere:
-    # try deleting one contiguous run to get back to 184. OpenSSL
-    # validation makes a false positive effectively impossible.
-    excess = len(urlsafe.rstrip("=")) - 184
-    if 0 < excess <= 30:
-        core = urlsafe.rstrip("=")
-        for start in range(len(core) - excess + 1):
-            yield ("delete-%d@%d" % (excess, start),
-                   wrap(core[:start] + core[start + excess:]))
+    # An Apple .p8 body is exactly 200 base64 chars (150 DER bytes);
+    # an openssl-generated one is 184. If the paste is a little
+    # longer, extra copied characters are in there somewhere: try
+    # deleting one contiguous run to get back to a known length.
+    core = urlsafe.rstrip("=")
+    for target in (200, 184):
+        excess = len(core) - target
+        if 0 < excess <= 30:
+            for start in range(len(core) - excess + 1):
+                yield ("delete-%d@%d" % (excess, start),
+                       wrap(core[:start] + core[start + excess:]))
+    # One character short of the Apple body: a character was lost in
+    # the paste. Try inserting each base64 character at each position,
+    # keeping only candidates whose DER matches the fixed ASN.1
+    # template of an Apple P-256 key; openssl ec -check then picks
+    # the one whose scalar matches the embedded public point.
+    if len(core) == 199:
+        template = _apple_template()
+        alphabet = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                    "abcdefghijklmnopqrstuvwxyz0123456789+/")
+        for pos in range(len(core) + 1):
+            for char in alphabet:
+                candidate = core[:pos] + char + core[pos:]
+                try:
+                    der = base64.b64decode(candidate)
+                except Exception:
+                    continue
+                if len(der) == 150 and all(
+                        t is None or t == der[i]
+                        for i, t in enumerate(template)):
+                    yield ("insert@%d" % pos, wrap(candidate))
     if re.fullmatch(r"[0-9a-fA-F]+", compact) and len(compact) % 2 == 0:
         der = bytes.fromhex(compact)
         yield "hex", wrap(base64.b64encode(der).decode())
@@ -131,9 +167,9 @@ def diagnostics(raw):
         pass
     return ("secret shape: %d chars, %d lines, has BEGIN: %s, "
             "char classes %s, base64-decodes to %s bytes. A real .p8 "
-            "file is about 241 chars / 4 lines with BEGIN/END PRIVATE "
-            "KEY lines; its base64 body alone is 184 chars and "
-            "decodes to about 138 bytes."
+            "file is about 257 chars / 6 lines with BEGIN/END PRIVATE "
+            "KEY lines; its base64 body alone is 200 chars and "
+            "decodes to 150 bytes."
             % (len(text), text.count("\n") + 1,
                "BEGIN" in text, classes, decoded_len))
 
