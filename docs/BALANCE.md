@@ -367,3 +367,17 @@ What each choice adds or costs a week, middle of 24 games (ventures.js). Reputat
 | In-house crew | -$162 | -$724 | $1,476 |
 
 Two points of reputation are worth about $450, $1,200 and $7,800 a week to the same three companies, so the finest sheets roughly pay for themselves and thin ones only help for a while.
+
+## Team leads
+
+A game that never hires a lead plays out exactly as before, week for week, so every table above still holds. Leads use their own dice (`rnd(s.crew)`).
+
+Pay grows with the size and grade of the hotel, so a lead is the same kind of bet everywhere: a beginner costs a little more than they bring in, skill 4 roughly pays for itself, and skill 7 earns about a third more than their pay or better. The same players with and without leads in every hotel, 60 games each, wins and busts:
+
+| Player | Without | With |
+|---|---|---|
+| Person, Standard | 23%, 2% | 30%, 3% |
+| Person, Tough | 10%, 32% | 7%, 37% |
+| Full, Standard | 98%, 0% | 93%, 0% |
+
+Those gaps are within the noise of 60 games.
