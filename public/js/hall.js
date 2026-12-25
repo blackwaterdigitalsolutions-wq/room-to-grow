@@ -1,5 +1,5 @@
 // Room to Grow: city hall. Local rules that come to a vote, mayors, and what you can do about either. Rules only, no page access.
-// Everyone and everything here is invented. Trevor's rule for limits holds: a local rule costs something or helps, and never stops you growing.
+// Everyone and everything here is invented. The rule for limits holds: a local rule costs something or helps, and never stops you growing.
 // s.hall = { seed, on: week it began, c: [one per city] }
 // city: { st: your standing 0 to 100, mayor: { n, face, w: 'open' or 'quiet' }, next: week of the next proposal, elect: week of the next election,
 //   vote: { k, until, side: 1 for, -1 against, 0 out, paid: times, asked } or null, race: { a, until, back } or null, laws: [{ k, from, until }], last }

@@ -83,7 +83,7 @@ Two rivals, Meridian and Crownline, is the default, and every target above is fo
 
 ## Limits on size
 
-A city warns you when you own 40% of its rooms, and opens an inquiry past half. Trevor's rule: limits must not kill the late game. So the limit is a price, never a wall. One payment lifts it in that city for good, fines stay flat, and the city never takes a hotel.
+A city warns you when you own 40% of its rooms, and opens an inquiry past half. The rule: limits must not kill the late game. So the limit is a price, never a wall. One payment lifts it in that city for good, fines stay flat, and the city never takes a hotel.
 
 - Most winners own 30% or less of any city at $10M, so a normal game never meets it.
 - Ten years of a careful empire that keeps buying, given $30M in year 3, 48 games each:
@@ -144,7 +144,7 @@ Starts when you are worth $4M (NOTICED in hall.js). A city votes about every 24 
 
 ## Fifteen cities
 
-Every city is open from the start. An office costs $60k to $500k and $600 a week. Trevor: "they should all be open at once like coffee inc."
+Every city is open from the start. An office costs $60k to $500k and $600 a week.
 
 - Hotels in the twelve newer cities all start independent. With rivals already there, rival shares beat every other way of investing.
 - A typical hotel there earns 9 to 11% of its value a year, close to the first three. Cheap cities pay back a little faster, and Aurelia is slowest.

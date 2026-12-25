@@ -1,5 +1,5 @@
 // Room to Grow: the late game. Past $10M the problems change: strikes, lenders, funds, storms, and what it is all for.
-// Rules only, no page access. Trevor's rule: a problem costs money or forces a choice, and never stops a big company growing.
+// Rules only, no page access. The rule: a problem costs money or forces a choice, and never stops a big company growing.
 // Each call looks for the way you built your company: debt, one city, a public listing, a flag on every corner.
 // s.emp = { on: week it began, next: week of the next call, aim, got: { step: 1 }, seen: { call: week }, rate: dearer loans until this week, up: by how much,
 //   own: [{ c: city or -1 for all, x: guests, until }], dem: the same for a whole city, pol: 'one' or 'many', due: [{ w: week }], n }

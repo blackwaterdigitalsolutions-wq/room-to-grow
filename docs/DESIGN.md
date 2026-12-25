@@ -27,7 +27,7 @@ padded, and unconsidered.
    colors, and components before inventing new ones. A new pattern needs a
    reason the old one failed. Match the surrounding screens' voice and
    density; do not "improve" neighboring screens unasked. A new look
-   Trevor has approved replaces the old one.
+   the owner has approved replaces the old one.
 6. **No AI tells.** Avoid purple-blue gradients, glassmorphism by default,
    rounded-everything, drop shadows on every card, three-column feature grids
    with icon + bold title + two lines of fluff, symmetrical layouts with no
