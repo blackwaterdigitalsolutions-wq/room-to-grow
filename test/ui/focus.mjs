@@ -4,7 +4,7 @@ const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.lau
 for (const width of [360, 1280]) {
   const p = await (await b.newContext({ viewport: { width, height: 740 }, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_);
   const at = () => p.evaluate(() => { const e = document.activeElement; return e.id || [e.dataset.a, e.dataset.v].join(' '); }), press = async (sel, want) => { await p.focus(sel); await p.keyboard.press('Enter'); assert.equal(await at(), want, `${width} ${sel}`); };
-  await press('#title [data-a=play]', 'goal');
+  await press('#title [data-a=play]', 'dlgt'); await press('dialog [data-a=fdok]', 'goal');
   await press('#where [data-v="1"]', 'dist 1'); await press('#city [data-a=sel][data-v="1"]', 'sel 1'); await press('[data-a=sub][data-v=fix]', 'sub fix');
   await press('#body [data-a=sell]', 'x ');
   assert.ok(await p.evaluate(() => { const d = document.getElementById('dlg'); return d.open && document.getElementById(d.getAttribute('aria-labelledby')).textContent.length > 3 && document.getElementById(d.getAttribute('aria-describedby')).textContent.length > 3; }));
