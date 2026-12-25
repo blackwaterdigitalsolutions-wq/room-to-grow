@@ -1,13 +1,17 @@
 # 3D model pack
 
 80 models for the 3D street (#62). `models.js` draws them all in code, so there
-are no binary files here. Nothing in the game loads this folder yet.
+are no binary files here.
+
+`street.js` builds Port Avalon from the game's state. `npm run street` packs it, the
+models and three.js into `public/js/street3d.js`, which the game loads by itself.
+Run it after any change here, or the tests fail.
 
     import { make, list, setNight, setOccupancy } from './models.js';
     scene.add(make('corner'));
 
-It needs `three`, version 0.170.0. The site blocks scripts from other sites, so
-the 3D street has to ship the library from `public/`.
+It needs `three`, version 0.170.0. The site blocks scripts from other sites, so the
+library ships inside the packed file.
 
 ## Setup
 
@@ -76,6 +80,16 @@ bars and parking. How lit a surface is sits in the alpha of its vertex color.
 - `lamps`: bulbs and floodlights. `setNight(1)` turns them on everywhere.
 - `sign`: sign faces. `dress()` puts a name and colors on them.
 
-## Still missing for #62
+## The street
 
-- Simpler versions of the biggest hotels for older phones
+- Port Avalon only. Pine Summit and Kingsbridge are still drawn.
+- `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
+  buttons with the same actions as the drawn street.
+- A hotel gets its style from its district and id, so it keeps it when it is sold.
+- The drawn street is used when motion is reduced, 3D cannot start, the phone is too
+  slow, or the player turns 3D off in the menu.
+
+## Still missing
+
+- A test on real phones, and simpler versions of the biggest hotels if they need it
+- Extra rooms (`h.more`) do not change the building yet
