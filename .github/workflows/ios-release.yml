@@ -36,32 +36,7 @@ jobs:
       - name: Write the App Store Connect key to a temp file
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          python3 - <<'PY'
-          import base64, os, pathlib
-          raw = os.environ["ASC_KEY_P8"].strip()
-          if "BEGIN PRIVATE KEY" in raw:
-              pem = raw + "\n"
-          else:
-              # Tolerate a base64-encoded .p8 in the secret.
-              pem = base64.b64decode(raw).decode("utf-8")
-              if "BEGIN PRIVATE KEY" not in pem:
-                  raise SystemExit("ASC_KEY_P8 is neither PEM nor base64 PEM")
-          key_dir = pathlib.Path(os.environ["RUNNER_TEMP"]) / "asc"
-          key_dir.mkdir(parents=True, exist_ok=True)
-          key_path = key_dir / ("AuthKey_%s.p8" % os.environ["ASC_KEY_ID"])
-          key_path.write_text(pem, encoding="utf-8")
-          key_path.chmod(0o600)
-          # altool looks for AuthKey_<KEY_ID>.p8 in this directory.
-          altool_dir = pathlib.Path.home() / ".appstoreconnect" / "private_keys"
-          altool_dir.mkdir(parents=True, exist_ok=True)
-          altool_key = altool_dir / key_path.name
-          altool_key.write_text(pem, encoding="utf-8")
-          altool_key.chmod(0o600)
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
-              fh.write("ASC_KEY_PATH=%s\n" % key_path)
-          print("Key file written (contents not shown).")
-          PY
+        run: python3 scripts/asc_write_key.py
 
       - name: Register bundle ID, find Team ID, check app record
         id: prepare
