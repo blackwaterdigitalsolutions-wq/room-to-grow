@@ -98,6 +98,9 @@ winter, the same seasons as the drawn city.
 - `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
   buttons with the same actions as the drawn street.
 - A hotel gets its style from its district and id, so it keeps it when it is sold.
+- Big moments last three weeks and are yours only: a ribbon cutting when a building, upgrade or new wing
+  opens, a crane with your sign when you buy a hotel, and a moving truck when your office moves in. `h.grand`,
+  `h.hung` and `hq.since` in the save say when. Three hotels at most in one city.
 - The drawn street is used when motion is reduced, 3D cannot start, the phone is too
   slow, or the player turns 3D off in the menu.
 

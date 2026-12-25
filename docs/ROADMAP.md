@@ -6,6 +6,6 @@
 4. iPhone with Capacitor and a cloud Mac build service.
 5. Steam, only if phones get traction.
 
-Before it earns money: Trevor gets outside business activity approval from his firm. Before choosing a final name: check trademarks and store listings. Change appId in capacitor.config.json before the first store build, because it cannot change later.
+Before it earns money: Trevor gets outside business activity approval from his firm. The name is Inn Charge. Before the first store build: have a trademark attorney check it, search both app stores, and confirm appId in capacitor.config.json, because it cannot change later.
 
 Known gaps: no accessibility review with a real screen reader, English only.

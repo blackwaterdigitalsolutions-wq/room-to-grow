@@ -12,7 +12,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Running the business
 
-| Coffee Inc 2 | Room to Grow version | Status | What is missing |
+| Coffee Inc 2 | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
@@ -29,7 +29,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Running the company
 
-| Coffee Inc 2 | Room to Grow version | Status | What is missing |
+| Coffee Inc 2 | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
@@ -48,7 +48,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Your own life
 
-| Coffee Inc 2 | Room to Grow version | Status | What is missing |
+| Coffee Inc 2 | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
@@ -63,7 +63,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## The game itself
 
-| Coffee Inc 2 | Room to Grow version | Status | What is missing |
+| Coffee Inc 2 | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Thirteen cities | Fifteen invented cities, all open from the start | Have | Each has its own 3D look |
 | Several currencies | One | No | |

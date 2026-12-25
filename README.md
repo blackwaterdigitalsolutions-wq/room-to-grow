@@ -1,6 +1,6 @@
-# Room to Grow
+# Inn Charge
 
-A hotel tycoon game. You inherit one tired motel and a bank loan, and try to be worth $10M in four years. "Room to Grow" is a working title.
+A hotel tycoon game. You inherit one tired motel and a bank loan, and try to be worth $10M in four years. It was called Room to Grow until December 2026. The web address, repository, database and save keys keep that name on purpose: changing them would break links and old saves.
 
 Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare Worker serves the game and stores anonymous play stats in D1. Capacitor wraps the same files for iOS and Android later.
 
