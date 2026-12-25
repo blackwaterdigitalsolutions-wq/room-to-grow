@@ -120,3 +120,4 @@ ol.rich{list-style:none;margin:0;padding:0}.rich li{display:grid;grid-template-c
 /* the answer is already on the page, so this only speaks to screen readers */
 #toast.quiet{opacity:0!important}#subs .dot{position:absolute;top:7px;right:3px;margin:0}
 .hint+.item{margin-top:10px}.vs{width:100%;border-collapse:collapse;font-size:15px;margin:0 0 12px}.vs th,.vs td{text-align:left;padding:8px 8px 8px 0;border-top:1px solid var(--line);vertical-align:top;font-variant-numeric:tabular-nums}.vs thead th,.vs thead td{border-top:0;padding-top:0}.vs tbody th{font-weight:400;color:var(--soft);width:30%}
+.books{margin-top:12px}.books th[scope=col],.books td{text-align:right;padding:8px 0 8px 8px}.books tbody th{width:auto;padding-right:0}.books .tot th,.books .tot td{font-weight:600;color:var(--ink);border-top:2px solid var(--soft)}.books .tot .bad{color:var(--hot)}

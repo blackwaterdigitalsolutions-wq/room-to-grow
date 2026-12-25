@@ -87,74 +87,74 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
 ## Last run, 60 games each
 
     easy, starlite
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.9    |
-    | tidy       | 2%  | 199  | 0%   | 4.9    |
-    | steady     | 95% | 130  | 3%   | 35.5   |
-    | full       | 98% | 119  | 3%   | 30.7   |
-    | chief      | 95% | 130  | 10%  | 25.2   |
-    | reckless   | 52% | 165  | 70%  | 6.4    |
-    | credit     | 97% | 81   | 40%  | 40.9   |
-    | builder    | 93% | 157  | 15%  | 22.6   |
-    | everything | 98% | 71   | 50%  | 49.6   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 5%   | 1.9    |
+    | tidy       | 3%   | 196  | 0%   | 4.9    |
+    | steady     | 100% | 119  | 0%   | 34.7   |
+    | full       | 98%  | 133  | 0%   | 31     |
+    | chief      | 98%  | 143  | 0%   | 28.8   |
+    | reckless   | 82%  | 166  | 15%  | 15.8   |
+    | credit     | 100% | 74   | 8%   | 53.2   |
+    | builder    | 100% | 114  | 0%   | 31.4   |
+    | everything | 100% | 69   | 12%  | 61.1   |
+    +------------+------+------+------+--------+
     normal, starlite
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.3    |
-    | tidy       | 0%  | -    | 0%   | 4.7    |
-    | steady     | 97% | 156  | 8%   | 25     |
-    | full       | 93% | 159  | 7%   | 21.1   |
-    | chief      | 88% | 152  | 3%   | 23.5   |
-    | reckless   | 35% | 174  | 72%  | 3.8    |
-    | credit     | 83% | 107  | 40%  | 34.2   |
-    | builder    | 90% | 163  | 8%   | 21.3   |
-    | everything | 82% | 96   | 60%  | 39.5   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 10%  | 1.3    |
+    | tidy       | 3%   | 199  | 0%   | 5.6    |
+    | steady     | 98%  | 152  | 0%   | 28.4   |
+    | full       | 98%  | 154  | 0%   | 26.8   |
+    | chief      | 92%  | 159  | 0%   | 20.4   |
+    | reckless   | 68%  | 180  | 12%  | 13.5   |
+    | credit     | 100% | 104  | 7%   | 43.2   |
+    | builder    | 98%  | 158  | 0%   | 23.2   |
+    | everything | 98%  | 92   | 13%  | 55.7   |
+    +------------+------+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 12%  | 1.2    |
-    | tidy       | 0%  | -    | 17%  | 3.6    |
-    | steady     | 72% | 174  | 20%  | 15.4   |
-    | full       | 65% | 161  | 22%  | 14.5   |
-    | chief      | 57% | 160  | 25%  | 12.6   |
-    | reckless   | 18% | 173  | 72%  | 1.9    |
-    | credit     | 62% | 156  | 43%  | 18.1   |
-    | builder    | 60% | 170  | 22%  | 11     |
-    | everything | 68% | 153  | 60%  | 20.5   |
+    | idle       | 0%  | -    | 7%   | 1.2    |
+    | tidy       | 2%  | 200  | 15%  | 3.6    |
+    | steady     | 78% | 174  | 7%   | 14.8   |
+    | full       | 80% | 164  | 5%   | 15     |
+    | chief      | 72% | 164  | 5%   | 15.4   |
+    | reckless   | 22% | 191  | 38%  | 5.2    |
+    | credit     | 87% | 155  | 10%  | 25.7   |
+    | builder    | 72% | 175  | 7%   | 13.4   |
+    | everything | 82% | 153  | 18%  | 40.4   |
     +------------+-----+------+------+--------+
     normal, mess
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 10%  | 1.8    |
-    | tidy       | 15% | 174  | 0%   | 7.5    |
-    | steady     | 98% | 90   | 5%   | 37.1   |
-    | full       | 93% | 134  | 3%   | 24.7   |
-    | chief      | 83% | 144  | 8%   | 22.5   |
-    | reckless   | 70% | 102  | 65%  | 11.9   |
-    | credit     | 95% | 75   | 37%  | 37.7   |
-    | builder    | 95% | 97   | 7%   | 28.8   |
-    | everything | 95% | 72   | 48%  | 44.8   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 10%  | 1.5    |
+    | tidy       | 22%  | 190  | 0%   | 7.9    |
+    | steady     | 100% | 102  | 0%   | 34.9   |
+    | full       | 100% | 146  | 0%   | 26.6   |
+    | chief      | 95%  | 152  | 0%   | 20.8   |
+    | reckless   | 85%  | 90   | 30%  | 19.2   |
+    | credit     | 100% | 87   | 8%   | 52.9   |
+    | builder    | 100% | 146  | 0%   | 27.6   |
+    | everything | 100% | 79   | 13%  | 56.8   |
+    +------------+------+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 93%  | -0.2   |
+    | idle       | 0%  | -    | 85%  | -0.2   |
     | tidy       | 0%  | -    | 5%   | 1.7    |
-    | steady     | 80% | 160  | 13%  | 19.5   |
-    | full       | 90% | 155  | 10%  | 17.9   |
-    | chief      | 88% | 159  | 7%   | 22.2   |
-    | reckless   | 7%  | 187  | 93%  | 0.6    |
-    | credit     | 80% | 108  | 47%  | 29.6   |
-    | builder    | 85% | 159  | 10%  | 17.5   |
-    | everything | 83% | 101  | 55%  | 32.8   |
+    | steady     | 98% | 156  | 0%   | 27     |
+    | full       | 92% | 160  | 0%   | 22     |
+    | chief      | 87% | 165  | 0%   | 20     |
+    | reckless   | 18% | 174  | 58%  | 1.3    |
+    | credit     | 92% | 109  | 12%  | 31.9   |
+    | builder    | 95% | 162  | 2%   | 19.3   |
+    | everything | 93% | 102  | 17%  | 46.8   |
     +------------+-----+------+------+--------+
 
 ## The first deal
@@ -181,3 +181,16 @@ Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. E
 | Spare floors, all rented at a fair rent | about 9% of the price a year downtown, 10% in the tower |
 
 The chief player buys when there is plenty of cash and rents when there is not. It wins 88% on Standard, against 90% when it could only buy. Moving money in circles between buying, selling and leasing back always loses. A test checks this.
+
+## When the money runs out
+
+The first overdrawn week brings a call from the bank. The six week clock is unchanged.
+
+| Way out | Cost |
+|---|---|
+| Rescue loan | 10% more than you get, 18% a year, due in 52 weeks, one at a time |
+| Time from the bank | 13 weeks without payments, interest added to the loan at 2 points more, no borrowing, no salary, once in two years |
+| Your own money | your own money |
+| Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
+
+Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 12% of the time (the goal is over 55%) and everything 13% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
