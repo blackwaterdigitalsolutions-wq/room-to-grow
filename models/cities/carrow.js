@@ -190,7 +190,7 @@ const FIELDS = [['#93a07c', '#87976e', '#a3a688', '#8d8468', '#9aa584'], ['#8fae
 
 export const city = {
   snow: q => q === 0 ? .3 : 0, // a dusting of frost, not snow
-  order: [0, 1, 2], styles: [['timber', 'old', 'timber'], ['timber', 'timber', 'city'], ['timber', 'old', 'starter']], hotels: { timber },
+  rise: 80, order: [0, 1, 2], styles: [['timber', 'old', 'timber'], ['timber', 'timber', 'city'], ['timber', 'old', 'starter']], hotels: { timber },
   road: '#968b7d', curb: '#bdb3a1', dash: null, lot: '#8d9962', cars: .26, folk: .9, lim: { x: [-215, 125], z: [-190, 205] }, get open() { return (globalThis.innerWidth || 0) > 700 ? [-34, -150, 160] : [22, -112, 160]; }, // a wide screen is short, so it starts nearer the minster
   sky: (q, night) => night ? { bg: '#3a4431', hemi: ['#99a2bf', '#65564a', 2], sun: ['#aebbe8', .9] } : [{ bg: '#93a07c', hemi: ['#dde8fa', '#a89f92', 1.95], sun: ['#ffd49a', 2.7] }, { bg: '#8fae58', hemi: ['#eaf2ff', '#b0a78e', 2], sun: ['#fff0d8', 2.9] }, { bg: '#8ba052', hemi: ['#eaf2ff', '#b8aa8a', 2], sun: ['#ffeccb', 3.2] }, { bg: '#98974f', hemi: ['#dfe7f2', '#a0968a', 1.9], sun: ['#ffd8ac', 2.1] }][q],
   spots: () => ({ bank: [WEST + 22, ROW(0) - 2, 15], hall: [WEST - 13, ROW(2), 25], deals: [WEST + 23, ROW(2), 14] }),

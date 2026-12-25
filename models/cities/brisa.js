@@ -32,7 +32,7 @@ const WX = 92, WZ = 213; // the big wheel stands where Ocean Mile meets the sand
 
 // Lagoon Side at the back, Boardwalk in the middle, Ocean Mile at the front
 export const city = {
-  order: [2, 1, 0], styles: [['resort', 'modern', 'resort'], ['resort', 'city', 'starter'], ['resort', 'old', 'modern']],
+  rise: -85, order: [2, 1, 0], styles: [['resort', 'modern', 'resort'], ['resort', 'city', 'starter'], ['resort', 'old', 'modern']],
   road: ROAD, curb: PALE, dash: '#fff3da', lot: '#a5bf7c', lim: { x: [-200, 190], z: [-160, 230] }, open: [146, 186, 160],
   main: { '-1': [-244, 128], 0: [-244, 128], 1: [-244, 128], 2: [-244, 128], 3: [-244, 128], 4: [-138, 128], 5: [-244, 128] },
   sky: (q, night) => night ? { bg: '#0d3d66', hemi: ['#93a6d8', '#4c4a5e', 1.6], sun: ['#b4c2f4', .8] } : { bg: '#1686b8', hemi: [q ? '#eaf2ff' : '#dde8f6', '#d6bfa0', q === 2 ? 2.3 : 2.1], sun: [['#f2f1f4', '#fff6e8', '#fff8ec', '#ffe4c0'][q], [2.3, 3, 3.3, 2.7][q]] },

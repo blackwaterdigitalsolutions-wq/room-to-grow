@@ -49,7 +49,7 @@ const SUMMER = ['#6e8f3c', '#5f8437', '#7c9a43', '#688a3a', '#577c36', '#82993f'
 const FIRE = [-232, -186]; // the heap of cut vines that smokes in winter
 const PHONE = [-80, -112, 160], WIDE = [-140, -184, 160];
 export const city = {
-  order: [0, 1, 2], styles: [['old', 'villa', 'villa'], ['villa', 'city', 'old'], ['villa', 'starter', 'old']], hotels: { get villa() { return villa; } },
+  rise: 60, order: [0, 1, 2], styles: [['old', 'villa', 'villa'], ['villa', 'city', 'old'], ['villa', 'starter', 'old']], hotels: { get villa() { return villa; } },
   road: '#a4937a', curb: '#ead7ac', dash: null, lot: '#c6b46c', cars: .8, folk: 1.1, main: { 5: [-520, 440] },
   lim: { x: [-230, 118], z: [-230, 200] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the estate needs a view from further back
   sky: (q, night) => night ? { bg: '#35395a', hemi: ['#7f8cc8', '#5a4a50', 1.65], sun: ['#9aa6ee', .7] } : { bg: '#cdb873', hemi: [q ? '#eaf2ff' : '#e6eefc', '#cdb894', q ? 2.05 : 2], sun: [['#fff0d8', '#fff6e4', '#fff3d6', '#ffe6ba'][q], [2.6, 3.1, 3.3, 3.1][q]] },

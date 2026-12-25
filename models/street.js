@@ -139,7 +139,7 @@ export async function create({ calm, onReady, onSlow }) {
   const calmly = f => { const was = mounted; mounted = false; f(); mounted = was; }; // jump, do not slide
   const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
-  const open = () => { const o = def.open || 0; if (Array.isArray(o)) go(o[0], o[1], Math.min(W / o[2], (Hh - pad) / o[2] / 1.25)); else dist(o); };
+  const open = () => { const o = def.open || 0; if (!Array.isArray(o)) return dist(o); const [lo, hi] = lim(), n = clamp(Math.min(W / o[2], (Hh - pad) / o[2] / 1.25), lo, hi), k = pad && W < 700 ? (def.rise || 0) / n / SIN * HALF : 0; go(o[0] - k, o[1] - k, n); }; // rise: on a phone, how many pixels to lower the picture so the landmark clears the cards
   function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }
 
   const fingers = new Map(); let moved = 0, gap = 0, last2 = 0;

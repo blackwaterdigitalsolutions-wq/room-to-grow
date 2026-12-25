@@ -112,6 +112,7 @@ land, and `city`:
 | `styles` | A list of hotel styles for each street |
 | `hotels` | Optional. The city's own style: `{ name: [small, medium, flagship] }`, each `{ id, name, wall, roof, draw(k) }`. `wall` is the exact color the paint job replaces. A shared hotel can stand in by its name |
 | `open` | Where the view starts: a street, or `[x, z, meters wide]` |
+| `rise` | How many pixels to lower the opening view on a phone, so its landmark clears the goal and event cards at the top. Below zero moves it up |
 | `lim` | How far the camera slides, `{ x: [-200, 118], z: [-138, 190] }` |
 | `spots(b)` | Place tags: `bank`, `hall`, `deals`, each `[x, z, height]`. `b(d)` is the middle of a street's block |
 | `gifts(b)` | `school`, `library`, `wing`, each `[x, z]`. They need 34 x 32 |

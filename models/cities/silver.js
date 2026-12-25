@@ -42,7 +42,7 @@ const SPAN = curve([[43, .16, -156], [43, 1.4, -178], [37, 6.2, -206], [17, 11, 
 const PIER = [-50, -205, 15];
 
 export const city = {
-  order: [2, 1, 0], styles: [['modern', 'modern', 'starter'], ['city', 'modern', 'city'], ['modern', 'resort', 'modern']],
+  rise: 40, order: [2, 1, 0], styles: [['modern', 'modern', 'starter'], ['city', 'modern', 'city'], ['modern', 'resort', 'modern']],
   road: ROAD, curb: PALE, dash: '#f2f5f4', lot: '#9fb978', lim: { x: [-205, 125], z: [-196, 200] }, get open() { return (globalThis.innerWidth || 1280) < 700 ? [20, -144, 160] : [-72, -192, 330]; },
   main: { '-1': [-244, 420], 5: [-244, 420] }, cars: .85,
   sky: (q, night) => night ? { bg: '#33475e', hemi: ['#9db4e0', '#4d5a68', 1.7], sun: ['#b4c8f4', .8] } : { bg: ['#aebcc4', '#c3d3da', '#d3dee2', '#a9c3cf'][q], hemi: [['#dfe8f2', '#eaf2ff', '#eaf2ff', '#eaf2ff'][q], '#b8bbb4', [2.2, 2.3, 2.35, 2.2][q]], sun: [['#e6edf4', '#fffaf0', '#fffaf2', '#ffeccf'][q], [2, 2.9, 2.9, 3][q]] },

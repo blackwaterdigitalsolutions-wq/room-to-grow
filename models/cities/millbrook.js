@@ -20,7 +20,7 @@ const land = (x, z) => { const a = (x - X0) / STEP, b = (z - Z0) / STEP, i = Mat
 
 const PHONE = [38, -58, 160], WIDE = [-14, -150, 160];
 export const city = {
-  order: [0, 1, 2], styles: [['starter', 'old', 'city'], ['city', 'city', 'starter'], ['old', 'starter', 'old']],
+  rise: 95, order: [0, 1, 2], styles: [['starter', 'old', 'city'], ['city', 'city', 'starter'], ['old', 'starter', 'old']],
   road: '#8b8c8a', curb: '#ddd2b8', dash: '#f4ead2', lot: '#8fb35a', cars: .7, folk: 1, main: { 5: [-520, 142] },
   lim: { x: [-230, 150], z: [-230, 205] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the tower needs a view from further back
   snow: q => q ? 0 : .34, // frost, never deep

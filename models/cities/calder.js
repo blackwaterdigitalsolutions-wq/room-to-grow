@@ -12,7 +12,7 @@ const CRANE = [{ z: BAY(5), bay: 5, lane: -251, at: 7.4 }, { z: BAY(1), bay: 1, 
 const CX = -255, WX = -195, WZ = 100; // the middle of the cranes, and of the container yard
 
 export const city = {
-  order: [2, 1, 0], styles: [['starter', 'starter', 'city'], ['city', 'old', 'modern'], ['starter', 'city', 'starter']],
+  rise: 35, order: [2, 1, 0], styles: [['starter', 'starter', 'city'], ['city', 'old', 'modern'], ['starter', 'city', 'starter']],
   road: TAR, curb: '#a9b0b1', dash: '#d5d8d2', lot: '#9ba19e', folk: 1, cars: 1.15, main: { 5: [-244, 420] }, lim: { x: [-275, 118], z: [-150, 170] }, get open() { return innerWidth < 700 ? [-163, 18, 160] : [-199, -49, 160]; }, // cranes and ship up and to the left, Dock Road below
   sky: (q, night) => night ? { bg: '#1c262e', hemi: ['#92a4bd', '#4a5058', 2.05], sun: ['#a9bbdf', .75] } : [{ bg: '#6a7377', hemi: ['#dfe9f4', '#8f989e', 1.95], sun: ['#dfe6ee', 1.6] }, { bg: '#88928f', hemi: ['#e4effc', '#a4aba8', 2.05], sun: ['#fdf7ec', 2.7] }, { bg: '#9fa099', hemi: ['#eaf1fa', '#b6b4aa', 2.2], sun: ['#fff0d2', 3.6] }, { bg: '#70736f', hemi: ['#e2e8ee', '#98968e', 1.95], sun: ['#ffe6c8', 2] }][q],
   spots: () => ({ bank: [WEST + 23, ROW(2), 13], hall: [WEST - 14, ROW(2), 24], deals: [WEST + 21, ROW(0), 11] }),

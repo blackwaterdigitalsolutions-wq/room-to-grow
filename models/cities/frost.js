@@ -55,7 +55,7 @@ function boathall(k) {
 const nordic = [{ id: 'nordicHouse', name: 'Red longhouse', wall: RED, draw: longhouse }, { id: 'nordicGables', name: 'Three gables', wall: RED, draw: gables }, { id: 'nordicHall', name: 'Boat hall', wall: HULL, draw: boathall }];
 
 export const city = {
-  order: [0, 2, 1], styles: [['nordic', 'modern', 'nordic'], ['nordic', 'nordic', 'starter'], ['starter', 'nordic', 'starter']], hotels: { nordic },
+  rise: 30, order: [0, 2, 1], styles: [['nordic', 'modern', 'nordic'], ['nordic', 'nordic', 'starter'], ['starter', 'nordic', 'starter']], hotels: { nordic },
   road: '#4b5560', curb: '#a9aca6', dash: '#dfe6ea', lot: '#8d9878', cars: .5, folk: .8, cold: true, lim: { x: [-260, 118], z: [-230, 200] }, open: [-95, -135, 160],
   snow: q => q !== 2, // in summer only the high ground stays white
   sky: (q, night) => night ? { bg: '#12283a', hemi: ['#5c8fc0', '#22304c', 1.05], sun: ['#86b4e6', .5] } : [{ bg: '#c6cbdc', hemi: ['#d3e2fa', '#a3a0b6', 1.8], sun: ['#ffd0c4', 1.6] }, { bg: '#dbe6ee', hemi: ['#e6f0ff', '#a9b0b8', 2], sun: ['#fff6ea', 2.8] }, { bg: '#9fb0a0', hemi: ['#eaf2ff', '#a09a80', 1.9], sun: ['#ffe0ac', 3.2] }, { bg: '#c4cdd4', hemi: ['#dfe8f6', '#a29a98', 1.9], sun: ['#ffe2c6', 2.3] }][q],

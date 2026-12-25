@@ -79,7 +79,7 @@ const spire = m => {
 export const ground = () => 0; // a flat city
 const PHONE = [-200, 26, 160], WIDE = [-224, -114, 160];
 export const city = {
-  order: [2, 0, 1], styles: [['old', 'old', 'city'], ['city', 'modern', 'old'], ['city', 'old', 'city']],
+  rise: 40, order: [2, 0, 1], styles: [['old', 'old', 'city'], ['city', 'modern', 'old'], ['city', 'old', 'city']],
   road: TAR, curb: PAVE, dash: null, lot: '#a9b878', cars: 1.7, folk: 1.5, main: { 5: [-900, -880], 4: [-138, 200], 3: [-300, 200], 2: [-300, 200], 1: [-300, 200], 0: [-300, 200], '-1': [-300, 200] }, // row 5 is Grand Avenue, which has its own traffic
   lim: { x: [-260, 118], z: [-160, 190] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the crown only fits from further back
   sky: (q, night) => night ? { bg: '#1d2238', hemi: ['#8d90c4', '#54474a', 1.75], sun: ['#93a2ea', .7] } : { bg: '#d9c9a4', hemi: [q ? '#eaf1ff' : '#e2ecff', '#c9b490', 2], sun: [['#ffeed8', '#fff3dc', '#fff6e2', '#ffe6bc'][q], q ? 3.2 : 2.8] },

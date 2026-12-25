@@ -42,7 +42,7 @@ const adobe = [{ id: 'adobeInn', name: 'Courtyard motel', wall: ADOBE, draw: cou
 
 // Oasis Drive in the middle, Canyon Road at the back under the rock, Route Nine by the highway
 export const city = {
-  order: [1, 0, 2], styles: [['adobe', 'resort', 'modern'], ['adobe', 'adobe', 'starter'], ['starter', 'starter', 'adobe']], hotels: { adobe },
+  rise: 50, order: [1, 0, 2], styles: [['adobe', 'resort', 'modern'], ['adobe', 'adobe', 'starter'], ['starter', 'starter', 'adobe']], hotels: { adobe },
   road: '#77706c', curb: '#ead2ac', dash: '#f4e6c6', lot: '#dcb682', main: { 5: [-520, 420] }, lim: { z: [-230, 190] }, open: [-58, -84, 160],
   sky: (q, night) => night ? { bg: '#3a3550', hemi: ['#6676b8', '#3a3048', 1.5], sun: ['#8f9cf0', .6] } : { bg: q === 2 ? '#ecd3a8' : SAND, hemi: ['#eaf2ff', '#d9b592', 2.1], sun: [q === 2 ? '#fffaf0' : '#ffedcc', q === 2 ? 3.5 : 3] },
   spots: () => ({ bank: [WEST + 16, ROW(1), 14], hall: [WEST - 14, ROW(2), 27], deals: [WEST + 22, ROW(2), 12] }),
