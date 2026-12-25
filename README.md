@@ -25,6 +25,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 | public/js/empire.js | The late game: calls after $10M, the promise to Walt, selling up |
 | public/js/money.js | The books, and ways out when the money runs out. A new event goes after the last one here |
 | public/js/invest.js | What the company invests in: shares and rental buildings |
+| public/js/firms.js | Companies you can buy that are not hotels |
 | public/js/art.js | All drawing. SVG made in code, no image files |
 | public/js/host.js | Anything outside the game: save codes, stats, offline support |
 | public/js/ui.js | Screens, sound, input, local saves |
