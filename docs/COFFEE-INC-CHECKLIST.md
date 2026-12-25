@@ -52,8 +52,8 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
-| Investment division for the company | None | No | Only you can invest, not the company |
-| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn rent, but there are no other buildings to buy |
+| Investment division for the company | The company buys shares with its own money | Have | |
+| Real estate as an investment | Five kinds of building with tenants and rent you set, homes, office floors | Have | |
 | Startups | Startup pitches | Have | |
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 29 have, 8 part, 7 no.
+Count: 30 have, 8 part, 6 no.
 
 ## Extras Coffee Inc 2 does not list
 
@@ -87,7 +87,7 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Full statements by quarter and year.
 3. Limits on size: city politics.
-4. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
+4. A line of credit, buying companies other than rivals.
 5. Founder setup: portrait and logo.
 6. Deeper supply, online services and giving.
 7. Later: more cities, currencies, languages, automatic sync.

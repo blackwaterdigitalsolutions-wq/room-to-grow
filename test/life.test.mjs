@@ -168,7 +168,7 @@ test('you can answer a plan, and it costs what the screen says', () => {
 });
 test('a plan falls through when you act first', () => { const s = rich(5, 5e7), h = s.hotels.find(x => x.name === 'Cedar Court'); G.setPlan(s, 'mer', { k: 'buy', h: h.id }); assert.ok(G.offer(s, h, 1.4, 0).ok); assert.equal(G.planText(s, 'mer'), ''); for (let i = 0; i < 5; i++) { G.step(s); if (s.ev) G.resolve(s, 0); } assert.equal(h.o, 'you'); });
 test('no two scripts define the same function, because they share one page', () => {
-  const src = Object.fromEntries(['engine', 'systems', 'life', 'hq', 'board', 'empire', 'founder', 'world', 'art', 'art-life', 'host', 'ui'].map(f => [f, readFileSync(new URL(`../public/js/${f}.js`, import.meta.url), 'utf8')])), at = {}, twice = [];
+  const src = Object.fromEntries(['engine', 'systems', 'life', 'hq', 'board', 'founder', 'world', 'empire', 'money', 'invest', 'art', 'art-life', 'host', 'ui'].map(f => [f, readFileSync(new URL(`../public/js/${f}.js`, import.meta.url), 'utf8')])), at = {}, twice = [];
   for (const f in src) for (const m of src[f].matchAll(f === 'ui' ? /^ {0,2}function (\w+)/gm : /^(?:function|const|let) (\w+)/gm)) { if (at[m[1]] && at[m[1]] !== f) twice.push(`${m[1]} in ${at[m[1]]} and ${f}`); at[m[1]] = f; } assert.deepEqual(twice, []);
 });
 // ---------- limits on size ----------
