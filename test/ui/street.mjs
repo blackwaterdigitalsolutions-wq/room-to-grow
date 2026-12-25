@@ -17,7 +17,7 @@ for (const width of [360, 1280]) {
   await p.click('.zoom button:first-child'); assert.ok((await rest()).s > to.s, 'zoom');
   // keys: tags open hotels, arrows move the map, and focus survives a redraw
   await p.focus(`#city [data-a=sel][data-v="${other.id}"]`); await p.keyboard.press('Enter'); assert.equal(await p.locator('#head').innerText(), other.name); await close(); await p.focus('#city'); const k = await rest(); await p.keyboard.press('ArrowRight'); assert.notEqual((await rest()).x, k.x, 'arrow');
-  await p.focus('#next'); await p.keyboard.press('Enter'); assert.equal(await p.evaluate(() => document.activeElement.id), 'next'); assert.equal(await p.locator('#city.three').count(), 1);
+  await p.focus('#next'); await p.keyboard.press('Enter'); assert.ok(await p.evaluate(() => document.activeElement.id === 'next' || !!document.activeElement.closest('dialog[open]')), 'focus stays on Next week, or moves into what popped up'); for (let i = 0; i < 4 && await p.locator('dialog[open]').count(); i++) await p.locator('dialog[open] button').last().click(); assert.equal(await p.locator('#city.three').count(), 1);
   await p.reload(); await p.click('[data-a=play]'); await p.waitForSelector('#city.three .tag', { timeout: 60000 });
   // other cities stay drawn, and the menu switch turns 3D off and on again
   await p.selectOption('#pickcity', '1'); await p.waitForSelector('#city #bld'); assert.equal(await p.locator('#city.three').count(), 0); await p.selectOption('#pickcity', '0'); await p.waitForSelector('#city.three');
