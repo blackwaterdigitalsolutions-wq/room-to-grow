@@ -67,7 +67,7 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Thirteen cities | Three invented cities | Part | Trevor: "Start with 3, we will plan to expand out later" |
 | Several currencies | One | No | Fits when more cities come |
-| Name, portrait and logo for your company | Brand name and hotel names | Part | No portrait or logo |
+| Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
 | Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
 | Save slots, sync between devices | Three slots and save codes | Part | No automatic sync |
