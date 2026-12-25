@@ -65,7 +65,7 @@ Status is for the full game build in issue #19, read from the code:
 
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
-| Thirteen cities | Three invented cities | Part | Trevor: "Start with 3, we will plan to expand out later" |
+| Thirteen cities | Three invented cities | Part | Trevor, 2026-12-25: "I'd want 15 total". The game can hold them, 12 are still to be made |
 | Several currencies | One | No | Fits when more cities come |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
 | Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |

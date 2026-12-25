@@ -46,7 +46,7 @@ function clubWeek(s) {
 // one of each per city, paid from your own pocket. f: fame that never fades, rep: how much better every hotel you own there does with guests
 const GIFTS = { school: { n: 'Scholarship', c: 3e5, f: 2, rep: 1, d: 'Sends ten students to college every year.' }, library: { n: 'Library', c: 15e5, f: 5, rep: 1.5, d: 'Warm, free and open late.' }, wing: { n: 'Hospital wing', c: 6e6, f: 11, rep: 2.5, d: 'Forty beds, all with a window.' } };
 const gave = (s, c, k) => s.me.gifts.includes(c + k), giftList = (s, c) => Object.keys(GIFTS).filter(k => gave(s, c, k));
-const giftRep = (s, c) => s.me && s.me.gifts && s.me.gifts.length ? giftList(s, c).reduce((a, k) => a + GIFTS[k].rep, 0) : 0, giftFame = s => [0, 1, 2].reduce((a, c) => a + giftList(s, c).reduce((x, k) => x + GIFTS[k].f, 0), 0);
+const giftRep = (s, c) => s.me && s.me.gifts && s.me.gifts.length ? giftList(s, c).reduce((a, k) => a + GIFTS[k].rep, 0) : 0, giftFame = s => towns(s).reduce((a, c) => a + giftList(s, c).reduce((x, k) => x + GIFTS[k].f, 0), 0);
 const giftName = (s, k) => `${s.founder.n ? s.founder.n.split(' ').pop() : s.founder.co || 'Innkeeper'} ${GIFTS[k].n.replace(/ w/, ' W')}`;
 function give2(s, c, k) { const g = Object.hasOwn(GIFTS, k) && GIFTS[k]; if (!g || !s.cities.includes(c) || gave(s, c, k) || s.me.cash < g.c) return false; s.me.cash -= g.c; s.me.gifts.push(c + k); s.me.glow += 4; say(s, `The ${giftName(s, k)} opened in ${CITY[c].n}.`, 'good'); return true; }
 // ---------- older saves, and saves that were tampered with ----------

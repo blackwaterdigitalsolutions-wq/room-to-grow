@@ -55,7 +55,7 @@ function elect(s, c) {
   say(s, `${h.mayor.n} ${stay ? 'stays on as' : 'is the new'} mayor of ${CITY[c].n}.${r.back ? r.back === w ? ' They remember who helped.' : ' They remember who you backed.' : ''}`, r.back ? r.back === w ? 'good' : 'bad' : '');
 }
 function hallWeek(s) {
-  const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; H.on = s.week; H.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c * 9; h.elect = s.week + 40 + c * 22; }); }
+  if (s.hall.c.length < s.towns) hallStart(s); const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; H.on = s.week; H.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c * 9; h.elect = s.week + 40 + c * 22; }); }
   for (const c of s.cities) {
     const h = H.c[c]; h.st += (standGoal(s, c) - h.st) * .04;
     for (const l of h.laws) if (s.week >= l.until) say(s, `${BYLAW[l.k].n} in ${CITY[c].n} has run its two years.`); h.laws = h.laws.filter(l => s.week < l.until);
@@ -71,7 +71,7 @@ EV.push({ t: 'City hall wants to know', skip: 1, f: () => null, p: (h, s, x) => 
 function hallStart(s) {
   const H = s.hall && typeof s.hall === 'object' ? s.hall : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, wk = x => num(x, 0, 1e6), man = m => !!m && typeof m === 'object' && typeof m.n === 'string' && /^[A-Za-z' .-]{2,40}$/.test(m.n) && num(m.face, 0, 1e7) && Object.hasOwn(MAYOR, m.w);
   s.hall = { seed: Number.isInteger(H.seed) ? H.seed : s.seed ^ 0x77c1e5, on: wk(H.on) ? H.on : 0, c: [] };
-  for (let c = 0; c < 3; c++) {
+  for (const c of towns(s)) {
     const h = Array.isArray(H.c) && H.c[c] && typeof H.c[c] === 'object' ? H.c[c] : {}, law = l => !!l && typeof l === 'object' && Object.hasOwn(BYLAW, l.k), v = h.vote, r = h.race;
     s.hall.c.push({ st: num(h.st, 0, 100) ? h.st : 30, mayor: man(h.mayor) ? h.mayor : newMayor(s, c === 1 ? 'quiet' : 'open'), next: wk(h.next) ? h.next : s.week + 5 + c * 9, elect: wk(h.elect) ? h.elect : s.week + 40 + c * 22, last: h.last && Object.hasOwn(BYLAW, h.last) ? h.last : null,
       vote: law(v) && wk(v.until) && [1, 0, -1].includes(v.side) ? { k: v.k, until: v.until, side: v.side, paid: num(v.paid, 0, PUSHES) ? v.paid : 0, asked: v.asked ? 1 : 0 } : null, race: r && man(r.a) && wk(r.until) ? { a: r.a, until: r.until, back: Object.hasOwn(MAYOR, r.back) ? r.back : null } : null, laws: Array.isArray(h.laws) ? h.laws.filter(l => law(l) && wk(l.from) && wk(l.until)) : [] });

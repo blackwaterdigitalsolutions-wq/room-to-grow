@@ -64,13 +64,14 @@ function brandWeek(s) {
 }
 // ---------- calendar ----------
 const FEST = [['Air Expo', 'Logistics Summit'], ['Medical Convention', 'Film Festival', 'Book Fair'], ['Regatta', 'Seafood Festival', 'Jazz Weekend'], ['Truck Rally', 'Snowmobile Meet'], ['Lantern Festival', 'Chocolate Fair'], ['Downhill Cup', 'Freestyle Week'], ['Rail Centenary', 'Student Games'], ['Banking Forum', 'Tech Congress'], ['State Visit', 'Flower Show', 'Opera Season']];
+const festIn = (s, d) => { const f = FEST[d] || CITY[Math.floor(d / 3)].fest[d % 3]; return f[rnd(s) * f.length | 0]; }; // later cities bring their own
 const BADN = ['Roadworks', 'Transit strike', 'Water main repairs'];
 // a new office comes with something to look forward to
-function seedCal(s, i) { for (const w of [3, 9]) { const d = i * 3 + (rnd(s) * 3 | 0); s.cal.push({ w: s.week + w + (rnd(s) * 4 | 0), d, len: 1 + (rnd(s) * 3 | 0), n: FEST[d][rnd(s) * FEST[d].length | 0], up: +(1.35 + rnd(s) * .55).toFixed(2) }); } s.cal.sort((a, b) => a.w - b.w); }
+function seedCal(s, i) { for (const w of [3, 9]) { const d = i * 3 + (rnd(s) * 3 | 0); s.cal.push({ w: s.week + w + (rnd(s) * 4 | 0), d, len: 1 + (rnd(s) * 3 | 0), n: festIn(s, d), up: +(1.35 + rnd(s) * .55).toFixed(2) }); } s.cal.sort((a, b) => a.w - b.w); }
 function calendar(s) {
   s.cal = s.cal.filter(e => e.w + e.len > s.week); const far = Math.max(s.week, ...s.cal.map(e => e.w));
-  if (s.cal.filter(e => e.w > s.week).length < 5) { const cs = s.cities.length < 3 ? [...s.cities, ...s.cities] : s.cities, d = cs[rnd(s) * cs.length | 0] * 3 + (rnd(s) * 3 | 0), bad = rnd(s) < .24; s.cal.push({ w: Math.max(far + 2 + (rnd(s) * 6 | 0), s.week + 4), d, len: bad ? 3 : 1 + (rnd(s) * 3 | 0), n: bad ? BADN[rnd(s) * 3 | 0] : FEST[d][rnd(s) * FEST[d].length | 0], up: bad ? .7 : +(1.35 + rnd(s) * .55).toFixed(2) }); }
-  s.boost = Array(9).fill(1); for (const e of s.cal) { if (e.w <= s.week && s.week < e.w + e.len) s.boost[e.d] *= e.up; if (e.w === s.week && s.cities.includes(Math.floor(e.d / 3))) say(s, `${e.n} started on ${D[e.d].name}.`, e.up > 1 ? 'good' : 'bad'); }
+  if (s.cal.filter(e => e.w > s.week).length < 5) { const cs = s.cities.length < 3 ? [...s.cities, ...s.cities] : s.cities, d = cs[rnd(s) * cs.length | 0] * 3 + (rnd(s) * 3 | 0), bad = rnd(s) < .24; s.cal.push({ w: Math.max(far + 2 + (rnd(s) * 6 | 0), s.week + 4), d, len: bad ? 3 : 1 + (rnd(s) * 3 | 0), n: bad ? BADN[rnd(s) * 3 | 0] : festIn(s, d), up: bad ? .7 : +(1.35 + rnd(s) * .55).toFixed(2) }); }
+  s.boost = Array(s.towns * 3).fill(1); for (const e of s.cal) { if (e.w <= s.week && s.week < e.w + e.len) s.boost[e.d] *= e.up; if (e.w === s.week && s.cities.includes(Math.floor(e.d / 3))) say(s, `${e.n} started on ${D[e.d].name}.`, e.up > 1 ? 'good' : 'bad'); }
 }
 // ---------- reviews ----------
 const RV = {
@@ -178,11 +179,11 @@ function setup(s, scen) {
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }
-function hydrate(s) { for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } moneyStart(s); return s; }
+function hydrate(s) { if (!(Number.isInteger(s.towns) && s.towns >= BASE && s.towns <= CITY.length)) s.towns = BASE; for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1); for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } moneyStart(s); return s; }
 // ---------- badges, kept across games ----------
 const BADGE = [
   ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
-  ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own a hotel in every city', s => new Set(mine(s).map(cityOf)).size === 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => s.done.includes(10) && s.week <= END + 1],
+  ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own hotels in three cities', s => new Set(mine(s).map(cityOf)).size >= 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => s.done.includes(10) && s.week <= END + 1],
   ['ipo', 'Ring the bell', 'Go public', s => s.pub.on], ['buyout', 'Whole table', 'Buy out a rival group', s => RIV.some(o => s.co[o].gone === 'bought')], ['mess', 'Cleaned up', 'Reach $5M from The mess', s => s.scen === 'mess' && stake(s) >= 5e6], ['snow', 'Snowed in', 'Reach $5M from First snow', s => s.scen === 'snow' && stake(s) >= 5e6]];
 
 // ---------- the economy ----------

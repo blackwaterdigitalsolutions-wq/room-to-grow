@@ -35,6 +35,10 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 | test/ | Tests, simulated players, random-press test |
 | docs/ | Deploy steps, balance targets, roadmap, starter issues |
 
+## Adding a city
+
+Put it at the end of `CITY` and its three streets at the end of `D`, both in engine.js. The comment there lists every field. A city joins a game once the player is worth half of what it takes to open there, and old saves gain it the same way. Never reorder or remove one, because saves store cities and streets by position. `test/tools/towns.mjs` has twelve stand-ins that show the shape.
+
 Script order matters: engine, systems, art, host, ui. They share one global scope.
 
 ## Rules for changes

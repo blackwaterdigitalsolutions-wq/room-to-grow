@@ -3,8 +3,8 @@
 // s.firms = { seed, own: { linen: { w: week bought, paid, size, pol, keep } }, got: last week's profit }
 // c: price in a normal economy, b: how hard the economy moves it. In pol, m: profit against normal, and x: what it does for you
 const OUTFIT = {
-  linen: { n: 'Tidewater Linen', d: 'Washes every sheet in three cities.', c: 18e5, b: .6, ask: 'Who comes first', pol: [{ n: 'Your hotels', x: .25, m: .75 }, { n: 'Everyone', x: .15, m: 1 }, { n: 'Big clients', x: .05, m: 1.25 }], fx: x => `Supplies cost ${Math.round(x * 100)}% less` },
-  tours: { n: 'Compass Coach Tours', d: 'Forty coaches and one very good map.', c: 35e5, b: 1.5, ask: 'Where the coaches go', pol: [0, 1, 2].map(c => ({ n: CITY[c].n, x: .08, m: 1, c })), fx: (x, p) => `${Math.round(x * 100)}% more guests in ${p.n}` },
+  linen: { n: 'Tidewater Linen', d: 'Washes sheets for half the hotels you know.', c: 18e5, b: .6, ask: 'Who comes first', pol: [{ n: 'Your hotels', x: .25, m: .75 }, { n: 'Everyone', x: .15, m: 1 }, { n: 'Big clients', x: .05, m: 1.25 }], fx: x => `Supplies cost ${Math.round(x * 100)}% less` },
+  tours: { n: 'Compass Coach Tours', d: 'Forty coaches and one very good map.', c: 35e5, b: 1.5, ask: 'Where the coaches go', get pol() { return CITY.map((y, c) => ({ n: y.n, x: .08, m: 1, c })); }, fx: (x, p) => `${Math.round(x * 100)}% more guests in ${p.n}` },
   build: { n: 'Harker and Daughters', d: 'Builders. They turn up when they said they would.', c: 55e5, b: 1.8, ask: 'Whose jobs they take', pol: [{ n: 'Only yours', x: .2, m: .55 }, { n: 'Both', x: .12, m: 1 }, { n: 'Mostly others', x: .04, m: 1.25 }], fx: x => `Building work costs ${Math.round(x * 100)}% less` },
   site: { n: 'Roomfinder', d: 'The travel site everyone checks first.', c: 12e6, b: 1.2, ask: 'What travelers see first', pol: [{ n: 'Best match', x: .02, m: 1 }, { n: 'Your hotels', x: .07, m: .9, risk: .012 }], fx: x => `${Math.round(x * 100)}% more guests everywhere` } };
 const REINVEST = [{ n: 'Pay it all out', k: 0 }, { n: 'Half', k: .5 }, { n: 'Grow', k: 1 }], EARN = .09, RESALE = .92, BIGGEST = 2.5, CAUGHT = .02;
