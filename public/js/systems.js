@@ -23,6 +23,7 @@ function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct),
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
   if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of your own cash, and you are ${usd(p.cash - s.co.you.cash)} short. At least ${Math.round(downOf(s) * 100)}% of any price has to be cash.` };
+  if (!buyOk(s, p.price)) return { ok: 0, short: 1, msg: boardNo(s) };
   const eff = pct + talkWorth(s, h, terms);
   if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }
   const gap = t.need - eff; t.pat -= gap > LOW ? PEN.lowPatience : 1; t.log.push(Math.round(pct * 100));
@@ -81,7 +82,7 @@ const RV = {
   warm: ['They remembered my name.', 'The front desk fixed everything in a minute.', 'Staff here really care.'],
   work: ['Drilling at 8 in the morning.', 'It will be nice when it is finished.'],
   pool: ['The kids lived in the pool.'], spa: ['The spa alone is worth the trip.'], dine: ['Dinner downstairs was better than downtown.'], roof: ['Sunset from the rooftop bar. Wow.'], conf: ['Meeting rooms worked perfectly.'], bfast: ['Great breakfast. I had it twice.'],
-  gym: ['A real gym, not a closet with a bike.'], park: ['Easy parking, and the car stayed dry.'], kids: ['The kids club gave us two quiet hours.'], lounge: ['The lounge upstairs is worth the extra.'], ball: ['We danced until one in the ballroom.'],
+  gym: ['A real gym, not a closet with a bike.'], park: ['Easy parking, and the car stayed dry.'], kids: ['The kids club gave us two quiet hours.'], lounge: ['The lounge upstairs is worth the extra.'], ball: ['We danced until one in the ballroom.'], garden: ['Coffee on the terrace, every morning.'], shop: ['Forgot my toothbrush. The gift shop had one, and a snow globe.'],
   meh: ['It was fine.', 'Did the job for one night.', 'Clean enough, quiet enough.'] };
 function reviews(s, h) {
   const p = fair(h) / rt(s, h), a = []; const add = (k, n, w) => a.push({ k, n, w });

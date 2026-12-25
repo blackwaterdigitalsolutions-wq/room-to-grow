@@ -55,6 +55,12 @@ A city warns you when you own 40% of its rooms, and opens an inquiry past half. 
 
 The first version had growing fines and forced sales. There, over 24 games, the same empire ended at $208M to $247M with 12 to 19 hotels.
 
+## The board
+
+Hold half the shares and nothing changes: you always win. Under half, three votes of five approve your raise, payouts, new shares and any purchase over 15% of company value (BASK, LEAN and BIG in board.js).
+
+A buyer who owns 40% and keeps buying for about seven years, 20 games each: $208M and 29 hotels with the board, and the same without it. All 112 of their requests to buy passed. That buyer keeps debt under half. Past half, the vote needs trust.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
@@ -87,74 +93,74 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
 ## Last run, 60 games each
 
     easy, starlite
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.9    |
-    | tidy       | 2%  | 199  | 0%   | 4.9    |
-    | steady     | 95% | 130  | 3%   | 35.5   |
-    | full       | 98% | 119  | 3%   | 30.7   |
-    | chief      | 95% | 130  | 10%  | 25.2   |
-    | reckless   | 52% | 165  | 70%  | 6.4    |
-    | credit     | 97% | 81   | 40%  | 40.9   |
-    | builder    | 93% | 157  | 15%  | 22.6   |
-    | everything | 98% | 71   | 50%  | 49.6   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 7%   | 1.9    |
+    | tidy       | 3%   | 196  | 0%   | 4.9    |
+    | steady     | 97%  | 98   | 3%   | 45.4   |
+    | full       | 100% | 137  | 5%   | 26     |
+    | chief      | 97%  | 123  | 3%   | 26.6   |
+    | reckless   | 53%  | 104  | 78%  | 4.1    |
+    | credit     | 95%  | 73   | 45%  | 41.6   |
+    | builder    | 93%  | 98   | 12%  | 26.9   |
+    | everything | 98%  | 68   | 58%  | 48     |
+    +------------+------+------+------+--------+
     normal, starlite
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.3    |
-    | tidy       | 0%  | -    | 0%   | 4.7    |
-    | steady     | 97% | 156  | 8%   | 25     |
-    | full       | 93% | 159  | 7%   | 21.1   |
-    | chief      | 88% | 152  | 3%   | 23.5   |
-    | reckless   | 35% | 174  | 72%  | 3.8    |
-    | credit     | 83% | 107  | 40%  | 34.2   |
-    | builder    | 90% | 163  | 8%   | 21.3   |
-    | everything | 82% | 96   | 60%  | 39.5   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 10%  | 1.3    |
+    | tidy       | 3%   | 199  | 0%   | 5.6    |
+    | steady     | 92%  | 153  | 10%  | 27.2   |
+    | full       | 100% | 156  | 2%   | 24.3   |
+    | chief      | 93%  | 156  | 7%   | 20.1   |
+    | reckless   | 35%  | 178  | 70%  | 4.3    |
+    | credit     | 80%  | 101  | 47%  | 30     |
+    | builder    | 93%  | 159  | 12%  | 18.4   |
+    | everything | 88%  | 88   | 55%  | 41.1   |
+    +------------+------+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 12%  | 1.2    |
-    | tidy       | 0%  | -    | 17%  | 3.6    |
-    | steady     | 72% | 174  | 20%  | 15.4   |
-    | full       | 65% | 161  | 22%  | 14.5   |
-    | chief      | 57% | 160  | 25%  | 12.6   |
-    | reckless   | 18% | 173  | 72%  | 1.9    |
-    | credit     | 62% | 156  | 43%  | 18.1   |
-    | builder    | 60% | 170  | 22%  | 11     |
-    | everything | 68% | 153  | 60%  | 20.5   |
+    | idle       | 0%  | -    | 17%  | 1.2    |
+    | tidy       | 2%  | 200  | 17%  | 3.6    |
+    | steady     | 78% | 175  | 17%  | 15.9   |
+    | full       | 85% | 164  | 5%   | 18.9   |
+    | chief      | 63% | 164  | 8%   | 13.6   |
+    | reckless   | 20% | 196  | 72%  | 2.4    |
+    | credit     | 78% | 153  | 37%  | 22.4   |
+    | builder    | 62% | 179  | 23%  | 12.4   |
+    | everything | 72% | 149  | 50%  | 29.5   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 10%  | 1.8    |
-    | tidy       | 15% | 174  | 0%   | 7.5    |
-    | steady     | 98% | 90   | 5%   | 37.1   |
-    | full       | 93% | 134  | 3%   | 24.7   |
-    | chief      | 83% | 144  | 8%   | 22.5   |
-    | reckless   | 70% | 102  | 65%  | 11.9   |
-    | credit     | 95% | 75   | 37%  | 37.7   |
-    | builder    | 95% | 97   | 7%   | 28.8   |
-    | everything | 95% | 72   | 48%  | 44.8   |
+    | idle       | 0%  | -    | 17%  | 1.5    |
+    | tidy       | 22% | 190  | 0%   | 7.9    |
+    | steady     | 98% | 101  | 0%   | 34.7   |
+    | full       | 95% | 136  | 5%   | 23.6   |
+    | chief      | 83% | 142  | 7%   | 24.6   |
+    | reckless   | 73% | 86   | 65%  | 8.6    |
+    | credit     | 97% | 84   | 37%  | 46.6   |
+    | builder    | 95% | 152  | 10%  | 24     |
+    | everything | 98% | 77   | 65%  | 42.8   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 93%  | -0.2   |
-    | tidy       | 0%  | -    | 5%   | 1.7    |
-    | steady     | 80% | 160  | 13%  | 19.5   |
-    | full       | 90% | 155  | 10%  | 17.9   |
-    | chief      | 88% | 159  | 7%   | 22.2   |
-    | reckless   | 7%  | 187  | 93%  | 0.6    |
-    | credit     | 80% | 108  | 47%  | 29.6   |
-    | builder    | 85% | 159  | 10%  | 17.5   |
-    | everything | 83% | 101  | 55%  | 32.8   |
+    | idle       | 0%  | -    | 85%  | -0.2   |
+    | tidy       | 0%  | -    | 18%  | 1.7    |
+    | steady     | 88% | 155  | 7%   | 27.1   |
+    | full       | 87% | 149  | 7%   | 27.8   |
+    | chief      | 90% | 149  | 8%   | 23.7   |
+    | reckless   | 5%  | 169  | 88%  | 0.5    |
+    | credit     | 73% | 95   | 52%  | 23.8   |
+    | builder    | 87% | 162  | 10%  | 19.1   |
+    | everything | 75% | 88   | 70%  | 24.6   |
     +------------+-----+------+------+--------+
 
 ## The first deal
