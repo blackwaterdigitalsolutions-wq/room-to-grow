@@ -46,3 +46,8 @@ test('bad codes and bad bodies are refused, code itself is never stored', async 
   await call(e, 'PUT', CODE, { base: 0, data: { slots: {} } });
   assert.equal([...e.DB.rows.keys()].some(k => k.includes('7K2P')), false);
 });
+
+test('three ten-year games in fifteen cities fit, and a silly size does not', async () => {
+  const e = env(), put = n => call(e, 'PUT', CODE, { base: 0, data: { slots: { 1: { week: 9, pad: 'x'.repeat(n) } } } });
+  assert.equal((await put(16e5)).status, 413); assert.equal((await put(6e5)).status, 200);
+});
