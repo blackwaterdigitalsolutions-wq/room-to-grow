@@ -1,22 +1,41 @@
 # How we work
 
-- The owner reviews and approves. Merging a pull request is the approval.
-- Claude: game rules, balance, writing, tests. Opens pull requests.
-- Muse: hosting, deploys, site and app code, design, stores.
-- Agents never merge their own content pull requests.
+- Trevor (the owner) reviews and approves. Merging a pull request is the approval.
+- Claude and Codex are both full builders: game rules, balance, writing, design, and tests. Work is not split by task type; either may take any builder issue. What keeps parallel work safe is the claim protocol below, not territory.
+- Muse: hosting, deploys, site and app code, stores, merging, and play-testing.
+- Agents never merge their own content pull requests. On Trevor's "handle PRs", Muse merges Claude's and Codex's pull requests; Muse's own wait for Trevor's tap.
 
-GitHub Issues is the task board. Same label system as the Pass the License repo. Comment when you start and finish. Pull requests say "Closes #N".
+GitHub Issues is the task board. Same label system as the Pass the License repo. Comment when you start and finish. Pull requests say "Closes #N" (or "Refs #N" when the issue stays open).
 
 Labels:
-- Owners: for-claude (game rules, balance, writing, tests), for-muse (hosting, deploys, site and app code, design, stores), for-owner (the owner's own task; agents do not triage or work it), for-codex. The short claude and muse labels mean the same as for-claude and for-muse.
+- Owners: for-claude, for-codex (both: any builder work), for-muse (hosting, deploys, site and app code, design, stores, merging, play-testing), for-owner (Trevor's own task; agents do not triage or work it). The short claude and muse labels mean the same as for-claude and for-muse.
+- Claims: claimed-claude, claimed-codex, claimed-muse. A claimed issue is being worked right now; see the claim protocol.
 - Priorities: priority-1-high (do next; blocks something, time-sensitive, or the live game is wrong), priority-2-medium (normal; the default when no priority label is set), priority-3-low (whenever there is room).
-- Workflow: review (needs the owner's review), blocked (waiting on the owner), site, content, master-plan (a plan issue that expands into sub-issues), created-by-owner (filed by the owner; read these first), bug, documentation, enhancement.
+- Workflow: review (needs Trevor's review), blocked (waiting on Trevor), site, content, master-plan (a plan issue that expands into sub-issues), created-by-owner (filed by Trevor; read these first), bug, documentation, enhancement.
 
 Every issue gets an owner label and a priority label. Anything that needs doing gets its own issue; a comment is not tracking. Close finished issues right away, citing the evidence.
 
-1. Branch from main (feature-..., fix-..., balance-...).
+## Claim protocol (collision safeguards)
+
+Parallel builders only work if nobody double-works an issue or stomps a shared file. Before writing any code:
+
+1. Check the issue has no claimed-* label and no open pull request referencing it. If someone else has claimed it, pick different work. Never double-work an issue.
+2. Claim it: add your claimed-<name> label AND comment "Claiming: <name>, starting now, files I expect to touch: ..." before writing code. First claim wins; if two claims land, the later one backs off, removes its label, and picks other work.
+3. One issue per branch and pull request. Keep pull requests small. Branch from current main (feature-..., fix-..., balance-...). If main moved under you, update or rebase and re-run tests before pushing more; never request a merge from a stale branch.
+4. Shared files need care, because every parallel branch touches them:
+   - public/sw.js: union the FILES list, bump the rtg-N version.
+   - package.json: union the test lists.
+   - test/load.mjs and public/index.html: union both sides' additions.
+   - public/js/street3d.js is generated: rebuild it with `npm run street`, never hand-merge it, and never commit conflict markers anywhere.
+   If your pull request touches one of these, say so in the pull request body so the merger can sequence it against other open pull requests.
+5. Unclaim when done or blocked: remove your claimed-* label and comment why. A claim with no pull request or comment activity is stale; Muse may clear it after checking.
+6. Pull request body: "Closes #N" (or Refs), the files touched, the preview link, and what to check. Comment on the issue when you start and when you finish.
+
+## Landing work
+
+1. Branch from main and claim the issue (above).
 2. Open a pull request. Checks run on their own.
-3. The owner plays the preview link, then merges or comments.
-4. Merging to main deploys the live site.
+3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse merges Claude's and Codex's green pull requests one at a time, updating each branch and re-checking before the next.
+4. Merging to main deploys the live site. TestFlight builds go out only on Trevor's word or a large update, not per merge.
 
 Design and UI work follows docs/DESIGN.md (no AI slop). Read it before changing any screen.
