@@ -1,6 +1,6 @@
 // The cities in 3D. Draws what ui.js tells it, and holds no rules. Each city is one file in models/cities, loaded the first time it is visited. "npm run street" packs it all.
 import * as T from 'three';
-import { make, plot, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, Kit, PLOT, COMPANY } from './models.js';
+import { make, plot, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, mergeGeometries } from './tools.js';
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
@@ -19,8 +19,8 @@ const block = d => [COL[CITY_COL[d]], ROW(back(d) * 2 + 1)];
 const STYLE = { starter: ['motelWorn', 'inn', 'business'], old: ['gatehouse', 'manor', 'grand'], modern: ['designMotel', 'stacked', 'skybridge'], city: ['walkUp', 'corner', 'deco'], resort: ['bungalows', 'palazzo', 'resort'], alpine: ['skiInn', 'lodge', 'summitLodge'] };
 export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
 
-const DIR = new T.Vector3(.575, .581, .575).normalize(), SIN = DIR.y, HALF = Math.SQRT1_2;
-const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; }); return o; };
+const SIN = DIR.y, HALF = Math.SQRT1_2;
+const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m); }); return o; };
 
 export async function create({ calm, onReady, onSlow }) {
   setFont('Figtree, sans-serif'); await document.fonts.load('800 40px Figtree').catch(() => { });
@@ -75,7 +75,7 @@ export async function create({ calm, onReady, onSlow }) {
   let things = new Map(); let here = 0, queue = [], ready = false, night = null, mood = '', dirty = true, shade = true, mounted = false, running = false;
   const ring = (() => { const g = new T.Group(), m = new T.MeshBasicMaterial({ color: '#ffd34d' }); for (const [w, d, x, z] of [[74, 1.4, 0, 19.2], [74, 1.4, 0, -19.2], [1.4, 39.8, 36.6, 0], [1.4, 39.8, -36.6, 0]]) { const b = new T.Mesh(new T.BoxGeometry(w, .5, d), m); b.position.set(x, .3, z); g.add(b); } g.visible = false; scene.add(g); return g; })();
   const ownLit = o => o.traverse(m => { if (m.name !== 'lit') return; const g = new T.BufferGeometry(); g.index = m.geometry.index; g.attributes = m.geometry.attributes; g.boundingSphere = m.geometry.boundingSphere; m.geometry = g; }); // same data, its own count of lit windows
-  const fill = (o, occ) => o.traverse(m => { if (m.name === 'lit') m.geometry.setDrawRange(0, Math.round(m.geometry.index.count / 6 * occ) * 6); });
+  const fill = (o, occ) => o.traverse(m => { if (m.name === 'lit') lightUp(m.geometry, occ); });
   function lotModel(c = '#a3b56f') { const k = new Kit(); k.box(71, .12, 36, 0, 0, 0, c); for (const z of [-17.6, 17.6]) for (let i = 0; i < 18; i++) k.box(3.6, .5, .16, -33.6 + i * 3.95, 1, z, '#ffffff').box(.2, 1.7, .2, -35.4 + i * 3.95, 0, z, '#ffffff'); for (const x of [-35.4, 35.4]) for (let i = 0; i < 9; i++) k.box(.16, .5, 3.6, x, 1, -15.6 + i * 3.9, '#ffffff'); for (let i = 0; i < 12; i++) k.bush(-30 + seeded() * 60, -13 + seeded() * 22, .5 + seeded() * .6, .1); return k.done('lot'); }
   function schoolModel() { const k = new Kit(), B = '#a9573d', L = '#f7efdd'; k.box(30, .15, 26, 0, 0, 0, '#79bd58').box(20, 7, 10, 0, .15, -3, B).box(20.6, .5, 10.6, 0, 7, -3, L).hip(21, 11, 3.6, 12, 0, 7.5, -3, '#4d5a66').grid(20, 10, 0, 2, 3.3, { gap: 3.2, on: 'enw' }); k.box(5, 11, 5, 0, .15, 2.4, B).box(5.6, .4, 5.6, 0, 11, 2.4, L).hip(6, 6.01, 3, .2, 0, 11.4, 2.4, '#4d5a66').finial(0, 14.2, 2.4).door(0, .3, 4.95, '#2f5d46').win(0, 7.4, 4.93, 1.6, 2).sign('YOUR NAME SCHOLARS', 9, 1, '#2f4a3c', '#f3d58c', 0, 4.6, 5.02).box(9.2, 1.2, .1, 0, 4, 4.9, L); for (const x of [-7.5, -4.2, 4.2, 7.5]) k.win(x, 1.2, 2.03, 1.4, 1.7).win(x, 4.4, 2.03, 1.4, 1.7); k.tree(-11, 8, 1, .15).tree(11, 8, 1, .15); return k.done('school'); }
   const makers = {
@@ -115,7 +115,7 @@ export async function create({ calm, onReady, onSlow }) {
       mood = look2; night = d.night; const season = d.season, cover = def.snow ? +def.snow(season) : 0, snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
       const sky = { bg: snow ? night ? '#5b7fa0' : '#dbe6ee' : night ? '#1f4d4a' : '#86b566', hemi: [night ? '#6d8fd0' : '#d8efff', night ? '#4a5378' : '#b9a98c', night ? snow ? 1.3 : 1.9 : snow ? 2 : 2.3], sun: [night ? '#8fb0ff' : '#fff1d6', night ? .8 : snow ? 2.9 : 3.2], ...def.sky && def.sky(season, night) };
       scene.background.set(sky.bg); hemi.color.set(sky.hemi[0]); hemi.groundColor.set(sky.hemi[1]); hemi.intensity = sky.hemi[2]; sun.color.set(sky.sun[0]); sun.intensity = sky.sun[1];
-      town.traverse(m => { if (m.name === 'lit') { m.visible = !!night; m.geometry.setDrawRange(0, Math.round(m.geometry.index.count / 6 * .55) * 6); } }); for (const t of things.values()) if (t.G) lamps(t.G); shade = true; }
+      town.traverse(m => { if (m.name === 'lit') { m.visible = !!night; lightUp(m.geometry, .55); } }); for (const t of things.values()) if (t.G) lamps(t.G); shade = true; }
     if (moved && ready && mounted) { const h = d.hotels.find(h => h.mine); calmly(() => h ? look(h.id) : open()); }
     label(); wake();
   }

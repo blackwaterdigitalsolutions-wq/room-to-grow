@@ -90,3 +90,10 @@ for (const n of names.filter(n => n !== 'pine')) test(`${n}: flat streets, clear
 test('the ski run is a clear slope and the town stands on flat ground', async () => {
   const { ground } = await import('../models/cities/pine.js'); for (let z = -200; z > -380; z -= 10) assert.ok(ground(34, z) > ground(34, z + 10), `slope at ${z}`); for (let x = -220; x < 125; x += 15) for (let z = -145; z < 170; z += 15) assert.ok(Math.abs(ground(x, z)) < .01, `${x},${z}`);
 });
+test('only faces the camera can never see are skipped, and the shadow still gets the whole shape', async () => {
+  const { front, faceCamera, EYE } = await import('../models/models.js'); const { Vector3, Mesh, MeshBasicMaterial } = await import('three'); const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const faces = (g, from, to) => { const p = g.attributes.position, out = []; for (let i = from; i < to; i += 3) { a.fromBufferAttribute(p, g.index.getX(i)); b.fromBufferAttribute(p, g.index.getX(i + 1)).sub(a); c.fromBufferAttribute(p, g.index.getX(i + 2)).sub(a); out.push(b.cross(c).normalize().clone()); } return out; };
+  for (const id of ['corner', 'chateau', 'skybridge']) for (const turn of [0, Math.PI / 2, 2]) { const m = new Mesh(make(id).getObjectByName('body').geometry, new MeshBasicMaterial()), old = m.geometry, n = old.index.count; m.castShadow = true; m.rotation.y = turn; m.updateMatrixWorld(true); faceCamera(m); const g = m.geometry, seen = g.drawRange.count, eye = EYE.clone().applyAxisAngle(new Vector3(0, 1, 0), -turn);
+    assert.ok(g !== old && old.drawRange.count === Infinity && old.index.count === n, 'the first shape is left alone'); assert.equal(g.index.count, n); assert.ok(seen < n * .7, `${id} ${seen / n}`); assert.ok(faces(g, seen, n).every(f => f.dot(eye) < 1e-3), id); assert.ok(faces(g, 0, seen).filter(f => f.length() > .5).every(f => f.dot(eye) > -.01), id);
+    m.onBeforeShadow(0, 0, 0, 0, g); assert.equal(g.drawRange.count, Infinity); m.onAfterShadow(0, 0, 0, 0, g); assert.equal(g.drawRange.count, seen); assert.equal(front(old, null).index.count, n); }
+});

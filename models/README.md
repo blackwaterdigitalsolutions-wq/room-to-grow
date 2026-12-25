@@ -101,6 +101,16 @@ winter, the same seasons as the drawn city.
 - The drawn street is used when motion is reduced, 3D cannot start, the phone is too
   slow, or the player turns 3D off in the menu.
 
+## Keeping it light
+
+- The camera never turns, so `faceCamera()` skips the faces it can never see. They stay
+  in the data for the shadow. The picture does not change, and about 40 percent of the
+  triangles go. `street.js` does this for everything that stands still, and `spread()`
+  for its copies. If the camera is ever allowed to turn, take this out.
+- Use `bag()` for still scenery, so a street of trees is a few draws and not a hundred.
+- Compare pictures from `look.mjs` with `--calm=1` before and after a change like this.
+  Two runs of the same code match to the pixel.
+
 ## Adding a city
 
 One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
