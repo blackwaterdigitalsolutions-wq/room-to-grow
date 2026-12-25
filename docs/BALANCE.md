@@ -1,4 +1,52 @@
+# Balance
 
+Goal: slow and safe should usually work, heavy debt should be faster and often fatal, and doing nothing should never win.
+
+| Strategy on Standard | Win target | Bust target |
+|---|---|---|
+| steady (moderate debt, brand, contracts) | 60 to 90% | under 15% |
+| full (steady, plus managers, side businesses, a salary and a life) | 60 to 90% | under 15% |
+| credit (seller credit and the biggest loan on every deal) | 75 to 95% | 25 to 50% |
+| everything (credit, plus takeovers and going public) | 75 to 95% | 35 to 65% |
+| reckless (maximum debt, little else) | 20 to 60% | over 55% |
+| idle | 0% | any |
+
+Win means $10M by the end of year 4. Bust is counted over five years, so a player can win and still go bust later. The simulated players know every seller's lowest price, so real players do worse.
+
+Speed: the median win for credit and everything on Standard should come around week 90 to 120, and very few before week 60.
+
+Two targets changed when every purchase started to need 25% of the price in cash. Before that, credit could buy hotels for nothing, which made fast wins and early collapses equally common. Everything now wins more often (it was 65 to 85%) because the early collapses are rarer, but it takes longer and nearly half still go bust. Reckless wins less often (it was 40 to 70%) because pure debt no longer buys a hotel.
+
+The table is for The Starlite. In The mess and First snow, steady play should also win 60 to 90% (the mess may run a few points over) and go bust under 15%. The mess starts with three small hotels and a loan 25% bigger than they are worth, so you begin with almost nothing, like The Starlite. Careful play should usually win after week 100. A newcomer who only follows the first goal should survive, even on Tough. Adding cash or bigger debt here makes games end early either way, in a quick win or a quick bust.
+
+Rivals: their combined net worth should peak below 2.8 times its starting level after year 3 (median). It still rises in booms and falls in recessions on purpose.
+
+## The difficulty pass (#72)
+
+Played by hand first: from about week 14 every purchase was right, because hotels earn 14 to 19% of their value and loans cost 7 to 10%. Debt never felt dangerous, and slumps were mild.
+
+| Change | Before | Now |
+|---|---|---|
+| Travel left in a recession (Relaxed, Standard, Tough) | 80% on all three | 80%, 75%, 72% |
+| Extra loan interest for each 10 points owed above 40% of value | 1.2 points | 2 points, and no more after 85% |
+| How often rivals make a move | the same all game | rises from a $4M company to 4 times as often at $10M and over |
+| Offers for your hotels: Voss, private buyer | 27%, 18% over value | 18%, 12% |
+| Asking the bank to wait | once in 2 years | once in about 8 years |
+| The mess: loan against the hotels' value | 110% | 125% |
+| First snow: starting cash | $100k extra | $200k extra, to survive the deeper slump |
+
+Person plays like someone who only sees the screens: pays the asking price or guesses, and buys when there is cash to spare. The other players know every seller's lowest price, so judge difficulty by person. 300 games each, wins and busts:
+
+| Story | Person before | Person now |
+|---|---|---|
+| Standard, The Starlite | 42%, 0% | 30%, 2% |
+| Tough, The Starlite | 16%, 15% | 11%, 25% |
+| Standard, First snow | 23%, 5% | 13%, 10% |
+| Standard, The mess | 85%, 3% (40 games) | 59%, 2% |
+
+- Still off target: on Standard steady and full win 97% and 98% (the goal is 60 to 90%), and credit busts 13% (25 to 50%), everything 33% (35 to 65%), reckless 37% (over 55%). The one version that brought steady down to about 85 to 90% left person winning only 20%.
+- An empire over ten years, 24 games each: 31 hotels and $288M, against 28 and $312M before. Nothing here stops a big company growing.
+- Small samples mislead: the same setting gave person 23% over 40 games and 40% over 100. Use 300 to compare two versions.
 
 ## Head office
 
@@ -17,12 +65,6 @@ None of the other strategies changed.
 Stepping back: 26 companies were grown to week 230, then left alone for two years. The middle result:
 
 | Who runs it | Net worth after two years | Hotel condition |
-
-Two targets changed when every purchase started to need 25% of the price in cash. Before that, credit could buy hotels for nothing, which made fast wins and early collapses equally common. Everything now wins more often (it was 65 to 85%) because the early collapses are rarer, but it takes longer and nearly half still go bust. Reckless wins less often (it was 40 to 70%) because pure debt no longer buys a hotel.
-
-The table is for The Starlite. In The mess and First snow, steady play should also win 60 to 90% (the mess may run a few points over) and go bust under 15%. The mess starts with three small hotels and a loan 10% bigger than they are worth, so you begin with almost nothing, like The Starlite. Careful play should usually win after week 100. A newcomer who only follows the first goal should survive, even on Tough. Adding cash or bigger debt here makes games end early either way, in a quick win or a quick bust.
-
-Rivals: their combined net worth should peak below 2.8 times its starting level after year 3 (median). It still rises in booms and falls in recessions on purpose.
 
 ## One to four rivals
 
@@ -107,7 +149,7 @@ Every city is open from the start. An office costs $60k to $500k and $600 a week
 - Hotels in the twelve newer cities all start independent. With rivals already there, rival shares beat every other way of investing.
 - A typical hotel there earns 9 to 11% of its value a year, close to the first three. Cheap cities pay back a little faster, and Aurelia is slowest.
 - Roam buys the best deal in any city. It wins about as often as steady, which stays with the first three, so no city is a shortcut.
-- An empire over ten years, 24 games each: 28 hotels and $317M in three cities, 78 hotels and $903M if it opens offices everywhere. The $500M goal is now well within reach, which is one for the difficulty pass (#72).
+- An empire over ten years, 24 games each: 28 hotels and $317M in three cities, 78 hotels and $903M if it opens offices everywhere. The difficulty pass left the $500M goal alone.
 - Owners keep their hotels up until you open an office in their city, so a city entered late is not all ruins.
 
 ## Building a hotel up
@@ -145,76 +187,86 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+------+------+------+--------+
     |            | win  | week | bust | worthM |
     +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 2%   | 1.8    |
-    | tidy       | 2%   | 197  | 0%   | 5      |
-    | steady     | 100% | 146  | 0%   | 34.3   |
-    | full       | 100% | 140  | 0%   | 25.1   |
-    | roam       | 100% | 119  | 0%   | 34.5   |
-    | chief      | 100% | 144  | 0%   | 23     |
-    | reckless   | 80%  | 171  | 12%  | 15.2   |
-    | credit     | 100% | 78   | 3%   | 44.5   |
-    | builder    | 100% | 153  | 0%   | 21.7   |
-    | everything | 100% | 70   | 3%   | 59.9   |
+    | idle       | 0%   | -    | 3%   | 1.9    |
+    | tidy       | 2%   | 201  | 0%   | 4.8    |
+    | steady     | 100% | 129  | 0%   | 27.1   |
+    | full       | 100% | 141  | 0%   | 25.1   |
+    | roam       | 100% | 130  | 0%   | 29.3   |
+    | chief      | 98%  | 146  | 0%   | 19.9   |
+    | person     | 62%  | 177  | 0%   | 11.4   |
+    | reckless   | 78%  | 175  | 25%  | 12.7   |
+    | maxed      | 70%  | 159  | 55%  | 10.8   |
+    | credit     | 100% | 85   | 8%   | 40.7   |
+    | builder    | 100% | 139  | 0%   | 22.6   |
+    | everything | 100% | 75   | 25%  | 48.7   |
     +------------+------+------+------+--------+
     normal, starlite
     +------------+------+------+------+--------+
     |            | win  | week | bust | worthM |
     +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 0%   | 1.4    |
-    | tidy       | 3%   | 204  | 0%   | 4.5    |
-    | steady     | 100% | 146  | 0%   | 25.8   |
-    | full       | 98%  | 149  | 2%   | 22.6   |
-    | roam       | 100% | 145  | 0%   | 26     |
-    | chief      | 97%  | 151  | 2%   | 19.8   |
-    | reckless   | 62%  | 166  | 15%  | 12.6   |
-    | credit     | 98%  | 101  | 5%   | 32.7   |
-    | builder    | 97%  | 149  | 2%   | 22.4   |
-    | everything | 98%  | 94   | 12%  | 49.4   |
+    | idle       | 0%   | -    | 0%   | 1.3    |
+    | tidy       | 0%   | -    | 0%   | 4.4    |
+    | steady     | 97%  | 155  | 0%   | 23     |
+    | full       | 98%  | 158  | 0%   | 19.6   |
+    | roam       | 97%  | 149  | 0%   | 26.5   |
+    | chief      | 92%  | 158  | 0%   | 18.6   |
+    | person     | 23%  | 191  | 2%   | 6.9    |
+    | reckless   | 47%  | 186  | 37%  | 8.5    |
+    | maxed      | 50%  | 173  | 63%  | 6.1    |
+    | credit     | 100% | 107  | 13%  | 33.8   |
+    | builder    | 97%  | 166  | 5%   | 17.8   |
+    | everything | 98%  | 97   | 33%  | 41     |
     +------------+------+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 15%  | 1.2    |
-    | tidy       | 2%  | 194  | 15%  | 3.7    |
-    | steady     | 77% | 168  | 5%   | 17.7   |
-    | full       | 75% | 168  | 17%  | 12.9   |
-    | roam       | 65% | 167  | 10%  | 16.1   |
-    | chief      | 72% | 166  | 15%  | 13.8   |
-    | reckless   | 32% | 183  | 33%  | 5.5    |
-    | credit     | 82% | 159  | 10%  | 26     |
-    | builder    | 75% | 172  | 5%   | 13.8   |
-    | everything | 83% | 156  | 15%  | 35.5   |
+    | idle       | 0%  | -    | 28%  | 1.1    |
+    | tidy       | 0%  | -    | 27%  | 3.2    |
+    | steady     | 65% | 172  | 13%  | 14     |
+    | full       | 72% | 170  | 18%  | 13.6   |
+    | roam       | 67% | 181  | 12%  | 14.3   |
+    | chief      | 60% | 176  | 20%  | 11.2   |
+    | person     | 10% | 204  | 32%  | 3.8    |
+    | reckless   | 18% | 193  | 62%  | 0.6    |
+    | maxed      | 22% | 181  | 58%  | 2.6    |
+    | credit     | 75% | 159  | 18%  | 21.3   |
+    | builder    | 67% | 183  | 13%  | 11.5   |
+    | everything | 77% | 158  | 32%  | 31.4   |
     +------------+-----+------+------+--------+
     normal, mess
-    +------------+------+------+------+--------+
-    |            | win  | week | bust | worthM |
-    +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 2%   | 1.8    |
-    | tidy       | 12%  | 200  | 0%   | 7.9    |
-    | steady     | 100% | 96   | 0%   | 30.1   |
-    | full       | 98%  | 108  | 0%   | 21.7   |
-    | roam       | 100% | 94   | 0%   | 37.8   |
-    | chief      | 92%  | 139  | 0%   | 21.2   |
-    | reckless   | 90%  | 150  | 18%  | 16.6   |
-    | credit     | 100% | 80   | 8%   | 50.8   |
-    | builder    | 97%  | 98   | 0%   | 25.4   |
-    | everything | 100% | 75   | 7%   | 69.3   |
-    +------------+------+------+------+--------+
+    +------------+-----+------+------+--------+
+    |            | win | week | bust | worthM |
+    +------------+-----+------+------+--------+
+    | idle       | 0%  | -    | 10%  | 0.9    |
+    | tidy       | 10% | 194  | 0%   | 7.1    |
+    | steady     | 98% | 131  | 0%   | 22.5   |
+    | full       | 95% | 154  | 0%   | 17.9   |
+    | roam       | 98% | 121  | 0%   | 28.7   |
+    | chief      | 80% | 159  | 0%   | 16.1   |
+    | person     | 72% | 175  | 3%   | 13.3   |
+    | reckless   | 72% | 163  | 48%  | 10.6   |
+    | maxed      | 72% | 92   | 65%  | 9.6    |
+    | credit     | 98% | 96   | 15%  | 39.4   |
+    | builder    | 97% | 155  | 5%   | 18.5   |
+    | everything | 98% | 89   | 25%  | 43.5   |
+    +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 92%  | -0.2   |
-    | tidy       | 0%  | -    | 2%   | 1.7    |
-    | steady     | 87% | 156  | 2%   | 26     |
-    | full       | 95% | 157  | 0%   | 23.1   |
-    | roam       | 90% | 146  | 2%   | 21.7   |
-    | chief      | 93% | 157  | 2%   | 22.6   |
-    | reckless   | 12% | 166  | 53%  | 1.7    |
-    | credit     | 85% | 160  | 10%  | 23.2   |
-    | builder    | 88% | 168  | 5%   | 16.8   |
-    | everything | 87% | 159  | 12%  | 38.4   |
+    | idle       | 0%  | -    | 80%  | -0.2   |
+    | tidy       | 0%  | -    | 3%   | 1.6    |
+    | steady     | 97% | 160  | 0%   | 19     |
+    | full       | 92% | 162  | 2%   | 21.5   |
+    | roam       | 98% | 157  | 0%   | 21.2   |
+    | chief      | 92% | 163  | 2%   | 21     |
+    | person     | 15% | 173  | 13%  | 4.7    |
+    | reckless   | 13% | 172  | 42%  | 2.9    |
+    | maxed      | 20% | 171  | 48%  | 3.4    |
+    | credit     | 82% | 117  | 25%  | 20.4   |
+    | builder    | 88% | 160  | 2%   | 20.9   |
+    | everything | 82% | 117  | 43%  | 25.8   |
     +------------+-----+------+------+--------+
 
 ## The first deal
@@ -269,11 +321,11 @@ The first overdrawn week brings a call from the bank. The six week clock is unch
 | Way out | Cost |
 |---|---|
 | Rescue loan | 10% more than you get, 18% a year, due in 52 weeks, one at a time |
-| Time from the bank | 13 weeks without payments, interest added to the loan at 2 points more, no borrowing, no salary, once in two years |
+| Time from the bank | 13 weeks without payments, interest added to the loan at 2 points more, no borrowing, no salary, once in about 8 years |
 | Your own money | your own money |
 | Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
 
-Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 27% of the time (the goal is over 55%) and everything 17% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
+These make debt safer than it used to be. The simulated players once did nothing at all while overdrawn, so older numbers made debt look deadlier than it is.
 
 ## Line of credit and stock options
 

@@ -51,7 +51,8 @@ const ROLE = {
   fin: { n: 'Finance', d: k => `Loan rate ${(k * .12).toFixed(2)} points lower` },
   mkt: { n: 'Marketing', d: k => `Demand ${k * 2}% higher at every hotel` },
   dev: { n: 'Development', d: k => `Building work ${k * 3}% cheaper` } };
-const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7 } };
+// riv: how often rivals act, slump: how much travel is left in a recession
+const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72 } };
 const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar'];
 const FIRST = ['Nora', 'Desmond', 'Priya', 'Luca', 'Ines', 'Tobias', 'Amara', 'Wen', 'Odette', 'Ruben', 'Salma', 'Gideon', 'Mei', 'Callum', 'Yara', 'Felix'];
 const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'Romero', 'Haddad', 'Novak', 'Barrow', 'Ishii', 'Castellan', 'Pryce', 'Moreau'];
@@ -167,7 +168,7 @@ const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.
 const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one
 const firstDeal = s => !s.grew && mine(s).length === 1, downOf = s => firstDeal(s) ? FIRST_DOWN : DOWN;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + Math.max(0, ltv(s) - .4) * .12 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
+const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * .2 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
@@ -300,7 +301,7 @@ function think(s, o, hs, dare) { // look for the next big move
 function rivals(s) {
   for (const o of RIV) {
     const c = s.co[o]; if (c.gone) continue; if (c.cool) c.cool--;
-    const hs = mine(s, o), v = WAYS[o], dare = v.dare * LEVEL[s.level].riv;
+    const hs = mine(s, o), v = WAYS[o], dare = v.dare * LEVEL[s.level].riv * (1 + 3 * clamp((stake(s) - 4e6) / 6e6, 0, 1)); // they take you more seriously the bigger you are
     if (!hs.length) { c.gone = 'closed'; c.plan = null; say(s, `${CO[o]} has closed its doors.`); continue; }
     c.cash += hs.reduce((a, h) => a + h.last, 0) - c.debt * (s.base + .015) / 52 - 1500 - 500 * hs.length;
     const worn = hs.find(h => h.cond < v.worn && !h.work); if (worn && v.loan && ltv(s, o) < v.max - .05) { const n = workCost(s, worn, 'refresh') * .7; c.debt += n; c.cash += n; if (!doWork(s, worn, 'refresh')) { c.debt -= n; c.cash -= n; } } else if (worn && c.cash > workCost(s, worn, 'refresh') + 1e5) doWork(s, worn, 'refresh');
@@ -326,8 +327,8 @@ const EV = [
     c: h => [[`Take the ${usd(h.rooms * h.rate * 1.6)}`, s => { pay(s, -h.rooms * h.rate * 1.6); h.cond -= 6; h.rep -= 3; }], ['Pass', () => { }]] },
   { t: 'A travel writer checked in', f: s => pick(s), b: h => `A travel writer is staying at ${h.name} this week. Condition is ${Math.round(h.cond)} and reputation is ${Math.round(h.rep)}.`,
     c: h => [[`Roll out the welcome for ${usd(h.rooms * 70)}`, s => { pay(s, h.rooms * 70); const g = h.cond > 60; h.rep += g ? 10 : 2; say(s, g ? `${h.name} got a glowing review.` : 'The review liked the staff, not the carpet.', g ? 'good' : ''); }], ['Treat them like anyone', s => { const g = h.cond + h.rep > 125; h.rep += g ? 6 : -6; say(s, g ? `${h.name} got a kind review.` : `${h.name} got a rough review.`, g ? 'good' : 'bad'); }]] },
-  { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: h => `A private buyer will pay ${usd(value(h) * 1.18)} for ${h.name}. The bank values it at ${usd(value(h))}.`,
-    c: h => [['Sell it', s => { pay(s, -value(h) * 1.18); book(s, 'hotels', Math.round(value(h) * 1.18)); h.o = 'ind'; release(h); h.cool = 26; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
+  { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: h => `A private buyer will pay ${usd(value(h) * 1.12)} for ${h.name}. The bank values it at ${usd(value(h))}.`,
+    c: h => [['Sell it', s => { pay(s, -value(h) * 1.12); book(s, 'hotels', Math.round(value(h) * 1.12)); h.o = 'ind'; release(h); h.cool = 26; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
   { t: 'A big wedding', f: s => pick(s, h => h.t > 1 || h.am.includes('pool')), b: h => `A family wants all of ${h.name} for a wedding weekend. You'd have to move guests who already booked.`,
     c: h => [[`Host it for ${usd(h.rooms * h.rate * 1.3)}`, s => { pay(s, -h.rooms * h.rate * 1.3); h.rep -= 5; }], ['Honor the bookings', () => { h.rep += 3; }]] },
   { t: 'Film crew in town', f: s => pick(s, h => h.cond > 55), b: h => `A film crew wants to shoot at ${h.name}. It would be noisy, but the place would be on screen.`,

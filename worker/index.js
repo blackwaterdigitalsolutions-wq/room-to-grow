@@ -34,7 +34,7 @@ async function statsPage(env) {
     q("SELECT coalesce(level,'unknown') AS level, kind, count(*) AS n FROM events WHERE kind IN ('win','bust','fired','sold','retire') GROUP BY level, kind ORDER BY level, kind"),
   ]);
   const table = (title, rows, cols) => `<h2>${title}</h2><table>${rows.map(r => '<tr>' + cols.map(c => `<td>${r[c]}</td>`).join('') + '</tr>').join('') || '<tr><td>No data yet</td></tr>'}</table>`;
-  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Room to Grow stats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui;margin:2rem;max-width:40rem}table{border-collapse:collapse;margin-bottom:1.5rem}td{border:1px solid #ccc;padding:.25rem .75rem}</style></head><body><h1>Room to Grow stats</h1>`
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Inn Charge stats</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui;margin:2rem;max-width:40rem}table{border-collapse:collapse;margin-bottom:1.5rem}td{border:1px solid #ccc;padding:.25rem .75rem}</style></head><body><h1>Inn Charge stats</h1>`
     + table('Events by kind', kinds, ['kind', 'n'])
     + table('Where players stop (max week reached)', weeks, ['max_week', 'sessions'])
     + table('Visits', visits, ['visit', 'sessions'])
