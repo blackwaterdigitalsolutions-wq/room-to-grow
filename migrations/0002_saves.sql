@@ -1,0 +1,1 @@
+CREATE TABLE saves (code_hash TEXT PRIMARY KEY, data TEXT NOT NULL, updated INTEGER NOT NULL);

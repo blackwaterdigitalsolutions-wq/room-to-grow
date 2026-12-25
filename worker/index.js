@@ -43,9 +43,42 @@ async function statsPage(env) {
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+const CODE = /^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+async function codeHash(code) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+export async function saveSync(req, env) {
+  const code = (req.headers.get('x-sync-code') || '').toUpperCase();
+  if (!CODE.test(code)) return new Response('Bad sync code', { status: 400 });
+  const hash = await codeHash(code);
+  if (req.method === 'GET') {
+    const row = await env.DB.prepare('SELECT data, updated FROM saves WHERE code_hash = ?').bind(hash).first();
+    return row ? Response.json({ data: JSON.parse(row.data), updated: row.updated }) : new Response('Not found', { status: 404 });
+  }
+  if (req.method === 'DELETE') {
+    await env.DB.prepare('DELETE FROM saves WHERE code_hash = ?').bind(hash).run();
+    return new Response(null, { status: 204 });
+  }
+  if (req.method !== 'PUT') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, PUT, DELETE' } });
+  if (!(Number(req.headers.get('content-length')) <= 400000) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
+  let b = null; try { b = await req.json(); } catch { /* bad JSON */ }
+  if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isFinite(b.base)) return new Response('Bad request', { status: 400 });
+  const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
+  if (row && row.updated !== b.base) return Response.json({ updated: row.updated }, { status: 409 });
+  const updated = Date.now();
+  await env.DB.prepare('INSERT INTO saves (code_hash, data, updated) VALUES (?,?,?) ON CONFLICT(code_hash) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(hash, JSON.stringify(b.data), updated).run();
+  return Response.json({ updated });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (url.pathname === '/api/save') {
+      const origin = req.headers.get('origin'); if (origin && origin !== url.origin) return new Response('Forbidden', { status: 403 });
+      if (env.EVENT_LIMITER) { const { success } = await env.EVENT_LIMITER.limit({ key: 'save:' + (req.headers.get('cf-connecting-ip') || 'unknown') }); if (!success) return new Response('Too many requests', { status: 429 }); }
+      try { return await saveSync(req, env); } catch (err) { console.error(JSON.stringify({ msg: 'save sync failed', error: String(err) })); return new Response('Unavailable', { status: 503 }); }
+    }
     if (url.pathname === '/stats') {
       if (!await signedIn(req.headers.get('cf-access-jwt-assertion'), env)) return new Response('Forbidden', { status: 403 });
       return statsPage(env);
