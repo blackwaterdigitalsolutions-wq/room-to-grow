@@ -33,3 +33,7 @@ test('time from the bank stops the clock, adds the interest to the loan, and blo
 test('nothing is offered to a company that is not overdrawn', () => { const s = firm(1e6); for (const k of ['sell', 'shark', 'hold', 'own']) assert.equal(G.rescue(s, k), false); });
 test('older saves start their books today', () => { const o = copy(grown); delete o.bk; delete o.hold; const m = G.migrate(o); assert.equal(m.bk.q.length, 0); assert.ok(!bad(m)); agrees(m, G.nowBook(m), 'old save'); });
 test('a forced sale pays less, and the bank takes its share off the loan', () => { const s = broke(), h = G.mine(s)[0], v = G.value(h), d = s.co.you.debt, c = s.co.you.cash; near(G.saleOf(s, h), v * .8, 1); G.sell(s, h); assert.ok(s.co.you.debt < d); near(s.co.you.cash - c + d - s.co.you.debt, v * .8, 2); agrees(s, G.nowBook(s), 'forced sale'); const r = firm(1e6), g = G.mine(r)[0]; near(G.saleOf(r, g), G.value(g) * .95, 1); });
+test('a loan with nothing behind it never runs away, even while the bank waits', () => {
+  const s = G.newGame(3); s.co.you.debt = 2e6; for (const h of G.mine(s)) h.o = 'ind'; assert.ok(G.rateOf(s) < .25, `rate ${G.rateOf(s)}`); s.hold = s.week + 40;
+  for (let i = 0; i < 40; i++) { G.step(s); s.ev = null; s.report = null; s.over = null; s.hold = s.week + 5; assert.ok(s.co.you.debt < 3e6, `week ${i} debt ${s.co.you.debt}`); assert.ok(Number.isFinite(G.stake(s))); }
+});
