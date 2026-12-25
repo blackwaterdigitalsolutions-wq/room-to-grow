@@ -179,7 +179,7 @@ function setup(s, scen) {
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }
-function hydrate(s) { if (!(Number.isInteger(s.towns) && s.towns >= BASE && s.towns <= CITY.length)) s.towns = BASE; for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1); for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } capitalStart(s); if (s.towns < CITY.length) { const n = CITY.length - s.towns; allCities(s); hallStart(s); say(s, `${n} more cities are open for business. Find them under Deals.`, 'good'); } moneyStart(s); return s; }
+function hydrate(s) { if (!(Number.isInteger(s.towns) && s.towns >= BASE && s.towns <= CITY.length)) s.towns = BASE; for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1); for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); for (const h of s.hotels) if (h.look !== undefined && !stylesIn(cityOf(h)).includes(h.look)) delete h.look; if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } capitalStart(s); if (s.towns < CITY.length) { const n = CITY.length - s.towns; allCities(s); hallStart(s); say(s, `${n} more cities are open for business. Find them under Deals.`, 'good'); } moneyStart(s); return s; }
 // ---------- badges, kept across games ----------
 const BADGE = [
   ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0)], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
@@ -215,6 +215,11 @@ function takeBid(s, id) { const b = s.bids.find(x => x.id === id); if (!b || !bi
 // ---------- paint ----------
 const PAINT = 3000;
 function paint(s, h, i) { if (h.paint === i || s.co.you.cash < PAINT) return false; s.co.you.cash -= PAINT; h.paint = i; h.rep = Math.min(100, h.rep + 1); return true; }
+// ---------- the building's style ----------
+// Just for looks: it is free and no rule reads h.look. Without one, a hotel wears what its city gave it. The keys match STYLE in models/street.js
+const STYLES = { starter: 'Classic', old: 'Old money', modern: 'Modern', city: 'Big city', resort: 'Resort', alpine: 'Alpine', adobe: 'Adobe', nordic: 'Nordic', villa: 'Villa', timber: 'Timber', island: 'Island' }, LOCALS = { 6: 'adobe', 8: 'nordic', 9: 'villa', 11: 'timber', 13: 'island' }; // five cities have one of their own
+const stylesIn = c => [...LOCALS[c] ? [LOCALS[c]] : [], 'starter', 'old', 'modern', 'city', 'resort', 'alpine'];
+function restyle(s, h, k) { if (h.o !== 'you' || h.look === k || !stylesIn(cityOf(h)).includes(k)) return false; h.look = k; return true; }
 // ---------- the end of the story ----------
 function legacy(s) {
   const w = stake(s), f = flags(s).length, n = mine(s).length, out = RIV.filter(o => s.co[o].gone === 'bought').length, y = Math.max(1, Math.round(s.week / 52));
