@@ -22,17 +22,18 @@ export const setOccupancy = (m, share) => m.traverse(o => { if (o.name === 'lit'
 export const setNight = k => { night.value = k; mats.lamps.emissiveIntensity = k * 1.2; signMats.forEach(m => m.emissiveIntensity = .3 + k * .5); };
 
 // ---------- signs ----------
-const FONT = '"Lilita One", Impact, sans-serif';
+let FONT = '"Lilita One", Impact, sans-serif';
+export const setFont = f => { FONT = f; };
 function mark(q, m, x, y, s, c) { if (typeof Path2D === 'undefined') return; q.save(); q.translate(x, y); q.scale(s, s); const p = new Path2D(m.d); if (m.line) { q.strokeStyle = c; q.lineWidth = 1.2; q.lineCap = 'round'; q.stroke(p); } else { q.fillStyle = c; q.fill(p); } q.restore(); } // marks are drawn on a 12 x 12 grid, as in art.js
 function paint(w, h, f) { const c = document.createElement('canvas'), tall = h > w; c.width = tall ? Math.max(48, Math.round(512 * w / h)) : 512; c.height = tall ? 512 : Math.max(48, Math.round(512 * h / w)); f(c.getContext('2d'), c.width, c.height);
   const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4; const m = new T.MeshStandardMaterial({ name: 'sign', map, emissiveMap: map, emissive: '#ffffff', emissiveIntensity: .3 + night.value * .5, roughness: .6 }); signMats.add(m); return m; }
 const signMat = ({ text, w, h, bg, fg, logo }) => paint(w, h, (q, W, H) => {
   const edge = Math.min(W, H) * .05; q.fillStyle = bg; q.fillRect(0, 0, W, H); q.strokeStyle = fg; q.lineWidth = edge * .7; q.strokeRect(edge, edge, W - edge * 2, H - edge * 2); q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle';
-  if (h > w * 1.6) { const top = logo ? W * 1.02 : edge * 3; if (logo) mark(q, logo, W / 2, W * .56, W * .062, fg); const n = text.length, st = Math.min((H - top - edge * 3) / n, W * 1.1), y = top + (H - top - edge * 3 - st * n) / 2; q.font = `${Math.min(st * .98, W * .72)}px ${FONT}`; [...text].forEach((ch, i) => q.fillText(ch, W / 2, y + st * (i + .54))); return; }
-  const left = logo && w > h * 3 ? H * .95 : 0; if (left) mark(q, logo, H * .58, H / 2, H * .062, fg); let fs = H * .62; const set = () => q.font = `${fs}px ${FONT}`, room = W - left - edge * 5; set(); while (q.measureText(text).width > room && fs > 8) { fs *= .94; set(); } q.fillText(text, left + (W - left) / 2, H * .54);
+  if (h > w * 1.6) { const top = logo ? W * 1.02 : edge * 3; if (logo) mark(q, logo, W / 2, W * .56, W * .062, fg); const n = text.length, st = Math.min((H - top - edge * 3) / n, W * 1.1), y = top + (H - top - edge * 3 - st * n) / 2; q.font = `800 ${Math.min(st * .98, W * .72)}px ${FONT}`; [...text].forEach((ch, i) => q.fillText(ch, W / 2, y + st * (i + .54))); return; }
+  const left = logo && w > h * 3 ? H * .95 : 0; if (left) mark(q, logo, H * .58, H / 2, H * .062, fg); let fs = H * .62; const set = () => q.font = `800 ${fs}px ${FONT}`, room = W - left - edge * 5; set(); while (q.measureText(text).width > room && fs > 8) { fs *= .94; set(); } q.fillText(text, left + (W - left) / 2, H * .54);
 });
 
-class Kit {
+export class Kit {
   constructor() { this.m = new T.Matrix4(); this.b = []; this.l = []; this.w = []; this.s = []; this.r = []; }
   at(x, y, z, ry, f) { const old = this.m; this.m = old.clone().multiply(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); f(this); this.m = old; return this; }
   raw(g, c, lo = 1) { // lo darkens the foot of tall parts, a cheap baked shadow
@@ -448,10 +449,14 @@ export function plate(who, s = 1) {
 export function dress(G, who) {
   const seen = new Set(); G.traverse(o => { const s = o.userData.sign; if (!s || !s.kind) return; const hotel = s.kind === 'hotel'; let text = String((hotel ? who.name : who.company || who.name) || s.text).toUpperCase(); if (hotel && s.h > s.w * 1.6) text = text.replace(/^THE /, ''); if (!hotel) text = s.text.replace(YOU, text);
     const own = hotel || s.bg === RED || s.bg === INK; o.material = signMat({ ...s, text, bg: own ? who.color || s.bg : s.bg, fg: own ? '#ffffff' : s.fg, logo: own ? who.mark : null }); if (!hotel) seen.add(o.parent); });
-  if (who.color) for (const g of seen) if (/^(office|tower|signLift)/.test(g.name)) tint(g.getObjectByName('body'), who.color); return G;
+  if (who.color) for (const g of seen) if (/^(office|tower|signLift)/.test(g.name)) tint(g.getObjectByName('body'), RED, who.color); return G;
 }
-function tint(o, to) { // company red on your own buildings becomes your color, keeping the shading
-  const g = o.geometry = o.geometry.clone(), c = g.attributes.color, a = new T.Color(RED), b = new T.Color(to); for (let i = 0; i < c.count; i++) { const k = c.getX(i) / a.r; if (k > .5 && Math.abs(c.getY(i) - a.g * k) < .012 && Math.abs(c.getZ(i) - a.b * k) < .012) c.setXYZ(i, Math.min(1, b.r * k), Math.min(1, b.g * k), Math.min(1, b.b * k)); } }
+function tint(o, from, to) { // swaps one painted color for another, keeping the shading
+  const g = o.geometry = o.geometry.clone(), c = g.attributes.color, a = new T.Color(from), b = new T.Color(to); for (let i = 0; i < c.count; i++) { const k = c.getX(i) / a.r; if (k > .5 && k < 1.02 && Math.abs(c.getY(i) - a.g * k) < .012 && Math.abs(c.getZ(i) - a.b * k) < .012) c.setXYZ(i, Math.min(1, b.r * k), Math.min(1, b.g * k), Math.min(1, b.b * k)); } }
+// Each hotel's own wall color, for the paint job in the game, and what neglect does to all of it
+const WALLS = { motelWorn: '#b9a88b', motelNew: CREAM, inn: '#a9573d', business: '#c96a35', gatehouse: '#d8cbb0', manor: '#a4553f', grand: '#ecd9b2', chateau: '#e9e2d2', designMotel: '#b27a45', stacked: '#b27a45', skybridge: '#2d4a5c', walkUp: '#8f4a3a', corner: '#9c4a38', deco: '#e6d6b4', bungalows: '#fff6e3', palazzo: '#f2c99a', lodge: '#8a5630', resort: TEAL };
+export const repaint = (G, id, color) => { const b = G.getObjectByName('body'); tint(b, WALLS[id], color); b.userData.own = 1; return G; };
+export function weather(G) { const o = G.getObjectByName('body'), g = o.geometry = o.geometry.clone(), c = g.attributes.color; o.userData.own = 1; for (let i = 0; i < c.count; i++) { const x = c.getX(i), y = c.getY(i), z = c.getZ(i), m = (x + y + z) / 3 * .62; c.setXYZ(i, x * .5 + m * .5, y * .5 + m * .47, z * .5 + m * .4); } return G; }
 // Call when a dressed model leaves the street, so old sign pictures do not pile up
 export function drop(G) { G.traverse(o => { if (o.name === 'sign' && o.material !== o.userData.shared) { signMats.delete(o.material); o.material.map.dispose(); o.material.dispose(); } }); }
 

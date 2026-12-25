@@ -24,7 +24,8 @@ const LOGO = { star: MARKS.you, bell: 'M-4.800 2q0-5.200 4-5.600v-1.400h1.600v1.
 const TINT = { red: ['#cf3f2b', '#8a1f12'], teal: ['#11747c', '#0b4a50'], rose: ['#b02a66', '#741a43'], copper: ['#a5520f', '#6d3509'] };
 let youInk = TINT.red[1];
 function brandArt(f) { [OWN.you, youInk] = TINT[f.c]; MARKS.you = LOGO[f.logo]; }
-const coMark = (o, x, y, k = 1, f = '#fff') => o === 'mer' ? aLine('M0-4.600a4.600 4.600 0 100 9.200 4.600 4.600 0 000-9.200zM0-4.600q-4.600 4.600 0 9.200M0-4.600q4.600 4.600 0 9.200M-4.600 0h9.200', f, 1.2, `transform="translate(${x} ${y}) scale(${k})"`) : P(MARKS[o], f, `transform="translate(${x} ${y}) scale(${k})"`);
+const GLOBE = 'M0-4.600a4.600 4.600 0 100 9.200 4.600 4.600 0 000-9.200zM0-4.600q-4.600 4.600 0 9.200M0-4.600q4.600 4.600 0 9.200M-4.600 0h9.200'; // Meridian's mark, drawn as lines
+const coMark = (o, x, y, k = 1, f = '#fff') => o === 'mer' ? aLine(GLOBE, f, 1.2, `transform="translate(${x} ${y}) scale(${k})"`) : P(MARKS[o], f, `transform="translate(${x} ${y}) scale(${k})"`);
 const coPlate = (o, x, y, w, h) => P(o === 'mer' ? `M${x} ${y}h${w}v${h}h${-w}z` : o === 'cro' ? `M${x + 5} ${y}h${w - 10}l5 5v${h - 10}l-5 5h${10 - w}l-5-5v${10 - h}z` : o === 'pik' ? `M${x + 5} ${y}h${w - 5}l-5 ${h}h${5 - w}z` : o === 'mar' ? `M${x} ${y + 6}l6-6h${w - 12}l6 6v${h - 6}h${-w}z` : o === 'ind' ? `M${x} ${y + 1}l${w}-1v${h}l${-w} 1z` : `M${x + 8} ${y}h${w - 16}q8 0 8 8v${h - 16}q0 8-8 8h${16 - w}q-8 0-8-8v${16 - h}q0-8 8-8z`, OWN[o]);
 const flag = (x, y, c, n = 26, o) => aLine(`M${x} ${y}V${y - n}`, '#3b4a4f') + `<g class="a-wave" ${aSync(2.4, x)}>${P(`M${x} ${y - n}q9-5 18 0t9 0v13q-9 5-18 0t-9 0z`, c)}${o ? coMark(o, x + 13, y - n + 6.5, .85) : ''}</g>`;
 // ---------- windows ----------
