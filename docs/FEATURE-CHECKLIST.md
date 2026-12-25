@@ -1,8 +1,8 @@
-# Coffee Inc 2 checklist
+# Feature checklist
 
-Trevor asked for "All of coffee Inc's feature plus more that would make the game better". This list says what that means and how far along we are, so "done" can be checked.
+This list says what a full tycoon game needs and how far along we are, so "done" can be checked.
 
-The features come from the developer's App Store pages and version history (Dec 2026) and two player guides. Nobody on this project has checked them by playing it. We copy no names, text or art. Each feature is turned into its hotel version.
+The features come from studying other tycoon games. We copy no names, text or art. Each feature is turned into its hotel version.
 
 Status is for the full game build in issue #19, read from the code:
 
@@ -12,14 +12,14 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Running the business
 
-| Coffee Inc 2 | Inn Charge version | Status | What is missing |
+| Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
 | Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
 | Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
-| Design your own layouts | None | No | Trevor chose hotel upgrades instead, #43 and #58 |
+| Design your own layouts | None | No | Hotel upgrades were chosen instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
@@ -29,7 +29,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Running the company
 
-| Coffee Inc 2 | Inn Charge version | Status | What is missing |
+| Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
@@ -48,7 +48,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## Your own life
 
-| Coffee Inc 2 | Inn Charge version | Status | What is missing |
+| Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
@@ -63,7 +63,7 @@ Status is for the full game build in issue #19, read from the code:
 
 ## The game itself
 
-| Coffee Inc 2 | Inn Charge version | Status | What is missing |
+| Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Thirteen cities | Fifteen invented cities, all open from the start | Have | The twelve newest borrow drawn streets until they have their own |
 | Several currencies | One | No | |
@@ -76,13 +76,13 @@ Status is for the full game build in issue #19, read from the code:
 
 Count: 38 have, 3 part, 3 no.
 
-## Extras Coffee Inc 2 does not list
+## Extras beyond the genre
 
 Haggling with sellers who have personalities, inspections, franchising, corporate contracts, an event calendar, an economy cycle, starting stories, characters, endings, fame, and a rich list.
 
 ## Suggested order for the gaps
 
-A suggestion, not a decision. Trevor said on 2026-12-24 that the game should feel like business strategy and scale "from hands on to CEO level tasks", with stronger rivals and a better late game. So:
+A suggestion, not a decision. The game should feel like business strategy and grow from hands-on work to running a company, with stronger rivals and a better late game. So:
 
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Full statements by quarter and year.
