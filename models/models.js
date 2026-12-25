@@ -457,7 +457,7 @@ function person(k, top, legs, hair, skin) { for (const x of [-.11, .11]) k.box(.
 // how each hotel lines up with the game's three sizes: 1 Motel, 2 Hotel, 3 Grand hotel
 export const size = { motelWorn: 1, motelNew: 1, inn: 2, business: 3, gatehouse: 1, manor: 2, grand: 3, chateau: 3, designMotel: 1, stacked: 2, skybridge: 3, walkUp: 1, corner: 2, deco: 3, bungalows: 1, palazzo: 2, lodge: 2, resort: 3, skiInn: 1, summitLodge: 3 };
 // A city's own hotel style: three sizes in one list. { id, name, wall, roof, draw }. wall: the color the paint job changes. roof: where the rooftop bar goes, if it is flat
-export function addHotels(list) { list.forEach((h, i) => { M[h.id] = [h.name, 'City style of its own', h.draw]; size[h.id] = i + 1; WALLS[h.id] = h.wall; if (h.roof) ROOF[h.id] = h.roof; }); }
+export function addHotels(list) { list.forEach((h, i) => { if (typeof h === 'string') return; /* one of the shared hotels */ M[h.id] = [h.name, 'City style of its own', h.draw]; size[h.id] = i + 1; WALLS[h.id] = h.wall; if (h.roof) ROOF[h.id] = h.roof; }); }
 // decks that are lit after dark
 const DECK = { roof: [0, .14, 0, 14, 3.4, 11, .5], roof2: [0, .14, 0, 14, 3.6, 11, .55], park: [0, .14, -3, 17, 3.2, 7, .4], park2: [0, .14, 0, 17.3, 8.9, 14.3, .45] };
 export const list = Object.entries(M).map(([id, [name, group]]) => ({ id, name, group, size: size[id] })).sort((a, b) => a.group === b.group && a.size && b.size ? a.size - b.size : 0);

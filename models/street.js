@@ -17,7 +17,7 @@ const cell = (d, slot) => slot < 3 ? [COL[slot], ROW(back(d) * 2)] : [COL.filter
 const block = d => [COL[CITY_COL[d]], ROW(back(d) * 2 + 1)];
 // A hotel keeps its style for life, whoever owns it. The first motel is always the roadside one
 const STYLE = { starter: ['motelWorn', 'inn', 'business'], old: ['gatehouse', 'manor', 'grand'], modern: ['designMotel', 'stacked', 'skybridge'], city: ['walkUp', 'corner', 'deco'], resort: ['bungalows', 'palazzo', 'resort'], alpine: ['skiInn', 'lodge', 'summitLodge'] };
-export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
+export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
 
 const DIR = new T.Vector3(.575, .581, .575).normalize(), SIN = DIR.y, HALF = Math.SQRT1_2;
 const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; }); return o; };

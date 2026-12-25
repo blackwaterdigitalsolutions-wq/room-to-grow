@@ -110,7 +110,7 @@ land, and `city`:
 |---|---|
 | `order` | Where each street sits, 0 at the back, 2 at the front. `[1, 0, 2]`: the first street is in the middle |
 | `styles` | A list of hotel styles for each street |
-| `hotels` | Optional. The city's own style: `{ name: [small, medium, flagship] }`, each `{ id, name, wall, roof, draw(k) }`. `wall` is the exact color the paint job replaces |
+| `hotels` | Optional. The city's own style: `{ name: [small, medium, flagship] }`, each `{ id, name, wall, roof, draw(k) }`. `wall` is the exact color the paint job replaces. A shared hotel can stand in by its name |
 | `open` | Where the view starts: a street, or `[x, z, meters wide]` |
 | `lim` | How far the camera slides, `{ x: [-200, 118], z: [-138, 190] }` |
 | `spots(b)` | Place tags: `bank`, `hall`, `deals`, each `[x, z, height]`. `b(d)` is the middle of a street's block |
