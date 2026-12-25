@@ -31,7 +31,7 @@ const spareFor = (s, x) => s.co.you.cash >= x + Math.max(25e4, port(s) * .01);
 // w: how likely this call is now, 0 for never. every: weeks before it can come back
 const CALL = [
   { t: 'What is it all for?', w: s => s.emp.aim ? 0 : 99, every: 26, p: () => 'walt', b: () => '"Ten million. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
-    c: () => Object.keys(AIM).map(k => [`${AIM[k].n}. ${AIM[k].d}`, s => { setAim(s, k); say(s, `You told Walt you want to be ${AIM[k].n.replace('The', 'the')}. Find it under Market, Rivals.`, 'good'); }]) },
+    c: () => Object.keys(AIM).map(k => [`${AIM[k].n}. ${AIM[k].d}`, s => { setAim(s, k); say(s, `You told Walt you want to be ${AIM[k].n.replace('The', 'the')}. Find it at city hall.`, 'good'); }]) },
   { t: 'The bank wants some back', w: s => s.co.you.debt > 2e6 && !s.hold ? ltv(s) * 8 : 0, every: 52, p: () => 'bank', b: s => `"Head office is nervous about hotels. You owe us ${usd(s.co.you.debt)}. I would like some of it home before the winter."`,
     c: s => { const x = Math.round(s.co.you.debt * .08), up = ltv(s) > .4 ? .015 : .005; return [...spareFor(s, x) ? [[`Pay back ${usd(x)} now`, s => { s.co.you.cash -= x; s.co.you.debt -= x; }]] : [], [`Keep the loan, and pay ${up > .01 ? 'a point and a half' : 'half a point'} more for a year`, s => { s.emp.rate = s.week + 52; s.emp.up = up; }]]; } },
   { t: 'The staff want a deal', w: s => .6 + leaning(s) * 2.5, x: s => ({ c: homeCity(s) }), every: 104, p: () => ({ name: 'Amara Bell', face: 58, bg: '#8c4a3f' }), b: (s, x) => `"I speak for everyone who makes a bed in ${CITY[x.c].n}. You did well this year. We would like to do well too."`,
@@ -78,7 +78,7 @@ function empireStart(s) { const e = s.emp = { ...EMP0(), ...s.emp }; for (const 
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(
   { t: 'Be worth $100M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 1e8 },
-  { t: 'Keep your promise to Walt', h: 'He will ask what it is all for once you pass $10M.', r: 0, go: 'rivals', p: s => s.emp ? aimPart(s) : 0 },
+  { t: 'Keep your promise to Walt', h: 'He will ask what it is all for once you pass $10M.', r: 0, go: 'goals', p: s => s.emp ? aimPart(s) : 0 },
   { t: 'Be worth $250M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 2.5e8 },
   { t: 'Be worth $500M', h: 'There is nobody left in town to compare with.', r: 0, go: 'rivals', p: s => stake(s) / 5e8 });
 ORDER.push(GO.length - 4, GO.length - 3, GO.length - 2, GO.length - 1);
