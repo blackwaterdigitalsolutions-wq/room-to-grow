@@ -133,7 +133,7 @@ function finish(s, h) {
   if (k === 'amen' && AM[a]) h.am.push(a); if (k === 'better' && h.am.includes(a)) h.plus = [...(h.plus || []), a];
   if (k === 'build') h.rate = Math.round(fair(h) * .82);
   h.party = s.week + 2;
-  if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : `The work at ${h.name} is finished.`, 'good');
+  if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : k === 'upgrade' ? `${h.name} is now a ${T[h.t].n.toLowerCase()}. Rooms start at $${h.rate} while word gets around.` : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
 const noi = h => { const a = h.hist.slice(-13); return a.length ? a.reduce((x, y) => x + y, 0) / a.length * 52 : h.val * T[h.t].cap * .8; };
@@ -197,7 +197,13 @@ function build(s, o, d, slot, t, name) { const c = buildCost(s, t, d, o === 'you
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
 // ---------- team ----------
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round((250 + k * 330) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
-const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt', 'dev'][rnd(s) * 4 | 0]].map(r => person(s, r)); };
+// nobody looking for work shares a name with anyone else you might meet. Uses no luck, so a seed still replays the same
+function rename(s, list) {
+  const used = new Set([...s.hotels.map(h => h.gm), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : [])].filter(p => p && !list.includes(p)).map(p => p.name));
+  for (const p of list) { const [a, b] = p.name.split(' '), i = LAST.indexOf(b), j = FIRST.indexOf(a); for (let n = 1; used.has(p.name) && n < FIRST.length * LAST.length; n++) p.name = `${FIRST[(j + Math.floor(n / LAST.length)) % FIRST.length]} ${LAST[(i + n) % LAST.length]}`; used.add(p.name); }
+  return list;
+}
+const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt', 'dev'][rnd(s) * 4 | 0]].map(r => person(s, r)); rename(s, s.pool); };
 // what the screens should ask before hiring: who, if anyone, loses the job
 function hireCheck(s, i) { const p = s.pool[i]; return !p ? { ok: false, why: 'gone', replaces: null } : { ok: s.co.you.cash >= p.pay * 4, why: s.co.you.cash >= p.pay * 4 ? '' : 'cash', cost: p.pay * 4, replaces: s.team[p.r] || null }; }
 function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) return false; s.co.you.cash -= p.pay * 4; s.team[p.r] = p; s.pool.splice(i, 1); say(s, `${p.name} joined as head of ${ROLE[p.r].n.toLowerCase()}.`, 'good'); return true; }

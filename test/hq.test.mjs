@@ -44,3 +44,6 @@ test('executives keep a grown company healthy when you step back', () => {
   let better = 0, n = 0; for (let i = 0; i < 30; i++) { const s = run('chief', i * 7919 + 3, 'normal', 'starlite', 230).s; if (s.over || !G.execs(s).length) continue; const go = on => { const q = copy(s); if (!on) { for (const r in q.hq.exec) q.hq.exec[r] = null; q.care = 0; } for (let w = 0; w < 104; w++) { G.step(q); q.report = null; if (q.over === 'win' || q.over === 'time') q.over = null; if (q.ev) G.resolve(q, 0); if (q.over) break; } return G.stake(q); }; n++; if (go(1) > go(0)) better++; } assert.ok(n > 15 && better >= n * .6, // over 115 games it is about 73%
     `${better} of ${n}`);
 });
+test('nobody looking for work shares a name with anyone else', () => {
+  for (let seed = 1; seed < 60; seed++) { const s = run('chief', seed * 31, 'normal', 'starlite', 40 + seed).s; if (s.hq.lv === 0) { s.hq.lv = 1; } G.newExecs(s); const all = [...s.gms, ...s.pool, ...s.hq.pool, ...Object.values(s.team), ...G.execs(s), ...G.mine(s).map(h => h.gm)].filter(Boolean).map(p => p.name), dup = all.filter((n, i) => all.indexOf(n) !== i); assert.deepEqual(dup, [], `seed ${seed}`); }
+});

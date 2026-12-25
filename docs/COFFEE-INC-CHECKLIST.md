@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 21 have, 16 part, 7 no.
+Count: 22 have, 15 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
