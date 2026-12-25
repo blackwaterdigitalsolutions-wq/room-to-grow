@@ -1,7 +1,7 @@
 // What every city file in models/cities is built with. Packed into street3d.js, which the city files load it from, so three.js ships once.
 import { Group, Mesh, InstancedMesh, Points, PointsMaterial, LineSegments, LineBasicMaterial, Object3D, Color, Vector2, Vector3, Matrix4, BufferGeometry, BufferAttribute, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, Shape, Path, ShapeGeometry, ExtrudeGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, IcosahedronGeometry, PlaneGeometry, CircleGeometry, RingGeometry, TorusGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3, DoubleSide, AdditiveBlending } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit, make, mats } from './models.js';
+import { Kit, make, mats, front, wholeShadow, EYE } from './models.js';
 
 export const T = { Group, Mesh, InstancedMesh, Points, PointsMaterial, LineSegments, LineBasicMaterial, Object3D, Color, Vector2, Vector3, Matrix4, BufferGeometry, BufferAttribute, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, Shape, Path, ShapeGeometry, ExtrudeGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, IcosahedronGeometry, PlaneGeometry, CircleGeometry, RingGeometry, TorusGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3, DoubleSide, AdditiveBlending };
 export { Kit, make, mats, mergeGeometries };
@@ -39,9 +39,9 @@ export function bag(town, cell = 190) {
 }
 // Many copies of one shape that stand still: trees, vines, boats. list: [x, y, z, scale, turn, color]. shape: one geometry, or four, one for each season
 export function spread(town, shape, list, { cell = 220, material = mats.body, shadow = true } = {}) {
-  const shapes = Array.isArray(shape) ? shape : [shape], parts = new Map(), O = new T.Object3D(), c = new T.Color(), meshes = [];
+  const turns = [...new Set(list.map(a => a[4] || 0))], flat = material.side === 0 && !material.transparent && !list.some(a => Array.isArray(a[3])), shapes = (Array.isArray(shape) ? shape : [shape]).map(g => flat && list.length ? front(g, turns.length > 6 ? null : turns.map(y => new T.Vector3(EYE.x * Math.cos(y) - EYE.z * Math.sin(y), EYE.y, EYE.x * Math.sin(y) + EYE.z * Math.cos(y)))) : g), parts = new Map(), O = new T.Object3D(), c = new T.Color(), meshes = [];
   for (const a of list) { const k = Math.floor(a[0] / cell) + ',' + Math.floor(a[2] / cell); if (!parts.has(k)) parts.set(k, []); parts.get(k).push(a); }
-  for (const p of parts.values()) { const m = new T.InstancedMesh(shapes[0], material, p.length); p.forEach(([x, y, z, s = 1, ry = 0, color], i) => { O.position.set(x, y, z); O.rotation.set(0, ry, 0); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (color) m.setColorAt(i, c.set(color)); }); m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); town.add(m); meshes.push(m); }
+  for (const p of parts.values()) { const m = new T.InstancedMesh(shapes[0], material, p.length); p.forEach(([x, y, z, s = 1, ry = 0, color], i) => { O.position.set(x, y, z); O.rotation.set(0, ry, 0); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); if (color) m.setColorAt(i, c.set(color)); }); m.castShadow = shadow; if (flat && shadow) wholeShadow(m); m.receiveShadow = true; m.computeBoundingSphere(); town.add(m); meshes.push(m); }
   return { meshes, look(s) { if (shapes.length > 1) for (const m of meshes) m.geometry = shapes[s]; }, show(on) { for (const m of meshes) m.visible = on; } };
 }
 // Copies that move. set(i, x, y, z, turn, scale, lean) every frame, then call flush()
