@@ -42,7 +42,11 @@ jobs:
         id: prepare
         run: python3 scripts/asc_prepare.py
 
-      - name: Archive (automatic signing via API key)
+      # Archive unsigned on purpose: automatic signing signs the archive
+      # with a development profile, which needs a registered device the
+      # team does not have. The export step below does distribution
+      # (cloud) signing with the API key and needs no device.
+      - name: Archive (unsigned; distribution signing happens at export)
         env:
           TEAM_ID: ${{ vars.APPLE_TEAM_ID || steps.prepare.outputs.team_id }}
           MARKETING_VERSION: ${{ inputs.marketing_version }}
@@ -55,12 +59,9 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath build/InnCharge.xcarchive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             MARKETING_VERSION="$MARKETING_VERSION" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
 
