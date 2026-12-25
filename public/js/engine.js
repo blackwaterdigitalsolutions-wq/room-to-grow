@@ -165,8 +165,8 @@ const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : worth(s); // your
 const stake = s => firm(s) + meWorth(s); // everything you own
 // what you still owe sellers is debt too: it counts in loan to value, coverage and how much more you can borrow
 const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0);
-const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one
-const firstDeal = s => !s.grew && mine(s).length === 1, downOf = s => firstDeal(s) ? FIRST_DOWN : DOWN;
+const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one, and in Story on the first one out of town
+const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : DOWN;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
 const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * .2 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
@@ -178,7 +178,7 @@ function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surg
 function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
-  const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s))), room(s, [h])), c = s.co.you;
+  const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s, h))), room(s, [h])), c = s.co.you;
   if (price - loan > c.cash) return { ok: 0, msg: `You are ${usd(price - loan - c.cash)} short in cash.` };
   if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   const need = lowest(s, h);
@@ -203,7 +203,7 @@ const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); 
 // while you are overdrawn the bank takes its share of a sale first, off the loan
 const bankCut = (s, p) => s.co.you.cash < 0 ? Math.round(Math.min(s.co.you.debt, p * .75)) : 0;
 function sell(s, h) { s.grew = 1; const p = saleOf(s, h), cut = bankCut(s, p); s.co.you.cash += p - cut; s.co.you.debt -= cut; book(s, 'hotels', p); h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.${cut ? ` The bank kept ${usd(cut)} of it for the loan.` : ''}`); }
-function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || locked(s, i) || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
+function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || locked(s, i) || c.cash < officeFee(s, i)) return false; c.cash -= officeFee(s, i); s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) : 1;
 function workCost(s, h, k, a) { return Math.round(off(s, h) * townX(s, cityOf(h), 'build') * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : k === 'better' ? h.rooms * AM[a].c * T[h.t].m : addN(a) * T[h.t].repl * ADD[addN(a)].c)); }

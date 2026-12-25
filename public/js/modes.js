@@ -4,17 +4,29 @@
 const MODE = {
   story: { n: 'Story', d: 'Start with one tired motel in Port Avalon. Five chapters open the other fourteen cities.' },
   tycoon: { n: 'Tycoon', d: 'Start in any city with everything open. No goals, no letters and no finish line.' } };
+// a goal for chapter 4. This file loads after crew.js so the goals in saves keep their places. Never add one above it
+GO.push({ t: 'Put your brand on another owner\'s hotel', h: 'Open Brand, then ask an owner. A stronger brand gets more yeses, and a campaign builds it.', r: 0, go: 'brand', p: s => flags(s).length ? 1 : 0 });
+ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);
 // g: the goals that finish the chapter, by their place in GO. o: the cities it opens. t: what Walt writes then
 const PARTS = [
-  { n: 'The Starlite', g: [0, 1, 2, 3], o: [3, 4, 5], t: '"Two hotels, and guests who come back. Port Avalon was only ever the front porch. Try Millbrook, Fort Calder or Lake Merrin. The prices are kind and nobody there has met you yet."' },
+  { n: 'The Starlite', g: [0, 1, 2, 3], o: [3, 4, 5], t: '"Two hotels, and guests who come back. Port Avalon was only ever the front porch. Try Millbrook, Fort Calder or Lake Merrin. I have a friend with a spare desk in each, so your first office is free. The bank will back your first hotel there too, while times are good."' },
   { n: 'Out of town', g: [14, 7], o: [1, 6, 7], t: '"A second city! I only ever saw those from a train. Now go where the weather runs the business: snow in Pine Summit, sun in Red Mesa, and rain in Halden Junction, where they hold the conventions indoors."' },
   { n: 'A proper company', g: [5, 4, 20], o: [8, 9, 10], t: '"An office with your name on the door. I had a drawer. Frosthaven, Vinehurst and Santa Brisa are open to you now. Short seasons and long wine lists. Mind the winters."' },
-  { n: 'Your name on the sign', g: [8, 9], o: [2, 11, 12], t: '"I saw your sign from the bus and told everybody on board. Kingsbridge, Old Carrow and Silver Bay will take your calls now. They wear ties there. Do not let it worry you."' },
-  { n: 'The bet', g: [10], o: [13, 14], t: '"Ten million. I have paid your cousin and I have never been so happy to lose. Coral Key and Aurelia are the last two doors. The whole map is yours, kid."' }];
-const partDone = (s, i) => PARTS[i].g.every(k => s.done.includes(k)), partOf = s => { const i = PARTS.findIndex((_, i) => !partDone(s, i)); return i < 0 ? PARTS.length : i; }; // the chapter being played, 5 once all are done
+  { n: 'Your name on the sign', g: [8, 29], o: [2, 11, 12], t: '"I saw your sign from the bus and told everybody on board. Kingsbridge, Old Carrow and Silver Bay will take your calls now. They wear ties there. Do not let it worry you."' },
+  { n: 'The bet', g: [9, 10], o: [13, 14], t: '"Ten million. I have paid your cousin and I have never been so happy to lose. Coral Key and Aurelia are the last two doors. The whole map is yours, kid."' }];
+const partDone = (s, i) => PARTS[i].g.every(k => s.done.includes(k)), partOf = s => { const i = PARTS.findIndex((_, i) => !partDone(s, i)); return Math.max(i < 0 ? PARTS.length : i, s.heard || 0); }; // the chapter being played, 5 once all are done. One whose letter has come stays done, even if its goals change later
 const partFor = c => PARTS.findIndex(p => p.o.includes(c)); // the chapter that opens a city, -1 for home
 // a group you buy brings its cities along, even ones the story has not reached
 const locked = (s, c) => s.mode === 'story' && !s.cities.includes(c) && partFor(c) >= partOf(s);
+// chapter 2: the bank backs your first hotel outside your home city the way it backed your first deal, except once a boom turns: that much debt going into a recession sank one player in seven
+const farOpen = s => s.mode === 'story' && partOf(s) === 1 && !s.done.includes(7) && new Set(mine(s).map(cityOf)).size === 1, farDeal = (s, h) => farOpen(s) && s.econ.k < 2 && cityOf(h) !== cityOf(mine(s)[0]);
+// and a friend of Walt's lends you your first office there
+const officeFee = (s, i) => farOpen(s) && s.cities.length === 1 ? 0 : CITY[i].fee;
+// the hotel out there that takes the least of your cash, office included, out of those that earn more than their loan costs
+function farPick(s) {
+  if (!farOpen(s)) return null; const y = .09, l = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && !locked(s, cityOf(h)) && cityOf(h) !== cityOf(mine(s)[0])).map(h => ({ h, cash: plan(s, h, h.ask || 1.12, {}, 1).cash + (s.cities.includes(cityOf(h)) ? 0 : officeFee(s, cityOf(h))) }));
+  const good = l.filter(x => noi(x.h) > value(x.h) * y); return (good.length ? good : l).sort((a, b) => a.cash - b.cash)[0] || null;
+}
 const modeName = s => s.mode === 'story' ? 'Story' : s.mode === 'tycoon' ? s.scen === 'town' || s.scen === 'starlite' ? 'Tycoon' : `Tycoon, ${SCEN[s.scen].n}` : (SCEN[s.scen] || SCEN.starlite).n;
 const goalName = (s, i) => i === 10 && s.week > END ? 'Be worth $10M' : GO[i].t;
 // one letter for each chapter you finish, in order, once nothing else is waiting

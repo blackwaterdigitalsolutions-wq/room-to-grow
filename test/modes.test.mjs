@@ -25,3 +25,19 @@ test('games from before the modes keep their goals and every city, and saves sur
   for (const x of ['<img src=x>', 5, null, 'toString']) { const s = story(); s.mode = x; s.heard = 'x'; const b = G.migrate(s); assert.equal(b.mode, 'classic'); assert.equal(b.heard, 0); }
 });
 test('the same seed gives the same game in both modes', () => { for (const f of [story, () => tycoon(8)]) { const a = f(), b = f(); for (let i = 0; i < 30; i++) for (const s of [a, b]) { s.over = null; G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); } assert.equal(JSON.stringify(a), JSON.stringify(b)); } });
+const away = () => { const s = story(); s.done = [...G.PARTS[0].g]; s.grew = 1; s.econ.k = 0; const h = s.hotels.find(h => h.o === 'ind' && G.cityOf(h) === 0); h.o = 'you'; return s; }, inn = (s, c) => s.hotels.find(h => h.o === 'ind' && G.cityOf(h) === c);
+test('chapter 2 lends a free office and backs one hotel out of town, once', () => {
+  const s = away(); assert.equal(G.partOf(s), 1); assert.ok(G.farOpen(s)); for (const c of G.PARTS[0].o) { assert.equal(G.officeFee(s, c), 0); assert.equal(G.downOf(s, inn(s, c)), G.FIRST_DOWN); } assert.equal(G.downOf(s, inn(s, 0)), G.DOWN); assert.equal(G.downOf(s), G.DOWN);
+  s.co.you.cash = 0; assert.ok(G.openCity(s, 5)); assert.equal(s.co.you.cash, 0); assert.equal(G.officeFee(s, 3), G.CITY[3].fee); assert.equal(G.openCity(s, 3), false);
+  s.co.you.cash = 5e6; const h = inn(s, 5), p = G.plan(s, h, 1.4, {}, 1); assert.ok(p.cash >= p.price * G.FIRST_DOWN - 2); assert.equal(p.cash + p.loan + p.carry, p.price); assert.ok(G.offer(s, h, 1.4, 1).ok); assert.ok(!G.farOpen(s)); assert.equal(G.downOf(s, inn(s, 5)), G.DOWN); assert.equal(G.downOf(s, inn(s, 3)), G.DOWN);
+  s.done.push(7); G.sell(s, h); assert.ok(!G.farOpen(s), 'selling it does not bring the offer back');
+});
+test('the bank stops backing it once a boom turns, and no other mode gets the offer', () => {
+  const s = away(); for (const [k, d] of [[0, G.FIRST_DOWN], [1, G.FIRST_DOWN], [2, G.DOWN], [3, G.DOWN]]) { s.econ.k = k; assert.equal(G.downOf(s, inn(s, 5)), d); assert.match(G.goalHint(s, 7), new RegExp(`${d * 100}% in cash`)); }
+  for (const mode of ['classic', 'tycoon']) { const t = away(); t.mode = mode; assert.ok(!G.farOpen(t)); assert.equal(G.downOf(t, inn(t, 5)), G.DOWN); assert.equal(G.officeFee(t, 5), G.CITY[5].fee); assert.equal(G.farPick(t), null); }
+});
+test('the goal card names a real hotel you could go and buy', () => { const s = away(), f = G.farPick(s); assert.ok(f.h.o === 'ind' && G.PARTS[0].o.includes(G.cityOf(f.h))); assert.equal(f.cash, G.plan(s, f.h, f.h.ask || 1.12, {}, 1).cash); assert.ok(G.goalHint(s, 7).includes(f.h.name) && G.goalHint(s, 7).includes(G.CITY[G.cityOf(f.h)].n)); });
+test('a finished chapter stays finished when its goals change, and goals keep their places', () => {
+  const s = story(); s.done = [0, 1, 2, 3, 14, 7, 5, 4, 20, 8, 9]; s.heard = 4; const b = G.migrate(copy(s)); assert.equal(G.partOf(b), 4); assert.ok(!G.locked(b, 2)); assert.equal(G.nextGoal(b), 10);
+  assert.deepEqual([28, 29].map(i => G.GO[i].t), ['Fill every post at one hotel', "Put your brand on another owner's hotel"]); assert.equal(G.GO[29].p(s), 0); s.brand = { n: 'Test', str: 90 }; inn(s, 0).flag = { since: 1 }; assert.equal(G.GO[29].p(s), 1);
+});

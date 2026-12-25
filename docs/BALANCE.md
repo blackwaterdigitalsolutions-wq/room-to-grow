@@ -44,6 +44,7 @@ Person plays like someone who only sees the screens: pays the asking price or gu
 | Standard, First snow | 23%, 5% | 13%, 10% |
 | Standard, The mess | 85%, 3% (40 games) | 59%, 2% |
 
+- Correction, 2026-12-25: that person sat on the cash after selling a hotel and never bought another. It now counts cash in hand as well as the loan, which is closer to a real player. The rules did not change. Person now wins and busts, 300 games each: Relaxed 87%, 3%. Standard 58%, 4%. Tough 16%, 29%. First snow 28%, 11%. The mess 87%, 3%. So the game is easier than the table above says.
 - Still off target: on Standard steady and full win 97% and 98% (the goal is 60 to 90%), and credit busts 13% (25 to 50%), everything 33% (35 to 65%), reckless 37% (over 55%). The one version that brought steady down to about 85 to 90% left person winning only 20%.
 - An empire over ten years, 24 games each: 31 hotels and $288M, against 28 and $312M before. Nothing here stops a big company growing.
 - Small samples mislead: the same setting gave person 23% over 40 games and 40% over 100. Use 300 to compare two versions.
@@ -156,27 +157,29 @@ Every city is open from the start. An office costs $60k to $500k and $600 a week
 
 Story starts with the Starlite and opens the other fourteen cities in five chapters. Reader plays like person and also does what the goal card says. The middle week each chapter ends, over six years:
 
-| Story, 60 to 100 games | Ch 1 | Ch 2 | Ch 3 | Ch 4 | Ch 5 | Win | Bust |
+| Story, 100 games each | Ch 1 | Ch 2 | Ch 3 | Ch 4 | Ch 5 | Win | Bust |
 |---|---|---|---|---|---|---|---|
-| Relaxed | 34 | 101 | 129 | 175 | 194 | 58% | 2% |
-| Standard | 55 | 155 | 171 | 193 | 243 | 24% | 3% |
-| Tough | 91 | 197 | 207 | 237 | 288 | 2% | 32% |
+| Relaxed | 31 | 68 | 80 | 94 | 187 | 81% | 1% |
+| Standard | 55 | 104 | 123 | 139 | 201 | 52% | 3% |
+| Tough | 82 | 140 | 170 | 191 | 262 | 13% | 34% |
 
-- With every city open, reader wins 34% on Standard, so the locked cities make Story a little harder. Steady wins 95% against 98%.
-- Chapter 2 is the slow one, because it needs a hotel in a second city.
+- The first version of Story ended its chapters at weeks 55, 155, 171, 193 and 243 on Standard. About 27 of those weeks in chapter 2 were the simulated player sitting on cash. The rest was real: a player ended chapter 1 with about $149k and needed about $358k for the cheapest hotel in the new cities.
+- In chapter 2 the first office is free, and the bank takes 12% on the first hotel out of town. The goal card names the hotel that takes the least cash and still earns its keep.
+- The bank goes back to 25% once a boom turns. Without that, 15% of players went bust on Standard: they bought at the top with $4M of debt, just before the recession. At 18% in every season busts were 3%, but chapter 2 took 11 weeks longer.
+- Chapter 4 asks for the brand on another owner's hotel. It used to ask for $6M, which was 60 weeks of waiting. $6M is now the halfway mark of chapter 5.
 - Every city is open once you are worth $10M, so the late game is the same as before. Buying a rival also opens the cities it is in.
 
 Tycoon turns the cheapest motel in the city you pick into a tired one. It has 40 rooms, or fewer where the street cannot fill them, and you own about as much of it as you would of the Starlite. The loan grows with what the place earns in its worst season. Share worth $10M by week 208 on Standard, 24 games each:
 
 | Start | Person, bust | Steady, bust | Start | Person, bust | Steady, bust |
 |---|---|---|---|---|---|
-| Port Avalon | 13%, 0% | 96%, 0% | Frosthaven | 4%, 8% | 96%, 0% |
-| Kingsbridge | 38%, 4% | 96%, 4% | Vinehurst | 46%, 4% | 100%, 0% |
-| Millbrook | 13%, 8% | 100%, 0% | Santa Brisa | 50%, 4% | 100%, 0% |
-| Fort Calder | 0%, 25% | 58%, 8% | Old Carrow | 38%, 0% | 96%, 4% |
-| Lake Merrin | 0%, 21% | 42%, 4% | Silver Bay | 29%, 8% | 96%, 0% |
-| Red Mesa | 0%, 4% | 58%, 4% | Coral Key | 54%, 0% | 96%, 4% |
-| Halden Junction | 0%, 0% | 96%, 0% | Aurelia | 17%, 0% | 96%, 0% |
+| Port Avalon | 25%, 0% | 96%, 0% | Frosthaven | 13%, 8% | 96%, 0% |
+| Kingsbridge | 46%, 0% | 96%, 4% | Vinehurst | 67%, 4% | 92%, 0% |
+| Millbrook | 29%, 8% | 100%, 0% | Santa Brisa | 58%, 4% | 100%, 0% |
+| Fort Calder | 8%, 25% | 58%, 8% | Old Carrow | 58%, 0% | 96%, 4% |
+| Lake Merrin | 0%, 21% | 42%, 4% | Silver Bay | 46%, 8% | 96%, 0% |
+| Red Mesa | 0%, 4% | 58%, 4% | Coral Key | 63%, 4% | 96%, 4% |
+| Halden Junction | 0%, 0% | 96%, 0% | Aurelia | 33%, 0% | 96%, 0% |
 
 Pine Summit is First snow. Fort Calder, Lake Merrin and Red Mesa are the hard starts, and the resorts are the kind ones. Small samples: expect these to move by ten points or more.
 
@@ -190,7 +193,7 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 
 ## Debt
 
-- Every hotel and every takeover takes at least 25% of the price in cash (DOWN). The first purchase takes 12% (FIRST_DOWN), once per game. A bank loan and seller credit share the rest.
+- Every hotel and every takeover takes at least 25% of the price in cash (DOWN). The first purchase takes 12% (FIRST_DOWN), once per game. In Story so does the first hotel out of town. A bank loan and seller credit share the rest.
 - Money owed to sellers counts in loan to value, in coverage and in how much more the bank will lend.
 - Loans cost more as loan to value passes 40%.
 - The banker's extra point cannot come in the first 26 weeks (GRACE).
@@ -221,7 +224,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 100% | 141  | 0%   | 25.1   |
     | roam       | 100% | 130  | 0%   | 29.3   |
     | chief      | 98%  | 146  | 0%   | 19.9   |
-    | person     | 62%  | 177  | 0%   | 11.4   |
+    | person     | 87%  | 175  | 2%   | 15.6   |
     | reckless   | 78%  | 175  | 25%  | 12.7   |
     | maxed      | 70%  | 159  | 55%  | 10.8   |
     | credit     | 100% | 85   | 8%   | 40.7   |
@@ -238,7 +241,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 98%  | 158  | 0%   | 19.6   |
     | roam       | 97%  | 149  | 0%   | 26.5   |
     | chief      | 92%  | 158  | 0%   | 18.6   |
-    | person     | 23%  | 191  | 2%   | 6.9    |
+    | person     | 58%  | 177  | 8%   | 11.1   |
     | reckless   | 47%  | 186  | 37%  | 8.5    |
     | maxed      | 50%  | 173  | 63%  | 6.1    |
     | credit     | 100% | 107  | 13%  | 33.8   |
@@ -255,7 +258,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 72% | 170  | 18%  | 13.6   |
     | roam       | 67% | 181  | 12%  | 14.3   |
     | chief      | 60% | 176  | 20%  | 11.2   |
-    | person     | 10% | 204  | 32%  | 3.8    |
+    | person     | 10% | 192  | 37%  | 4.2    |
     | reckless   | 18% | 193  | 62%  | 0.6    |
     | maxed      | 22% | 181  | 58%  | 2.6    |
     | credit     | 75% | 159  | 18%  | 21.3   |
@@ -272,7 +275,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 95% | 154  | 0%   | 17.9   |
     | roam       | 98% | 121  | 0%   | 28.7   |
     | chief      | 80% | 159  | 0%   | 16.1   |
-    | person     | 72% | 175  | 3%   | 13.3   |
+    | person     | 87% | 167  | 5%   | 16.7   |
     | reckless   | 72% | 163  | 48%  | 10.6   |
     | maxed      | 72% | 92   | 65%  | 9.6    |
     | credit     | 98% | 96   | 15%  | 39.4   |
@@ -289,7 +292,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | full       | 92% | 162  | 2%   | 21.5   |
     | roam       | 98% | 157  | 0%   | 21.2   |
     | chief      | 92% | 163  | 2%   | 21     |
-    | person     | 15% | 173  | 13%  | 4.7    |
+    | person     | 33% | 174  | 17%  | 6.2    |
     | reckless   | 13% | 172  | 42%  | 2.9    |
     | maxed      | 20% | 171  | 48%  | 3.4    |
     | credit     | 82% | 117  | 25%  | 20.4   |
