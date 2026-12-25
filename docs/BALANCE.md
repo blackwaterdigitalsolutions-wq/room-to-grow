@@ -228,3 +228,26 @@ The first overdrawn week brings a call from the bank. The six week clock is unch
 | Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
 
 Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 27% of the time (the goal is over 55%) and everything 17% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
+
+## Running the farm, laundry and booking app
+
+The defaults are how these always worked, so a player who never opens them gets the same game. Checked on 24 full games: every final net worth matched to the dollar.
+
+What each choice adds or costs a week, middle of 24 games (ventures.js). Reputation is extra and slow:
+
+| Choice | Small, 2 hotels | Medium, 4 | Large, 16 |
+|---|---|---|---|
+| A harvest of 140%, after seed | $88 | $1,142 | $6,912 |
+| Basic food, reputation down 1.5 | $123 | $412 | $2,903 |
+| Finest food, reputation up 1.5 | -$245 | -$665 | -$5,349 |
+| Thin sheets, reputation down 2 | $257 | $645 | $4,338 |
+| Finest sheets, reputation up 2 | -$405 | -$1,008 | -$6,374 |
+| Washing for others, while under 82% full | $1,600 | $3,200 | $4,800 |
+| $4 booking fee | -$12 | $321 | $3,036 |
+| $9 booking fee | -$259 | -$16 | $3,096 |
+| Late checkout | $230 | $66 | -$135 |
+| Tenth night free | $262 | -$380 | -$3,346 |
+| Small crew, outages counted | $34 | -$198 | -$5,582 |
+| In-house crew | -$162 | -$724 | $1,476 |
+
+Two points of reputation are worth about $450, $1,200 and $7,800 a week to the same three companies, so the finest sheets roughly pay for themselves and thin ones only help for a while.

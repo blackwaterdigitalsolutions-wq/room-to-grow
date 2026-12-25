@@ -24,8 +24,8 @@ Status is for the full game build in issue #19, read from the code:
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
-| Online services and apps | Booking app | Part | One app with three levels |
-| Grow your own supply | Farm and bakery, laundry plant | Part | No harvests, quality or regions |
+| Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
+| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city | Have | |
 
 ## Running the company
 
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 29 have, 8 part, 7 no.
+Count: 31 have, 6 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
