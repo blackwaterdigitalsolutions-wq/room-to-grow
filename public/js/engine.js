@@ -26,14 +26,16 @@ const AM = {
   dine: { n: 'Restaurant', c: 4200, w: 34, s: [.1, .14, .1], p: .04, inc: 6, t: 2, d: 'Extra income from every guest' },
   roof: { n: 'Rooftop bar', c: 3800, w: 24, s: [.14, .16, .1], p: .04, inc: 4, t: 2, d: 'Business, leisure and bar income' },
   spa: { n: 'Spa', c: 5500, w: 42, s: [0, .32, .06], p: .07, t: 3, d: 'Leisure guests who pay more' },
-  gym: { n: 'Fitness room', c: 1500, w: 13, s: [.17, .05, .05], p: .02, t: 1, d: 'Business guests' },
-  park: { n: 'Covered parking', c: 1700, w: 6, s: [.05, .05, .08], p: .01, inc: 2, t: 1, d: 'Parking fees from every guest' },
+  gym: { n: 'Gym', c: 1500, w: 13, s: [.17, .05, .05], p: .02, t: 1, d: 'Business guests' },
+  park: { n: 'Parking garage', c: 1700, w: 6, s: [.05, .05, .08], p: .01, inc: 2, t: 1, d: 'Parking fees from every guest' },
   kids: { n: 'Kids club', c: 2300, w: 22, s: [0, .27, .04], p: .02, t: 2, d: 'Leisure guests with families' },
   lounge: { n: 'Executive lounge', c: 4200, w: 32, s: [.32, 0, .05], p: .05, t: 3, d: 'Business guests who pay more' },
-  ball: { n: 'Ballroom', c: 5200, w: 30, s: [.05, .05, .62], p: .03, inc: 4, t: 3, d: 'Groups, weddings and event income' } };
+  ball: { n: 'Ballroom', c: 5200, w: 30, s: [.05, .05, .62], p: .03, inc: 4, t: 3, d: 'Groups, weddings and event income' },
+  garden: { n: 'Garden terrace', c: 1900, w: 14, s: [.03, .19, .16], p: .03, t: 1, d: 'Leisure guests and small groups' },
+  shop: { n: 'Gift shop', c: 1500, w: 11, s: [0, .06, .04], p: 0, inc: 3, t: 1, d: 'Sales to every guest' } };
 // an improved amenity (its key is in h.plus) draws and earns half as much again
 const BETTER = 1.5, amUp = (h, k) => h.plus && h.plus.includes(k) ? BETTER : 1, amSum = (h, f) => h.am.reduce((a, k) => a + f(AM[k]) * amUp(h, k), 0);
-const amA = k => ['conf', 'park'].includes(k) ? AM[k].n.toLowerCase() : (k === 'lounge' ? 'an ' : 'a ') + AM[k].n.toLowerCase();
+const amA = k => k === 'conf' ? AM[k].n.toLowerCase() : (k === 'lounge' ? 'an ' : 'a ') + AM[k].n.toLowerCase();
 // New rooms: how many, weeks closed, and the price per room against a whole new hotel. They share the lobby and front desk
 // that are already there, so rooms added this way (h.more) cost less to run and bring in more guests.
 const ADD = { 10: { w: 7, c: .55 }, 20: { w: 10, c: .5 }, 40: { w: 15, c: .46 } }, SHARED = .4, DRAW = .4, runs = h => h.rooms - SHARED * (h.more || 0), addN = a => ADD[a] ? +a : 20;
@@ -164,6 +166,7 @@ function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s))), room(s, [h])), c = s.co.you;
   if (price - loan > c.cash) return { ok: 0, msg: `You are ${usd(price - loan - c.cash)} short in cash.` };
+  if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   const need = lowest(s, h);
   if (pct >= need - .005) { c.cash -= price - loan; c.debt += loan; give(s, h, 'you', price); armFlaw(s, h); say(s, `You bought ${h.name} for ${usd(price)}.`, 'good'); return { ok: 1 }; }
   h.cool = 6;
@@ -176,6 +179,7 @@ function takeover(s, o, pct) {
   const g = group(s, o), { price, loan } = takePlan(s, o, pct), c = s.co.you, r = s.co[o];
   if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };
   if (price - loan > c.cash) return { ok: 0, msg: `You are ${usd(price - loan - c.cash)} short in cash.` };
+  if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   if (pct < groupNeed(s, o)) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(groupNeed(s, o) * 100)}% of net worth. No talks for a quarter.` }; }
   c.cash += r.cash - (price - loan); c.debt += loan + r.debt;
   g.hs.forEach(h => { h.o = 'you'; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
@@ -190,7 +194,7 @@ const workWeeks = (k, a) => k === 'wing' ? ADD[addN(a)].w : WEEKS[k];
 const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, better: 2, build: 14 };
 function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
 const buildCost = (s, t, d, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land) * (you ? 1 - skill(s, 'dev') * .03 : 1));
-function build(s, o, d, slot, t, name) { const c = buildCost(s, t, d, o === 'you'); if (s.co[o].cash < c) return null; s.co[o].cash -= c; const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
+function build(s, o, d, slot, t, name) { const c = buildCost(s, t, d, o === 'you'); if (s.co[o].cash < c || o === 'you' && !buyOk(s, c)) return null; s.co[o].cash -= c; const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
 // ---------- team ----------
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round((250 + k * 330) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
@@ -207,9 +211,9 @@ function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) 
 // ---------- shares ----------
 const canList = s => !s.pub.on && worth(s) >= 8e6 && mine(s).length >= 4;
 const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = stake(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
-function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; s.pub = { on: true, own: 1 - f, sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
+function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; s.pub = { on: true, own: 1 - f, sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; boardSeat(s); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
-function issue(s) { if (!s.pub.on || s.pub.cool) return false; const r = mcap(s) * .1 / .9; s.co.you.cash += r * .96; s.pub.own *= .9; s.pub.sent = clamp(s.pub.sent - .06, .5, 1.8); s.pub.cool = 13; say(s, `You sold new shares and raised ${usd(r * .96)}.`); return true; }
+function issue(s) { if (!s.pub.on || s.pub.cool || !boardOk(s, 'sell')) return false; s.board.ok.sell = 0; const r = mcap(s) * .1 / .9; s.co.you.cash += r * .96; s.pub.own *= .9; s.pub.sent = clamp(s.pub.sent - .06, .5, 1.8); s.pub.cool = 13; say(s, `You sold new shares and raised ${usd(r * .96)}.`); return true; }
 function buyback(s) { const c = Math.min(.05, 1 - s.pub.own) * mcap(s); if (!s.pub.on || s.pub.own >= 1 || s.pub.cool || s.co.you.cash < c || c <= 0) return false; s.co.you.cash -= c; s.pub.own = Math.min(1, s.pub.own / .95); s.pub.sent = clamp(s.pub.sent + .03, .5, 1.8); s.pub.cool = 13; say(s, `You bought back shares for ${usd(c)}.`); return true; }
 const office = s => 400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1) + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? 2500 : 0) + (s.me ? PAYS[s.me.pay] : 0) + bizRun(s) + hqRun(s);
 // ---------- rivals ----------
@@ -353,7 +357,7 @@ function step(s) {
   rivals(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
-    if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; p.q = 0; if (p.faith <= 0) { if (p.own < .5) s.over = 'fired'; else say(s, 'The board wants you out, but you still hold most of the votes.', 'bad'); } }
+    if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
   }
   if (s.week % 10 === 0) newPool(s);
   const r = rnd(s);

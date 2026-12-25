@@ -16,7 +16,7 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
-| Equipment | Eleven amenities, each can be improved, and extra rooms | Have | |
+| Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
 | Create new products | Signatures | Have | |
 | Store looks, inside and out | Paint and six interiors | Part | No exterior choices beyond paint |
 | Design your own layouts | None | No | Trevor chose hotel upgrades instead, #43 and #58 |
@@ -34,7 +34,7 @@ Status is for the full game build in issue #19, read from the code:
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
 | Stock options for executives | None | No | |
-| Board meetings, executive pay | The board can replace you | Part | No meetings or votes |
+| Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
 | Income statement, balance sheet, cash flow | Last week's ledger, why net worth moved, quarter report | Part | No full statements, no quarter or year history |
 | Bank loans | Loans, rate lock, seller loans | Have | |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 21 have, 16 part, 7 no.
+Count: 22 have, 15 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
@@ -85,10 +85,9 @@ Haggling with sellers who have personalities, inspections, franchising, corporat
 A suggestion, not a decision. Trevor said on 2026-12-24 that the game should feel like business strategy and scale "from hands on to CEO level tasks", with stronger rivals and a better late game. So:
 
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
-2. Board meetings with real votes once you are public.
-3. Full statements by quarter and year.
-4. Limits on size: city politics.
-5. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
-6. Founder setup: portrait and logo.
-7. Deeper supply, online services and giving.
-8. Later: more cities, currencies, languages, automatic sync.
+2. Full statements by quarter and year.
+3. Limits on size: city politics.
+4. Company investments: rent-earning buildings, a line of credit, buying companies other than rivals.
+5. Founder setup: portrait and logo.
+6. Deeper supply, online services and giving.
+7. Later: more cities, currencies, languages, automatic sync.
