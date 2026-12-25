@@ -1,0 +1,152 @@
+name: iOS release (TestFlight)
+# Signed archive + TestFlight upload for Inn Charge (issue #10).
+# Manual only: run it from the Actions tab or `gh workflow run`.
+# Signing is automatic/cloud-managed through the App Store Connect API
+# key in repo secrets (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8). No Mac,
+# no certificates in the repo. The Team ID is discovered from the
+# bundle ID's seedId; set the APPLE_TEAM_ID repo variable to override.
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: Marketing version (CFBundleShortVersionString)
+        default: '1.0'
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+jobs:
+  testflight:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      BUNDLE_ID: com.blackwaterdigitalsolutions.inncharge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Sync web assets into the iOS project
+        run: npx cap sync ios
+
+      - name: Write the App Store Connect key to a temp file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib
+          raw = os.environ["ASC_KEY_P8"].strip()
+          if "BEGIN PRIVATE KEY" in raw:
+              pem = raw + "\n"
+          else:
+              # Tolerate a base64-encoded .p8 in the secret.
+              pem = base64.b64decode(raw).decode("utf-8")
+              if "BEGIN PRIVATE KEY" not in pem:
+                  raise SystemExit("ASC_KEY_P8 is neither PEM nor base64 PEM")
+          key_dir = pathlib.Path(os.environ["RUNNER_TEMP"]) / "asc"
+          key_dir.mkdir(parents=True, exist_ok=True)
+          key_path = key_dir / ("AuthKey_%s.p8" % os.environ["ASC_KEY_ID"])
+          key_path.write_text(pem, encoding="utf-8")
+          key_path.chmod(0o600)
+          # altool looks for AuthKey_<KEY_ID>.p8 in this directory.
+          altool_dir = pathlib.Path.home() / ".appstoreconnect" / "private_keys"
+          altool_dir.mkdir(parents=True, exist_ok=True)
+          altool_key = altool_dir / key_path.name
+          altool_key.write_text(pem, encoding="utf-8")
+          altool_key.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write("ASC_KEY_PATH=%s\n" % key_path)
+          print("Key file written (contents not shown).")
+          PY
+
+      - name: Register bundle ID, find Team ID, check app record
+        id: prepare
+        run: python3 scripts/asc_prepare.py
+
+      - name: Archive (automatic signing via API key)
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID || steps.prepare.outputs.team_id }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+        run: |
+          echo "Team ID: ${TEAM_ID:-<unknown>}"
+          echo "Version $MARKETING_VERSION build $GITHUB_RUN_NUMBER"
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/InnCharge.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+
+      - name: Export IPA (App Store Connect, cloud signing)
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID || steps.prepare.outputs.team_id }}
+        run: |
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/InnCharge.xcarchive \
+            -exportPath build/export \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -la build/export
+
+      - name: Save the IPA as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: InnCharge-ipa-${{ github.run_number }}
+          path: build/export/*.ipa
+          if-no-files-found: error
+
+      - name: Upload to TestFlight
+        run: |
+          IPA=$(ls build/export/*.ipa | head -n 1)
+          echo "Uploading $IPA"
+          xcrun altool --upload-app \
+            -f "$IPA" \
+            -t ios \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Summary
+        if: always()
+        env:
+          APP_RECORD: ${{ steps.prepare.outputs.app_record }}
+          MARKETING_VERSION: ${{ inputs.marketing_version }}
+        run: |
+          {
+            echo "## TestFlight upload"
+            echo "- Version $MARKETING_VERSION, build $GITHUB_RUN_NUMBER"
+            echo "- App record: ${APP_RECORD:-unknown}"
+            echo "- If the upload succeeded, the build appears in App Store"
+            echo "  Connect -> Inn Charge -> TestFlight after processing"
+            echo "  (usually a few minutes). Export compliance: the app"
+            echo "  declares ITSAppUsesNonExemptEncryption=false (standard"
+            echo "  HTTPS only), so no per-build compliance question."
+          } >> "$GITHUB_STEP_SUMMARY"
