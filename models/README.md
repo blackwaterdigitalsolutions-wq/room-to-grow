@@ -94,17 +94,19 @@ winter, the same seasons as the drawn city.
 
 ## The street
 
-- Kingsbridge is still drawn. `DRAWN` in `ui.js` lists the cities without 3D.
+- All fifteen cities are in 3D.
 - `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
   buttons with the same actions as the drawn street.
 - A hotel gets its style from its district and id, so it keeps it when it is sold.
+- Big moments last three weeks and are yours only: a ribbon cutting when a building, upgrade or new wing
+  opens, a crane with your sign when you buy a hotel, and a moving truck when your office moves in. `h.grand`,
+  `h.hung` and `hq.since` in the save say when. Three hotels at most in one city.
 - The drawn street is used when motion is reduced, 3D cannot start, the phone is too
   slow, or the player turns 3D off in the menu.
 
 ## Adding a city
 
-One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, take the city out
-of `DRAWN` in `ui.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
+One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
 `../tools.js`, never straight from three.js, so the library ships once.
 `cities/mesa.js` is the worked example. It exports `ground(x, z)`, the height of the
 land, and `city`:
