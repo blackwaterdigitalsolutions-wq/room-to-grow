@@ -36,8 +36,11 @@ improved one adds a 2, so `gym2` can replace `gym` in place.
 
 bfast, pool, conf, dine, roof, spa, gym, park, kids, lounge, ball, garden, shop
 
-A hotel fills its own lot, so where the pads go beside it is still to be decided.
-Only `roof` belongs on top of a building.
+`plot(id, h.am, h.plus)` builds a hotel with its add-ons. Every hotel gets the same
+plot, 71.6 x 36.8: its lot plus a strip on the right with six places. Places fill
+from back to front and never move, so building one thing leaves the rest alone.
+The rooftop bar goes on the roof where the roof is flat. The other hotels, like
+the chateau, get a raised terrace on the strip.
 
 ## Other issues it covers
 
