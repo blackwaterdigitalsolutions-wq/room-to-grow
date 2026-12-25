@@ -191,7 +191,7 @@ BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine
 // ---------- each week, and older saves ----------
 function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); }
 function lifeStart(s) {
-  hqStart(s); boardStart(s); empireStart(s); s.founder = founderOf(s.founder);
+  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); s.founder = founderOf(s.founder);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
