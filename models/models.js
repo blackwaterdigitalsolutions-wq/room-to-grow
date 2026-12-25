@@ -20,7 +20,33 @@ mats.body.onBeforeCompile = s => { // alpha below 1 means indoors: warm its own 
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;\nuniform float snow;\nvarying float vUp;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .87, .93), snow * smoothstep(.4, .58, vUp) * (1. - .55 * step(vColor.r * 2.5, vColor.g) * step(vColor.b * 1.7, vColor.g) * step(vColor.g, .22)) * step(.99, vColor.a) * (1. - step(.4, vColor.b) * step(vColor.r * 2., vColor.b)));').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vec3(1., .8, .55) * (1. - vColor.a) * night;');
 };
 export const signMats = new Set();
-export const setOccupancy = (m, share) => m.traverse(o => { if (o.name === 'lit') o.geometry.setDrawRange(0, Math.round(o.geometry.index.count / 6 * share) * 6); });
+
+// ---------- only what the camera can see ----------
+// The camera slides and zooms but never turns, so the backs of things are never on screen. front() puts the triangles that face
+// the camera first and draws only those. The rest stay for the shadow, so the picture is the same to the pixel
+export const EYE = new T.Vector3(.575, .581, .575).normalize(); // from the ground to the camera
+const cuts = new WeakMap(), fronts = new WeakMap(), whole = { start: 0, count: Infinity };
+function cut(g, eyes, key) { // eyes: where the camera is, seen from the shape itself. null: the shape stands at any angle
+  const from = g.index || g.attributes.position; if (!cuts.has(from)) cuts.set(from, new Map()); const known = cuts.get(from); if (known.has(key)) return known.get(key);
+  const p = g.attributes.position, n = g.index ? g.index.count : p.count, ix = g.index ? g.index.array : null, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), seen = [], back = [], quads = new Uint32Array(Math.floor(n / 6) + 1);
+  for (let i = 0; i < n; i += 3) { const [q, r, s] = ix ? [ix[i], ix[i + 1], ix[i + 2]] : [i, i + 1, i + 2]; a.fromBufferAttribute(p, q); b.fromBufferAttribute(p, r).sub(a); c.fromBufferAttribute(p, s).sub(a); b.cross(c); const l = b.length() * -.002, away = eyes ? eyes.every(e => b.dot(e) < l) : b.y * EYE.y + Math.hypot(b.x, b.z) * Math.hypot(EYE.x, EYE.z) < l; (away ? back : seen).push(q, r, s); if (i % 6 === 3) quads[(i + 3) / 6] = Math.floor(seen.length / 6); }
+  const all = new (p.count > 65535 ? Uint32Array : Uint16Array)(n); all.set(seen); all.set(back, seen.length); const out = { index: new T.BufferAttribute(all, 1), count: seen.length, quads }; known.set(key, out); cuts.set(out.index, known); return out;
+}
+// Gives a second shape on the same data, and leaves the first alone, because something that moves may use it too
+export function front(g, eyes) {
+  const key = eyes ? eyes.map(e => e.toArray().map(x => x.toFixed(4)).join()).join('|') : 'any'; if (!fronts.has(g)) fronts.set(g, new Map()); const known = fronts.get(g); if (known.has(key)) return known.get(key);
+  const x = cut(g, eyes, key), o = new T.BufferGeometry(); o.attributes = g.attributes; o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; o.setIndex(x.index); o.setDrawRange(0, x.count); o.userData = { ...g.userData, quads: x.quads, faces: x.count }; known.set(key, o); fronts.set(o, known); return o;
+}
+export function wholeShadow(m) { m.onBeforeShadow = (r, o, c, s, g) => { g.drawRange = whole; }; m.onAfterShadow = (r, o, c, s, g) => { g.drawRange = { start: 0, count: g.userData.faces ?? Infinity }; }; }
+const M4 = new T.Matrix4();
+export function faceCamera(m) { // for a mesh that will not move again
+  const g = m.geometry; if (g.userData.faces !== undefined && !fronts.has(g)) g.setDrawRange(0, Infinity); // a repainted copy
+  if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.material.side !== T.FrontSide || m.material.transparent || g.morphAttributes.position || g.groups.length > 1 || g.drawRange.count !== Infinity && !fronts.has(g) || m.matrixWorld.determinant() <= 0) return;
+  m.geometry = front(g, [EYE.clone().transformDirection(M4.copy(m.matrixWorld).invert())]); if (m.castShadow) wholeShadow(m);
+}
+// lights the same windows as before, minus the ones on the far side
+export const lightUp = (g, share) => { const q = g.userData.quads, n = g.index.count / 6; g.setDrawRange(0, (q ? q[Math.round(n * share)] : Math.round(n * share)) * 6); };
+export const setOccupancy = (m, share) => m.traverse(o => { if (o.name === 'lit') lightUp(o.geometry, share); });
 export const setSnow = k => { snow.value = k; }; // roofs, lawns and trees turn white. Pools stay blue
 export const setNight = k => { night.value = k; mats.lamps.emissiveIntensity = k * 1.2; signMats.forEach(m => m.emissiveIntensity = .3 + k * .5); };
 

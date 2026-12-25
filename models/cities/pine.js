@@ -1,5 +1,5 @@
 // Pine Summit's scenery: the mountain, the ski slope and its lift, the village square, the rink and the lake.
-import { T, Kit, mergeGeometries, mix, ease, rough, COL, ROW, WEST } from '../tools.js';
+import { T, Kit, mergeGeometries, mix, ease, rough, COL, ROW, WEST, make, mats } from '../tools.js';
 
 // The other way round: Slopeside sits under the mountain and Highway Exit by the road
 export const city = {
@@ -18,7 +18,8 @@ export function ground(x, z) { // height of the land at any point
   return z > 180 ? -Math.max(0, z - 184 + 7 * Math.sin(x * .021)) * .16 : h;
 }
 
-function build({ town, scene, slab, streets, put, again, seeded, block }) {
+function build({ town, scene, slab, streets, bag, seeded, block }) {
+  const still = bag(110), kept = {}, put = (id, x, z, ry = 0, y = .2) => still.add(kept[id] = kept[id] || make(id), x, z, ry, y), again = put;
   const curb = streets();
   // ---------- land ----------
   const nx = 104, nz = 82, X = i => -720 + i * 14, Z = j => -700 + j * 14, P = [], warm = [], cold = [], c = new T.Color(), tone = (list, hex, k) => { c.set(hex); for (let i = 0; i < 3; i++) list.push(c.r * k, c.g * k, c.b * k); };
@@ -35,17 +36,18 @@ function build({ town, scene, slab, streets, put, again, seeded, block }) {
   put('gas', block(0)[0] - 21, block(0)[1] + 6); again('flats', block(0)[0] - 20, block(0)[1] - 9); put('bank', block(1)[0] - 14, block(1)[1]); again('shops', block(2)[0] - 20, block(2)[1] - 8); again('cafe', block(2)[0] - 21, block(2)[1] + 8);
   for (let r = 0; r < 6; r++) for (const x of COL) again('lamp', x + 36, ROW(r) + 18.4); again('busstop', 4, ROW(1) + 33, Math.PI); again('busstop', 60, ROW(3) + 33, Math.PI);
   // the big tree on the square, with lights at night
-  { const k = new Kit(), at = [WEST + 17, ROW(2)]; k.cyl(6, 6.4, .7, 0, 0, 0, '#9a968c', 20).pine(0, 0, 3.1, .5); for (let i = 0; i < 46; i++) { const u = i / 46, a = i * 2.4, r = 5.6 * (1 - u) + .3; k.lamp(.42, Math.cos(a) * (r + .5), 3.6 + u * 14.6, Math.sin(a) * (r + .5)); } k.lamp(.8, 0, 20.4, 0); const m = k.done('bigtree'); m.position.set(at[0], .2, at[1]); town.add(m); for (const s of [-1, 1]) again('bench', at[0] - 1, at[1] + s * 11, s < 0 ? 0 : Math.PI); }
+  { const k = new Kit(), at = [WEST + 17, ROW(2)]; k.cyl(6, 6.4, .7, 0, 0, 0, '#9a968c', 20).pine(0, 0, 3.1, .5); for (let i = 0; i < 46; i++) { const u = i / 46, a = i * 2.4, r = 5.6 * (1 - u) + .3; k.lamp(.42, Math.cos(a) * (r + .5), 3.6 + u * 14.6, Math.sin(a) * (r + .5)); } k.lamp(.8, 0, 20.4, 0); const m = k.done('bigtree'); still.add(m, at[0], at[1]); for (const s of [-1, 1]) again('bench', at[0] - 1, at[1] + s * 11, s < 0 ? 0 : Math.PI); }
   { const k = new Kit(); for (const [w, d, x, z] of [[62, 1, 0, 17], [62, 1, 0, -17], [1, 34, 31, 0], [1, 34, -31, 0]]) k.box(w, 1.3, d, x, 0, z, '#ffffff').box(w, .25, d, x, 1.3, z, '#c4452f'); for (const x of [-31, 31]) for (const z of [-17, 17]) k.cyl(.2, .3, 9, x, 0, z, '#2c363d', 8).lamp(.7, x, 9.3, z); k.box(15, 4, 7, 0, 0, -23, '#8a5630').gable(8.6, 17, 3.4, 0, 0, 0, '#3d5a4c'); const g = k.b[k.b.length - 1]; g.rotateY(Math.PI / 2); g.translate(0, 4, -23); for (const x of [-5, 0, 5]) k.win(x, 1.2, -19.45, 2, 1.7); const m = k.done('rink'); m.position.set(WEST - 6, .4, ROW(4) + 24); town.add(m); }
   // cabins and trees on the lower slopes, clear of the run
-  for (const [x, z, a] of [[-150, -196, .3], [-108, -216, -.2], [-196, -222, .5], [-66, -204, .1], [138, -200, -.4], [168, -228, .2]]) { const y = ground(x, z); again('chalet', x, z, a, town, y - .4).scale.setScalar(.62); }
+  for (const [x, z, a] of [[-150, -196, .3], [-108, -216, -.2], [-196, -222, .5], [-66, -204, .1], [138, -200, -.4], [168, -228, .2]]) { const y = ground(x, z); still.add(kept.chalet, x, z, a, y - .4, .62); }
   { const list = []; const free = (x, z) => !(Math.abs(x - RUN.x) < RUN.half + 5 && z > RUN.z - RUN.long - 8 && z < RUN.z + 4) && ![[-150, -196], [-108, -216], [-196, -222], [-66, -204], [138, -200], [168, -228]].some(a => Math.hypot(a[0] - x, a[1] - z) < 15);
     for (let i = 0; i < 900 && list.length < 400; i++) { const x = -420 + seeded() * 700, z = -420 + seeded() * 590, y = ground(x, z); if (y > 95 || z > -172 && x > -246 && x < 148 || z > ROW(5) + 12 && z < ROW(5) + 39 || !free(x, z)) continue; list.push([x, y - .4, z, 1 + seeded() * .9]); }
     for (let i = 0; i < 26; i++) { const x = -236 + i * 15 + seeded() * 6; list.push([x, .1, ROW(5) + 39 + seeded() * 3, .8 + seeded() * .5]); }
     const fir = new Kit().cyl(.2, .26, 1.4, 0, 0, 0, '#6b4a30', 5); for (let i = 0; i < 3; i++) fir.cone(2.1 - i * .55, 2.7, 0, 1 + i * 1.6, 0, i % 2 ? '#2f7350' : '#286546', 7); const b = fir.done('p').getObjectByName('body').geometry, one = new T.Object3D(); // merged by area, so the ones off screen are skipped
     const parts = new Map(); for (const [x, y, z, s] of list) { one.position.set(x, y, z); one.rotation.y = seeded() * 6; one.scale.setScalar(s); one.updateMatrix(); const k = Math.floor(x / 180) + ',' + Math.floor(z / 180); if (!parts.has(k)) parts.set(k, []); parts.get(k).push(b.clone().applyMatrix4(one.matrix)); }
-    const body = again('pine', 0, 0).getObjectByName('body').material; for (const p of parts.values()) { const m = new T.Mesh(mergeGeometries(p), body); m.castShadow = m.receiveShadow = true; town.add(m); } }
+    for (const p of parts.values()) { const m = new T.Mesh(mergeGeometries(p), mats.body); m.castShadow = m.receiveShadow = true; town.add(m); } }
   for (const x of [12, 23]) again('pine', block(2)[0] - 21 + x, block(2)[1] + 14);
+  still.done();
 
   // ---------- the lift ----------
   const A = [-4, -172], B = [-4, RUN.z - RUN.long + 14], along = k => { const z = mix(A[1], B[1], k); return [A[0], ground(A[0], z) + 9 + 5 * Math.sin(k * Math.PI), z]; };
