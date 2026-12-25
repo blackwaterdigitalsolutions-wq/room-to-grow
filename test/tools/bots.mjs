@@ -45,6 +45,6 @@ export const bots = {
   everything: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, p = G.takePlan(s, o, q); if (p.cash < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
 export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2) {
   const s = G.newGame(seed, level, story, n); let win = 0, nw4 = null;
-  for (let w = 0; w < weeks; w++) { bots[bot](s); G.step(s); s.report = null; if (s.ev) G.resolve(s, Math.min(G.evView(s).c.length - 1, G.rnd(s) < .6 ? 0 : 1)); if (watch) watch(s); if (w === 206) nw4 = G.stake(s); if (s.over === 'win') win = s.week; if (s.over === 'win' || s.over === 'time') s.over = null; if (s.over) break; }
+  for (let w = 0; w < weeks; w++) { bots[bot](s); G.step(s); s.report = null; if (s.ev) G.resolve(s, Math.min(G.evView(s).c.length - 1, G.rnd(s) < .6 || G.evView(s).t === 'An offer for everything' ? 0 : 1)); if (watch) watch(s); if (w === 206) nw4 = G.stake(s); if (s.over === 'win') win = s.week; if (s.over === 'win' || s.over === 'time') s.over = null; if (s.over) break; }
   return { s, win, bust: s.over === 'bust', worth: nw4 ?? G.stake(s) };
 }
