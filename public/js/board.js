@@ -15,7 +15,7 @@ const LEAN = {
 const BASK = { pay: { n: 'Raise your salary', len: 13 }, out: { n: 'Pay money out', len: 13 }, sell: { n: 'Sell new shares', len: 13 }, buy: { n: 'Make big purchases', len: 52 } };
 const BIG = .15, holdsVote = s => !s.pub.on || s.pub.own >= .5, bigDeal = s => mcap(s) * BIG;
 const boardOk = (s, k) => holdsVote(s) || (s.board.ok[k] || 0) > s.week, buyOk = (s, price) => price <= bigDeal(s) || boardOk(s, 'buy');
-const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them under Company, Money.`;
+const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them at the bank, under Go public.`;
 // trust moves a director toward your side, whichever side that is
 function boardLean(s, x, k, side = 1) { let v = LEAN[k][x.v]; if (x.v === 'safe') { const l = ltv(s); if (k === 'sell' && l > .4) v = 1.5; if (k === 'buy') v = l > .5 ? -2 : .5; } return v + side * (x.t - 50) / 20 > 0; }
 const boardTally = (s, k, side = 1) => s.board.seats.filter(x => boardLean(s, x, k, side)).length;

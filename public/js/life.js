@@ -180,7 +180,7 @@ EV.push(
     c: h => [[`Take it all for ${usd(h.rooms * 110)}`, s => { pay(s, h.rooms * 110); h.cond += 6; say(s, 'The green grows on you. People photograph it.', 'good'); }], ['Keep the old chairs', () => { }]] });
 // ---------- goals, added at the end because saves store their position ----------
 GO.push(
-  { t: 'Hire a general manager', h: 'A good one lifts a hotel every single week. Look under Company, then People.', r: 1e4, go: 'people', p: s => mine(s).some(h => h.gm) ? 1 : 0 },
+  { t: 'Hire a general manager', h: 'A good one lifts a hotel every single week. Look at your office, under Managers.', r: 1e4, go: 'people', p: s => mine(s).some(h => h.gm) ? 1 : 0 },
   { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && (s.me.paid || s.me.divs > 0) ? 1 : 0 },
   { t: 'Buy your first home', h: 'You have been sleeping above the lobby.', r: 0, go: 'shop', p: s => s.me ? (Object.keys(s.me.things).some(k => THING[k].cat === 'home') ? 1 : Math.min(.99, s.me.cash / THING.loft.c)) : 0 },
   { t: 'Win an auction', h: 'New lots arrive every nine weeks.', r: 0, go: 'auction', p: s => s.wins ? 1 : 0 },
@@ -255,5 +255,5 @@ EV.push({ t: 'The board meets', skip: 1, p: (h, s, x) => SEAT[s.board.seats[x.i]
   b: (h, s, x) => { const v = s.board.seats[x.i].v; return BRING[v].t(bringCost(s, v)); },
   c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
 // ---------- which screens are open yet ----------
-Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
-Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13.', rich: LOCK.you });
+Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, firms: s => OPEN.labs(s), stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
+Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', firms: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13.', rich: LOCK.you });

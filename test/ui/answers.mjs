@@ -5,7 +5,7 @@ let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 's
 Object.assign(s, { ev: null, report: null, over: null }); s.co.you.cash = 9e7; s.me.cash = 4e6; s.co.mer.cool = 0; if (!s.done.includes(10)) s.done.push(10); s.team.ops = { r: 'ops', k: 2, name: 'Nora Tan', pay: 900, face: 44 }; s.pool = [{ ...s.team.ops, k: 4, name: 'Luca Marsh', pay: 1500 }];
 const h = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))); h.cool = 0; h.work = null; const own = G.mine(s)[0]; own.work = null; own.mgr = true;
 const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_); await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]');
-const nav = async (k, sub) => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click(`#nav [data-v=${k}]`); if (sub) await p.click(`#subs [data-v=${sub}]`); };
+const nav = async (k, sub) => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#goto'); await p.click(k === 'hotel' ? `#body [data-a=sel][data-v="${own.id}"]` : `#body .tile[data-v=${k}]`); if (sub) await p.click(`#subs [data-v=${sub}]`); };
 const inView = sel => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(), v = document.getElementById('body').getBoundingClientRect(); return r.top >= v.top - 1 && r.bottom <= v.bottom + 1; }, sel);
 const heard = () => p.locator('#toast').textContent(), low = sel => p.locator(sel).evaluate(e => { e.value = e.min; e.dispatchEvent(new Event('input', { bubbles: true })); });
 const want = async () => +(await p.locator('#body').innerText()).match(/, (\d+)% of value/)[1];
@@ -19,5 +19,5 @@ await nav('stocks', 'rivals'); assert.doesNotMatch(await p.locator('#body').inne
 // a sitting department head
 await nav('money', 'team'); await p.click('[data-a=hire][data-v="0"]'); assert.match(await p.locator('#dlg').innerText(), /Nora Tan.*leaves today and Luca Marsh/s); assert.match(await p.locator('#dlg').innerText(), /\$6,000 now/); await p.click('dialog [data-a=hireok]'); assert.match(await p.locator('#body').innerText(), /Luca Marsh, skill 4/);
 // the rate switch and the forecast
-await nav('hotel'); await p.click(`#body [data-a=sel][data-v="${own.id}"]`); const sw = p.locator('[data-a=mgr]'); assert.equal(await sw.getAttribute('aria-checked'), 'true'); await sw.click(); assert.equal(await sw.getAttribute('aria-checked'), 'false'); assert.match(await p.locator('#ratefc').innerText(), /a week/);
+await nav('hotel'); const sw = p.locator('[data-a=mgr]'); assert.equal(await sw.getAttribute('aria-checked'), 'true'); await sw.click(); assert.equal(await sw.getAttribute('aria-checked'), 'false'); assert.match(await p.locator('#ratefc').innerText(), /a week/);
 await b.close(); assert.deepEqual(errs, []); console.log('Offers are answered on screen and costly choices ask first.');
