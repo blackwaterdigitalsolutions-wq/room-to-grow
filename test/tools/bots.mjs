@@ -44,6 +44,8 @@ export const bots = {
   // the full player, who also grows a head office and hands the daily work to executives
   chief: s => { bots.full(s); office(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
+  // reckless, and spends a line of credit to its limit as well
+  maxed: s => { if (!s.cl) G.openCredit(s); else { G.raiseCredit(s); if (s.co.you.cash < 3e5) G.drawCredit(s, G.creditFree(s)); } bots.reckless(s); },
   credit: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); },
   // steady, plus better amenities and extra rooms that pay back within about three years, rooms only once there are three hotels
   builder: s => { bots.steady(s); if (s.week % 4) return; for (const h of G.mine(s)) { if (h.work || h.cond < 55) continue; const o = [...h.am.filter(k => G.amUp(h, k) === 1).map(k => ['better', k]), ['wing', 10], ['wing', 20], ['wing', 40]].map(([k, a]) => [k, a, G.workGain(s, h, k, a) * 52 / G.workBill(s, h, k, a)]).filter(x => x[2] > (x[0] === 'better' ? .4 : .3) && (x[0] === 'better' || G.mine(s).length > 2) && s.co.you.cash > G.workCost(s, h, x[0], x[1]) + 1e5).sort((a, b) => b[2] - a[2])[0]; if (o) G.doWork(s, h, o[0], o[1]); } },

@@ -275,6 +275,24 @@ The first overdrawn week brings a call from the bank. The six week clock is unch
 
 Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 27% of the time (the goal is over 55%) and everything 17% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
 
+## Line of credit and stock options
+
+Both are in capital.js. A game that never uses them plays exactly as before.
+
+- The limit is 12% of what the hotels are worth, or half a year of profit, whichever is less. It costs 1% to open and half a percent a year to keep. Interest is 3 points above the loan rate.
+- What is used counts in debt against hotels, in coverage and in what the bank will lend. It can be used up to 80% of hotel value, where ordinary loans stop at 70%.
+- A recession halves the limit once. Anything over it is paid back over about 13 weeks.
+- Options are 0.25%, 0.5% or 1% of the company, for 10%, 20% or 30% less pay. A quarter vests after a year, then a sixteenth every 13 weeks.
+
+The simulated player "maxed" is reckless with its credit line always full. 60 runs each, Starlite:
+
+| Level | Reckless goes bust | Maxed goes bust |
+|---|---|---|
+| Standard | 27% | 57% |
+| Hard | 25% | 47% |
+
+The other simulated players do not use either feature. Numbers here are first guesses, for issue 72 to settle.
+
 ## Running the farm, laundry and booking app
 
 The defaults are how these always worked, so a player who never opens them gets the same game. Checked on 24 full games: every final net worth matched to the dollar.
