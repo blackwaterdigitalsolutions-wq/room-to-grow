@@ -59,7 +59,7 @@ function tidyBiz(k, b) {
   const int = (v, hi, d) => Number.isInteger(v) && v >= 0 && v <= hi ? v : d;
   if (OPT[k]) for (const o in OPT[k]) b[o] = int(b[o], OPT[k][o] - 1, { grade: 1, crew: 1 }[o] || 0);
   if (k === 'farm') { b.crop = Object.hasOwn(CROP, b.crop || '') ? b.crop : 'mix'; b.next = Object.hasOwn(CROP, b.next || '') ? b.next : null; b.hv = Number.isFinite(b.hv) ? clamp(b.hv, .2, 2) : 1; }
-  if (SITE.c[k]) { const seen = []; b.at = (Array.isArray(b.at) ? b.at : []).filter(x => x && int(x.c, 2, -1) >= 0 && !seen.includes(x.c) && seen.push(x.c)).map(x => ({ c: x.c, w: int(x.w, SITE.w, 0) })); }
+  if (SITE.c[k]) { const seen = []; b.at = (Array.isArray(b.at) ? b.at : []).filter(x => x && int(x.c, CITY.length - 1, -1) >= 0 && !seen.includes(x.c) && seen.push(x.c)).map(x => ({ c: x.c, w: int(x.w, SITE.w, 0) })); }
   if (k === 'laundry') b.tight = b.tight ? 1 : 0; if (k === 'app') b.down = int(b.down, DOWNFOR, 0); return b;
 }
 function ventureStart(s) { for (const k in s.biz) { if (!BIZ[k]) delete s.biz[k]; else tidyBiz(k, s.biz[k]); } }

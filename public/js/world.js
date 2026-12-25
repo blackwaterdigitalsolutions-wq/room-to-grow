@@ -53,6 +53,6 @@ function give2(s, c, k) { const g = Object.hasOwn(GIFTS, k) && GIFTS[k]; if (!g 
 function worldStart(s) {
   const m = s.me, int = (v, hi, d = 0) => Number.isInteger(v) && v >= 0 && v <= hi ? v : d, c = m.club && typeof m.club === 'object' ? m.club : {};
   m.club = { coach: int(c.coach, 2), squad: int(c.squad, 2, 1), tix: int(c.tix, 2, 1), fans: Number.isFinite(c.fans) ? clamp(c.fans, 0, 100) : 50, young: int(c.young, 3), park: int(c.park, PARK.length), work: int(c.work, PARKW), titles: int(c.titles, 999), last: Array.isArray(c.last) && c.last.length === 2 && c.last.every(Number.isInteger) ? c.last : null };
-  m.gifts = [...new Set(Array.isArray(m.gifts) ? m.gifts : [])].filter(g => typeof g === 'string' && /^[012]/.test(g) && Object.hasOwn(GIFTS, g.slice(1)));
+  m.gifts = [...new Set(Array.isArray(m.gifts) ? m.gifts : [])].filter(g => { const m = typeof g === 'string' && /^(\d{1,2})([a-z]+)$/.exec(g); return !!m && !!CITY[+m[1]] && String(+m[1]) === m[1] && Object.hasOwn(GIFTS, m[2]); });
   for (const k in m.things) { const x = m.things[k]; if (x.up !== undefined) x.up = int(x.up, RENO.length); if (x.work !== undefined) x.work = int(x.work, 10); if (x.let !== undefined) x.let = x.let ? 1 : 0; if (x.add !== undefined) x.add = Number.isFinite(x.add) ? clamp(x.add, 0, THING[k].c) : 0; }
 }
