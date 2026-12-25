@@ -112,7 +112,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (pad !== d.pad) { pad = d.pad; if (W) aim(); }
     busy = d.busy.map(b => clamp(b, .5, 1.7));
     const look2 = [at, d.night, d.season].join(); if (mood !== look2) {
-      mood = look2; night = d.night; const season = d.season, snow = !!(def.snow && def.snow(season)), c = cities[at]; setSnow(snow ? 1 : 0); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
+      mood = look2; night = d.night; const season = d.season, cover = def.snow ? +def.snow(season) : 0, snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
       const sky = { bg: snow ? night ? '#5b7fa0' : '#dbe6ee' : night ? '#1f4d4a' : '#86b566', hemi: [night ? '#6d8fd0' : '#d8efff', night ? '#4a5378' : '#b9a98c', night ? snow ? 1.3 : 1.9 : snow ? 2 : 2.3], sun: [night ? '#8fb0ff' : '#fff1d6', night ? .8 : snow ? 2.9 : 3.2], ...def.sky && def.sky(season, night) };
       scene.background.set(sky.bg); hemi.color.set(sky.hemi[0]); hemi.groundColor.set(sky.hemi[1]); hemi.intensity = sky.hemi[2]; sun.color.set(sky.sun[0]); sun.intensity = sky.sun[1];
       town.traverse(m => { if (m.name === 'lit') { m.visible = !!night; m.geometry.setDrawRange(0, Math.round(m.geometry.index.count / 6 * .55) * 6); } }); for (const t of things.values()) if (t.G) lamps(t.G); shade = true; }

@@ -495,7 +495,7 @@
   const charts = () => { if (pickd && tab === 'stocks') lines('stk', [S.mkt.q[pickd].h], [chg(pickd, 104) < 0 ? 'var(--hot)' : 'var(--good)'], null, 0, true); lines('spark', [H().hist.length ? H().hist : [0]], ['var(--hot)']); const f = foes(S); if ($('mine')) lines('mine', [S.nw.map(x => x[0] || 0)], ['var(--hot)']); lines('worth', [0, ...f.map(o => RIV.indexOf(o) + 1)].map(k => S.nw.map(r => r[k] || 0)), ['var(--hot)', ...f.map(o => LINE[o])], ['You', ...f.map(o => CO[o])], GOAL); };
   function earn() { for (const [k, n, , f] of BADGE) if (!badges.includes(k) && f(S)) { badges.push(k); say(S, `New badge: ${n}.`, 'goal'); sfx.win(); try { localStorage.setItem('roomtogrow-badges', JSON.stringify(badges)); } catch (e) { } } }
   // ---------- the cities in 3D. The drawn street stays for the ones listed here, slow phones and reduced motion ----------
-  const DRAWN = [2, 3, 4, 5, 9, 10, 11, 12]; let st3 = null, st3state = '', hurt = false; const pref3 = () => { try { return localStorage.getItem('rtg-3d'); } catch (e) { return null; } }, want3 = () => !hurt && (pref3() === 'on' || pref3() !== 'off' && !calm), in3 = () => $('city').classList.contains('three');
+  const DRAWN = [2, 3, 4, 5, 10, 12]; let st3 = null, st3state = '', hurt = false; const pref3 = () => { try { return localStorage.getItem('rtg-3d'); } catch (e) { return null; } }, want3 = () => !hurt && (pref3() === 'on' || pref3() !== 'off' && !calm), in3 = () => $('city').classList.contains('three');
   const dark = matchMedia('(prefers-color-scheme:dark)'), isNight = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : dark.matches; };
   dark.addEventListener('change', () => { if (S && st3) street(); });
   function three(pops) {
