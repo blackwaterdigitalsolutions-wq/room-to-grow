@@ -69,6 +69,22 @@ From $10M on, a call comes every 3 to 5 weeks (CALL in empire.js). Each one fits
 - An empire that buys for ten years and answers at random, 48 games: about $265M and 26 hotels, against about $320M and 29 without the calls. It can still own every room in a city. A call may cost money. It must not stop growth.
 - Four styles for five years from the same 17 starts. Best finish: heavy debt 10, improving hotels 5, no debt 1, one city 1. Debt leads, but does not always win.
 
+## Company investments
+
+A building bought at a fair price earns 5 to 7% a year in rent after upkeep, plus 3% growth, over ten years and 60 games of each kind. Selling one straight back loses money. The bank does not lend against them.
+
+The steady player on Standard, 60 games each, also investing:
+
+| Extra | Win | Bust | Worth after four years |
+|---|---|---|---|
+| Nothing | 97% | 0% | $27.1M |
+| Spare cash into buildings | 95% | 0% | $23.3M |
+| Spare cash into shares | 95% | 0% | $20.8M |
+| Borrowed money into buildings | 97% | 0% | $20.0M |
+| Borrowed money into shares | 97% | 0% | $18.7M |
+
+Hotels should stay the best use of money while there are good ones to buy. If any row beats Nothing, look at PLOT in invest.js.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
@@ -104,71 +120,71 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+------+------+------+--------+
     |            | win  | week | bust | worthM |
     +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 3%   | 1.9    |
+    | idle       | 0%   | -    | 0%   | 1.9    |
     | tidy       | 2%   | 209  | 0%   | 5.4    |
-    | steady     | 98%  | 110  | 2%   | 30     |
-    | full       | 100% | 132  | 2%   | 25.1   |
-    | chief      | 95%  | 140  | 3%   | 23.5   |
-    | reckless   | 52%  | 117  | 72%  | 5.3    |
-    | credit     | 97%  | 78   | 40%  | 36.6   |
-    | builder    | 95%  | 144  | 10%  | 22     |
-    | everything | 97%  | 70   | 57%  | 38.2   |
+    | steady     | 100% | 111  | 0%   | 31.8   |
+    | full       | 100% | 132  | 0%   | 26.2   |
+    | chief      | 97%  | 140  | 0%   | 23.2   |
+    | reckless   | 85%  | 168  | 20%  | 14.6   |
+    | credit     | 98%  | 78   | 8%   | 45.5   |
+    | builder    | 100% | 144  | 0%   | 24.1   |
+    | everything | 98%  | 70   | 15%  | 49.9   |
     +------------+------+------+------+--------+
     normal, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 3%   | 1.4    |
-    | tidy       | 2%  | 195  | 2%   | 4.7    |
-    | steady     | 95% | 151  | 5%   | 26.7   |
-    | full       | 98% | 154  | 5%   | 20.3   |
-    | chief      | 92% | 158  | 5%   | 18.6   |
-    | reckless   | 37% | 175  | 83%  | 4.6    |
-    | credit     | 78% | 97   | 62%  | 22.3   |
-    | builder    | 90% | 158  | 10%  | 17.3   |
-    | everything | 87% | 93   | 67%  | 22.9   |
+    | idle       | 0%  | -    | 2%   | 1.4    |
+    | tidy       | 2%  | 195  | 0%   | 4.7    |
+    | steady     | 97% | 153  | 0%   | 27.1   |
+    | full       | 97% | 154  | 0%   | 20.7   |
+    | chief      | 93% | 158  | 0%   | 18.6   |
+    | reckless   | 65% | 175  | 27%  | 12     |
+    | credit     | 97% | 108  | 10%  | 36.9   |
+    | builder    | 95% | 158  | 0%   | 18.7   |
+    | everything | 98% | 95   | 17%  | 46.5   |
     +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 18%  | 0.9    |
-    | tidy       | 0%  | -    | 12%  | 3.7    |
-    | steady     | 73% | 172  | 13%  | 14.8   |
-    | full       | 80% | 168  | 12%  | 16.1   |
-    | chief      | 75% | 169  | 18%  | 13.7   |
-    | reckless   | 25% | 177  | 63%  | 4.4    |
-    | credit     | 60% | 153  | 55%  | 15.9   |
-    | builder    | 70% | 178  | 23%  | 11.3   |
-    | everything | 62% | 147  | 67%  | 15.5   |
+    | idle       | 0%  | -    | 15%  | 0.9    |
+    | tidy       | 0%  | -    | 10%  | 3.7    |
+    | steady     | 77% | 172  | 10%  | 15.2   |
+    | full       | 80% | 168  | 8%   | 16.1   |
+    | chief      | 77% | 169  | 10%  | 13.1   |
+    | reckless   | 32% | 191  | 25%  | 6.3    |
+    | credit     | 80% | 158  | 17%  | 22.9   |
+    | builder    | 72% | 176  | 12%  | 11.4   |
+    | everything | 82% | 151  | 28%  | 37.2   |
     +------------+-----+------+------+--------+
     normal, mess
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 17%  | 1.9    |
-    | tidy       | 12% | 198  | 3%   | 7.6    |
-    | steady     | 95% | 93   | 8%   | 25.9   |
-    | full       | 92% | 132  | 12%  | 22.8   |
-    | chief      | 85% | 129  | 13%  | 18.1   |
-    | reckless   | 75% | 94   | 68%  | 7.6    |
-    | credit     | 95% | 80   | 43%  | 32.5   |
-    | builder    | 90% | 110  | 17%  | 21.5   |
-    | everything | 95% | 75   | 58%  | 37.6   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 13%  | 1.9    |
+    | tidy       | 12%  | 198  | 0%   | 7.6    |
+    | steady     | 100% | 93   | 0%   | 26.5   |
+    | full       | 98%  | 134  | 0%   | 23.6   |
+    | chief      | 93%  | 129  | 0%   | 19.9   |
+    | reckless   | 93%  | 102  | 27%  | 16.5   |
+    | credit     | 100% | 84   | 2%   | 44.9   |
+    | builder    | 100% | 136  | 2%   | 23.6   |
+    | everything | 100% | 75   | 15%  | 57.5   |
+    +------------+------+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 92%  | -0.2   |
-    | tidy       | 0%  | -    | 10%  | 1.5    |
-    | steady     | 92% | 157  | 12%  | 18.6   |
-    | full       | 93% | 156  | 8%   | 21.2   |
-    | chief      | 90% | 157  | 17%  | 18.1   |
-    | reckless   | 7%  | 172  | 95%  | 0.3    |
-    | credit     | 77% | 102  | 47%  | 21.1   |
-    | builder    | 85% | 166  | 10%  | 14.6   |
-    | everything | 82% | 93   | 67%  | 26.1   |
+    | idle       | 0%  | -    | 88%  | -0.2   |
+    | tidy       | 0%  | -    | 7%   | 1.5    |
+    | steady     | 95% | 157  | 0%   | 19.6   |
+    | full       | 95% | 148  | 0%   | 22     |
+    | chief      | 95% | 153  | 2%   | 19.4   |
+    | reckless   | 12% | 168  | 60%  | 0.1    |
+    | credit     | 93% | 104  | 18%  | 30.5   |
+    | builder    | 93% | 167  | 0%   | 15.7   |
+    | everything | 95% | 99   | 10%  | 43.6   |
     +------------+-----+------+------+--------+
 
 ## The first deal
@@ -215,3 +231,16 @@ All of this is bought with personal money (world.js). A player who never touches
 | Teacher, Stars, Cheap | $746k | 2.00 | 87 |
 
 Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.
+
+## When the money runs out
+
+The first overdrawn week brings a call from the bank. The six week clock is unchanged.
+
+| Way out | Cost |
+|---|---|
+| Rescue loan | 10% more than you get, 18% a year, due in 52 weeks, one at a time |
+| Time from the bank | 13 weeks without payments, interest added to the loan at 2 points more, no borrowing, no salary, once in two years |
+| Your own money | your own money |
+| Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
+
+Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 27% of the time (the goal is over 55%) and everything 17% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.

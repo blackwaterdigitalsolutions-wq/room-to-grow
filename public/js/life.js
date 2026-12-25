@@ -51,7 +51,7 @@ const BIZ = {
   app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
-function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || { lv: 0, w: 0, paid: 0 }; if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; b.paid += c; b.w = 10; return true; }
+function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || { lv: 0, w: 0, paid: 0 }; if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
 const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
 const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0);
 const SIG = { bed: { n: 'The bed', w: ['Cloud', 'Feather', 'Harbor', 'Hush'], e: 'Bed' }, dish: { n: 'A breakfast dish', w: ['Golden', 'Sunday', 'Lighthouse', 'Maple'], e: 'Toast' }, drink: { n: 'A house drink', w: ['Sunset', 'Velvet', 'Copper', 'Alpine'], e: 'Fizz' }, bath: { n: 'A bath ritual', w: ['Salt', 'Cedar', 'Slow', 'Moon'], e: 'Soak' }, hello: { n: 'A welcome', w: ['Warm', 'Lantern', 'Porch', 'First'], e: 'Hello' } };
@@ -61,7 +61,7 @@ const topSigs = s => [...s.sig.list].sort((a, b) => b.q - a.q).slice(0, 3);
 // ---------- interiors ----------
 const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }, nord: { n: 'Nordic', c: ['#eeeae2', '#dfd8cb', '#5d7a80'], s: 0 }, deco: { n: 'Art deco', c: ['#24434c', '#1b343b', '#d9a441'], s: 1 }, garden: { n: 'Garden', c: ['#dde8d2', '#c7d8b8', '#4f8a5b'], s: 2 }, night: { n: 'Midnight', c: ['#3b3557', '#302b48', '#e39a86'], s: 0 }, diner: { n: 'Diner', c: ['#f7ddd0', '#efc7b5', '#c93a26'], s: 2 } };
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * (1 - skill(s, 'dev') * .03));
-function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
+function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
 function setPx(s) { const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0) * (1 + dept(s, 'prod') * .15); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
@@ -84,14 +84,14 @@ const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1;
-function setPay(s, i) { if (!(PAYS[i] >= 0) || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
-const divMax = s => Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
+function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
+const divMax = s => s.hold ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
 function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the board votes on payouts you ask for, see payOut
-  reprice(s, -x); s.co.you.cash -= x; const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
+  reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
 const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
-function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); s.me.cash -= x; s.co.you.cash += x; say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
+function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') { s.me.rec = [0, 0]; s.me.club = freshClub(); } return true; }
 function meWeek(s) {
@@ -243,7 +243,7 @@ function lawWeek(s) {
     else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) s.ev = { i: EVI('The city opens an inquiry'), x: { c } };
   }
 }
-// saves remember events by position, so add new ones at the end of CALL in empire.js
+// saves remember events by position, so add new ones after the last one in money.js
 EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Calloway', face: 61, bg: '#4a5a6a' }), f: () => null,
   b: (h, s, x) => `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The line is half. But this city needs a park, and I am a reasonable woman."`,
   c: (h, s, x) => { const c = x.c, r = lawRow(s, c), d = lawDeal(s, c), f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];

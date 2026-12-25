@@ -24,22 +24,22 @@ function newPlots(s) {
 }
 // ---------- buildings ----------
 // a full or half empty building says what it earns today. The board has a say in big ones, as with hotels
-function buyPlot(s, id) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; f.list.splice(i, 1); f.own.push(b); b.paid = p; say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
+function buyPlot(s, id) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; book(s, 'prop', -p); f.list.splice(i, 1); f.own.push(b); b.paid = p; say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
 const plotSale = (s, b) => Math.round(plotVal(s, b) * CUT);
-function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
+function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; book(s, 'prop', p); say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
 function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if (!b || !ASK[i]) return false; b.ask = i; return true; }
 // ---------- shares ----------
 // only ordinary companies. A stake in a rival is yours to hold, because it counts toward a buyout
 function fundTrade(s, y, x) { // x is dollars, negative sells
   const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] || !(p > 0) || !Number.isFinite(x) || !x) return false;
-  if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !buyOk(s, x)) return false; c.cash -= x; s.fund.port[y] = { n: (h ? h.n : 0) + x * (1 - FEE) / p, cost: (h ? h.cost : 0) + x }; return true; }
-  if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; c.cash += n * p * (1 - FEE); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
+  if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !buyOk(s, x)) return false; c.cash -= x; book(s, 'prop', -x); s.fund.port[y] = { n: (h ? h.n : 0) + x * (1 - FEE) / p, cost: (h ? h.cost : 0) + x }; return true; }
+  if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; c.cash += n * p * (1 - FEE); book(s, 'prop', n * p * (1 - FEE)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 // ---------- the week ----------
 // rent and dividends reach company cash and the books before anything else happens that week
 function fundPay(s) {
   const f = s.fund, rent = rentNet(s); let div = 0; if ((s.week + 1) % 13 === 0) for (const y in f.port) div += f.port[y].n * priceOf(s, y) * STOCK[y].d / 4; div = Math.round(div); f.div = div || f.div;
-  s.co.you.cash += rent + div; Object.assign(s.led, { rent, div, net: s.led.net + rent + div }); s.qtr.net += rent + div;
+  s.co.you.cash += rent + div; book(s, 'rent', rent + div); Object.assign(s.led, { rent, div, net: s.led.net + rent + div }); s.qtr.net += rent + div;
 }
 function fundWeek(s) {
   const f = s.fund, e = econ(s), gone = [];
