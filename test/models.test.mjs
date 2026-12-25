@@ -1,10 +1,10 @@
 // The 3D model pack builds, fits its lots, and only uses names from the game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
-const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupancy, plot, PLOT, PLACES, onRoof, dress, drop, COMPANY, signMats } = await import('../models/models.js');
+const { Box3, Vector3, Matrix4, Group, Mesh, MeshStandardMaterial, BoxGeometry } = await import('three'), tools = await import('../models/tools.js'), { addHotels, repaint, list, make, size, setOccupancy, plot, PLOT, PLACES, onRoof, dress, drop, COMPANY, signMats } = await import('../models/models.js');
 const built = Object.fromEntries(list.map(m => [m.id, make(m.id)]));
 const tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += o.geometry.index.count / 3; }); return n; };
 
@@ -63,19 +63,30 @@ test('lit windows follow how full the hotel is', () => {
   setOccupancy(g, 0); assert.equal(lit.drawRange.count, 0); setOccupancy(g, .5); assert.ok(Math.abs(lit.drawRange.count / all - .5) < .01); setOccupancy(g, 1); assert.equal(lit.drawRange.count, all);
 });
 test('hotel signs only use hotel names from the game', () => {
-  const src = readFileSync(new URL('../models/models.js', import.meta.url), 'utf8'), game = readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8').toLowerCase();
-  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY', 'SKI LIFT'];
+  const src = ['models.js', ...readdirSync(new URL('../models/cities/', import.meta.url)).map(f => 'cities/' + f)].map(f => readFileSync(new URL('../models/' + f, import.meta.url), 'utf8')).join('\n'), game = (readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8') + readFileSync(new URL('../public/js/cities.js', import.meta.url), 'utf8')).toLowerCase();
+  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY', 'SKI LIFT', 'BANK', 'PROPERTY', 'DINER'];
   for (const [, n] of src.matchAll(/(?:sign|brand)\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
   assert.ok(!/[^\x00-\x7F]/.test(src), 'plain ASCII');
 });
-test('the packed 3D street is up to date', async () => {
-  const { pack } = await import('../models/build.mjs'); assert.ok(await pack(false) === readFileSync(new URL('../public/js/street3d.js', import.meta.url), 'utf8'), 'run "npm run street" and commit public/js/street3d.js');
+const { names, pack } = await import('../models/build.mjs'), cities = Object.fromEntries(await Promise.all(names.map(async n => [n, await import(`../models/cities/${n}.js`)]))), { modelOf } = await import('../models/street.js'), at = f => new URL('../' + f, import.meta.url);
+test('the packed 3D files are up to date, and saved for playing offline', async () => {
+  const files = await pack(), sw = readFileSync(at('public/sw.js'), 'utf8'); for (const f in files) { assert.ok(files[f] === readFileSync(at('public/js/' + f), 'utf8'), `run "npm run street" and commit public/js/${f}`); assert.ok(sw.includes(`'js/${f}'`), `${f} is missing from sw.js`); }
 });
-test('every hotel in both 3D cities gets a model of its own size, and keeps its style when it changes hands', async () => {
-  const { modelOf } = await import('../models/street.js'); const used = new Set();
-  for (let d = 0; d < 6; d++) for (let id = 1; id < 40; id++) for (const t of [1, 2, 3]) { const h = { d, id, t, cond: 80 }, m = modelOf(h); assert.equal(size[m], t, `${m} d${d}`); assert.equal(modelOf({ ...h, o: 'mer' }), m); used.add(d > 2 ? 'pine ' + m : m); }
-  for (const m of ['skiInn', 'lodge', 'summitLodge']) assert.ok(used.has('pine ' + m) && !used.has(m), m); for (const m of ['bungalows', 'palazzo', 'resort']) assert.ok(!used.has('pine ' + m), m);
+test('every hotel in every 3D city gets a model of its own size, and keeps its style when it changes hands', () => {
+  const used = {}; for (const n in cities) { const c = cities[n].city; used[n] = new Set(); for (const k in c.hotels) { assert.equal(c.hotels[k].length, 3, k); addHotels(c.hotels[k]); } for (let d = 0; d < 3; d++) for (let id = 1; id < 40; id++) for (const t of [1, 2, 3]) { const h = { d, id, t, cond: 80 }, m = modelOf(h, c); assert.equal(size[m], t, `${m} in ${n}`); assert.equal(modelOf({ ...h, o: 'mer' }, c), m); used[n].add(m); } }
+  for (const m of ['skiInn', 'lodge', 'summitLodge']) assert.ok(used.pine.has(m) && !used.avalon?.has(m), m); for (const m of ['bungalows', 'palazzo', 'resort']) assert.ok(!used.pine.has(m), m);
+});
+test('a city style of its own fits the lot, carries the hotel name, takes the paint color and has windows to light', () => {
+  for (const n in cities) for (const [k, list] of Object.entries(cities[n].city.hotels || {})) list.forEach((h, i) => { const g = make(h.id), s = new Box3().setFromObject(g).getSize(new Vector3()), body = o => o.getObjectByName('body').geometry.attributes.color.array; assert.ok(s.x < 46 && s.z < 36, `${h.id} is ${s.x} x ${s.z}`); assert.ok(signs(g).some(o => o.userData.sign.kind === 'hotel'), `${h.id} sign`); assert.ok(g.getObjectByName('lit'), `${h.id} windows`); assert.ok(tris(g) < 65e3, `${h.id} has ${tris(g)}`); if (i === 2) assert.ok(s.y > 25, `${h.id} is only ${s.y} high`); const was = Buffer.from(body(g)); repaint(g, h.id, '#3355ff'); assert.ok(!was.equals(Buffer.from(body(g))), `${h.id} ignores paint`); });
+});
+// builds the scenery without a screen: the town is flat, nothing in front hides a hotel, and every season and night works
+const stage = def => { const town = new Group(), scene = new Group(), mesh = (g, c) => { const m = new Mesh(g, new MeshStandardMaterial({ color: c })); town.add(m); return m; }, slab = (w, d, x, z, c, y = 0, h = .4) => { const m = mesh(new BoxGeometry(w, h, d), c); m.position.set(x, y - h / 2, z); return m; }, put = (id, x, z, ry = 0, to = town, y = .2) => { const g = make(id); g.position.set(x, y, z); g.rotation.y = ry; to.add(g); return g; }; return { town, scene, slab, put, again: put, streets: () => mesh(new BoxGeometry(1, 1, 1), '#fff'), bag: c => tools.bag(town, c), seeded: tools.random(20), calm: false, block: d => [tools.COL[tools.CITY_COL[d]], tools.ROW(def.order[d] * 2 + 1)] }; };
+for (const n of names.filter(n => n !== 'pine')) test(`${n}: flat streets, clear views, all seasons`, () => {
+  const { city: c, ground } = cities[n], at = stage(c), x = c.build(at); assert.deepEqual([...c.order].sort(), [0, 1, 2]); assert.equal(c.styles.length, 3); assert.ok(x.curb && x.group); for (const k of ['bank', 'hall', 'deals']) assert.equal(c.spots(at.block)[k].length, 3, k); for (const k of ['school', 'library', 'wing']) assert.equal(c.gifts(at.block)[k].length, 2, k);
+  for (let X = -220; X < 125; X += 15) for (let z = -145; z < 170; z += 15) assert.ok(Math.abs(ground(X, z)) < .01, `ground at ${X},${z}`);
+  const v = new Vector3(), M = new Matrix4(); at.town.updateMatrixWorld(true); at.town.traverse(o => { if (!o.geometry || o.material.blending === 2) return; const p = o.geometry.attributes.position, step = Math.max(1, Math.floor(p.count * (o.count || 1) / 60000)); for (let k = 0; k < (o.count ?? 1); k++) { if (o.isInstancedMesh) { o.getMatrixAt(k, M); M.premultiply(o.matrixWorld); } else M.copy(o.matrixWorld); for (let i = k % step; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(M); const far = Math.max(v.x - 122, v.z - 146); /* going back and left from here, a hotel plot starts this far away */ if (v.y < 7 || far <= 0 || v.x - far < -122 || v.z - far < -146) continue; assert.ok(v.y < far * .8 + 7, `${o.name || 'mesh'} is ${v.y.toFixed(1)} high at ${v.x.toFixed()},${v.z.toFixed()} and hides a hotel`); } } });
+  for (const season of [0, 1, 2, 3]) for (const night of [false, true]) { x.mood({ season, night, snow: !!c.snow?.(season), calm: false }); for (const t of [0, 7, 400]) x.move(t, .03, 0, 0, [1, 1.6, .6]); } x.mood({ season: 0, night: true, snow: false, calm: true }); x.move(0, 0, 0, 0, [1, 1, 1]);
 });
 test('the ski run is a clear slope and the town stands on flat ground', async () => {
-  const { ground } = await import('../models/pine.js'); for (let z = -200; z > -380; z -= 10) assert.ok(ground(34, z) > ground(34, z + 10), `slope at ${z}`); for (let x = -220; x < 125; x += 15) for (let z = -145; z < 170; z += 15) assert.ok(Math.abs(ground(x, z)) < .01, `${x},${z}`);
+  const { ground } = await import('../models/cities/pine.js'); for (let z = -200; z > -380; z -= 10) assert.ok(ground(34, z) > ground(34, z + 10), `slope at ${z}`); for (let x = -220; x < 125; x += 15) for (let z = -145; z < 170; z += 15) assert.ok(Math.abs(ground(x, z)) < .01, `${x},${z}`);
 });

@@ -3,10 +3,11 @@
 84 models for the 3D street (#62). `models.js` draws them all in code, so there
 are no binary files here.
 
-`street.js` builds the cities from the game's state. `pine.js` holds Pine Summit's
-mountain, ski run, lift and lake. `npm run street` packs it, the
-models and three.js into `public/js/street3d.js`, which the game loads by itself.
-Run it after any change here, or the tests fail.
+`street.js` builds the cities from the game's state. Each city is one file in
+`cities/`, see "Adding a city". `npm run street` packs `street.js`, the models and
+three.js into `public/js/street3d.js`, and each city into `public/js/city-NAME.js`,
+which loads the first time a player goes there. Run it after any change here, or the
+tests fail.
 
     import { make, list, setNight, setOccupancy } from './models.js';
     scene.add(make('corner'));
@@ -90,14 +91,52 @@ winter, the same seasons as the drawn city.
 
 ## The street
 
-- Port Avalon and Pine Summit. Kingsbridge is still drawn.
-- Pine Summit runs from Slopeside at the back to Highway Exit at the front, so the
-  slope hotels sit under the mountain.
+- Kingsbridge is still drawn. `DRAWN` in `ui.js` lists the cities without 3D.
 - `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
   buttons with the same actions as the drawn street.
 - A hotel gets its style from its district and id, so it keeps it when it is sold.
 - The drawn street is used when motion is reduced, 3D cannot start, the phone is too
   slow, or the player turns 3D off in the menu.
+
+## Adding a city
+
+One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, take the city out
+of `DRAWN` in `ui.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
+`../tools.js`, never straight from three.js, so the library ships once.
+`cities/mesa.js` is the worked example. It exports `ground(x, z)`, the height of the
+land, and `city`:
+
+| Key | What it is |
+|---|---|
+| `order` | Where each street sits, 0 at the back, 2 at the front. `[1, 0, 2]`: the first street is in the middle |
+| `styles` | A list of hotel styles for each street |
+| `hotels` | Optional. The city's own style: `{ name: [small, medium, flagship] }`, each `{ id, name, wall, roof, draw(k) }`. `wall` is the exact color the paint job replaces |
+| `open` | Where the view starts: a street, or `[x, z, meters wide]` |
+| `lim` | How far the camera slides, `{ x: [-200, 118], z: [-138, 190] }` |
+| `spots(b)` | Place tags: `bank`, `hall`, `deals`, each `[x, z, height]`. `b(d)` is the middle of a street's block |
+| `gifts(b)` | `school`, `library`, `wing`, each `[x, z]`. They need 34 x 32 |
+| `green(k)` | Optional. What stands there before the gift, 34 x 32 |
+| `road`, `curb`, `dash`, `lot` | Ground colors. `dash: null` for no lane lines |
+| `cars`, `folk` | How busy, 1 is normal |
+| `main` | `{ 5: [-520, 420] }` lets cars drive on past the town on that row's front road |
+| `snow(season)` | True when roofs and lawns turn white |
+| `sky(season, night)` | `{ bg, hemi: [sky, ground, power], sun: [color, power] }`, all optional |
+| `build(x)` | Makes it all. Returns `{ group, curb, move, mood, rides, walker }` |
+
+`build` gets `{ town, scene, slab, streets, put, again, bag, seeded, block, calm }`.
+Still things go in `town`, moving things in a `group` it adds to `scene`.
+`move(time, dt, x, z, busy)` runs every frame, and once with 0 when motion is reduced.
+`mood({ season, night, snow, calm })` sets the look, season 0 is winter. `rides` swaps the
+shape of the five vehicles, `walker` the people.
+
+Look at it without starting the game, and see what it costs:
+
+    node test/tools/look.mjs mesa --out=/tmp/look --w=360,1280 --s=0,1,2,3 --night=0,1
+
+What the camera shows: at 360 wide on a phone, 160 meters across and 570 meters of
+ground from bottom to top. At 1280 wide, 360 across and 360 from bottom to top. Up the
+screen is toward -x and -z together, so a landmark for the top of a phone screen belongs
+up and to the left of the street, not only behind it.
 
 ## Still missing
 

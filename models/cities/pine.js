@@ -1,12 +1,16 @@
 // Pine Summit's scenery: the mountain, the ski slope and its lift, the village square, the rink and the lake.
-import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit } from './models.js';
+import { T, Kit, mergeGeometries, mix, ease, rough, COL, ROW, WEST } from '../tools.js';
 
-const mix = (a, b, k) => a + (b - a) * k, ease = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+// The other way round: Slopeside sits under the mountain and Highway Exit by the road
+export const city = {
+  order: [2, 1, 0], styles: [['starter', 'alpine', 'starter'], ['alpine', 'old', 'city', 'alpine'], ['alpine', 'old', 'alpine', 'modern']], chateau: true,
+  snow: q => q === 0 || q === 3, main: { 5: [-520, 420] }, cold: true, lim: { z: [-230, 190] }, open: 2, dist: { 2: 0 },
+  spots: b => ({ bank: [b(1)[0] - 14, b(1)[1], 27], hall: [WEST - 21, ROW(2), 30], deals: [WEST + 14, ROW(1) - 8, 17], chalet: [WEST, ROW(0), 21] }),
+  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 15, b(1)[1]], wing: [b(2)[0] + 15, b(2)[1]] }),
+  build
+};
 const PEAK = [[-330, -470, 215, 250], [-120, -560, 265, 270], [110, -520, 235, 240], [330, -450, 190, 230], [-520, -260, 220, 250], [-560, 20, 185, 230], [-470, 260, 120, 200], [560, -330, 170, 220], [-250, -330, 110, 150], [215, -330, 105, 130]];
 const RUN = { x: 34, z: -166, half: 52, long: 230, up: .46 }; // the ski run climbs away from the town
-const rough = (x, z) => Math.sin(x * .051 + z * .023) * Math.cos(z * .047 - x * .019) + .5 * Math.sin(x * .13 + 1.7) * Math.cos(z * .117);
 export function ground(x, z) { // height of the land at any point
   const dx = Math.max(0, -238 - x), dz = Math.max(0, -164 - z), far = Math.hypot(dx, dz), d = Math.max(far, Math.max(0, x - 250) * .5); let h = 0;
   for (const [px, pz, up, r] of PEAK) h = Math.max(h, up * (1 - Math.hypot(x - px, z - pz) / r)); h = Math.max(0, h + rough(x, z) * 11) * ease(0, 130, d) + ease(6, 90, far) * 10;
@@ -14,7 +18,8 @@ export function ground(x, z) { // height of the land at any point
   return z > 180 ? -Math.max(0, z - 184 + 7 * Math.sin(x * .021)) * .16 : h;
 }
 
-export function pine({ town, scene, slab, put, again, crew, seeded, COL, ROW, WEST, block }) {
+function build({ town, scene, slab, streets, put, again, seeded, block }) {
+  const curb = streets();
   // ---------- land ----------
   const nx = 104, nz = 82, X = i => -720 + i * 14, Z = j => -700 + j * 14, P = [], warm = [], cold = [], c = new T.Color(), tone = (list, hex, k) => { c.set(hex); for (let i = 0; i < 3; i++) list.push(c.r * k, c.g * k, c.b * k); };
   const tri = (a, b, d) => { const h = (a[1] + b[1] + d[1]) / 3, x = (a[0] + b[0] + d[0]) / 3, z = (a[2] + b[2] + d[2]) / 3, steep = Math.max(a[1], b[1], d[1]) - Math.min(a[1], b[1], d[1]), k = .95 + .05 * rough(x * 3, z * 3), run = Math.abs(x - RUN.x) < RUN.half && z < RUN.z && z > RUN.z - RUN.long; P.push(...a, ...b, ...d);
@@ -64,5 +69,5 @@ export function pine({ town, scene, slab, put, again, crew, seeded, COL, ROW, WE
     fall.position.set(tx, 0, tz); const p = fall.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (7 + i % 5); if (y < 0) y += 130; p.setY(i, y); } p.needsUpdate = true;
   }
   flock.forEach(([x, z, a], i) => set(sheep, i, x, ground(x, z), z, a, 1.5));
-  return { group, move, mood(snow, night, calm) { snowy = snow; g.setAttribute('color', dress[snow ? 1 : 0]); ice.material.color.set(snow ? '#c4e4f0' : '#c2764e'); lake.material.color.set(snow ? night ? '#6f93b5' : '#b9d9e6' : night ? '#1d4a72' : '#3b9dbb'); road.material.color.set('#5a6068'); for (const m of [...riders, ...skaters]) m.visible = snow; fall.visible = snow && !calm; sheep.visible = !snow; } };
+  return { group, curb, move, mood({ snow, night, calm }) { snowy = snow; g.setAttribute('color', dress[snow ? 1 : 0]); ice.material.color.set(snow ? '#c4e4f0' : '#c2764e'); lake.material.color.set(snow ? night ? '#6f93b5' : '#b9d9e6' : night ? '#1d4a72' : '#3b9dbb'); road.material.color.set('#5a6068'); for (const m of [...riders, ...skaters]) m.visible = snow; fall.visible = snow && !calm; sheep.visible = !snow; } };
 }
