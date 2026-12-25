@@ -2,14 +2,16 @@
 """Write the App Store Connect .p8 key from the ASC_KEY_P8 secret (CI only).
 
 Accepts the secret in any of the shapes a paste from a phone produces:
-  - the full .p8 file (PEM with BEGIN/END PRIVATE KEY lines)
-  - just the base64 body between those lines
-  - base64 of the whole .p8 file
-  - PEM with literal backslash-n instead of newlines
-Normalizes to a proper PEM file, validates it with openssl, writes it
-chmod 600 to $RUNNER_TEMP/asc/AuthKey_<KEY_ID>.p8 and to the directory
-altool searches (~/.appstoreconnect/private_keys). Sets ASC_KEY_PATH in
-$GITHUB_ENV. Never prints key material; only the detected format.
+full PEM, base64 body only, base64 of the whole file, literal
+backslash-n, missing padding, URL-safe base64, double base64, hex, or a
+SEC1 EC key body. Each candidate is validated with openssl; the first
+valid one is written chmod 600 to $RUNNER_TEMP/asc/AuthKey_<KEY_ID>.p8
+and to ~/.appstoreconnect/private_keys (where altool looks). Sets
+ASC_KEY_PATH in $GITHUB_ENV.
+
+Never prints key material. On failure it prints only shape diagnostics
+(lengths and character classes) so a bad paste can be diagnosed
+without seeing the secret.
 """
 
 import base64
@@ -18,52 +20,108 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 
-def to_pem(raw):
-    text = raw.strip().replace("\\n", "\n")
-    if "BEGIN PRIVATE KEY" in text:
-        body = re.sub(r"-----[^-]+-----", "", text)
-        return wrap(body), "pem"
-    compact = re.sub(r"\s+", "", text)
-    padded = compact + "=" * (-len(compact) % 4)
-    try:
-        decoded = base64.b64decode(padded, validate=False)
-    except Exception:
-        raise SystemExit("ASC_KEY_P8 is not PEM and not base64; "
-                         "re-paste the full .p8 file contents")
-    if b"BEGIN PRIVATE KEY" in decoded:
-        return to_pem(decoded.decode("utf-8"))[0], "base64-pem"
-    # Assume the base64 body of the .p8 (DER key) with header lines lost.
-    return wrap(compact), "base64-body"
-
-
-def wrap(body):
-    compact = re.sub(r"[^A-Za-z0-9+/=]", "", body)
-    compact = compact.rstrip("=")
+def wrap(body, label="PRIVATE KEY"):
+    compact = re.sub(r"[^A-Za-z0-9+/=]", "", body).rstrip("=")
     compact += "=" * (-len(compact) % 4)
     lines = [compact[i:i + 64] for i in range(0, len(compact), 64)]
-    return ("-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines)
-            + "\n-----END PRIVATE KEY-----\n")
+    return ("-----BEGIN %s-----\n" % label + "\n".join(lines)
+            + "\n-----END %s-----\n" % label)
+
+
+def candidates(raw):
+    """Yield (format_name, pem_text) guesses, most likely first."""
+    text = raw.strip().replace("\\n", "\n")
+    if "BEGIN" in text and "PRIVATE KEY" in text:
+        label = "EC PRIVATE KEY" if "EC PRIVATE KEY" in text else "PRIVATE KEY"
+        yield "pem", wrap(re.sub(r"-----[^-]+-----", "", text), label)
+        return
+    compact = re.sub(r"\s+", "", text)
+    urlsafe = compact.replace("-", "+").replace("_", "/")
+    yield "base64-body", wrap(urlsafe)
+    yield "sec1-body", wrap(urlsafe, "EC PRIVATE KEY")
+    padded = urlsafe + "=" * (-len(urlsafe) % 4)
+    try:
+        decoded = base64.b64decode(padded)
+    except Exception:
+        decoded = b""
+    if b"BEGIN" in decoded and b"PRIVATE KEY" in decoded:
+        yield "base64-pem", list(candidates(decoded.decode("utf-8", "replace")))[0][1]
+    elif decoded:
+        # Double base64, or base64 of the DER re-encoded.
+        inner = re.sub(r"\s+", "", decoded.decode("ascii", "ignore"))
+        if inner and re.fullmatch(r"[A-Za-z0-9+/=_-]+", inner):
+            yield "double-base64", wrap(inner.replace("-", "+").replace("_", "/"))
+    if re.fullmatch(r"[0-9a-fA-F]+", compact) and len(compact) % 2 == 0:
+        der = bytes.fromhex(compact)
+        yield "hex", wrap(base64.b64encode(der).decode())
+
+
+def is_valid(pem):
+    with tempfile.NamedTemporaryFile("w", suffix=".p8", delete=False) as fh:
+        fh.write(pem)
+        path = fh.name
+    try:
+        proc = subprocess.run(["openssl", "pkey", "-in", path, "-noout"],
+                              capture_output=True)
+        return proc.returncode == 0
+    finally:
+        os.unlink(path)
+
+
+def diagnostics(raw):
+    text = raw.strip()
+    compact = re.sub(r"\s+", "", text)
+    classes = {
+        "letters": sum(c.isalpha() for c in compact),
+        "digits": sum(c.isdigit() for c in compact),
+        "plus": compact.count("+"),
+        "slash": compact.count("/"),
+        "equals": compact.count("="),
+        "dash": compact.count("-"),
+        "underscore": compact.count("_"),
+        "other": sum(not c.isalnum() and c not in "+/=-_" for c in compact),
+    }
+    decoded_len = "n/a"
+    try:
+        padded = compact + "=" * (-len(compact) % 4)
+        decoded_len = str(len(base64.b64decode(padded)))
+    except Exception:
+        pass
+    return ("secret shape: %d chars, %d lines, has BEGIN: %s, "
+            "char classes %s, base64-decodes to %s bytes. A real .p8 "
+            "file is about 257 chars / 4 lines with BEGIN/END PRIVATE "
+            "KEY lines; its base64 body alone is about 200 chars and "
+            "decodes to about 138 bytes."
+            % (len(text), text.count("\n") + 1,
+               "BEGIN" in text, classes, decoded_len))
 
 
 def main():
-    pem, fmt = to_pem(os.environ["ASC_KEY_P8"])
+    raw = os.environ["ASC_KEY_P8"]
+    pem = fmt = None
+    for name, candidate in candidates(raw):
+        if is_valid(candidate):
+            pem, fmt = candidate, name
+            break
+    if pem is None:
+        print("ASC_KEY_P8 is not a valid EC private key in any known "
+              "paste shape.")
+        print(diagnostics(raw))
+        print("Fix: re-paste the FULL .p8 file contents (including the "
+              "BEGIN/END PRIVATE KEY lines) into the ASC_KEY_P8 repo "
+              "secret. If the file is gone, revoke the key in App Store "
+              "Connect and create a new one.")
+        return 1
+
     key_id = os.environ["ASC_KEY_ID"]
     key_dir = pathlib.Path(os.environ["RUNNER_TEMP"]) / "asc"
     key_dir.mkdir(parents=True, exist_ok=True)
     key_path = key_dir / ("AuthKey_%s.p8" % key_id)
     key_path.write_text(pem, encoding="utf-8")
     key_path.chmod(0o600)
-
-    check = subprocess.run(
-        ["openssl", "pkey", "-in", str(key_path), "-noout"],
-        capture_output=True)
-    if check.returncode != 0:
-        raise SystemExit(
-            "ASC_KEY_P8 (detected format: %s) is not a valid EC private "
-            "key. Re-paste the full .p8 file contents into the secret."
-            % fmt)
 
     altool_dir = pathlib.Path.home() / ".appstoreconnect" / "private_keys"
     altool_dir.mkdir(parents=True, exist_ok=True)
