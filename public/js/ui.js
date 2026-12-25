@@ -381,7 +381,7 @@
       places: [{ k: 'bank', a: 'go', v: 'money', name: 'Bank', say: 'Bank, for loans' }, city ? { k: 'chalet', a: 'go', v: owns(S, 'chalet') ? 'you' : 'shop', name: owns(S, 'chalet') ? 'Your chalet' : 'Ski chalet', say: owns(S, 'chalet') ? 'Your ski chalet' : 'Ski chalet, for sale' } : { k: 'ballpark', a: 'go', v: owns(S, 'team') ? 'you' : 'shop', name: 'Ballpark', say: 'Ballpark, home of the Avalon Gulls' }]
     });
     if (!st3.ready()) return false;
-    if (!in3()) { const g = el.querySelector('svg'), k = g && +g.dataset.k, mid = k ? (el.scrollLeft + el.clientWidth / 2) / k : 0; el.replaceChildren(st3.el); el.classList.add('three'); el.scrollLeft = 0; el.setAttribute('aria-label', 'City map. Arrow keys move, plus and minus zoom'); bgKey = '3d'; st3.mount(true); const h = H(); if (cityOf(h) === city && Math.abs(slotX(h) + 46 - mid) < 300) st3.look(h.id); else st3.dist(clamp(Math.floor(mid / 520), 0, 2)); }
+    if (!in3()) { const g = el.querySelector('svg'), k = g && +g.dataset.k, mid = k ? (el.scrollLeft + el.clientWidth / 2) / k : 0; el.replaceChildren(st3.el); el.classList.add('three'); el.scrollLeft = 0; el.setAttribute('aria-label', 'City map. Arrow keys move, plus and minus zoom'); bgKey = '3d'; st3.mount(true); const h = [H(), ...mine(S)].find(h => cityOf(h) === city); if (h) st3.look(h.id); else st3.dist(clamp(Math.floor(mid / 520), 0, 2)); }
     st3.still(open && !wide() || $('dlg').open); return true;
   }
   function leave3() { if (!in3()) return; st3.mount(false); $('city').classList.remove('three'); $('city').replaceChildren(); $('city').setAttribute('aria-label', 'City street, scrolls sideways'); bgKey = ''; }

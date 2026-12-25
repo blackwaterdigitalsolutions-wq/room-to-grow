@@ -161,7 +161,7 @@ export async function create({ calm, onReady, onSlow }) {
   let then = 0, slow = 0, frames = 0, still = false, guard = true;
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if (t.kind === 'hotel' && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
   function tick(now) {
-    if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(0); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted) {
+    if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted) {
       const dt = Math.min(.1, (now - then) / 1000), live = !calm && !still; if (live && !fly && !fingers.size && now - then < 30) return requestAnimationFrame(tick);
       if (live) { move(dt); if (guard && ++frames > 20) { slow += now - then > 90 ? 1 : 0; if (slow > 40 && slow > (frames - 20) * .6) { guard = false; onSlow(); } } }
       if (!fingers.size && (Math.abs(vel[0]) > .3 || Math.abs(vel[1]) > .3)) { slide(...vel); vel = vel.map(x => x * .92); } if (live || dirty || fly) paint(dt); then = now;
@@ -170,6 +170,6 @@ export async function create({ calm, onReady, onSlow }) {
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onSlow(); });
-  el.info = () => ({ ...R.info.render, x: tx, z: tz, s, at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
+  el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
   return { el, data, look, dist, size, key, ready: () => ready, mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }
