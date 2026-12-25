@@ -168,7 +168,7 @@ function goalHint(s, i) {
   const h = mine(s)[0];
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
-  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you need ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(DOWN * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
+  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(DOWN * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
   return GO[i].h;
 }
 // real starting cash and loan for a story and level, for the new game screen
