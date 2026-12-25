@@ -7,7 +7,7 @@ How to use this: give the builder of a city the Shared brief, that city's prompt
 prompts are starting points in meters. Move things if the picture is better for it.
 Do not trade away the parts under "Must have".
 
-Trevor has not reviewed these designs yet. They are Claude's suggestions, built from
+The owner has not reviewed these designs yet. They are Claude's suggestions, built from
 the names, blurbs, streets, seasons and festivals already in `cities.js`.
 
 ---
