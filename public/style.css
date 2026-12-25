@@ -126,5 +126,6 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 /* the paper */
 .paper{background:light-dark(#fbf4e4,#17363d);padding:14px 16px 6px;border-radius:3px}#sheet .paper header{padding:0;white-space:nowrap;display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px double var(--ink);padding-bottom:8px;font-size:14px}.paper header b{font:700 24px/1 "Oleo Script",cursive}.paper h3{font-size:27px;line-height:1.12;font-weight:800;margin:14px 0 6px;overflow-wrap:break-word}.paper figure{margin:0 0 12px}.paper figure svg{display:block;width:100%;height:auto;border-radius:2px}.paper figcaption{font-size:13px;color:var(--soft);margin-top:4px}
 .paper ul{list-style:none;margin:0;padding:0}.paper li{border-top:1px solid var(--line);padding:9px 0;font-size:15px}.paper li b{display:block}.paper table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;border-top:1px solid var(--ink)}.paper caption{text-align:left;font-weight:600;padding:12px 0 6px}.paper th{text-align:left;font-weight:400}.paper td{text-align:right}.paper th,.paper td{padding:4px 0}
+.opts{display:block;margin-top:10px}.opts>span{display:block;padding:8px 0;border-top:1px solid var(--line)}
 /* choices inside the side businesses */
 .alts{margin:8px 0 4px}.alts p{margin:0;padding:3px 0;font-size:15px}

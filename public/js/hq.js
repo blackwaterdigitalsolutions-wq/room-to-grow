@@ -124,7 +124,7 @@ function hqWeek(s) {
   if (!q.lv) return; floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
   for (const r in EXEC) {
     const x = q.exec[r]; if (!x) continue; const on = Object.values(x.on).filter(Boolean).length; x.k = Math.min(10, x.k + .008);
-    const want = clamp(50 + (x.pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + on * 4, 0, 100); x.mood += (want - x.mood) * .05; // people like being trusted
+    const want = clamp(50 + (x.pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + on * 4 + optMood(s, x), 0, 100); x.mood += (want - x.mood) * .05; // people like being trusted
     if (x.mood < 20) { say(s, `${x.name}, your ${EXEC[r].s}, quit.`, 'bad'); q.exec[r] = null; continue; }
     if (s.co.you.cash > 0 && rnd(s) < .4 + x.k * .06) RUN[r](s, x);
   }
