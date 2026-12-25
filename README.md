@@ -27,6 +27,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 | public/js/invest.js | What the company invests in: shares and rental buildings |
 | public/js/firms.js | Companies you can buy that are not hotels |
 | public/js/hall.js | City hall: votes, mayors and local rules |
+| public/js/modes.js | Story and Tycoon: the chapters, what they open, and starting in any city |
 | public/js/art.js | All drawing. SVG made in code, no image files |
 | public/js/host.js | Anything outside the game: save codes, stats, offline support |
 | public/js/ui.js | Screens, sound, input, local saves |
@@ -37,7 +38,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 
 ## Adding a city
 
-Add it to the end of the list in public/js/cities.js. The comment there lists every field. Every city is open from the first week, and old saves gain new ones when they load. Never reorder or remove one, because saves store cities and streets by position. Start its hotels as independents: giving rivals a head start there makes them, and their shares, grow far too fast. Tune `dem` until a typical hotel earns 9 to 11% of its value a year.
+Add it to the end of the list in public/js/cities.js. The comment there lists every field. It is open from the first week in Tycoon. In Story a chapter has to open it, so add its number to one in public/js/modes.js too. Old saves gain new cities when they load. Never reorder or remove one, because saves store cities and streets by position. Start its hotels as independents: giving rivals a head start there makes them, and their shares, grow far too fast. Tune `dem` until a typical hotel earns 9 to 11% of its value a year.
 
 Script order matters: engine, systems, art, host, ui. They share one global scope.
 
