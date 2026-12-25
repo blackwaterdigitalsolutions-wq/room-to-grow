@@ -69,6 +69,22 @@ From $10M on, a call comes every 3 to 5 weeks (CALL in empire.js). Each one fits
 - An empire that buys for ten years and answers at random, 48 games: about $265M and 26 hotels, against about $320M and 29 without the calls. It can still own every room in a city. A call may cost money. It must not stop growth.
 - Four styles for five years from the same 17 starts. Best finish: heavy debt 10, improving hotels 5, no debt 1, one city 1. Debt leads, but does not always win.
 
+## Company investments
+
+A building bought at a fair price earns 5 to 7% a year in rent after upkeep, plus 3% growth, over ten years and 60 games of each kind. Selling one straight back loses money. The bank does not lend against them.
+
+The steady player on Standard, 60 games each, also investing:
+
+| Extra | Win | Bust | Worth after four years |
+|---|---|---|---|
+| Nothing | 97% | 0% | $27.1M |
+| Spare cash into buildings | 95% | 0% | $23.3M |
+| Spare cash into shares | 95% | 0% | $20.8M |
+| Borrowed money into buildings | 97% | 0% | $20.0M |
+| Borrowed money into shares | 97% | 0% | $18.7M |
+
+Hotels should stay the best use of money while there are good ones to buy. If any row beats Nothing, look at PLOT in invest.js.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.

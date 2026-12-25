@@ -5,7 +5,7 @@ const grown = run('full', 3, 'normal', 'starlite', 160).s; Object.assign(grown, 
 const firm = (cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; delete s.bk; G.moneyStart(s); return s; };
 const agrees = (s, b, m) => {
   near(b.ops + b.invest + b.fund, b.cash, 3, m + ' cash flow'); near(b.start.cash + b.cash, b.end.cash, 3, m + ' cash'); near(b.profit + b.revalue + b.own, b.change, 3, m + ' net worth');
-  near(G.equity(b.start) + b.change, G.equity(b.end), 3, m + ' equity'); near(b.rev - b.costs + b.fee + b.inv - b.hq - b.int, b.run, 1, m + ' profit');
+  near(G.equity(b.start) + b.change, G.equity(b.end), 3, m + ' equity'); near(b.rev - b.costs + b.fee + b.inv + b.rent - b.hq - b.int, b.run, 1, m + ' profit');
 };
 test('the three statements agree every week, whatever the player does', () => {
   for (const bot of ['steady', 'full', 'chief', 'credit', 'everything', 'reckless', 'builder']) for (const story of ['starlite', 'mess']) for (let i = 0; i < 3; i++) run(bot, i * 7919 + 3, 'normal', story, 230, s => { const b = G.nowBook(s); agrees(s, b, `${bot} week ${s.week}`); near(G.equity(b.end), G.worth(s), 2); });
