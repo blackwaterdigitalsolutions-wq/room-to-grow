@@ -33,16 +33,16 @@ const hqLoan = (s, lv) => Math.min(Math.round(hqPrice(s, lv) * LEND), room(s));
 const hqNext = s => { const lv = s.hq.lv + 1, n = HQ[lv]; if (!n) return null; const own = mine(s).length, price = hqPrice(s, lv), loan = hqLoan(s, lv), dep = depositOf(s, lv), cash = s.co.you.cash, why = s.hq.w ? 'moving' : own < n.need ? 'hotels' : ''; return { ...n, lv, price, loan, rent: rentOf(s, lv), dep, why, can: { rent: !why && cash >= dep, own: !why && cash >= price, loan: !why && loan > 0 && cash >= price - loan } }; };
 function moveHq(s, how = 'own') {
   const n = hqNext(s), q = s.hq; if (!n || !n.can[how]) return false; const c = s.co.you;
-  if (how === 'rent') c.cash -= n.dep; else { const l = how === 'loan' ? n.loan : 0; c.cash -= n.price - l; c.debt += l; }
+  book(s, 'office', -(how === 'rent' ? n.dep : n.price)); if (how === 'rent') c.cash -= n.dep; else { const l = how === 'loan' ? n.loan : 0; c.cash -= n.price - l; c.debt += l; }
   q.next = { lv: n.lv, how: how === 'rent' ? 'rent' : 'own', rent: n.rent, dep: how === 'rent' ? n.dep : 0 }; q.w = MOVE; return true;
 }
 function arrive(s) { // the old place is sold, or its deposit comes back
-  const q = s.hq, n = q.next || { lv: Math.min(q.lv + 1, 3), how: 'own', rent: 0, dep: 0 }; s.co.you.cash += hqHeld(s); Object.assign(q, { lv: n.lv, how: n.how, rent: n.rent, dep: n.dep, since: s.week, next: null, floors: Array(n.how === 'own' ? HQ[n.lv].spare : 0).fill(null) });
+  const q = s.hq, n = q.next || { lv: Math.min(q.lv + 1, 3), how: 'own', rent: 0, dep: 0 }; s.co.you.cash += hqHeld(s); book(s, 'office', hqHeld(s)); Object.assign(q, { lv: n.lv, how: n.how, rent: n.rent, dep: n.dep, since: s.week, next: null, floors: Array(n.how === 'own' ? HQ[n.lv].spare : 0).fill(null) });
 }
 // the building you are in now: buy it from the landlord, or sell it and stay as a tenant
 const buyCost = (s, loan) => { const p = hqPrice(s, s.hq.lv), l = loan ? hqLoan(s, s.hq.lv) : 0; return { price: p, loan: l, cash: p - l - s.hq.dep }; };
-function buyHq(s, loan) { const q = s.hq; if (!q.lv || q.how !== 'rent' || q.w) return false; const b = buyCost(s, loan); if (s.co.you.cash < b.cash || loan && !b.loan) return false; s.co.you.cash -= b.cash; s.co.you.debt += b.loan; Object.assign(q, { how: 'own', rent: 0, dep: 0, floors: Array(HQ[q.lv].spare).fill(null) }); say(s, 'You own the building now. The new sign goes up this week.', 'good'); return true; }
-function leaseBack(s) { const q = s.hq; if (!q.lv || q.how !== 'own' || q.w) return false; const v = hqHeld(s), d = depositOf(s, q.lv); s.co.you.cash += v - d; Object.assign(q, { how: 'rent', rent: rentOf(s, q.lv), dep: d, since: s.week, floors: [] }); say(s, `You sold the building for ${usd(v)} and stayed on as a tenant.`); return true; }
+function buyHq(s, loan) { const q = s.hq; if (!q.lv || q.how !== 'rent' || q.w) return false; const b = buyCost(s, loan); if (s.co.you.cash < b.cash || loan && !b.loan) return false; s.co.you.cash -= b.cash; s.co.you.debt += b.loan; book(s, 'office', -(b.cash + b.loan)); Object.assign(q, { how: 'own', rent: 0, dep: 0, floors: Array(HQ[q.lv].spare).fill(null) }); say(s, 'You own the building now. The new sign goes up this week.', 'good'); return true; }
+function leaseBack(s) { const q = s.hq; if (!q.lv || q.how !== 'own' || q.w) return false; const v = hqHeld(s), d = depositOf(s, q.lv); s.co.you.cash += v - d; book(s, 'office', v - d); Object.assign(q, { how: 'rent', rent: rentOf(s, q.lv), dep: d, since: s.week, floors: [] }); say(s, `You sold the building for ${usd(v)} and stayed on as a tenant.`); return true; }
 const hqHeld = s => { const q = s.hq; return !q.lv ? 0 : q.how === 'rent' ? q.dep : Math.round(hqPrice(s, q.lv) * CLOSE); };
 const hqValue = s => { const q = s.hq; if (!q) return 0; const n = q.w && q.next; return hqHeld(s) + (n ? n.how === 'rent' ? n.dep : Math.round(hqPrice(s, n.lv) * CLOSE) : 0); };
 // ---------- spare floors ----------

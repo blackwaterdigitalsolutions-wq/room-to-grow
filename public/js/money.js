@@ -1,0 +1,60 @@
+// Room to Grow: the company's books, and what you can do when the money runs out. Rules only, no drawing.
+// ---------- the books ----------
+// s.bk.cur adds up the quarter so far. s.bk.q holds finished quarters, ten years of them.
+// Big cash moves say what they are with book(). Whatever is left over is one-off costs and rewards, so the three statements always agree.
+const LINES = ['rev', 'staff', 'supplies', 'amen', 'ads', 'mgr', 'building', 'fee', 'inv', 'hq', 'int'], MOVES = ['hotels', 'work', 'biz', 'office', 'notes', 'own'], KEEP_Q = 40;
+const sheet = s => ({ cash: s.co.you.cash, hotels: port(s), brand: feeValue(s), biz: bizValue(s), office: hqValue(s), debt: s.co.you.debt, notes: owed(s) });
+const equity = b => b.cash + b.hotels + b.brand + b.biz + b.office - b.debt - b.notes;
+const newBook = s => ({ w: s.week, ...Object.fromEntries([...LINES, ...MOVES, 'taken'].map(k => [k, 0])), start: sheet(s) });
+const book = (s, k, x) => { if (s.bk) s.bk.cur[k] += x; };
+// one hotel's week. The building line takes the cents, so the parts add up to its profit
+function tally(s, h, c) { if (!s.bk) return; const b = s.bk.cur; b.rev += h.rev; for (const k of ['staff', 'supplies', 'amen', 'ads', 'mgr']) b[k] += c[k]; b.building += h.rev - h.last - (c.staff + c.supplies + c.amen + c.ads + c.mgr); }
+// a statement from what was added up, and the sheets at each end
+function statement(b, end) {
+  const costs = b.staff + b.supplies + b.amen + b.ads + b.mgr + b.building, run = b.rev - costs + b.fee + b.inv - b.hq - b.int, d = k => end[k] - b.start[k];
+  const loans = d('debt') - b.taken, invest = b.hotels + b.work + b.biz + b.office, fund = loans + b.notes + b.own, once = d('cash') - run - invest - fund, profit = run + once, change = equity(end) - equity(b.start);
+  return { ...b, end, costs, run, once, profit, loans, invest, fund, ops: run + once, cash: d('cash'), revalue: change - profit - b.own, change };
+}
+const nowBook = s => statement(s.bk.cur, sheet(s));
+const join = a => a.reduce((x, y) => statement({ ...Object.fromEntries([...LINES, ...MOVES, 'taken'].map(k => [k, x[k] + y[k]])), w: x.w, start: x.start }, y.end));
+// newest first: the period under way, then finished ones
+function periods(s, year) {
+  const all = [...s.bk.q.map(b => statement(b, b.end)), { ...nowBook(s), open: 1 }], yr = b => Math.floor((b.w - 1) / 52), out = [];
+  for (const b of all) { const p = out[out.length - 1]; if (year && p && yr(p[0]) === yr(b)) p.push(b); else out.push([b]); }
+  return out.map(a => ({ ...join(a), open: a[a.length - 1].open, year: yr(a[0]) + 1, q: Math.floor((a[0].w - 1) % 52 / 13) + 1 })).reverse();
+}
+function closeBooks(s) { if (!s.bk || (s.week - 1) % 13) return; const r = x => typeof x === 'number' ? Math.round(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)])), end = sheet(s); s.bk.q.push(r1({ ...s.bk.cur, end }, r)); if (s.bk.q.length > KEEP_Q) s.bk.q.shift(); s.bk.cur = newBook(s); }
+const r1 = (b, r) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)]));
+// ---------- when the money runs out ----------
+const HOLD = 13, HOLD_AGAIN = 104, SHARK = { fee: .1, rate: .18, due: 52 };
+const shortBy = s => Math.max(0, -s.co.you.cash);
+const keepOf = (s, h) => { const p = saleOf(s, h); return p - bankCut(s, p); };
+const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sort((a, b) => value(a) - value(b))[0] || mine(s).sort((a, b) => value(b) - value(a))[0];
+const sharkLoan = s => { const burn = Math.max(0, -(s.led ? s.led.net : 0)), up = x => Math.ceil(x / 1e4) * 1e4, most = Math.floor(worth(s) * .22 / 1e4) * 1e4, get = Math.max(up(shortBy(s) + 1e4), Math.min(up(shortBy(s) + 12 * burn + 5e4), most)); return { get, owe: Math.round(get * (1 + SHARK.fee)) }; };
+const hasShark = s => s.notes.some(n => n.shark);
+// every way out, with its price. why is empty when you can take it
+function rescues(s) {
+  const o = [], h = quickSale(s), l = sharkLoan(s), own = Math.ceil((shortBy(s) + 1e4) / 1e4) * 1e4;
+  o.push({ k: 'shark', n: 'Take a rescue loan', x: l.get, owe: l.owe, why: hasShark(s) ? 'You already have one.' : worth(s) < l.owe * 4 ? 'You own too little for them to risk it.' : '' });
+  if (s.co.you.debt > 1) o.push({ k: 'hold', n: 'Ask the bank for time', why: s.hold ? 'The bank is already waiting.' : s.held && ltv(s) > .85 ? 'You owe more than 85% of what your hotels are worth.' : s.held && s.week - s.held < HOLD_AGAIN ? `They gave you time in week ${s.held}. Not again so soon.` : '' });
+  if (s.me && s.me.cash >= own) o.push({ k: 'own', n: 'Use your own money', x: own, why: '' });
+  if (h && mine(s).length > 1) o.push({ k: 'sell', id: h.id, n: `Sell ${h.name}`, x: saleOf(s, h), get: keepOf(s, h), why: '' });
+  return o;
+}
+function rescue(s, k) {
+  const o = rescues(s).find(x => x.k === k); if (!o || o.why || !shortBy(s)) return false;
+  if (k === 'sell') { sell(s, s.hotels.find(h => h.id === o.id)); return true; }
+  if (k === 'own') return putIn(s, o.x);
+  if (k === 'shark') { s.co.you.cash += o.x; book(s, 'notes', o.x); s.notes.push({ to: 'Last Harbor Lending', h: 'your rescue loan', amt: o.owe, due: s.week + SHARK.due, r: SHARK.rate, shark: 1 }); say(s, `Last Harbor Lending gave you ${usd(o.x)}. You owe ${usd(o.owe)} in a year.`); return true; }
+  s.hold = s.week + HOLD; s.held = s.week; s.late = 0; s.me.pay = 0; say(s, `The bank will wait ${HOLD} weeks. It adds your interest to the loan, and your salary stops.`); return true;
+}
+const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
+const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%`, hold: () => `Ask the bank to wait ${HOLD} weeks`, own: o => `Put in ${usd(o.x)} of your own` };
+EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}. What will you do?"`,
+  c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
+function rescueWeek(s) {
+  if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.', 'bad'); }
+  if (!s.late) s.called = 0;
+  if (s.late && !s.called && !s.ev && mine(s).length) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
+}
+function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0; }

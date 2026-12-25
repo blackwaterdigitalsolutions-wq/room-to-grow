@@ -10,8 +10,8 @@
     "db:local": "wrangler d1 migrations apply room-to-grow --local",
     "db:remote": "wrangler d1 migrations apply room-to-grow --remote",
     "deploy": "npm test && wrangler deploy",
-    "test": "node --test test/engine.test.mjs test/life.test.mjs test/hq.test.mjs test/board.test.mjs test/empire.test.mjs test/founder.test.mjs test/world.test.mjs test/models.test.mjs worker/stats.test.mjs",
-    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/answers.mjs && node test/ui/office.mjs && node test/ui/board.mjs && node test/ui/empire.mjs && node test/ui/founder.mjs && node test/ui/world.mjs && node test/ui/street.mjs && node test/ui/fuzz.mjs",
+    "test": "node --test test/engine.test.mjs test/life.test.mjs test/hq.test.mjs test/board.test.mjs test/founder.test.mjs test/world.test.mjs test/money.test.mjs test/empire.test.mjs test/press.test.mjs test/models.test.mjs worker/stats.test.mjs",
+    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/answers.mjs && node test/ui/office.mjs && node test/ui/board.mjs && node test/ui/founder.mjs && node test/ui/world.mjs && node test/ui/books.mjs && node test/ui/empire.mjs && node test/ui/press.mjs && node test/ui/street.mjs && node test/ui/fuzz.mjs",
     "balance": "node test/tools/balance.mjs",
     "app:sync": "cap sync"
   },
