@@ -1,13 +1,17 @@
 // Room to Grow: everything that touches the outside world. Save codes, play stats, offline support.
 // The rest of the game only talks to HOST, so a different platform can swap this one file.
 const HOST = (() => {
-  const API = '/api/event', get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  // In the iOS/Android app the game files are bundled, so API calls go to the live worker.
+  // On the web they stay same-origin. Capacitor serves the app from capacitor://localhost (iOS).
+  const APP = location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !!window.Capacitor);
+  const BASE = APP ? 'https://room-to-grow.blackwaterdigitalsolutions.workers.dev' : '';
+  const API = BASE + '/api/event', get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   const today = Math.floor(Date.now() / 864e5), first = +get('rtg-first') || today, visit = (+get('rtg-visits') || 0) + 1; set('rtg-first', first); set('rtg-visits', visit);
   const session = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2); // lives only as long as the page
   const statsOn = () => get('rtg-stats') !== 'off' && !navigator.globalPrivacyControl;
   let last = null;
   function event(kind, s) {
-    if (!statsOn() || !/^https?:$/.test(location.protocol) || !s) return;
+    if (!statsOn() || !(APP || /^https?:$/.test(location.protocol)) || !s) return;
     const body = JSON.stringify({ session, kind, week: s.week, hotels: s.hotels.filter(h => h.o === 'you').length, worth: Math.round(stake(s)), level: s.level, story: s.scen, visit, day: today - first });
     if (kind === 'leave' && body === last) return; last = body;
     try { if (kind === 'leave' && navigator.sendBeacon) navigator.sendBeacon(API, new Blob([body], { type: 'application/json' })); else fetch(API, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => { }); } catch (e) { }
@@ -30,7 +34,7 @@ const HOST = (() => {
   const setSyncCode = c => { set('rtg-sync-code', c); if (!c) set('rtg-sync-base', '0'); };
   const syncBase = () => +get('rtg-sync-base') || 0;
   async function syncCall(method, code, body) {
-    const r = await fetch('/api/save', { method, headers: { 'x-sync-code': code, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(BASE + '/api/save', { method, headers: { 'x-sync-code': code, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 404) return null;
     if (!r.ok && r.status !== 409) throw Object.assign(new Error('sync ' + r.status), { status: r.status });
     return { status: r.status, ...(await r.json().catch(() => ({}))) };
@@ -47,6 +51,6 @@ const HOST = (() => {
   // the player took the synced games. Only now does this device count as up to date
   const took = (updated, code) => { if (code) setSyncCode(code); set('rtg-sync-base', updated); };
   const syncDelete = () => syncCall('DELETE', syncCode());
-  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+  if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
   return { event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();
