@@ -22,6 +22,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 |---|---|
 | public/js/engine.js | Core rules: demand, costs, value, lending, rivals, events, goals, the weekly step |
 | public/js/systems.js | Negotiation, inspections, brand, calendar, economy, contracts, stories, endings |
+| public/js/empire.js | The late game: calls after $10M, the promise to Walt, selling up. New events go at the end of CALL |
 | public/js/art.js | All drawing. SVG made in code, no image files |
 | public/js/host.js | Anything outside the game: save codes, stats, offline support |
 | public/js/ui.js | Screens, sound, input, local saves |
