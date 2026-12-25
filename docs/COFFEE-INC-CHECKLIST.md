@@ -24,8 +24,8 @@ Status is for the full game build in issue #19, read from the code:
 | Hire staff and keep them happy | Staffing levels, general managers with mood | Part | Only managers are people |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
-| Online services and apps | Booking app | Part | One app with three levels |
-| Grow your own supply | Farm and bakery, laundry plant | Part | No harvests, quality or regions |
+| Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
+| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city | Have | |
 
 ## Running the company
 
