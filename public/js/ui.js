@@ -2,7 +2,7 @@
 {
   const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, '');
   const pc = x => Math.round(x * 100) + '%', WIDE = matchMedia('(min-width:900px),(min-width:640px) and (max-height:520px)'), wide = () => WIDE.matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let S, tab = 'hotel', sub = 'run', sel = 1, city = 0, lot = null, open = false, note = '', auto = 0, sound = false, tk = {}, bgKey = '', ipo = 20, last = '', list = false, dl = {}, badges = [], brandName = 'Starlite Inns', music = false, beat = 0, bar = 0, intro = false, hall = [];
+  let S, tab = 'hotel', sub = 'run', sel = 1, city = 0, lot = null, open = false, note = '', auto = 0, sound = false, tk = {}, bgKey = '', ipo = 20, last = '', list = false, dl = {}, badges = [], brandName = '', music = false, beat = 0, bar = 0, intro = false, hall = [];
   const H = () => S.hotels.find(h => h.id === sel) || S.hotels[0];
   // Save codes can come from anyone, so strip markup from every string and check the shape before use.
   const clean = v => typeof v === 'string' ? v.replace(/[<>&"]/g, '').slice(0, 400) : Array.isArray(v) ? v.slice(0, 500).map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).map(([k, x]) => [k.replace(/[<>&"]/g, ''), clean(x)])) : v;
@@ -138,7 +138,7 @@
   }
   const ipoText = () => `${ipo}% for ${usd(worth(S) * listMult(S) * ipo / (100 - ipo) * .94)}`;
   const brandHtml = () => {
-    const b = S.brand; if (!b) return `<h3 style="margin-top:0">Brand</h3><p>Launch a brand and independent owners can pay you to fly your flag. You earn 9% of their sales without buying a thing.</p>${canBrand(S) ? `<input type="text" id="brandname" maxlength="18" value="${esc(brandName)}" aria-label="Brand name"><div class="row" style="margin-top:8px">${btn('Launch for ' + usd(BRANDFEE), 'launch', '', S.co.you.cash < BRANDFEE, 'go')}</div>` : `<p class="soft">You need a hotel with a reputation of 70. Your best is ${Math.round(best(S, h => h.rep))}.</p>`}`;
+    const b = S.brand; if (!b) return `<h3 style="margin-top:0">Brand</h3><p>Launch a brand and independent owners can pay you to fly your flag. You earn 9% of their sales without buying a thing.</p>${canBrand(S) ? `<input type="text" id="brandname" maxlength="18" value="${esc(brandName) || S.founder.co.slice(0, 18).trim() || 'Starlite Inns'}" aria-label="Brand name"><div class="row" style="margin-top:8px">${btn('Launch for ' + usd(BRANDFEE), 'launch', '', S.co.you.cash < BRANDFEE, 'go')}</div>` : `<p class="soft">You need a hotel with a reputation of 70. Your best is ${Math.round(best(S, h => h.rep))}.</p>`}`;
     const can = S.hotels.filter(h => h.o === 'ind' && !h.flag && S.cities.includes(cityOf(h)) && !(h.fcool > S.week)).sort((x, y) => flagNeed(x) - flagNeed(y)).slice(0, 6);
     return `<h3 style="margin-top:0">${b.n}</h3>${figs([['Hotels flying it', `${flags(S).length} of ${flagMax(S)}`], ['Fees last week', usd(fees(S))], ['Adds to net worth', usd(feeValue(S))]])}${stat('Brand strength', b.str)}<p class="soft" style="margin-top:8px">It follows the average reputation of your own hotels and how many fly the flag. You can support two franchises for each hotel you own, plus one.</p>${item(b.camp ? `Campaign running, ${wks(b.camp)} left` : 'Run a campaign', 'Lifts brand strength for 8 weeks.', b.camp ? '' : btn(usd(campCost(S)), 'camp', '', S.co.you.cash < campCost(S)))}<h3>Owners to call</h3>${can.map(h => item(h.name, `${D[h.d].name}, ${h.rooms} rooms. ${b.str >= flagNeed(h) ? '<span class="good">Likely to join.</span>' : 'Not impressed yet.'}`, btn('Ask', 'askflag', h.id))).join('') || empty('Nobody to call right now. Owners you asked lately need some time.')}`;
   };
@@ -158,7 +158,7 @@
   const pShare = () => `<h3>Your share of each city's rooms</h3>${CITY.map((x, c) => `<div class="bar ${!lawFree(c) && share(S, c) > WATCH ? 'me' : ''}"><span>${x.n}</span>${meter(share(S, c) * 100)}<b>${pc(share(S, c))}</b></div>`).join('')}${lawAll(true)}`;
   const tkLaw = o => [0, 1, 2].map(c => lawWarn(c, shareWith(S, c, mine(S, o)))).join('');
   function pRivals() {
-    let b = `<p class="soft">${S.done.includes(10) ? `You passed ${usd(GOAL)}. Now see how far you can go.` : S.week <= END ? `Your goal is ${usd(GOAL)} by week ${END}, ${END - S.week + 1} weeks from now.` : 'The four-year goal has passed. The city is still yours to win.'}</p>${figs(['you', ...foes(S)].map(o => [`${CO[o]}, ${mine(S, o).length} hotel${mine(S, o).length === 1 ? '' : 's'}`, S.co[o].gone ? 'Gone' : usd(o === 'you' ? stake(S) : worth(S, o))]))}<svg class="ch" id="worth" role="img" aria-label="Net worth over time"></svg>${pShare()}`;
+    let b = `<p class="soft">${S.done.includes(10) ? `You passed ${usd(GOAL)}. Now see how far you can go.` : S.week <= END ? `Your goal is ${usd(GOAL)} by week ${END}, ${END - S.week + 1} weeks from now.` : 'The four-year goal has passed. The city is still yours to win.'}</p>${figs(['you', ...foes(S)].map(o => [`${o === 'you' ? coName(S) : CO[o]}, ${mine(S, o).length} hotel${mine(S, o).length === 1 ? '' : 's'}`, S.co[o].gone ? 'Gone' : usd(o === 'you' ? stake(S) : worth(S, o))]))}<svg class="ch" id="worth" role="img" aria-label="Net worth over time"></svg>${pShare()}`;
     for (const o of foes(S)) { const c = S.co[o], g = group(S, o); if (!tk[o]) tk[o] = 115; b += `<div class="who" style="margin-top:20px">${face({ ...CEO[o], c: OWN[o] }, 56)}<p><b>${CO[o]}</b><br><span class="soft">Run by ${CEO[o].name}</span></p></div>`; if (c.gone) { b += `<p class="soft">${c.gone === 'bought' ? 'You bought the whole group.' : 'Out of business.'}</p>`; continue; }
       b += `<p class="soft">${WAYS[o].d} Debt is ${pc(ltv(S, o))} of their value.${heldPct(S, o) > .001 ? ` You own ${(heldPct(S, o) * 100).toFixed(1)}% of their shares.` : ''}</p>${nextMove(o)}<div class="lab"><label for="tk-${o}">Offer for the group</label><b>${tk[o]}% of net worth</b></div><input type="range" id="tk-${o}" min="90" max="160" value="${tk[o]}"><p class="soft" id="tl-${o}">${tkText(o)}. You also take on ${usd(c.debt)} of their debt.</p>${tkLaw(o)}${btn(c.cool ? `No talks for ${wks(c.cool)}` : 'Make the offer', 'take', o, !!c.cool)}${c.cool ? '' : `<p class="soft hint">Bid too low and their board will not talk for 13 weeks.</p>`}${noteOn === o ? reply() : ''}`; }
     return ['Rivals', b];
@@ -209,7 +209,7 @@
   function pHq() {
     const q = S.hq, n = hqNext(S), here = execs(S);
     const own = q.how === 'own', line = (l, a, c) => `<tr><th scope="row">${l}</th><td>${a}</td><td>${c}</td></tr>`;
-    let b = `<div class="pic hq">${hqPic(q.lv, here.length, !!q.w, own)}</div><p><b>${HQ[q.lv].n}.</b> ${HQ[q.lv].d}</p>${figs([['Costs a week', usd(hqRun(S))], ['Executives', `${here.length} of ${seats(S)}`], q.lv && own ? ['Worth', usd(hqHeld(S))] : ['Rent', q.lv ? usd(q.rent) : 'None']])}`;
+    let b = `<div class="pic hq">${hqPic(q.lv, here.length, !!q.w, own, S.founder.co)}</div><p><b>${HQ[q.lv].n}.</b> ${HQ[q.lv].d}</p>${figs([['Costs a week', usd(hqRun(S))], ['Executives', `${here.length} of ${seats(S)}`], q.lv && own ? ['Worth', usd(hqHeld(S))] : ['Rent', q.lv ? usd(q.rent) : 'None']])}`;
     if (q.w) b += `<p class="nudge good">Moving to ${HQ[q.lv + 1].n.toLowerCase()}. ${wks(q.w)} left.</p>`;
     if (!q.w && q.lv) {
       const c = buyCost(S), l = buyCost(S, true), fl = q.floors || [];
@@ -250,7 +250,7 @@
   // ---------- you ----------
   function pYou() {
     const m = S.me, dm = divMax(S), hm = bestHome(S), rk = rankOf(S), amt = [1e4, 5e4, 25e4, 1e6, 5e6].filter(x => x <= dm).slice(-3), put = [1e4, 1e5, 1e6].filter(x => x <= m.cash);
-    return ['You', `<div class="pic" style="margin-top:0">${homeScene(S)}</div><p class="soft">${hm === 'none' ? 'You sleep above the lobby. It is a short commute.' : `Home: ${THING[hm].n}.`}</p>${figs([['Your cash', usd(m.cash)], ['You own outside the company', usd(meWorth(S))], ['Rich list', 'No. ' + rk]])}${stat('Fame', m.fame)}<p class="soft hint">Fame brings guests and better job applicants.</p>
+    return ['You', `<div class="pic" style="margin-top:0">${homeScene(S)}</div><div class="who me">${youFace(S.founder, 60)}<p><b>${youName(S)}</b><br><span class="soft">${S.founder.co ? S.founder.co + '. ' : ''}${hm === 'none' ? 'You sleep above the lobby.' : `Home: ${THING[hm].n}.`}</span></p>${btn('Change', 'founder')}</div>${figs([['Your cash', usd(m.cash)], ['You own outside the company', usd(meWorth(S))], ['Rich list', 'No. ' + rk]])}${stat('Fame', m.fame)}<p class="soft hint">Fame brings guests and better job applicants.</p>
     <h3>Salary</h3><div class="seg">${PAYS.map((x, i) => `<button data-a="pay" data-v="${i}" aria-pressed="${m.pay === i}">${x ? usd(x).replace(',000', 'k') : 'None'}</button>`).join('')}</div><p class="soft hint">${m.pay ? `The company pays ${usd(PAYS[m.pay])} a week. You take home ${usd(PAYS[m.pay] * (1 - TAX))} after tax.` : 'You take no salary now. Pick a weekly amount. You keep 70% after tax.'}</p>
     <h3>Take money out</h3>${amt.length ? `<div class="row">${amt.map(x => btn(usd(x), 'div', x)).join('')}</div><p class="soft hint">You keep ${Math.round(own1(S) * 85)}% after tax${S.pub.on ? ' and other shareholders' : ''}.</p>` : '<p class="soft">The company needs spare cash, and profit that covers its loan by 1.2 times.</p>'}
     <h3>Put money in</h3>${put.length ? `<div class="row">${put.map(x => btn(usd(x), 'putin', x)).join('')}</div>` : '<p class="soft">Your own savings can rescue the company in a bad year. You have none yet.</p>'}
@@ -315,6 +315,7 @@
   const dusk = () => { if (calm) return; const e = $('dusk'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); };
   const spots = {}; let goBack = false; // where each screen was scrolled to, for the way back
   function draw(pops) {
+    brandArt(S.founder);
     const df = pops && !calm && shown.cash !== undefined ? S.co.you.cash - shown.cash : 0;
     moments(); if (open || wide()) visit(tab);
     const c = S.co.you, wk = (S.week - 1) % 52, at = spot();
@@ -342,10 +343,27 @@
   const caller = w => { const p = CEO[w] || w; return `<div class="call" style="background:${{ ...OWN, bank: '#17695c', walt: '#7d6234' }[w] || p.bg}">${face({ ...p, c: '#fff' }, 96)}<b>${p.name}</b></div>`; };
   function show(t, b, a, pic) { $('dlg').innerHTML = `${pic || bell}<div class="in"><h2 id="dlgt">${t}</h2><p id="dlgb">${b}</p><div class="col">${a.map(([l, x, v], i) => btn(l, x, v, false, i ? '' : 'go')).join('')}</div></div>`; if (!$('dlg').open) { back = spot(); $('dlg').showModal(); sfx.bell(); } }
   let hold = false, boot = 0, scn = 'starlite', grade_ = 'normal', target_ = 0, foeN = 2;
-  const begin = () => { useSlot(target_ || slot); target_ = 0; S = newGame(Date.now() & 0x7fffffff, grade_, scn, foeN); enter(S, slot); sub = 'run'; play(); };
+  const begin = () => { useSlot(target_ || slot); target_ = 0; S = newGame(Date.now() & 0x7fffffff, grade_, scn, foeN); enter(S, slot); sub = 'run'; play(); draw(); askFounder(); };
+  // ---------- who you are: asked once at the start, and changed under You at any time ----------
+  let fd = null;
+  const signName = () => tidy(fd.co, COLEN) || (mine(S)[0] || H()).name;
+  const picks = (k, l, keys, label, draw) => `<div class="fpick ${k}" role="group" aria-label="${l}">${keys.map(v => `<button data-a="fd" data-v="${k},${v}" aria-pressed="${String(fd[k]) === String(v)}" aria-label="${label(v)}">${draw(v)}</button>`).join('')}</div>`;
+  function askFounder(edit) {
+    stop(); hold = true; fd = { ...S.founder }; if (!$('dlg').open) back = edit ? spot() : { c: 'city', id: 'goal' };
+    $('dlg').innerHTML = `<div id="fsign"></div><div class="in"><h2 id="dlgt" tabindex="-1" autofocus>${edit ? 'You and your company' : 'Put up your sign'}</h2><p id="dlgb" class="vh">Everything here can be changed later under You.</p>
+      <label for="fname">Your name</label><input type="text" id="fname" maxlength="${NAMELEN}" autocomplete="off" value="${fd.n}"><label for="fco">Company name</label><input type="text" id="fco" maxlength="${COLEN}" autocomplete="off" value="${fd.co}">
+      <h3>Portrait</h3><div id="fface"></div><h3>Logo and color</h3><div id="flogo"></div><div class="col">${btn(edit ? 'Save' : 'Open the doors', 'fdok', '', false, 'go')}${edit ? btn('Cancel', 'x') : ''}</div></div>`;
+    paintSetup(); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0;
+  }
+  function paintSetup() {
+    const e = document.activeElement, at = e && e.dataset.a === 'fd' ? e.dataset.v : '';
+    $('fsign').innerHTML = signArt(fd, signName()); $('fface').innerHTML = picks('p', 'Portrait', YOU.map((_, i) => i), i => YOU[i].n, i => youFace({ ...fd, p: i }, 56));
+    $('flogo').innerHTML = picks('logo', 'Logo', Object.keys(LOGOS), k => LOGOS[k], k => `<svg viewBox="-7 -7 14 14" width="28" height="28" aria-hidden="true"><path d="${LOGO[k]}" fill="currentColor"/></svg>`) + picks('c', 'Color', Object.keys(COLORS), k => COLORS[k], k => `<i style="background:${TINT[k][0]}"></i>`);
+    if (at) { const b = [...$('dlg').querySelectorAll('[data-a=fd]')].find(x => x.dataset.v === at); if (b) b.focus({ preventScroll: true }); }
+  }
   function report() {
     const q = S.report, nm = id => { const h = S.hotels.find(x => x.id === id); return h && h.o === 'you' ? h.name : null; }, w = nm(q.worst), b = nm(q.best);
-    show('Quarter in review', { A: 'A great quarter.', B: 'Solid progress.', C: 'You held your ground.', D: 'A step back.', F: 'A rough one.' }[q.grade] + (b && w ? ` ${b} earns the most for its value, and ${w} earns the least.` : ''), [['Next quarter', 'rok', '']], `<div class="grade"><b>${q.grade}</b><span>Year ${Math.ceil(q.w / 52)}, quarter ${Math.floor((q.w - 1) % 52 / 13) + 1}</span></div>`);
+    show('Quarter in review', { A: 'A great quarter.', B: 'Solid progress.', C: 'You held your ground.', D: 'A step back.', F: 'A rough one.' }[q.grade] + (b && w ? ` ${b} earns the most for its value, and ${w} earns the least.` : ''), [['Next quarter', 'rok', '']], `<div class="grade"><b>${q.grade}</b><span>${S.founder.co ? S.founder.co + '<br>' : ''}Year ${Math.ceil(q.w / 52)}, quarter ${Math.floor((q.w - 1) % 52 / 13) + 1}</span></div>`);
     if ($('dlg').querySelector('.figs')) return; const d = document.createElement('div'); d.innerHTML = figs([['Sales', usd(q.rev)], ['Cash earned', usd(q.net), q.net < 0 ? 'bad' : ''], ['Net worth', (q.now >= q.was ? '+' : '') + usd(q.now - q.was), q.now < q.was ? 'bad' : 'good']]) + RIV.map((o, k) => q.riv[k] == null || S.co[o].gone === 'none' ? '' : `<div class="lab"><span>${CO[o]} net worth</span><b>${q.riv[k] >= 0 ? '+' : ''}${usd(q.riv[k])}</b></div>`).join(''); $('dlg').querySelector('.in p').after(d);
   }
   const scens = () => Object.entries(SCEN).map(([k, x]) => [`<b>${x.n}</b><span>${x.d}</span>`, 'scen', k]);
@@ -354,7 +372,7 @@
   function dialog() {
     if (intro) { if (!hold && $('dlg').open) $('dlg').close(); return; } if (S.over) { stop(); const w = usd(stake(S)), n = [['Keep playing', 'keep', ''], ['Retire on this', 'retire', '']];
       S.over === 'win' ? show('Ten million', `You did it in week ${S.week}, starting from ${START[S.scen] || START.starlite}. ${foes(S).some(o => !S.co[o].gone) ? 'Your rivals are still out there.' : 'Nobody is left to argue.'}`, n) : S.over === 'time' ? show('Four years are up', `You finished with ${w}. The goal was ${usd(GOAL)}, but nobody is making you stop.`, n) : S.over === 'fired' ? show('The board replaced you', `Investors lost trust and you no longer held the votes. Your stake was worth ${w}.`, scens()) : show('The bank took the keys', `You were overdrawn too long, in week ${S.week}. Try again with a little more cash held back.`, scens()); }
-    else if (S.ev) { stop(); const v = evView(S); show(v.t, v.b, v.c.map(([l], i) => [l, 'ev', i]), v.who && caller(v.who)); }
+    else if (S.ev) { stop(); const v = evView(S); show(v.t, v.who === 'walt' && S.founder.n ? v.b.replace(/^"/, () => `"Dear ${S.founder.n.split(' ')[0]},<br>`) : v.b, v.c.map(([l], i) => [l, 'ev', i]), v.who && caller(v.who)); }
     else if (S.report && !hold) { stop(); report(); }
     else if (!hold && $('dlg').open) $('dlg').close();
   }
@@ -384,7 +402,7 @@
     loadyes: () => { enter(loaded, freeSlot() || slot); loaded = null; },
     slot: v => { const s = read(+v); if (s) { enter(s, +v); if (intro) play(); } }, wipe: v => ask(`Delete slot ${+v}?`, 'That game is gone for good.', [['Keep it', 'x', ''], ['Delete it', 'wipeyes', v]]), wipeyes: v => { hold = false; try { localStorage.removeItem(slotKey(+v)); } catch (e) { } },
     newin: v => { target_ = +v; ask('New game', `It goes in slot ${+v}. Pick a story.`, [...scens(), ['Cancel', 'x', '']]); }, into: v => { target_ = +v; begin(); }, stats: () => { HOST.setStats(!HOST.statsOn()); },
-    play: () => { play(); }, title: () => { hold = false; S.over = null; title(); }, retire: () => { retire(); }, askretire: () => ask('Hang up the keys?', 'This ends your story and signs the guest book. You can\'t come back to this game.', [['Not yet', 'x', ''], ['Retire', 'retire', '']]),
+    play: () => { play(); if (S.week < 2 && !S.founder.set) { draw(); askFounder(); } }, founder: () => askFounder(true), fd: v => { const [k, x] = v.split(','); fd[k] = k === 'p' ? +x : x; paintSetup(); }, fdok: () => { hold = false; setFounder(S, fd); sfx.up(); }, title: () => { hold = false; S.over = null; title(); }, retire: () => { retire(); }, askretire: () => ask('Hang up the keys?', 'This ends your story and signs the guest book. You can\'t come back to this game.', [['Not yet', 'x', ''], ['Retire', 'retire', '']]),
     bidyes: v => { S.fresh = []; if (takeBid(S, +v)) sfx.deal(); earn(); }, paint: v => { if (paint(S, H(), +v)) { S.fresh = [`${H().name} has a fresh coat of paint.`]; sfx.up(); } },
     tab: v => { if (GROUP[v] && groupOf(tab) === v && tab !== v && (open || wide())) v = tab; else if (GROUP[v] && !OPEN[v](S)) { const alt = GROUP[v].find(([g]) => OPEN[g](S)); if (alt) v = alt[0]; } if (v !== 'stocks') pickd = ''; aucMsg = ''; if (!OPEN[v](S)) { S.fresh = [LOCK[v]]; sfx.down(); return; } const wasList = list; list = v === 'hotel' && mine(S).length > 1; if (tab === v && open && !wide() && wasList === list) open = false; else { tab = v; open = true; } if (v === 'hotel') { lot = null; if (cityOf(H()) !== city) { const m = mine(S).find(h => cityOf(h) === city); if (m) sel = m.id; } } note = ''; }, close: () => { open = false; }, sub: v => { sub = v; },
     list: () => { goBack = true; list = true; note = ''; }, sel: v => { sel = +v; list = false; lot = null; note = ''; tab = 'hotel'; open = true; city = cityOf(H()); }, lot: v => { list = false; lot = v.split(',').map(Number); tab = 'hotel'; open = true; },
@@ -408,7 +426,7 @@
     build: v => { const h = build(S, 'you', lot[0], lot[1], +v, freeName(S)); if (h) { sel = h.id; lot = null; S.fresh = [`Ground is broken on ${h.name}.`]; sfx.up(); } },
     talk: () => { S.fresh = []; note = ''; dl = {}; if (talkOpen(S, H())) sfx.bell(); }, term: k => { dl.terms[k] = !dl.terms[k]; if (k === 'cash' && dl.terms.cash) dl.terms.carry = false; if (k === 'carry' && dl.terms.carry) dl.terms.cash = false; },
     bid: () => { S.fresh = []; ok(talkOffer(S, dl.pct / 100, dl.terms, dl.fin)); if (H().o === 'you') { const h = H(), n = mine(S).length; sub = 'run'; earn(); party(110); sfx.win(); cheer = [`${h.name} is yours`, `${T[h.t].n}, ${h.rooms} rooms on ${D[h.d].name}. That makes ${n} hotels.${h.gm ? '' : ' It has no manager yet, so set the rate yourself or hire one.'}`, `<div class="keys">${thumb(h)}</div>`]; } }, match: () => { dl.pct = clamp(Math.ceil(counterPct(S, H(), dl.terms) * 100), 70, 150); }, leave: () => { H().cool = WALK; S.talk = null; note = ''; S.fresh = [`You walked away from ${H().name}. No talks for ${wks(WALK)}.`]; },
-    inspect: () => { S.fresh = []; note = ''; if (inspect(S, H())) H().flaw ? sfx.deal() : sfx.tap(); }, askflag: v => { S.fresh = []; ok(askFlag(S, v ? S.hotels.find(x => x.id === +v) : H())); }, launch: () => { S.fresh = []; if (launch(S, esc(brandName).trim() || 'Starlite Inns')) { checkGoals(S); sfx.win(); party(); banner(S.brand.n, 'Your brand is open for business.'); } }, camp: () => { S.fresh = []; if (campaign(S)) sfx.up(); },
+    inspect: () => { S.fresh = []; note = ''; if (inspect(S, H())) H().flaw ? sfx.deal() : sfx.tap(); }, askflag: v => { S.fresh = []; ok(askFlag(S, v ? S.hotels.find(x => x.id === +v) : H())); }, launch: () => { S.fresh = []; if (launch(S, esc($('brandname') ? $('brandname').value : brandName).trim() || 'Starlite Inns')) { checkGoals(S); sfx.win(); party(); banner(S.brand.n, 'Your brand is open for business.'); } }, camp: () => { S.fresh = []; if (campaign(S)) sfx.up(); },
     hqask: i => { setAsk(S, +i); }, hqbuy: v => { S.fresh = []; if (buyHq(S, v === 'loan')) { S.fresh = []; sfx.deal(); banner('The building is yours', 'Your sign goes up on the roof this week.'); } }, hqlease: () => ask('Sell the building?', `You get ${usd(hqHeld(S) - depositOf(S, S.hq.lv))} in cash today and pay ${usd(rentOf(S, S.hq.lv))} a week from now on.${letIncome(S) ? ` The ${usd(letIncome(S))} a week from your tenants goes to the new owner.` : ''}`, [['Keep it', 'x', ''], ['Sell and stay', 'hqleaseok', '']]), hqleaseok: () => { hold = false; S.fresh = []; if (leaseBack(S)) sfx.deal(); },
     hqmove: v => { S.fresh = []; const n = hqNext(S); if (moveHq(S, v)) { sfx.deal(); banner('Packing boxes', `${n.n} will be ready in ${wks(MOVE)}.`); } }, dept: k => { S.fresh = []; if (growDept(S, k)) sfx.up(); }, deptoff: k => { cutDept(S, k); },
     exhire: i => { const p = S.hq.pool[+i], c = execCheck(S, +i); if (!c.replaces) return A.exhireok(i); ask(`Replace ${c.replaces.name}?`, `${c.replaces.name}, skill ${c.replaces.k.toFixed(1)}, leaves today and ${p.name}, skill ${p.k.toFixed(1)}, takes over. You pay ${usd(c.cost)} now, then ${usd(p.pay)} a week instead of ${usd(c.replaces.pay)}.`, [[`Keep ${c.replaces.name}`, 'x', ''], [`Hire ${p.name}`, 'exhireok', i]]); },
@@ -430,7 +448,9 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b); });
   $('city').addEventListener('keydown', e => { const b = e.target.closest('[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(b); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !wide() && !intro && !$('dlg').open && !e.defaultPrevented) act($('x')); });
-  $('dlg').addEventListener('cancel', e => { if (S.ev || S.over) e.preventDefault(); else hold = false; });
+  $('dlg').addEventListener('cancel', e => { if (S.ev || S.over) e.preventDefault(); else { hold = false; if ($('fsign')) { e.preventDefault(); setFounder(S, {}); draw(); } } });
+  $('dlg').addEventListener('input', e => { const k = { fname: 'n', fco: 'co' }[e.target.id]; if (k) { fd[k] = e.target.value; $('fsign').innerHTML = signArt(fd, signName()); } });
+  $('dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#fname,#fco')) { e.preventDefault(); act($('dlg').querySelector('[data-a=fdok]')); } });
   $('body').addEventListener('pointerdown', e => { if (e.target.matches('input') && auto) stop(); });
   $('body').addEventListener('input', e => {
     const i = e.target.id, v = +e.target.value, h = H();

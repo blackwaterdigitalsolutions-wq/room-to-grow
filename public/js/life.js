@@ -154,7 +154,7 @@ function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 
 function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; s.me.cash += x.val * .92; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(x.val * .92)}.`); return true; }
 // ---------- the rich list ----------
 const RICH = [['Augusta Finch', 'Shipping', 21e7, .05], ['Leopold Strand', 'Chips', 14e7, .09], ['Wilhelmina Oyelaran', 'Medicine', 95e6, .07], ['Cassius Roe', 'Concrete', 62e6, .05], ['Ottoline Park', 'Perfume', 41e6, .06], ['Barnaby Quill', 'Elevators', 27e6, .05], ['Ximena Duarte', 'Coffee carts', 17e6, .08], ['Hollis Grange', 'Orchards', 9e6, .04], ['Petra Lindholm', 'Ferries', 45e5, .05], ['Gus Mallory', 'Parking lots', 18e5, .04], ['Dot Whitaker', 'Laundromats', 6e5, .03]];
-const richList = s => [...RICH.map(([n, w, x, g]) => ({ n, w, x: x * Math.pow(1 + g, s.week / 52) * (1 + (econ(s) - 1) * 1.2) })), { n: 'You', w: 'Hotels', x: stake(s), you: 1 }].sort((a, b) => b.x - a.x);
+const richList = s => [...RICH.map(([n, w, x, g]) => ({ n, w, x: x * Math.pow(1 + g, s.week / 52) * (1 + (econ(s) - 1) * 1.2) })), { n: youName(s), w: s.founder.n ? `You. ${s.founder.co || 'Hotels'}` : s.founder.co || 'Hotels', x: stake(s), you: 1 }].sort((a, b) => b.x - a.x);
 const rankOf = s => richList(s).findIndex(x => x.you) + 1;
 // ---------- calls and choices ----------
 const boss = h => h.gm || { name: 'Your old manager', face: 1, k: 1, mood: 50 }; // they may leave while the message waits
@@ -189,7 +189,7 @@ BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine
 // ---------- each week, and older saves ----------
 function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); }
 function lifeStart(s) {
-  hqStart(s);
+  hqStart(s); s.founder = founderOf(s.founder);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
