@@ -5,8 +5,8 @@ import { COL, ROW, WEST, CITY_COL, clamp, random, bag, mergeGeometries } from '.
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
 
-// City files by the city's place in the game. Kingsbridge, number 2, is still drawn
-export const FILES = [, 'pine', , 'millbrook', 'calder', 'merrin', 'mesa', 'halden', 'frost', 'vine', 'brisa', 'carrow', 'silver', 'coral', 'aurelia'];
+// City files by the city's place in the game
+export const FILES = [, 'pine', 'kings', 'millbrook', 'calder', 'merrin', 'mesa', 'halden', 'frost', 'vine', 'brisa', 'carrow', 'silver', 'coral', 'aurelia'];
 const defs = [avalon];
 
 // ---------- where things stand ----------

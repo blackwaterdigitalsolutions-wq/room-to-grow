@@ -65,7 +65,7 @@ Status is for the full game build in issue #19, read from the code:
 
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
-| Thirteen cities | Fifteen invented cities, all open from the start | Have | The twelve newest borrow drawn streets until they have their own |
+| Thirteen cities | Fifteen invented cities, all open from the start | Have | Each has its own 3D look |
 | Several currencies | One | No | |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
 | Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |

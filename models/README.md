@@ -94,7 +94,7 @@ winter, the same seasons as the drawn city.
 
 ## The street
 
-- Kingsbridge is still drawn. `DRAWN` in `ui.js` lists the cities without 3D.
+- All fifteen cities are in 3D.
 - `ui.js` sends plain data to `street.js`, which holds no rules. Name tags are real
   buttons with the same actions as the drawn street.
 - A hotel gets its style from its district and id, so it keeps it when it is sold.
@@ -103,8 +103,7 @@ winter, the same seasons as the drawn city.
 
 ## Adding a city
 
-One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, take the city out
-of `DRAWN` in `ui.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
+One file, `models/cities/NAME.js`. Add NAME to `FILES` in `street.js`, and add `js/city-NAME.js` to `public/sw.js`. Everything comes from
 `../tools.js`, never straight from three.js, so the library ships once.
 `cities/mesa.js` is the worked example. It exports `ground(x, z)`, the height of the
 land, and `city`:
