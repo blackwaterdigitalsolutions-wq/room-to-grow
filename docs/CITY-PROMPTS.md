@@ -115,7 +115,7 @@ So that no two cities feel alike, each idea below belongs to one city.
 |---|---|---|---|---|
 | Port Avalon (done) | Sea at the front | Lighthouse, pier | Sailboats | None |
 | Pine Summit (done) | Small lake | Snowy peaks | Ski lift, skiers | Heavy snow |
-| Kingsbridge (later) | City river | Clock tower, towers | Tram on a viaduct | Autumn rain |
+| Kingsbridge (done) | City river | Clock tower, towers | Tram on a viaduct | Autumn rain |
 | Millbrook | Narrow river, weir | Bell tower, brick mill | Rowing crews | Orange fall leaves |
 | Fort Calder | Deep dock basin | Cranes, chimneys | Containers, a cargo ship | Gray drizzle |
 | Lake Merrin | Lake on two sides | Low wooded hills | Canoes, a small ferry | Morning mist, fireflies |

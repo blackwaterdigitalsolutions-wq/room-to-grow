@@ -494,12 +494,12 @@
   const LINE = { mer: 'light-dark(#23568c,#8fc0ee)', cro: 'light-dark(#6a4596,#c7a9ee)', pik: 'light-dark(#2f7340,#8fd3a0)', mar: 'light-dark(#3b3b46,#c9c9d6)' };
   const charts = () => { if (pickd && tab === 'stocks') lines('stk', [S.mkt.q[pickd].h], [chg(pickd, 104) < 0 ? 'var(--hot)' : 'var(--good)'], null, 0, true); lines('spark', [H().hist.length ? H().hist : [0]], ['var(--hot)']); const f = foes(S); if ($('mine')) lines('mine', [S.nw.map(x => x[0] || 0)], ['var(--hot)']); lines('worth', [0, ...f.map(o => RIV.indexOf(o) + 1)].map(k => S.nw.map(r => r[k] || 0)), ['var(--hot)', ...f.map(o => LINE[o])], ['You', ...f.map(o => CO[o])], GOAL); };
   function earn() { for (const [k, n, , f] of BADGE) if (!badges.includes(k) && f(S)) { badges.push(k); say(S, `New badge: ${n}.`, 'goal'); sfx.win(); try { localStorage.setItem('roomtogrow-badges', JSON.stringify(badges)); } catch (e) { } } }
-  // ---------- the cities in 3D. The drawn street stays for the ones listed here, slow phones and reduced motion ----------
-  const DRAWN = [2]; let st3 = null, st3state = '', hurt = false; const pref3 = () => { try { return localStorage.getItem('rtg-3d'); } catch (e) { return null; } }, want3 = () => !hurt && (pref3() === 'on' || pref3() !== 'off' && !calm), in3 = () => $('city').classList.contains('three');
+  // ---------- the cities in 3D. The drawn street stays for slow phones and reduced motion ----------
+  let st3 = null, st3state = '', hurt = false; const pref3 = () => { try { return localStorage.getItem('rtg-3d'); } catch (e) { return null; } }, want3 = () => !hurt && (pref3() === 'on' || pref3() !== 'off' && !calm), in3 = () => $('city').classList.contains('three');
   const dark = matchMedia('(prefers-color-scheme:dark)'), isNight = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : dark.matches; };
   dark.addEventListener('change', () => { if (S && st3) street(); });
   function three(pops) {
-    if (DRAWN.includes(city) || intro || !want3()) return false;
+    if (intro || !want3()) return false;
     if (!st3state) { st3state = 'loading'; import('./street3d.js').then(m => m.create({ calm, onReady: () => { if (S) street(); }, onSlow: () => { if (pref3() === 'on') return; hurt = true; bgKey = ''; if (S) { draw(); toast('Switched to the drawn street so the game runs smoothly. You can turn 3D back on in the menu.'); } } })).then(x => { st3 = x; if (pref3() === 'on') x.patient(); if (S) street(); }).catch(() => { hurt = true; }); }
     if (!st3) return false; const el = $('city'), ds = [0, 1, 2].map(i => city * 3 + i), q = Math.floor((S.week - 1) % 52 / 13), busy = d => S.boost[d] > 1 ? 1.6 : S.boost[d] < 1 ? .6 : 1, first = S.founder.n ? S.founder.n.split(' ').pop() : S.founder.co || 'Innkeeper', at = tab === 'hotel' && !list && (open || wide());
     const me = { color: OWN.you, mark: { d: MARKS.you }, plate: 'round', company: S.founder.co || S.brand && S.brand.n || 'Head office' }, whose = o => o === 'you' ? me : { color: OWN[o], mark: o === 'mer' ? { d: GLOBE, line: 1 } : { d: MARKS[o] }, plate: { mer: 'square', cro: 'cut', pik: 'lean', mar: 'peak', ind: 'tilt' }[o] };
