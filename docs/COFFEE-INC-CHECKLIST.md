@@ -33,12 +33,12 @@ Status is for the full game build in issue #19, read from the code:
 |---|---|---|---|
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
-| Stock options for executives | None | No | |
+| Stock options for executives | Three sizes of grant once public. They vest over four years, and your share shrinks as they are used | Have | |
 | Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
 | Income statement, balance sheet, cash flow | The books: profit, cash and worth, by quarter and year | Have | |
 | Bank loans | Loans, rate lock, seller loans | Have | |
-| Business line of credit | None | No | |
+| Business line of credit | Use and pay back any time, at a higher rate than a loan. A recession halves it | Have | |
 | Going public | Yes, with share sales and buybacks | Have | |
 | Buy other companies | Buy out any rival group | Part | Only hotel rivals |
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
