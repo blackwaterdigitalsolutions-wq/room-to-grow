@@ -23,6 +23,30 @@ const HOST = (() => {
     for (; ;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > LIMIT) { r.cancel(); throw new Error('Too big'); } parts.push(value); }
     return JSON.parse(await new Blob(parts).text());
   }
+  // ---------- sync code: no account, the code is the key ----------
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const newCode = () => 'RTG-' + [0, 1, 2].map(() => [...crypto.getRandomValues(new Uint8Array(4))].map(x => ABC[x % ABC.length]).join('')).join('-');
+  const syncCode = () => get('rtg-sync-code') || '';
+  const setSyncCode = c => { set('rtg-sync-code', c); if (!c) set('rtg-sync-base', '0'); };
+  const syncBase = () => +get('rtg-sync-base') || 0;
+  async function syncCall(method, code, body) {
+    const r = await fetch('/api/save', { method, headers: { 'x-sync-code': code, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    if (r.status === 404) return null;
+    if (!r.ok && r.status !== 409) throw new Error('sync ' + r.status);
+    return { status: r.status, ...(await r.json().catch(() => ({}))) };
+  }
+  async function syncPush(data) {
+    const code = syncCode(); if (!code) return null;
+    const r = await syncCall('PUT', code, { base: syncBase(), data });
+    if (r.status === 409) return r;
+    set('rtg-sync-base', r.updated); return r;
+  }
+  async function syncPull(code) {
+    const r = await syncCall('GET', code || syncCode());
+    if (r) set('rtg-sync-base', r.updated);
+    return r;
+  }
+  const syncDelete = () => syncCall('DELETE', syncCode());
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-  return { event, week, pack, unpack, statsOn, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
+  return { event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();

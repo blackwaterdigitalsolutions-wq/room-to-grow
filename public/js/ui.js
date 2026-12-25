@@ -18,6 +18,34 @@
   const enter = (s, n) => { useSlot(n); S = s; hold = false; bgKey = ''; list = false; lot = null; note = ''; tk = {}; dl = {}; pickd = ''; purse = 'me'; shown = {}; was_ = null; tab = 'hotel'; const f = mine(S)[0]; if (f) { sel = f.id; city = cityOf(f); } open = false; };
   const slotHtml = act => SLOTS.map(n => { const s = n === slot ? S : read(n); return `<div class="item slot"><p><b>Slot ${n}${n === slot ? ', playing now' : ''}</b><br><span class="soft">${s ? `${(SCEN[s.scen] || SCEN.starlite).n}. ${done(s) ? 'Finished at week' : 'Week'} ${+s.week}, worth ${usd(stake(s))}` : 'Empty'}</span></p>${n === slot ? '' : btn(s ? act : 'New', s ? (act === 'Play' ? 'slot' : 'into') : 'newin', n)}${s && n !== slot && act === 'Play' ? `<button data-a="wipe" data-v="${n}" aria-label="Delete slot ${n}">Delete</button>` : ''}</div>`; }).join('');
   const save = () => { S.saved = Date.now(); try { localStorage.setItem(slotKey(slot), JSON.stringify(S)); } catch (e) { } };
+  // ---------- sync code: all three slots follow the code ----------
+  const syncData = () => ({ slots: Object.fromEntries(SLOTS.map(n => [n, n === slot ? S : read(n)])), slot });
+  let syncBusy = false;
+  async function syncNow(manual) {
+    if (!HOST.syncCode() || syncBusy) return;
+    syncBusy = true;
+    try {
+      const r = await HOST.syncPush(syncData());
+      if (r && r.status === 409) { if (manual) tell('Another device saved newer games. Tap Get latest, or turn sync off and on to replace them.'); }
+      else if (manual) tell('Synced.');
+    } catch (e) { if (manual) tell('Sync did not work. Check your connection and try again.'); }
+    syncBusy = false;
+  }
+  function applySync(data) {
+    if (!data || !data.slots) return false;
+    let any = false;
+    for (const n of SLOTS) {
+      const o = data.slots[n];
+      if (!o) { try { localStorage.removeItem(slotKey(n)); } catch (e) { } continue; }
+      const g = migrate(clean(o));
+      if (!g || !num(g.week, g.seed)) continue;
+      try { localStorage.setItem(slotKey(n), JSON.stringify(g)); } catch (e) { }
+      any = true;
+    }
+    if (!any) return false;
+    const n = SLOTS.includes(data.slot) && read(data.slot) ? data.slot : SLOTS.find(x => read(x)) || 1;
+    enter(read(n) || S, n); return true;
+  }
   // ---------- sound ----------
   let ac; const tone = (f, t = 0, d = .12, g = .05, ty = 'triangle') => { if (!sound) return; ac = ac || new AudioContext(); const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + t; o.type = ty; o.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(v).connect(ac.destination); o.start(n); o.stop(n + d); };
   const sfx = { tap: () => tone(520, 0, .05, .025), up: () => { tone(660); tone(880, .07); }, down: () => tone(220, 0, .2), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .28, .06)), bell: () => { tone(1320, 0, .5, .05, 'sine'); tone(1760, .02, .4, .025, 'sine'); }, deal: () => [392, 494, 587].forEach((f, i) => tone(f, i * .08, .2)) };
@@ -225,7 +253,7 @@
     <table><caption>Shares this week</caption><tbody>${tape(S).map(r => `<tr><th scope="row">${r.n}</th><td>${money2(r.p)}</td><td>${sgn(r.c)}</td></tr>`).join('')}<tr><th scope="row">Bank rate</th><td>${(S.base * 100).toFixed(1)}%</td><td></td></tr></tbody></table></article>`;
   };
   const pNews = () => ['News and records', `${paperHtml()}<h3 id="soonlist">Coming up</h3>${calHtml()}<h3>Goals</h3>${GO.map((g, i) => S.done.includes(i) ? '' : `<div class="lab"><span>${g.t}</span><b>${g.r ? usd(g.r) : ''}</b></div>${meter(g.p(S) * 100)}`).join('')}<p class="soft" style="margin-top:12px">${S.done.length} of ${GO.length} done.</p><h3>Recent news</h3>${S.feed.map(f => `<p class="say"><span class="soft">Week ${f.w}.</span> <span class="${f.k === 'bad' ? 'bad' : f.k === 'good' || f.k === 'goal' ? 'good' : ''}">${f.t}</span></p>`).join('')}<h3>Badges, ${badges.length} of ${BADGE.length}</h3><p class="soft">You keep these across games.</p><div class="badges">${BADGE.map(([k, n, d]) => `<div class="${badges.includes(k) ? 'got' : ''}"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 9l3.300 7.200 7.700.8-5.800 5.200 1.700 7.700L20 26l-6.900 3.900 1.700-7.700L9 17l7.700-.8z"/></svg><p><b>${n}</b><br><span class="soft">${d}</span></p></div>`).join('')}</div>`];
-  const pMenu = () => ['Game menu', `<div class="row" style="margin-bottom:14px">${btn('News and records', 'tab', 'news')}${btn(music ? 'Music and sounds on' : sound ? 'Sounds on, music off' : 'Sound off', 'sound')}</div><h3>Saved games</h3><p class="soft">Games save themselves on this device.</p>${slotHtml('Play')}<h3>Move a game to another device</h3><p class="soft">Copy the code here and paste it there.</p><div class="save"><div class="row">${btn('Copy save code', 'savecode')}</div><textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea><div class="row">${btn('Load this code', 'loadcode')}<button data-a="stats" aria-pressed="${HOST.statsOn()}">Share anonymous play stats</button></div><h3>City view</h3>${toggle('Cities in 3D', 'three', want3())}<p class="soft">Turn it off if your phone gets warm or slow.</p><p class="soft"><a href="privacy.html">Privacy</a></p><p class="soft" id="codemsg"></p></div><div class="row">${btn('Title screen', 'title')}${S.week > 104 ? btn('Retire', 'askretire') : ''}${btn('Start a new game', 'new')}</div>`];
+  const pMenu = () => ['Game menu', `<div class="row" style="margin-bottom:14px">${btn('News and records', 'tab', 'news')}${btn(music ? 'Music and sounds on' : sound ? 'Sounds on, music off' : 'Sound off', 'sound')}</div><h3>Saved games</h3><p class="soft">Games save themselves on this device.</p>${slotHtml('Play')}<h3>Sync between devices</h3>${HOST.syncCode() ? `<p>Your sync code is <b>${HOST.syncCode()}</b>. Type it on another device and your games follow you. Anyone with the code can load them, so keep it to yourself.</p><div class="row">${btn('Sync now', 'syncnow')}${btn('Get latest', 'syncpull')}${btn('Turn sync off', 'syncoff')}</div>` : `<p>No account. Turn sync on and you get a code; type it on another device and your games follow you.</p><div class="row">${btn('Turn sync on', 'syncon')}</div><div class="save"><input id="synccode" aria-label="Sync code" placeholder="RTG-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"><div class="row">${btn('Use this code', 'syncjoin')}</div></div>`}<h3>Move a game to another device</h3><p class="soft">Copy the code here and paste it there.</p><div class="save"><div class="row">${btn('Copy save code', 'savecode')}</div><textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea><div class="row">${btn('Load this code', 'loadcode')}<button data-a="stats" aria-pressed="${HOST.statsOn()}">Share anonymous play stats</button></div><h3>City view</h3>${toggle('Cities in 3D', 'three', want3())}<p class="soft">Turn it off if your phone gets warm or slow.</p><p class="soft"><a href="privacy.html">Privacy</a></p><p class="soft" id="codemsg"></p></div><div class="row">${btn('Title screen', 'title')}${S.week > 104 ? btn('Retire', 'askretire') : ''}${btn('Start a new game', 'new')}</div>`];
   // ---------- sections: each main button can hold several screens ----------
   const NAV = [['hotel', 'Hotels'], ['deals', 'Deals'], ['money', 'Company'], ['stocks', 'Market'], ['you', 'You']];
   const GROUP = { hotel: [['hotel', 'Hotels']], deals: [['deals', 'Deals']], money: [['money', 'Money'], ['people', 'People'], ['hq', 'Office'], ['team', 'Brand'], ['labs', 'Business']], stocks: [['stocks', 'Shares'], ['rivals', 'Rivals'], ['hall', 'City'], ['vc', 'Startups']], you: [['you', 'Life'], ['shop', 'Buy'], ['auction', 'Auction'], ['rich', 'Rich list']] };
@@ -530,6 +558,12 @@
     savecode: async () => { const c = await HOST.pack(S); try { await navigator.clipboard.writeText(c); tell('Copied.'); } catch (e) { if (!$('code')) return; $('code').value = c; $('code').select(); tell('Copy the text above.'); } },
     loadcode: async () => { let o = null; try { o = migrate(clean(await HOST.unpack($('code').value))); if (!sound_(o)) o = null; } catch (e) { o = null; } if (!o) return tell('That code did not work. Check that you copied all of it.'); loaded = o; ask('Load this game?', `Week ${o.week}, worth ${usd(stake(o))}. ${freeSlot() ? `It goes in slot ${freeSlot()}. Your current game stays.` : `All slots are full, so it replaces slot ${slot}.`}`, [['Load it', 'loadyes', ''], ['Cancel', 'x', '']]); },
     loadyes: () => { enter(loaded, freeSlot() || slot); loaded = null; },
+    syncon: async () => { HOST.setSyncCode(HOST.newCode()); await syncNow(true); draw(); },
+    syncjoin: async () => { const c = ($('synccode').value || '').trim().toUpperCase(); if (!/^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)) return tell('That sync code does not look right.'); try { const r = await HOST.syncPull(c); if (!r) return tell('No games found for that code.'); HOST.setSyncCode(c); if (!applySync(r.data)) return tell('Those games did not load.'); tell('Synced. Your games are here.'); draw(); } catch (e) { tell('Sync did not work. Check your connection and try again.'); } },
+    syncnow: () => syncNow(true),
+    syncpull: async () => { try { const r = await HOST.syncPull(); if (!r) return tell('Nothing synced yet.'); if (!applySync(r.data)) return tell('Those games did not load.'); tell('Got the latest games.'); draw(); } catch (e) { tell('Sync did not work. Check your connection and try again.'); } },
+    syncoff: () => ask('Turn sync off?', 'Your games stay on this device. The synced copy is deleted, and the code stops working.', [['Keep sync on', 'x', ''], ['Turn it off', 'syncoffyes', '']]),
+    syncoffyes: async () => { try { await HOST.syncDelete(); } catch (e) { } HOST.setSyncCode(''); tell('Sync is off.'); draw(); },
     slot: v => { const s = read(+v); if (s) { enter(s, +v); if (intro) play(); } }, three: () => { const on = !want3(); hurt = false; if (on && st3state === 'loading' && !st3) st3state = ''; try { localStorage.setItem('rtg-3d', on ? 'on' : 'off'); } catch (e) { } if (on && st3) st3.patient(); }, wipe: v => ask(`Delete slot ${+v}?`, 'That game is gone for good.', [['Keep it', 'x', ''], ['Delete it', 'wipeyes', v]]), wipeyes: v => { hold = false; try { localStorage.removeItem(slotKey(+v)); } catch (e) { } },
     newin: v => { target_ = +v; ask('New game', `It goes in slot ${+v}. Pick a story.`, [...scens(), ['Cancel', 'x', '']]); }, into: v => { target_ = +v; begin(); }, stats: () => { HOST.setStats(!HOST.statsOn()); },
     play: () => { play(); if (S.week < 2 && !S.founder.set) { draw(); askFounder(); } }, founder: () => askFounder(true), fd: v => { const [k, x] = v.split(','); fd[k] = k === 'p' ? +x : x; paintSetup(); }, fdok: () => { hold = false; setFounder(S, fd); sfx.up(); }, title: () => { hold = false; S.over = null; title(); }, retire: () => { retire(); }, askretire: () => ask('Hang up the keys?', 'This ends your story and signs the guest book. You can\'t come back to this game.', [['Not yet', 'x', ''], ['Retire', 'retire', '']]),
@@ -600,11 +634,11 @@
     if (i.startsWith('tk-')) { const o = i.slice(3); tk[o] = v; e.target.previousElementSibling.lastElementChild.textContent = v + '% of net worth'; $('tl-' + o).textContent = `${tkText(o)}. You also take on ${usd(S.co[o].debt)} of their debt.`; }
   });
   $('body').addEventListener('change', e => { if (e.target.id === 'name') { const t = esc(e.target.value).trim(); if (t) H().name = t; draw(); } });
-  function week() { if (S.over || S.ev) return draw(); note = ''; const g = S.done.length; step(S); earn(); dusk(); if (S.done.length > g) { /* moments() celebrates */ } else if (S.led.net >= 0) sfx.up(); else sfx.down(); if (S.late || S.fresh.some(f => /below value/.test(f))) stop(); draw(true); HOST.week(S); }
+  function week() { if (S.over || S.ev) return draw(); note = ''; const g = S.done.length; step(S); earn(); dusk(); if (S.done.length > g) { /* moments() celebrates */ } else if (S.led.net >= 0) sfx.up(); else sfx.down(); if (S.late || S.fresh.some(f => /below value/.test(f))) stop(); draw(true); HOST.week(S); syncNow(); }
   $('next').onclick = () => { stop(); week(); };
   $('auto').onclick = () => { if (auto) { stop(); draw(); } else { auto = setInterval(week, 1300); week(); } };
   $('snd').onclick = () => { if (!sound) { sound = true; setMusic(true); } else if (music) setMusic(false); else sound = false; sfx.up(); draw(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); HOST.event('leave', S); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); HOST.event('leave', S); syncNow(); } });
   WIDE.addEventListener('change', () => { if (S && !intro) draw(); });
   const ro = new ResizeObserver(() => { size(); charts(); }); ro.observe($('stage'));
   const start = d => { let o = d && d.S; if (!o) try { const n = +localStorage.getItem('roomtogrow-slot'); if (SLOTS.includes(n)) slot = n; o = JSON.parse(localStorage.getItem(slotKey(slot))); } catch (e) { } try { S = migrate(o); } catch (e) { S = null; } boot = S && S.saved || 0; S = S || newGame(Date.now() & 0x7fffffff); try { badges = JSON.parse(localStorage.getItem('roomtogrow-badges')) || []; hall = JSON.parse(localStorage.getItem('roomtogrow-hall')) || []; } catch (e) { } const f = mine(S)[0]; if (f) { sel = f.id; city = cityOf(f); } draw(); if (f) look(f); if (!(d && d.S)) title(); };
