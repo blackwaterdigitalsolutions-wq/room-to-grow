@@ -86,7 +86,7 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Full statements by quarter and year.
-4. A line of credit.
-5. Founder setup: portrait and logo.
-6. Deeper supply, online services and giving.
-7. Later: more cities, currencies, languages, automatic sync.
+3. A line of credit.
+4. Founder setup: portrait and logo.
+5. Deeper supply, online services and giving.
+6. Later: more cities, currencies, languages, automatic sync.
