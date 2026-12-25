@@ -31,7 +31,7 @@ Status is for the full game build in issue #19, read from the code:
 
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
-| Offices with departments | Three offices to move into, four new departments, four department heads | Have | |
+| Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
 | Stock options for executives | None | No | |
 | Board meetings, executive pay | The board can replace you | Part | No meetings or votes |
@@ -53,7 +53,7 @@ Status is for the full game build in issue #19, read from the code:
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market | Ten companies plus every rival | Have | |
 | Investment division for the company | None | No | Only you can invest, not the company |
-| Real estate as an investment | Homes that change in value | Part | Nothing earns rent |
+| Real estate as an investment | Homes that change in value, office floors you rent out | Part | Homes earn no rent, and there are no other buildings to buy |
 | Startups | Startup pitches | Have | |
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |

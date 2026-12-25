@@ -1,10 +1,10 @@
 // Room to Grow: head office, extra departments and executives. Rules only, no drawing.
 // ---------- offices ----------
 const HQ = [
-  { n: 'The back room', c: 0, up: 0, need: 1, seats: 0, d: 'A desk, a kettle and a view of the ice machine.' },
-  { n: 'Rooms above a shop', c: 12e4, up: 500, need: 3, seats: 2, d: 'Two rooms, a real door and a sign with your name on it.' },
-  { n: 'A floor downtown', c: 5e5, up: 1800, need: 6, seats: 3, d: 'Meeting rooms, a front desk and people you have not met yet.' },
-  { n: 'Your own tower', c: 3e6, up: 6500, need: 10, seats: 4, d: 'Your sign is on the roof. You can see it from the ferry.' }];
+  { n: 'The back room', c: 0, up: 0, need: 1, seats: 0, spare: 0, d: 'A desk, a kettle and a view of the ice machine.' },
+  { n: 'Rooms above a shop', c: 12e4, up: 500, need: 3, seats: 2, spare: 0, d: 'Two rooms, a real door and a sign with your name on it.' },
+  { n: 'An office building downtown', c: 5e5, up: 1800, need: 6, seats: 3, spare: 3, yld: .03, d: 'A lobby, meeting rooms and people you have not met yet.' },
+  { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 4, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
 const MOVE = 6;
 // ---------- departments ----------
 const DEPT = {
@@ -24,11 +24,38 @@ function deptGain(s, k) {
   const l = dept(s, k), hs = mine(s).filter(h => !shut(h)), at = n => { s.hq.dept[k] = n; setPx(s); return k === 'inv' ? interest(s) : yearly(s, () => hs.reduce((a, h) => a + profitAt(s, h, h.rate), 0)) + (k === 'eng' ? n * .08 * mine(s).reduce((a, h) => a + h.rooms * T[h.t].ref * .6, 0) / 160 : 0); };
   if (!DEPT[k]) return 0; const x = Math.round(at(l + 1) - at(l)); if (l) s.hq.dept[k] = l; else delete s.hq.dept[k]; setPx(s); return x;
 }
-// ---------- moving ----------
-const hqNext = s => { const n = HQ[s.hq.lv + 1]; if (!n) return null; const own = mine(s).length; return { ...n, lv: s.hq.lv + 1, ok: own >= n.need && s.co.you.cash >= n.c && !s.hq.w, why: s.hq.w ? 'moving' : own < n.need ? 'hotels' : s.co.you.cash < n.c ? 'cash' : '' }; };
-function moveHq(s) { const n = hqNext(s); if (!n || !n.ok) return false; s.co.you.cash -= n.c; s.hq.paid += n.c; s.hq.w = MOVE; return true; }
-const hqValue = s => s.hq ? Math.round(s.hq.paid * .6) : 0;
-const hqRun = s => s.hq ? HQ[s.hq.lv].up + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) : 0;
+// ---------- renting, buying and moving ----------
+// q.how is rent or own. The price of an office follows the economy and climbs slowly, so an owned one can gain or lose
+const RENT = .1, CLOSE = .95, LEND = .7;
+const hqPrice = (s, lv) => Math.round(HQ[lv].c * Math.pow(1.03, s.week / 52) * (1 + (econ(s) - 1) * 1.2));
+const rentOf = (s, lv) => Math.round(hqPrice(s, lv) * RENT / 52), depositOf = (s, lv) => rentOf(s, lv) * 8;
+const hqLoan = (s, lv) => Math.min(Math.round(hqPrice(s, lv) * LEND), room(s));
+const hqNext = s => { const lv = s.hq.lv + 1, n = HQ[lv]; if (!n) return null; const own = mine(s).length, price = hqPrice(s, lv), loan = hqLoan(s, lv), dep = depositOf(s, lv), cash = s.co.you.cash, why = s.hq.w ? 'moving' : own < n.need ? 'hotels' : ''; return { ...n, lv, price, loan, rent: rentOf(s, lv), dep, why, can: { rent: !why && cash >= dep, own: !why && cash >= price, loan: !why && loan > 0 && cash >= price - loan } }; };
+function moveHq(s, how = 'own') {
+  const n = hqNext(s), q = s.hq; if (!n || !n.can[how]) return false; const c = s.co.you;
+  if (how === 'rent') c.cash -= n.dep; else { const l = how === 'loan' ? n.loan : 0; c.cash -= n.price - l; c.debt += l; }
+  q.next = { lv: n.lv, how: how === 'rent' ? 'rent' : 'own', rent: n.rent, dep: how === 'rent' ? n.dep : 0 }; q.w = MOVE; return true;
+}
+function arrive(s) { // the old place is sold, or its deposit comes back
+  const q = s.hq, n = q.next || { lv: Math.min(q.lv + 1, 3), how: 'own', rent: 0, dep: 0 }; s.co.you.cash += hqHeld(s); Object.assign(q, { lv: n.lv, how: n.how, rent: n.rent, dep: n.dep, since: s.week, next: null, floors: Array(n.how === 'own' ? HQ[n.lv].spare : 0).fill(null) });
+}
+// the building you are in now: buy it from the landlord, or sell it and stay as a tenant
+const buyCost = (s, loan) => { const p = hqPrice(s, s.hq.lv), l = loan ? hqLoan(s, s.hq.lv) : 0; return { price: p, loan: l, cash: p - l - s.hq.dep }; };
+function buyHq(s, loan) { const q = s.hq; if (!q.lv || q.how !== 'rent' || q.w) return false; const b = buyCost(s, loan); if (s.co.you.cash < b.cash || loan && !b.loan) return false; s.co.you.cash -= b.cash; s.co.you.debt += b.loan; Object.assign(q, { how: 'own', rent: 0, dep: 0, floors: Array(HQ[q.lv].spare).fill(null) }); say(s, 'You own the building now. The new sign goes up this week.', 'good'); return true; }
+function leaseBack(s) { const q = s.hq; if (!q.lv || q.how !== 'own' || q.w) return false; const v = hqHeld(s), d = depositOf(s, q.lv); s.co.you.cash += v - d; Object.assign(q, { how: 'rent', rent: rentOf(s, q.lv), dep: d, since: s.week, floors: [] }); say(s, `You sold the building for ${usd(v)} and stayed on as a tenant.`); return true; }
+const hqHeld = s => { const q = s.hq; return !q.lv ? 0 : q.how === 'rent' ? q.dep : Math.round(hqPrice(s, q.lv) * CLOSE); };
+const hqValue = s => { const q = s.hq; if (!q) return 0; const n = q.w && q.next; return hqHeld(s) + (n ? n.how === 'rent' ? n.dep : Math.round(hqPrice(s, n.lv) * CLOSE) : 0); };
+// ---------- spare floors ----------
+const ASK = [{ n: 'Low', m: .85, p: .1 }, { n: 'Fair', m: 1, p: .06 }, { n: 'High', m: 1.15, p: .025 }], TEN = ['Barrow and Sons', 'Quillon Systems', 'Pebble Foods', 'Sable Health', 'a law firm', 'a map maker', 'a travel desk', 'a dentist'];
+const floorRent = s => Math.round(hqPrice(s, s.hq.lv) * (HQ[s.hq.lv].yld || 0) * ASK[s.hq.ask].m / 52);
+const letIncome = s => s.hq && s.hq.how === 'own' ? s.hq.floors.reduce((a, f) => a + (f ? f.r : 0), 0) : 0;
+function setAsk(s, i) { if (!ASK[i]) return false; s.hq.ask = i; return true; }
+function floorsWeek(s) {
+  const q = s.hq, e = econ(s); if (!q.lv) return;
+  if (q.how === 'rent') { if (s.week > q.since && (s.week - q.since) % 52 === 0) { q.rent = Math.round(q.rent * 1.04); say(s, `The landlord put your office rent up to ${usd(q.rent)} a week.`, 'bad'); } return; }
+  for (let i = 0; i < q.floors.length; i++) { const f = q.floors[i]; if (f && (s.week >= f.until || e < .93 && rnd(s) < .012)) { q.floors[i] = null; say(s, `${f.n.replace(/^./, c => c.toUpperCase())} moved out of your building.`); } else if (!f && rnd(s) < ASK[q.ask].p * e) { const used = q.floors.filter(Boolean).map(f => f.n), free = TEN.filter(n => !used.includes(n)), n = free[rnd(s) * free.length | 0]; if (n) { q.floors[i] = { n, r: floorRent(s), until: s.week + 52 + (rnd(s) * 104 | 0) }; say(s, `${n.replace(/^./, c => c.toUpperCase())} rented a floor for ${usd(q.floors[i].r)} a week.`, 'good'); } } }
+}
+const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) : 0;
 // ---------- executives ----------
 // each one runs up to three jobs. You choose which, how much they may spend in a year, and how much cash they must leave
 const EXEC = {
@@ -93,8 +120,8 @@ const RUN = {
     if (x.on.look && fresh(s, h) < .15) { const m = D[h.d].mix, g = m.indexOf(Math.max(...m)), k = Object.keys(DECO).find(k => DECO[k].s === g), c = decoCost(s, h); if (may(s, x, c) && setDeco(s, h, k)) { spend(s, x, c); note_(s, x, `gave ${h.name} a new look`, c); } }
   } };
 function hqWeek(s) {
-  const q = s.hq; if (q.w && !--q.w) { q.lv++; newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
-  if (!q.lv) return; if (s.week % 13 === 0) newExecs(s);
+  const q = s.hq; if (q.w && !--q.w) { arrive(s); newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
+  if (!q.lv) return; floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
   for (const r in EXEC) {
     const x = q.exec[r]; if (!x) continue; const on = Object.values(x.on).filter(Boolean).length; x.k = Math.min(10, x.k + .008);
     const want = clamp(50 + (x.pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + on * 4, 0, 100); x.mood += (want - x.mood) * .05; // people like being trusted
@@ -104,8 +131,8 @@ function hqWeek(s) {
   if (q.now.length) say(s, `${q.now.length > 3 ? `Your executives handled ${q.now.length} things. ${q.now.slice(0, 2).join('. ')}` : q.now.join('. ')}.`, 'good'); q.now = [];
 }
 function hqStart(s) {
-  const q = s.hq = { lv: 0, w: 0, paid: 0, keep: 0, did: 0, now: [], pool: [], ...s.hq }; q.dept = { ...q.dept }; q.exec = { ...q.exec };
-  if (!HQ[q.lv]) q.lv = 0; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r];
+  const q = s.hq = { lv: 0, w: 0, paid: 0, keep: 0, did: 0, now: [], pool: [], how: 'own', rent: 0, dep: 0, since: 0, ask: 1, floors: null, next: null, ...s.hq }; q.dept = { ...q.dept }; q.exec = { ...q.exec };
+  if (!HQ[q.lv]) q.lv = 0; if (q.how !== 'rent') q.how = 'own'; if (!ASK[q.ask]) q.ask = 1; if (!Array.isArray(q.floors)) q.floors = Array(q.how === 'own' ? HQ[q.lv].spare : 0).fill(null); if (q.next && !HQ[q.next.lv]) q.next = null; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r];
 }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(

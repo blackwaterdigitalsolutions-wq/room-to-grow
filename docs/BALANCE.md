@@ -94,7 +94,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | tidy       | 2%  | 199  | 0%   | 4.9    |
     | steady     | 95% | 130  | 3%   | 35.5   |
     | full       | 98% | 119  | 3%   | 30.7   |
-    | chief      | 97% | 146  | 5%   | 22     |
+    | chief      | 95% | 130  | 10%  | 25.2   |
     | reckless   | 52% | 165  | 70%  | 6.4    |
     | credit     | 97% | 81   | 40%  | 40.9   |
     | builder    | 93% | 157  | 15%  | 22.6   |
@@ -108,7 +108,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | tidy       | 0%  | -    | 0%   | 4.7    |
     | steady     | 97% | 156  | 8%   | 25     |
     | full       | 93% | 159  | 7%   | 21.1   |
-    | chief      | 90% | 149  | 5%   | 21.6   |
+    | chief      | 88% | 152  | 3%   | 23.5   |
     | reckless   | 35% | 174  | 72%  | 3.8    |
     | credit     | 83% | 107  | 40%  | 34.2   |
     | builder    | 90% | 163  | 8%   | 21.3   |
@@ -122,7 +122,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | tidy       | 0%  | -    | 17%  | 3.6    |
     | steady     | 72% | 174  | 20%  | 15.4   |
     | full       | 65% | 161  | 22%  | 14.5   |
-    | chief      | 57% | 162  | 28%  | 11.6   |
+    | chief      | 57% | 160  | 25%  | 12.6   |
     | reckless   | 18% | 173  | 72%  | 1.9    |
     | credit     | 62% | 156  | 43%  | 18.1   |
     | builder    | 60% | 170  | 22%  | 11     |
@@ -136,10 +136,10 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | tidy       | 15% | 174  | 0%   | 7.5    |
     | steady     | 98% | 90   | 5%   | 37.1   |
     | full       | 93% | 134  | 3%   | 24.7   |
-    | chief      | 85% | 126  | 5%   | 21     |
+    | chief      | 83% | 144  | 8%   | 22.5   |
     | reckless   | 70% | 102  | 65%  | 11.9   |
     | credit     | 95% | 75   | 37%  | 37.7   |
-    | builder    | 95% | 97   | 7%   | 30.2   |
+    | builder    | 95% | 97   | 7%   | 28.8   |
     | everything | 95% | 72   | 48%  | 44.8   |
     +------------+-----+------+------+--------+
     normal, snow
@@ -150,7 +150,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | tidy       | 0%  | -    | 5%   | 1.7    |
     | steady     | 80% | 160  | 13%  | 19.5   |
     | full       | 90% | 155  | 10%  | 17.9   |
-    | chief      | 80% | 157  | 13%  | 17.2   |
+    | chief      | 88% | 159  | 7%   | 22.2   |
     | reckless   | 7%  | 187  | 93%  | 0.6    |
     | credit     | 80% | 108  | 47%  | 29.6   |
     | builder    | 85% | 159  | 10%  | 17.5   |
@@ -168,3 +168,16 @@ A careful player used to own one motel for almost two years. Two things caused t
 | Steady, Tough | not measured | week 68 |
 
 Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. Extra interest on the first loan and higher head office costs were both tried, and neither changed that by more than chance.
+
+## Renting or buying an office
+
+| Rule | Value |
+|---|---|
+| Rent for a year | 10% of the price, up 4% a year |
+| Deposit | 8 weeks of rent, returned when you leave |
+| Loan on an office | up to 70%, inside the bank's normal limits |
+| Selling | you get 95% of the price that week |
+| Office prices | climb 3% a year and follow the economy |
+| Spare floors, all rented at a fair rent | about 9% of the price a year downtown, 10% in the tower |
+
+The chief player buys when there is plenty of cash and rents when there is not. It wins 88% on Standard, against 90% when it could only buy. Moving money in circles between buying, selling and leasing back always loses. A test checks this.
