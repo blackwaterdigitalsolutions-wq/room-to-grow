@@ -6,11 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
+    "street": "node models/build.mjs",
     "db:local": "wrangler d1 migrations apply room-to-grow --local",
     "db:remote": "wrangler d1 migrations apply room-to-grow --remote",
     "deploy": "npm test && wrangler deploy",
-    "test": "node --test test/engine.test.mjs test/life.test.mjs test/hq.test.mjs test/board.test.mjs test/founder.test.mjs test/world.test.mjs test/money.test.mjs test/invest.test.mjs test/empire.test.mjs test/models.test.mjs worker/stats.test.mjs test/press.test.mjs",
-    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/answers.mjs && node test/ui/office.mjs && node test/ui/board.mjs && node test/ui/founder.mjs && node test/ui/world.mjs && node test/ui/books.mjs && node test/ui/empire.mjs && node test/ui/invest.mjs && node test/ui/fuzz.mjs && node test/ui/press.mjs",
+    "test": "node --test test/engine.test.mjs test/life.test.mjs test/hq.test.mjs test/board.test.mjs test/founder.test.mjs test/world.test.mjs test/money.test.mjs test/empire.test.mjs test/press.test.mjs test/models.test.mjs worker/stats.test.mjs test/invest.test.mjs",
+    "test:ui": "node test/ui/save.mjs && node test/ui/slots.mjs && node test/ui/focus.mjs && node test/ui/sections.mjs && node test/ui/answers.mjs && node test/ui/office.mjs && node test/ui/board.mjs && node test/ui/founder.mjs && node test/ui/world.mjs && node test/ui/books.mjs && node test/ui/empire.mjs && node test/ui/press.mjs && node test/ui/street.mjs && node test/ui/fuzz.mjs && node test/ui/invest.mjs",
     "balance": "node test/tools/balance.mjs",
     "app:sync": "cap sync"
   },
@@ -24,6 +25,7 @@
     "@capacitor/cli": "^8.7.2",
     "@fontsource/figtree": "^5.3.1",
     "@fontsource/oleo-script": "^5.3.1",
+    "esbuild": "0.28.2",
     "playwright-core": "^1.66.1",
     "three": "0.170.0",
     "wrangler": "^4.177.0"

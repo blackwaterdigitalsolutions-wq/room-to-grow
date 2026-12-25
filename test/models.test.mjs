@@ -68,3 +68,6 @@ test('hotel signs only use hotel names from the game', () => {
   for (const [, n] of src.matchAll(/(?:sign|brand)\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
   assert.ok(!/[^\x00-\x7F]/.test(src), 'plain ASCII');
 });
+test('the packed 3D street is up to date', async () => {
+  const { pack } = await import('../models/build.mjs'); assert.ok(await pack(false) === readFileSync(new URL('../public/js/street3d.js', import.meta.url), 'utf8'), 'run "npm run street" and commit public/js/street3d.js');
+});
