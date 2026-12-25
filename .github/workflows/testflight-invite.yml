@@ -1,0 +1,30 @@
+name: TestFlight invite
+# Get Trevor a TestFlight invite for Inn Charge (issue #10).
+# Manual only. Finds/creates an internal beta group, adds Trevor as a
+# tester, assigns the latest build, and sends the invitation, all via
+# the App Store Connect API key in repo secrets. Idempotent: safe to
+# re-run. Only Trevor is emailed.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testflight-invite
+  cancel-in-progress: false
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the App Store Connect key to a temp file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 scripts/asc_write_key.py
+
+      - name: Add Trevor as a TestFlight tester and send the invite
+        run: python3 scripts/asc_testflight_invite.py
