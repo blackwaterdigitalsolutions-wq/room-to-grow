@@ -51,9 +51,9 @@ const BIZ = {
   app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
-function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || { lv: 0, w: 0, paid: 0 }; if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
+function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
 const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
-const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0);
+const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0) + ventureRun(s);
 const SIG = { bed: { n: 'The bed', w: ['Cloud', 'Feather', 'Harbor', 'Hush'], e: 'Bed' }, dish: { n: 'A breakfast dish', w: ['Golden', 'Sunday', 'Lighthouse', 'Maple'], e: 'Toast' }, drink: { n: 'A house drink', w: ['Sunset', 'Velvet', 'Copper', 'Alpine'], e: 'Fizz' }, bath: { n: 'A bath ritual', w: ['Salt', 'Cedar', 'Slow', 'Moon'], e: 'Soak' }, hello: { n: 'A welcome', w: ['Warm', 'Lantern', 'Porch', 'First'], e: 'Hello' } };
 const sigCost = s => 4e4 + 12e3 * mine(s).length;
 function startSig(s, k) { if (s.sig.w || !SIG[k] || s.co.you.cash < sigCost(s)) return false; s.co.you.cash -= sigCost(s); s.sig.w = { k, left: 8 }; return true; }
@@ -67,7 +67,7 @@ function setPx(s) { const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0) * (
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
   if (s.sig.w && !--s.sig.w.left) { const k = s.sig.w.k, gm = mine(s).reduce((a, h) => Math.max(a, h.gm ? h.gm.k : 0), 0), q = clamp(Math.round(1 + rnd(s) * 2.4 + skill(s, 'ops') * .3 + gm * .14 + dept(s, 'prod') * .35), 1, 5), n = `The ${SIG[k].w[rnd(s) * SIG[k].w.length | 0]} ${SIG[k].e}`; s.sig.list.push({ k, n, q, at: s.week }); if (s.sig.list.length > 20) s.sig.list.splice(s.sig.list.indexOf([...s.sig.list].sort((a, b) => a.q - b.q)[0]), 1); s.sig.w = null; say(s, `Guests tried ${n} and gave it ${q} out of 5.`, q > 3 ? 'good' : q < 2 ? 'bad' : ''); }
-  setPx(s);
+  ventureWeek(s); setPx(s);
 }
 // ---------- your own life ----------
 const PAYS = [0, 1000, 3000, 8000, 20000, 50000], TAX = .3;
@@ -189,13 +189,13 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); }
 function lifeStart(s) {
-  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); s.founder = founderOf(s.founder);
+  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); s.founder = founderOf(s.founder);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town

@@ -92,6 +92,14 @@ Each earns about 9% of its price a year in a normal economy (EARN in firms.js), 
 - The race to $10M does not change. Steady wins 95% buying them with spare cash and 97% borrowing for them, against 97% without, 60 games each.
 - An empire over ten years, 48 games: about $337M with all four, about $281M without.
 
+## City hall
+
+Starts when you are worth $4M (NOTICED in hall.js). A city votes about every 24 weeks and elects a mayor every 104. A rule runs two years and applies to every hotel in that city. No rule can forbid buying or building, so an empire is never blocked.
+
+- A week, for a company with 13 hotels: a room tax costs about $6.8k, a festival fund earns about $8.5k, a tram line about $12.9k. A lobbyist costs about $67k and moves the vote 10%, so save it for the rules that matter to you.
+- The race to $10M stays within the usual spread of a 60 game run.
+- An empire over ten years that never takes a side: $268M and 28 hotels, against $285M and 28 without city hall, 24 games each.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
@@ -129,55 +137,55 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+------+------+------+--------+
     | idle       | 0%   | -    | 0%   | 1.9    |
     | tidy       | 2%   | 209  | 0%   | 5.4    |
-    | steady     | 100% | 111  | 0%   | 31.8   |
-    | full       | 100% | 132  | 0%   | 26.2   |
-    | chief      | 97%  | 140  | 0%   | 23.2   |
-    | reckless   | 85%  | 168  | 20%  | 14.6   |
-    | credit     | 98%  | 78   | 8%   | 45.5   |
-    | builder    | 100% | 144  | 0%   | 24.1   |
-    | everything | 98%  | 70   | 15%  | 49.9   |
+    | steady     | 100% | 109  | 0%   | 32.2   |
+    | full       | 100% | 141  | 0%   | 25.7   |
+    | chief      | 98%  | 145  | 0%   | 24.4   |
+    | reckless   | 90%  | 164  | 10%  | 17     |
+    | credit     | 98%  | 78   | 5%   | 44.8   |
+    | builder    | 100% | 148  | 0%   | 26.7   |
+    | everything | 98%  | 70   | 15%  | 53.9   |
     +------------+------+------+------+--------+
     normal, starlite
-    +------------+-----+------+------+--------+
-    |            | win | week | bust | worthM |
-    +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 2%   | 1.4    |
-    | tidy       | 2%  | 195  | 0%   | 4.7    |
-    | steady     | 97% | 153  | 0%   | 27.1   |
-    | full       | 97% | 154  | 0%   | 20.7   |
-    | chief      | 93% | 158  | 0%   | 18.6   |
-    | reckless   | 65% | 175  | 27%  | 12     |
-    | credit     | 97% | 108  | 10%  | 36.9   |
-    | builder    | 95% | 158  | 0%   | 18.7   |
-    | everything | 98% | 95   | 17%  | 46.5   |
-    +------------+-----+------+------+--------+
+    +------------+------+------+------+--------+
+    |            | win  | week | bust | worthM |
+    +------------+------+------+------+--------+
+    | idle       | 0%   | -    | 2%   | 1.4    |
+    | tidy       | 2%   | 195  | 0%   | 4.4    |
+    | steady     | 100% | 150  | 2%   | 25.4   |
+    | full       | 100% | 156  | 0%   | 22     |
+    | chief      | 92%  | 162  | 2%   | 19.2   |
+    | reckless   | 68%  | 172  | 23%  | 12.5   |
+    | credit     | 98%  | 105  | 5%   | 38.5   |
+    | builder    | 98%  | 153  | 0%   | 21.5   |
+    | everything | 98%  | 95   | 13%  | 50.4   |
+    +------------+------+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 15%  | 0.9    |
     | tidy       | 0%  | -    | 10%  | 3.7    |
-    | steady     | 77% | 172  | 10%  | 15.2   |
-    | full       | 80% | 168  | 8%   | 16.1   |
-    | chief      | 77% | 169  | 10%  | 13.1   |
-    | reckless   | 32% | 191  | 25%  | 6.3    |
-    | credit     | 80% | 158  | 17%  | 22.9   |
-    | builder    | 72% | 176  | 12%  | 11.4   |
-    | everything | 82% | 151  | 28%  | 37.2   |
+    | steady     | 80% | 170  | 10%  | 16.3   |
+    | full       | 80% | 160  | 8%   | 17.5   |
+    | chief      | 78% | 164  | 8%   | 15.6   |
+    | reckless   | 37% | 194  | 22%  | 8.7    |
+    | credit     | 85% | 157  | 15%  | 23.7   |
+    | builder    | 80% | 175  | 12%  | 13.2   |
+    | everything | 87% | 153  | 15%  | 40.2   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+------+------+------+--------+
     |            | win  | week | bust | worthM |
     +------------+------+------+------+--------+
     | idle       | 0%   | -    | 13%  | 1.9    |
-    | tidy       | 12%  | 198  | 0%   | 7.6    |
-    | steady     | 100% | 93   | 0%   | 26.5   |
-    | full       | 98%  | 134  | 0%   | 23.6   |
-    | chief      | 93%  | 129  | 0%   | 19.9   |
-    | reckless   | 93%  | 102  | 27%  | 16.5   |
-    | credit     | 100% | 84   | 2%   | 44.9   |
-    | builder    | 100% | 136  | 2%   | 23.6   |
-    | everything | 100% | 75   | 15%  | 57.5   |
+    | tidy       | 17%  | 191  | 0%   | 7.9    |
+    | steady     | 100% | 104  | 0%   | 29.5   |
+    | full       | 98%  | 136  | 0%   | 21.7   |
+    | chief      | 87%  | 144  | 0%   | 15.8   |
+    | reckless   | 93%  | 152  | 10%  | 20     |
+    | credit     | 100% | 89   | 7%   | 43.7   |
+    | builder    | 98%  | 119  | 0%   | 21.7   |
+    | everything | 100% | 78   | 10%  | 55.8   |
     +------------+------+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
@@ -185,13 +193,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 88%  | -0.2   |
     | tidy       | 0%  | -    | 7%   | 1.5    |
-    | steady     | 95% | 157  | 0%   | 19.6   |
-    | full       | 95% | 148  | 0%   | 22     |
-    | chief      | 95% | 153  | 2%   | 19.4   |
-    | reckless   | 12% | 168  | 60%  | 0.1    |
-    | credit     | 93% | 104  | 18%  | 30.5   |
-    | builder    | 93% | 167  | 0%   | 15.7   |
-    | everything | 95% | 99   | 10%  | 43.6   |
+    | steady     | 95% | 158  | 0%   | 23.5   |
+    | full       | 92% | 139  | 0%   | 22.5   |
+    | chief      | 87% | 141  | 0%   | 19.8   |
+    | reckless   | 8%  | 166  | 63%  | 0.1    |
+    | credit     | 93% | 112  | 15%  | 33.4   |
+    | builder    | 97% | 156  | 0%   | 18.8   |
+    | everything | 95% | 101  | 12%  | 42.9   |
     +------------+-----+------+------+--------+
 
 ## The first deal
@@ -251,3 +259,26 @@ The first overdrawn week brings a call from the bank. The six week clock is unch
 | Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
 
 Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 27% of the time (the goal is over 55%) and everything 17% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
+
+## Running the farm, laundry and booking app
+
+The defaults are how these always worked, so a player who never opens them gets the same game. Checked on 24 full games: every final net worth matched to the dollar.
+
+What each choice adds or costs a week, middle of 24 games (ventures.js). Reputation is extra and slow:
+
+| Choice | Small, 2 hotels | Medium, 4 | Large, 16 |
+|---|---|---|---|
+| A harvest of 140%, after seed | $88 | $1,142 | $6,912 |
+| Basic food, reputation down 1.5 | $123 | $412 | $2,903 |
+| Finest food, reputation up 1.5 | -$245 | -$665 | -$5,349 |
+| Thin sheets, reputation down 2 | $257 | $645 | $4,338 |
+| Finest sheets, reputation up 2 | -$405 | -$1,008 | -$6,374 |
+| Washing for others, while under 82% full | $1,600 | $3,200 | $4,800 |
+| $4 booking fee | -$12 | $321 | $3,036 |
+| $9 booking fee | -$259 | -$16 | $3,096 |
+| Late checkout | $230 | $66 | -$135 |
+| Tenth night free | $262 | -$380 | -$3,346 |
+| Small crew, outages counted | $34 | -$198 | -$5,582 |
+| In-house crew | -$162 | -$724 | $1,476 |
+
+Two points of reputation are worth about $450, $1,200 and $7,800 a week to the same three companies, so the finest sheets roughly pay for themselves and thin ones only help for a while.
