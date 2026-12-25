@@ -243,7 +243,12 @@ const WAYS = {
   mar: { pre: 'Marrowby', dare: .8, max: .5, worn: 62, loan: 1, d: 'Small, grand and proud of it. They never cut rates. They go after your best guests instead.' } };
 const CAST = [null, ['cro'], ['mer', 'cro'], ['mer', 'cro', 'pik'], RIV], noRival = () => ({ cash: 0, debt: 0, want: 1.2, cool: 0, gone: 'none' });
 const foes = s => RIV.filter(o => s.co[o].gone !== 'none'), recruiter = s => ['mer', 'mar', 'cro', 'pik'].find(o => !s.co[o].gone);
-const newHotelName = (s, o) => WAYS[o].pre + ' ' + ['Park', 'Gate', 'House', 'Row', 'Court', 'Plaza', 'Green'][s.nid % 7];
+// the first seven are the everyday ones. The rest keep a big group from owning two hotels with the same name
+const ENDS = ['Park', 'Gate', 'House', 'Row', 'Court', 'Plaza', 'Green'], MORE_ENDS = ['Tower', 'Lodge', 'Square', 'Point', 'Hall', 'Terrace', 'Corner', 'Wharf', 'Garden', 'View', 'Crescent', 'Mews', 'Place', 'Landing', 'Heights', 'Station', 'Manor', 'Walk', 'Arcade', 'Quarter', 'Grange'];
+function newHotelName(s, o) {
+  const turn = a => a.map((_, i) => `${WAYS[o].pre} ${a[(s.nid + i) % a.length]}`), all = [...turn(ENDS), ...turn(MORE_ENDS)];
+  return all.find(n => !s.hotels.some(h => h.name === n)) || `${all[0]} ${s.nid}`;
+}
 // until week 18 the cheapest listing in your cities is left for you, so the second hotel is always there to buy
 const starter = s => s.week < 18 ? s.hotels.filter(h => h.o === 'ind' && h.ask && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) * a.ask - value(b) * b.ask)[0] : null;
 // Big moves are planned first and carried out weeks later, so the player can see them coming.

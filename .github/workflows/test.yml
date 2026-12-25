@@ -5,8 +5,12 @@ on:
     branches: [main]
 permissions:
   contents: read
+# a new push to a pull request stops the older run
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 jobs:
-  test:
+  rules:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -15,9 +19,30 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+  # the browser tests, shared over five machines. test/ui/run.mjs says which test goes where
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [screens1, screens2, cities1, cities2, cities3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm run db:local
-      - name: Press random buttons
+      - name: Browser tests
         run: |
           npx wrangler dev --port 8787 > dev.log 2>&1 &
           for i in $(seq 30); do curl -sf http://localhost:8787/ > /dev/null && break; sleep 1; done
-          CHROME=$(which google-chrome) npm run test:ui
+          CHROME=$(which google-chrome) npm run test:ui -- ${{ matrix.share }}
+  # main only accepts a pull request when the check called "test" passes, so this one speaks for all of them
+  test:
+    needs: [rules, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.browser.result }}" = success

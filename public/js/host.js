@@ -32,7 +32,7 @@ const HOST = (() => {
   async function syncCall(method, code, body) {
     const r = await fetch('/api/save', { method, headers: { 'x-sync-code': code, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 404) return null;
-    if (!r.ok && r.status !== 409) throw new Error('sync ' + r.status);
+    if (!r.ok && r.status !== 409) throw Object.assign(new Error('sync ' + r.status), { status: r.status });
     return { status: r.status, ...(await r.json().catch(() => ({}))) };
   }
   async function syncPush(data) {
@@ -42,11 +42,11 @@ const HOST = (() => {
     set('rtg-sync-base', r.updated); return r;
   }
   async function syncPull(code) {
-    const r = await syncCall('GET', code || syncCode());
-    if (r) set('rtg-sync-base', r.updated);
-    return r;
+    return syncCall('GET', code || syncCode());
   }
+  // the player took the synced games. Only now does this device count as up to date
+  const took = (updated, code) => { if (code) setSyncCode(code); set('rtg-sync-base', updated); };
   const syncDelete = () => syncCall('DELETE', syncCode());
   if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-  return { event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
+  return { event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();
