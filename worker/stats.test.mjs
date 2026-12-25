@@ -10,7 +10,7 @@ globalThis.fetch = async u => { assert.equal(u, `https://${TEAM}/cdn-cgi/access/
 
 test('a real Access login opens the stats page', async () => {
   assert.equal(await signedIn(await token(), env), true);
-  const r = await worker.fetch(new Request('https://game.example/stats', { headers: { 'cf-access-jwt-assertion': await token() } }), env); assert.equal(r.status, 200); assert.match(await r.text(), /Room to Grow stats/);
+  const r = await worker.fetch(new Request('https://game.example/stats', { headers: { 'cf-access-jwt-assertion': await token() } }), env); assert.equal(r.status, 200); assert.match(await r.text(), /Inn Charge stats/);
 });
 test('made-up, stolen, expired or unsigned logins are refused', async () => {
   const [h, , sig] = (await token()).split('.');

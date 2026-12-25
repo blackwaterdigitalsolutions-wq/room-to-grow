@@ -26,7 +26,7 @@ function periods(s, year) {
 function closeBooks(s) { if (!s.bk || (s.week - 1) % 13) return; const r = x => typeof x === 'number' ? Math.round(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)])), end = sheet(s); s.bk.q.push(r1({ ...s.bk.cur, end }, r)); if (s.bk.q.length > KEEP_Q) s.bk.q.shift(); s.bk.cur = newBook(s); }
 const r1 = (b, r) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)]));
 // ---------- when the money runs out ----------
-const HOLD = 13, HOLD_AGAIN = 104, SHARK = { fee: .1, rate: .18, due: 52 };
+const HOLD = 13, HOLD_AGAIN = 400, SHARK = { fee: .1, rate: .18, due: 52 };
 const shortBy = s => Math.max(0, -s.co.you.cash);
 const keepOf = (s, h) => { const p = saleOf(s, h); return p - bankCut(s, p); };
 const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sort((a, b) => value(a) - value(b))[0] || mine(s).sort((a, b) => value(b) - value(a))[0];
