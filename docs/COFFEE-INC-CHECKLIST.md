@@ -65,8 +65,8 @@ Status is for the full game build in issue #19, read from the code:
 
 | Coffee Inc 2 | Room to Grow version | Status | What is missing |
 |---|---|---|---|
-| Thirteen cities | Three invented cities | Part | Trevor: "Start with 3, we will plan to expand out later" |
-| Several currencies | One | No | Fits when more cities come |
+| Thirteen cities | Fifteen invented cities, all open from the start | Have | The twelve newest borrow drawn streets until they have their own |
+| Several currencies | One | No | |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
 | Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 33 have, 6 part, 5 no.
+Count: 38 have, 3 part, 3 no.
 
 ## Extras Coffee Inc 2 does not list
 
@@ -89,4 +89,4 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 3. A line of credit.
 4. Founder setup: portrait and logo.
 5. Deeper supply, online services and giving.
-6. Later: more cities, currencies, languages, automatic sync.
+6. Later: currencies, languages, automatic sync.

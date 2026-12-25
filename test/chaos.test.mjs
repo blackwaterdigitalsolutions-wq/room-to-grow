@@ -1,0 +1,30 @@
+// A player who does everything at random for years. Nothing may crash, no number may break, the books must add up,
+// nobody may spend money they do not have, and a game that is saved and loaded must play on exactly the same.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs';
+const broken = (o, p = 's') => { if (typeof o === 'number') return Number.isFinite(o) ? '' : p; if (typeof o === 'string') return /undefined|NaN|\[object|Infinity/.test(o) ? `${p}: ${o}` : ''; if (o && typeof o === 'object') for (const k in o) { const r = broken(o[k], `${p}.${k}`); if (r) return r; } return ''; };
+const differ = (a, b, p = 's') => { if (a === b) return ''; if (a && b && typeof a === 'object' && typeof b === 'object') { for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const r = differ(a[k], b[k], `${p}.${k}`); if (r) return r; } return ''; } return `${p} was ${JSON.stringify(a)}, now ${JSON.stringify(b)}`; };
+const copy = o => JSON.parse(JSON.stringify(o)), gap = s => { const b = G.nowBook(s); return Math.abs(G.equity(b.start) + b.change - G.equity(b.end)); };
+function moves(R) {
+  const n = k => R() * k | 0, one = a => a[n(a.length)], key = o => one(Object.keys(o)), own = s => one(G.mine(s)), any = s => one(s.hotels), exec = s => one(Object.keys(s.hq.exec).filter(r => s.hq.exec[r]));
+  return {
+    hireGm: s => [own(s), n(4)], trainGm: s => [own(s)], bonusGm: s => [own(s)], raiseGm: s => [own(s)], setCare: s => [n(4), R() < .5 ? own(s) : undefined], startBiz: () => [key(G.BIZ)], startSig: () => [key(G.SIG)], setDeco: s => [own(s), key(G.DECO)], setPay: () => [n(G.PAYS.length)], payOut: s => [G.divMax(s) * R()], putIn: s => [s.me.cash * R()],
+    buyThing: () => [key(G.THING)], sellThing: s => { const k = one(Object.keys(s.me.things)); return R() < .2 && k && [k]; }, trade: s => { const y = key(s.mkt.q), h = s.me.port[y]; return [y, R() < .6 ? s.me.cash * R() : h ? -h.n * G.priceOf(s, y) * R() : 0]; }, backVc: s => s.vc.offers[0] && [s.vc.offers[0].id], bidUp: () => [1],
+    openCity: () => [n(G.CITY.length)], doWork: s => { const h = own(s), k = one(['refresh', 'amen', 'better', 'wing', ...h.t < 3 ? ['upgrade'] : []]); return [h, k, k === 'wing' ? one([10, 20, 40]) : key(G.AM)]; }, build: s => ['you', one(s.cities) * 3 + n(3), n(5), 1 + n(3), 'Built ' + s.nid], sell: s => R() < .15 && [own(s)], takeover: () => [one(G.RIV), 1.1 + R() / 2],
+    offer: s => { const h = any(s); return h.o !== 'you' && !h.cool && !h.work && s.cities.includes(G.cityOf(h)) && [h, .9 + R() * .4, R() * .8]; }, hire: s => [n(s.pool.length)], goPublic: () => [.1 + R() / 2], issue: () => [], buyback: () => [], stopPlan: () => [one(G.RIV)], launch: () => ['Test'], askFlag: s => [any(s)], campaign: () => [], takeBid: s => s.bids[0] && [s.bids[0].id], payNote: () => [0],
+    growDept: () => [key(G.DEPT)], cutDept: () => R() < .2 && [key(G.DEPT)], moveHq: () => [one(['own', 'rent', 'loan'])], buyHq: () => [R() < .5], leaseBack: () => [], hireExec: () => [n(4)], fireExec: s => R() < .1 && exec(s) && [exec(s)], raiseExec: s => exec(s) && [exec(s)], dinner: () => [n(4)],
+    renovate: () => [key(G.THING)], letHome: () => [key(G.THING)], moveBack: () => [key(G.THING)], setClub: () => [one(['coach', 'squad', 'tix']), n(3)], growPark: () => [], give2: s => [one(s.cities), key(G.GIFTS)], setAim: () => [key(G.AIM)], openCredit: () => [], drawCredit: s => [s.co.you.cash * R()], payCredit: s => [s.co.you.cash * R()], closeCredit: () => [], grant: () => [key(G.EXEC), n(3)],
+    buyPlot: s => s.fund.list[0] && [one(s.fund.list).id], sellPlot: s => R() < .3 && s.fund.own[0] && [one(s.fund.own).id], fundTrade: s => [key(G.STOCK), s.co.you.cash * (R() - .5)], openSite: s => [one(['farm', 'laundry']), one(s.cities)], fixApp: () => [], buyFirm: () => [key(G.OUTFIT)], sellFirm: () => R() < .1 && [key(G.OUTFIT)], setFirm: () => [key(G.OUTFIT), one(['pol', 'keep']), n(15)],
+    takeSide: s => [one(s.cities), one([1, 0, -1])], lobby: s => [one(s.cities)], favor: s => [one(s.cities)], cityDeal: s => [one(s.cities)] };
+}
+for (const [i, story] of ['starlite', 'mess', 'snow', 'starlite'].entries()) test(`years of random choices, game ${i + 1}`, () => {
+  let q = i * 7919 + 11; const R = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, M = moves(R), names = Object.keys(M), s = G.newGame(i * 131 + 7, 'normal', story, i + 1), at = () => `week ${s.week}`;
+  for (let w = 0; w < 200; w++) {
+    s.over = null; s.report = null; if (w % 20 === 10) { s.co.you.cash += w > 60 ? 1.5e7 : 1e6; s.me.cash += 2e6; delete s.bk; G.moneyStart(s); }
+    if (s.ev) { const v = G.evView(s); assert.equal(broken([v.t, v.b, v.c.map(c => c[0])]), '', v.t); G.resolve(s, R() * v.c.length | 0); assert.ok(gap(s) < 5, `books after ${v.t}`); }
+    for (let k = 0; k < 7 && !s.over && G.mine(s).length; k++) { const m = names[R() * names.length | 0], a = M[m](s); if (!a) continue; const c = s.co.you.cash, p = s.me.cash; assert.equal(typeof G[m], 'function', m); G[m](s, ...a); assert.equal(broken(s), '', `${m}, ${at()}`); assert.ok(gap(s) < 5, `books after ${m}, ${at()}`); if (c >= 0) assert.ok(s.co.you.cash > -1, `${m} overspent, ${at()}`); if (p >= 0) assert.ok(s.me.cash > -1, `${m} overspent your own money, ${at()}`); }
+    if (s.over) continue; const l = w % 5 ? null : G.migrate(copy(s)); G.step(s); if (l) { G.step(l); assert.equal(differ(copy(s), copy(l)), '', `loaded save, ${at()}`); }
+    assert.equal(broken(s), '', at()); assert.equal(new Set(s.hotels.map(h => h.d + '.' + h.slot)).size, s.hotels.length, `two hotels on one plot, ${at()}`); assert.ok(s.co.you.debt >= -1);
+  }
+  assert.ok(s.week > 150);
+});
+test('a buyout includes clearing their overdraft', () => { const s = G.newGame(3), c = s.co.you; s.co.mer.cash = -4e5; const q = G.groupNeed(s, 'mer') + .01, p = G.takePlan(s, 'mer', q); c.cash = p.cash - 1; assert.equal(G.takeover(s, 'mer', q).ok, 0); c.cash = p.cash; assert.equal(G.takeover(s, 'mer', q).ok, 1); assert.ok(c.cash > -1); });

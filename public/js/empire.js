@@ -5,7 +5,7 @@
 //   own: [{ c: city or -1 for all, x: guests, until }], dem: the same for a whole city, pol: 'one' or 'many', due: [{ w: week }], n }
 const EMP0 = () => ({ on: 0, next: 0, aim: null, got: {}, seen: {}, rate: 0, own: [], dem: [], pol: null, due: [], n: 0 });
 const AIM = {
-  big: { n: 'The biggest', d: 'Hotels on every street that matters.', s: [['Own 25 hotels', s => mine(s).length / 25], ['Own a third of the rooms in every city', s => Math.min(...[0, 1, 2].map(c => share(s, c))) * 3], ['Be worth $200M', s => stake(s) / 2e8]] },
+  big: { n: 'The biggest', d: 'Hotels on every street that matters.', s: [['Own 25 hotels', s => mine(s).length / 25], ['Own a third of the rooms in three cities', s => towns(s).map(c => share(s, c)).sort((a, b) => b - a)[2] * 3], ['Be worth $200M', s => stake(s) / 2e8]] },
   best: { n: 'The best', d: 'Fewer hotels, and nothing owed to anyone.', s: [['Average a reputation of 92 over five hotels or more', s => mine(s).length < 5 ? mine(s).length / 5 * .9 : avgRep(s) / 92], ['Own three grand hotels with a reputation of 95', s => mine(s).filter(h => h.t === 3 && h.rep >= 95).length / 3], ['Owe the bank nothing, with $50M of hotels', s => s.co.you.debt < 1 ? port(s) / 5e7 : Math.min(.9, port(s) / 5e7 * .9)]] },
   name: { n: 'The best known', d: 'Your name over other people\'s doors.', s: [['Have 15 hotels fly your flag', s => flags(s).length / 15], ['Build a brand strength of 80', s => s.brand ? s.brand.str / 80 : 0], ['Reach a fame of 70', s => s.me.fame / 70]] } };
 const avgRep = s => { const m = mine(s); return m.length ? m.reduce((a, h) => a + h.rep, 0) / m.length : 0; };
@@ -18,7 +18,7 @@ const empOwn = (s, h) => s.emp ? lasting(s.emp.own, s, cityOf(h)) : 1, empDem = 
 const empRate = s => s.emp && s.emp.rate > s.week ? s.emp.up || .005 : 0, empStaff = s => s.emp && s.emp.pol === 'one' ? .96 : 1, empRep = s => s.emp && s.emp.pol === 'many' ? 3 : 0;
 const last = (s, k, c, x, w) => { s.emp[k].push({ c, x, until: s.week + w }); };
 // ---------- which call comes next ----------
-const homeCity = s => [0, 1, 2].reduce((a, c) => cityVal(s, c) > cityVal(s, a) ? c : a, 0), leaning = s => cityVal(s, homeCity(s)) / Math.max(1, port(s));
+const homeCity = s => towns(s).reduce((a, c) => cityVal(s, c) > cityVal(s, a) ? c : a, 0), leaning = s => cityVal(s, homeCity(s)) / Math.max(1, port(s));
 const roomsIn = (s, c) => roomsOf(inCity(s, c).filter(h => h.o === 'you')), allRooms = s => roomsOf(mine(s));
 const topExec = s => execs(s).sort((a, b) => b.k - a.k)[0], livingFoes = s => foes(s).filter(o => !s.co[o].gone && mine(s, o).length);
 const trio = s => s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.cool && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b)).slice(0, 3);

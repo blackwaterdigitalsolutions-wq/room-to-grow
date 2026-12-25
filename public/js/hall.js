@@ -13,7 +13,7 @@ const BYLAW = {
   tram: { n: 'A tram line', w: 'open', dem: 1.05, dig: .95, d: 'Ten weeks of dug up streets, then 5% more guests.' },
   awning: { n: 'Striped awnings', w: 'open', rep: 3, once: 220, d: 'Every hotel puts up the same awning, $220 a room. The street looks wonderful.' },
   permit: { n: 'Quicker permits', w: 'open', build: .88, d: 'Building work costs 12% less.' } };
-const LAWFOR = 104, TALK = 6, DIG = 10, RACE = 8, NOTICED = 4e6, LOBBY = .1, PUSHES = 2, FAVOR = 25, FAVORX = .15, MAYORX = .1, STAND = .14;
+const LETTERS = 20, LAWFOR = 104, TALK = 6, DIG = 10, RACE = 8, NOTICED = 4e6, LOBBY = .1, PUSHES = 2, FAVOR = 25, FAVORX = .15, MAYORX = .1, STAND = .14;
 const MAYOR = { open: 'Wants visitors, noise and full restaurants.', quiet: 'Wants trees, sleep and shorter queues.' };
 const hallOf = (s, c) => s.hall && s.hall.on && s.hall.c[c] || null, townLaws = (s, c) => { const h = hallOf(s, c); return h ? h.laws : []; };
 const townX = (s, c, k) => townLaws(s, c).reduce((a, l) => a * (BYLAW[l.k][k] || 1), 1), townSum = (s, c, k) => townLaws(s, c).reduce((a, l) => a + (BYLAW[l.k][k] || 0), 0);
@@ -43,7 +43,7 @@ function passLaw(s, c, k) {
 function propose(s, c) {
   const h = hallOf(s, c), ks = Object.keys(BYLAW).filter(k => k !== h.last && !h.laws.some(l => l.k === k)), a = ks.map(k => ({ k, w: BYLAW[k].w === h.mayor.w ? 2 : 1 })); let r = rnd(s.hall) * a.reduce((n, o) => n + o.w, 0); const k = (a.find(o => (r -= o.w) < 0) || a[0]).k;
   h.last = k; h.vote = { k, until: s.week + TALK, side: 0, paid: 0, asked: 0 }; say(s, `${CITY[c].n} votes on ${lawA(k)} in ${TALK} weeks.`);
-  if (!s.ev && !s.over && mine(s).filter(x => cityOf(x) === c).length > 2) s.ev = { i: EVI('City hall wants to know'), x: { c } };
+  if (!s.ev && !s.over && !(s.hall.sent > s.week - LETTERS) && mine(s).filter(x => cityOf(x) === c).length > 2) s.hall.sent = s.week, s.ev = { i: EVI('City hall wants to know'), x: { c } };
 }
 const lawA = k => BYLAW[k].n.replace(/^./, x => x.toLowerCase());
 // ---------- elections ----------
@@ -55,7 +55,7 @@ function elect(s, c) {
   say(s, `${h.mayor.n} ${stay ? 'stays on as' : 'is the new'} mayor of ${CITY[c].n}.${r.back ? r.back === w ? ' They remember who helped.' : ' They remember who you backed.' : ''}`, r.back ? r.back === w ? 'good' : 'bad' : '');
 }
 function hallWeek(s) {
-  const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; H.on = s.week; H.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c * 9; h.elect = s.week + 40 + c * 22; }); }
+  if (s.hall.c.length < s.towns) hallStart(s); const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; H.on = s.week; H.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c % 4 * 7; h.elect = s.week + 40 + c % 5 * 12; }); }
   for (const c of s.cities) {
     const h = H.c[c]; h.st += (standGoal(s, c) - h.st) * .04;
     for (const l of h.laws) if (s.week >= l.until) say(s, `${BYLAW[l.k].n} in ${CITY[c].n} has run its two years.`); h.laws = h.laws.filter(l => s.week < l.until);
@@ -70,10 +70,10 @@ EV.push({ t: 'City hall wants to know', skip: 1, f: () => null, p: (h, s, x) => 
   c: (h, s, x) => { const v = hallOf(s, x.c).vote; if (!v) return [['Carry on', () => { }]]; const q = lobbyCost(s, x.c), can = s.co.you.cash > q * 2, go = side => s => { takeSide(s, x.c, side); lobby(s, x.c); }; return [...can ? [[`Support it, ${usd(q)}`, go(1)], [`Fight it, ${usd(q)}`, go(-1)]] : [], ['Stay out of it', () => { }]]; } });
 function hallStart(s) {
   const H = s.hall && typeof s.hall === 'object' ? s.hall : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, wk = x => num(x, 0, 1e6), man = m => !!m && typeof m === 'object' && typeof m.n === 'string' && /^[A-Za-z' .-]{2,40}$/.test(m.n) && num(m.face, 0, 1e7) && Object.hasOwn(MAYOR, m.w);
-  s.hall = { seed: Number.isInteger(H.seed) ? H.seed : s.seed ^ 0x77c1e5, on: wk(H.on) ? H.on : 0, c: [] };
-  for (let c = 0; c < 3; c++) {
+  s.hall = { seed: Number.isInteger(H.seed) ? H.seed : s.seed ^ 0x77c1e5, on: wk(H.on) ? H.on : 0, sent: num(H.sent, 0, s.week) ? H.sent : -99, c: [] };
+  for (const c of towns(s)) {
     const h = Array.isArray(H.c) && H.c[c] && typeof H.c[c] === 'object' ? H.c[c] : {}, law = l => !!l && typeof l === 'object' && Object.hasOwn(BYLAW, l.k), v = h.vote, r = h.race;
-    s.hall.c.push({ st: num(h.st, 0, 100) ? h.st : 30, mayor: man(h.mayor) ? h.mayor : newMayor(s, c === 1 ? 'quiet' : 'open'), next: wk(h.next) ? h.next : s.week + 5 + c * 9, elect: wk(h.elect) ? h.elect : s.week + 40 + c * 22, last: h.last && Object.hasOwn(BYLAW, h.last) ? h.last : null,
+    s.hall.c.push({ st: num(h.st, 0, 100) ? h.st : 30, mayor: man(h.mayor) ? h.mayor : newMayor(s, c === 1 ? 'quiet' : 'open'), next: wk(h.next) ? h.next : s.week + 5 + c % 4 * 7, elect: wk(h.elect) ? h.elect : s.week + 40 + c % 5 * 12, last: h.last && Object.hasOwn(BYLAW, h.last) ? h.last : null,
       vote: law(v) && wk(v.until) && [1, 0, -1].includes(v.side) ? { k: v.k, until: v.until, side: v.side, paid: num(v.paid, 0, PUSHES) ? v.paid : 0, asked: v.asked ? 1 : 0 } : null, race: r && man(r.a) && wk(r.until) ? { a: r.a, until: r.until, back: Object.hasOwn(MAYOR, r.back) ? r.back : null } : null, laws: Array.isArray(h.laws) ? h.laws.filter(l => law(l) && wk(l.from) && wk(l.until)) : [] });
   }
 }
