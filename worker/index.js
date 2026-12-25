@@ -5,7 +5,7 @@ const int = (v, lo, hi) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.r
 
 export function check(b) {
   if (!b || typeof b !== 'object' || !KINDS.has(b.kind) || typeof b.session !== 'string' || !/^[\w-]{8,40}$/.test(b.session)) return null;
-  const e = { session: b.session, kind: b.kind, week: int(b.week, 0, 5000), hotels: int(b.hotels, 0, 60), worth: int(b.worth, -1e10, 1e12), level: LEVELS.has(b.level) ? b.level : null, story: STORIES.has(b.story) ? b.story : null, visit: int(b.visit, 1, 1e5), day: int(b.day, 0, 20000) };
+  const e = { session: b.session, kind: b.kind, week: int(b.week, 0, 5000), hotels: int(b.hotels, 0, 225), worth: int(b.worth, -1e10, 1e12), level: LEVELS.has(b.level) ? b.level : null, story: STORIES.has(b.story) ? b.story : null, visit: int(b.visit, 1, 1e5), day: int(b.day, 0, 20000) };
   return e.week === null ? null : e;
 }
 
@@ -43,7 +43,7 @@ async function statsPage(env) {
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
-const CODE = /^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+const SAVE_MAX = 15e5, CODE = /^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 async function codeHash(code) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -61,7 +61,8 @@ export async function saveSync(req, env) {
     return new Response(null, { status: 204 });
   }
   if (req.method !== 'PUT') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, PUT, DELETE' } });
-  if (!(Number(req.headers.get('content-length')) <= 400000) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
+  // three ten-year games with hotels in every city come to about 400 KB. The database holds 2 MB in one row
+  if (!(Number(req.headers.get('content-length')) <= SAVE_MAX) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
   let b = null; try { b = await req.json(); } catch { /* bad JSON */ }
   if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isFinite(b.base)) return new Response('Bad request', { status: 400 });
   const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
