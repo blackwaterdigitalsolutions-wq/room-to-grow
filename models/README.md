@@ -36,6 +36,9 @@ Styles line up with the three sizes in `engine.js`. See `size` in `models.js`.
 | Resort | bungalows | palazzo | resort |
 | Alpine | skiInn | lodge | summitLodge |
 
+Five cities have a style of their own, kept in the city's file: adobe (Red Mesa), nordic
+(Frosthaven), villa (Vinehurst), timber (Old Carrow) and island (Coral Key).
+
 ## Add-ons
 
 All 13 amenities in `engine.js`. The basic model uses the same key and the
