@@ -57,7 +57,7 @@ const CALL = [
   { t: 'Someone wants your best executive', w: s => execs(s).length ? 1.3 : 0, x: s => ({ r: Object.keys(s.hq.exec).find(r => s.hq.exec[r] === topExec(s)) }), every: 48, p: (x, s) => s.hq.exec[x.r] ? { ...s.hq.exec[x.r], bg: '#4a5a6a' } : 'walt', b: (s, x) => s.hq.exec[x.r] ? `"I was not looking. They found me. It is a third more money and a view of the harbor. I would rather stay, if staying makes sense."` : 'The offer has gone away.',
     c: (s, x) => { const e = s.hq.exec[x.r]; return e ? [[`Match it, ${usd(e.pay * 1.35)} a week`, s => { const q = s.hq.exec[x.r]; q.pay = Math.round(q.pay * 1.35 / 50) * 50; q.mood = Math.min(100, q.mood + 25); }], ['Wish them luck. The jobs come back to you', s => { s.hq.exec[x.r] = null; }]] : [['Carry on', () => { }]]; } }];
 const trioOf = (s, x) => (x.ids || []).map(i => s.hotels.find(h => h.id === i)).filter(h => h && h.o === 'ind');
-// saves remember events by position. Every new event in the game goes at the end of CALL
+// saves remember events by position. money.js adds one after these, so new events go after that one, not in CALL
 EV.push(...CALL.map(k => ({ t: k.t, skip: 1, f: () => null, p: (h, s, x) => k.p(x, s), b: (h, s, x) => k.b(s, x), c: (h, s, x) => k.c(s, x) })));
 const DRAWN = EV.map((e, i) => i).filter(i => !EV[i].skip); // events that can turn up on their own
 // you sell the whole company, and the story ends

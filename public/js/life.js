@@ -243,7 +243,7 @@ function lawWeek(s) {
     else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) s.ev = { i: EVI('The city opens an inquiry'), x: { c } };
   }
 }
-// saves remember events by position, so add new ones at the end of CALL in empire.js
+// saves remember events by position, so add new ones after the last one in money.js
 EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Calloway', face: 61, bg: '#4a5a6a' }), f: () => null,
   b: (h, s, x) => `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The line is half. But this city needs a park, and I am a reasonable woman."`,
   c: (h, s, x) => { const c = x.c, r = lawRow(s, c), d = lawDeal(s, c), f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];
