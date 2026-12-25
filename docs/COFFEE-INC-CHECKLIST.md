@@ -42,7 +42,7 @@ Status is for the full game build in issue #19, read from the code:
 | Going public | Yes, with share sales and buybacks | Have | |
 | Buy other companies | Buy out any rival, or a linen supplier, a coach line, a builder and a travel site | Have | |
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
-| Politics: bills, elections, lobbying | None | No | |
+| Politics: bills, elections, lobbying | Eight city rules to support or fight, lobbyists, favors and mayors to back | Have | |
 | Weekly newspaper | The Harbor Herald: a headline, a picture and share prices, from what happened that week | Have | |
 | Insolvency weeks before bankruptcy | Six overdrawn weeks, with four ways out | Have | |
 
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 31 have, 7 part, 6 no.
+Count: 33 have, 6 part, 5 no.
 
 ## Extras Coffee Inc 2 does not list
 
@@ -86,7 +86,6 @@ A suggestion, not a decision. Trevor said on 2026-12-24 that the game should fee
 
 1. Head office and executives: buy an office, add departments, hire a COO and CFO who take over daily work, pay them in options.
 2. Full statements by quarter and year.
-3. Limits on size: city politics.
 4. A line of credit.
 5. Founder setup: portrait and logo.
 6. Deeper supply, online services and giving.
