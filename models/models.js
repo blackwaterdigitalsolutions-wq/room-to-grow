@@ -226,7 +226,7 @@ function cornerHotel(k) { // city: brick block with a rounded corner and a roof 
   const ring = (y, h, o, c) => k.box(28 + o * 2, h, 20 + o * 2, -5, y, -5, c).box(8 + o * 2, h, 13 + o * 2, 13, y, -8.5, c).cyl(7 + o, 7 + o, h, 9, y, -2, c, 28); ring(5.6, .5, .5, L); ring(H - 3.5, .35, .35, L); ring(H, .9, .9, L); ring(H + .9, .5, .6, '#7d828a');
   k.store(6, -14.5, .15, 5.3, '#8c2f3c', '#f3d58c', 2.6).store(6, -7.4, .15, 5.3, '#8c2f3c', '#f3d58c', 2.6).store(5, -.4, .15, 5.3, '#8c2f3c', '#f3d58c', 2.6); k.at(17.2, 0, -9, PI / 2, q => q.store(8, 0, .15, .1, '#8c2f3c', '#f3d58c', 2.6)); k.at(9, 0, -2, PI / 4, q => { q.arch(0, .3, 7.24, 2.6, 2.5, '#d9a441').box(6, .5, 4, 0, 4.6, 8.6, N).box(6.2, .15, 4.2, 0, 5.1, 8.6, '#d9a441').glow(5, .06, 3, 0, 4.55, 8.6); for (let i = 0; i < 8; i++) q.lamp(.13, -2.6 + i * .75, 4.8, 10.7); q.box(3, .05, 5, 0, .16, 9.4, '#8c2f3c'); q.box(2.8, 17.4, .5, 0, 11, 7.9, N).sign('MARLOW', 2.4, 16.8, N, '#ffcf70', 0, 19.7, 8.18); for (let i = 0; i < 14; i++) q.lamp(.13, -1.35, 11.4 + i * 1.26, 8.2).lamp(.13, 1.35, 11.4 + i * 1.26, 8.2); });
   k.at(-7, H + 1.3, 1.5, 0, q => { for (const x of [-7, -2.4, 2.4, 7]) q.box(.2, 3, .2, x, 0, 0, N).slab([[0, 0], [.15, 0], [2, 3], [1.85, 3]], .12, 0, 0, 0, N).spin(x, 0, -1); q.box(16, .2, .2, 0, 2.8, 0, N).sign('THE MARLOW', 16, 3, '#8c2f3c', '#ffdf95', 0, 4.6, .15, .3); });
-  k.at(9, H + 1.4, -2, 0, q => { q.cyl(6, 6, .1, 0, 0, 0, '#a98560', 24).table(-2, 1.6, .1, '#8c2f3c').table(2.4, .4, .1, '#8c2f3c').parasol(-2, 1.6, '#8c2f3c', .1).parasol(2.4, .4, '#8c2f3c', .1); for (let i = 0; i < 9; i++) q.lamp(.13, 5.6 * Math.cos(i * .35 - .7), 1.2, 5.6 * Math.sin(i * .35 - .7 + .4)); }); k.cyl(2.2, 2.2, 3.6, -14, H + 3.2, -9, '#a98560', 16).cone(2.5, 1.7, -14, H + 6.8, -9, '#6f5a44').ac(0, H + 1.4, -9).ac(-4, H + 1.4, -10).box(6, 3, 4, 12, H + 1.4, -12, '#b7a68a'); for (const a of [-1.4, 1.4]) for (const b of [-1.4, 1.4]) k.box(.25, 2, .25, -14 + a, H + 1.3, -9 + b, '#6f4428');
+  k.cyl(2.2, 2.2, 3.6, -14, H + 3.2, -9, '#a98560', 16).cone(2.5, 1.7, -14, H + 6.8, -9, '#6f5a44').ac(0, H + 1.4, -9).ac(-4, H + 1.4, -10).box(6, 3, 4, 12, H + 1.4, -12, '#b7a68a'); for (const a of [-1.4, 1.4]) for (const b of [-1.4, 1.4]) k.box(.25, 2, .25, -14 + a, H + 1.3, -9 + b, '#6f4428');
   for (const x of [-17, -11, -4]) k.box(2, .12, 2, x, .15, 12.5, '#8a6a48').tree(x, 12.5, .9, .2); k.table(-14, 9, .15, '#8c2f3c').table(-9, 9.2, .15, '#8c2f3c').parasol(-14, 9, '#8c2f3c', .15); k.box(2, .12, 2, 18.5, .15, 5, '#8a6a48').tree(18.5, 5, .8, .2); k.at(6, .15, 13.6, 0, q => { car(q, '#f0b51f'); q.box(.35, .25, .9, -.2, 1.62, 0, '#ffffff'); });
 }
 function palazzo(k) { // resort: Mediterranean palace around a pool court
@@ -382,3 +382,23 @@ function person(k, top, legs, hair, skin) { for (const x of [-.11, .11]) k.box(.
 export const size = { motelWorn: 1, motelNew: 1, inn: 2, business: 3, gatehouse: 1, manor: 2, grand: 3, chateau: 3, designMotel: 1, stacked: 2, skybridge: 3, walkUp: 1, corner: 2, deco: 3, bungalows: 1, palazzo: 2, lodge: 2, resort: 3 };
 export const list = Object.entries(M).map(([id, [name, group]]) => ({ id, name, group, size: size[id] })).sort((a, b) => a.group === b.group && a.size && b.size ? a.size - b.size : 0);
 export function make(id) { seed = 11 + id.length * 97 + id.charCodeAt(0); const k = new Kit(); M[id][2](k); return k.done(id); }
+
+// ---------- a hotel with its add-ons ----------
+// Every hotel gets the same plot: its 42 x 32 lot plus a strip on the right with six places, filled back to front.
+// Places never move, so building something new leaves the rest where it was.
+export const PLOT = { w: 71.6, d: 36.8, x: 14.8, z: 0 }, PLACES = { 1: 2, 2: 4, 3: 6 }; // how many add-ons each size may have, as in engine.js
+const FIT = .78, spot = i => [28.7 + (i % 2) * 14.5, .15, -12 + Math.floor(i / 2) * 12];
+// flat roofs that can hold the rooftop bar: x, y, z, scale. Other hotels get a raised terrace on the strip
+const ROOF = { inn: [0, 17.4, -3, .74], business: [-3, 59.1, -5, 1], corner: [9, 36.2, -2.4, .78], stacked: [-2, 53.8, -7, .76], skybridge: [14, 83.8, -7, .68], grand: [12, 37.3, -9, .8] };
+export const onRoof = id => !!ROOF[id];
+const kept = {}, copy = id => (kept[id] = kept[id] || make(id)).clone();
+function strip(taken) { seed = 77; const k = new Kit(); k.box(29.4, .15, PLOT.d, 35.9, 0, 0, LAWN).box(42.2, .14, (PLOT.d - 32) / 2, 0, 0, 17.2, PAVE).box(42.2, .14, (PLOT.d - 32) / 2, 0, 0, -17.2, LAWN).box(.5, .8, PLOT.d - .4, 50.4, .1, 0, '#3f8a4d'); for (let i = 0; i < 6; i++) if (!taken.has(i)) { const [x, y, z] = spot(i); k.tree(x - 3 + (i % 3) * 2, z - 1, .85, y).bush(x + 3.4, z + 2, .6, y, pick(['#e4586a', '#ffffff', '#f0b429'])); } return k.done('strip'); }
+// am: add-on keys in the order they were built. plus: the ones that were improved. Same meaning as h.am and h.plus in the game
+export function plot(id, am = [], plus = []) {
+  const G = new T.Group(), taken = new Set(); G.name = 'plot-' + id; const base = copy(id); base.name = 'hotel'; G.add(base); let i = 0;
+  for (const a of am) { const m = copy(plus.includes(a) ? a + '2' : a); m.name = 'addon-' + a;
+    if (a === 'roof' && ROOF[id]) { const [x, y, z, s] = ROOF[id]; m.position.set(x, y, z); m.scale.setScalar(s); } else { if (i > 5) continue; const [x, y, z] = spot(i); taken.add(i++); m.position.set(x, y, z); m.scale.setScalar(FIT);
+      if (a === 'roof') { m.position.y += 4.3; m.scale.setScalar(.86); const k = new Kit(); k.box(12.2, 4.3, 9.6, x, y, z, '#d9cdb6').box(12.6, .3, 10, x, y + 4.05, z, '#ffffff').door(x - 3.6, y, z + 4.84, RED); for (const X of [-.8, 2, 4.6]) k.win(x + X, y + 1.2, z + 4.83, 1.6, 1.7); k.at(x + 6.1, 0, z, PI / 2, q => q.win(-2, y + 1.2, .03, 1.6, 1.7).win(2, y + 1.2, .03, 1.6, 1.7)); G.add(k.done('terrace')); } }
+    G.add(m); }
+  G.add(strip(taken)); return G;
+}

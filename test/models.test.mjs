@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true });
 globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
-const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupancy } = await import('../models/models.js');
+const { Box3, Vector3 } = await import('three'), { list, make, size, setOccupancy, plot, PLOT, PLACES, onRoof } = await import('../models/models.js');
 const built = Object.fromEntries(list.map(m => [m.id, make(m.id)]));
 const tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += o.geometry.index.count / 3; }); return n; };
 
@@ -20,6 +20,19 @@ test('every amenity in the game has a basic and an improved model on the shared 
   const game = readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8'), keys = [...game.slice(game.indexOf('const AM = {'), game.indexOf('const BETTER')).matchAll(/^  (\w+): \{ n:/gm)].map(m => m[1]);
   assert.equal(keys.length, 11);
   for (const k of keys) for (const id of [k, k + '2']) { assert.ok(built[id], id); const s = new Box3().setFromObject(built[id]).getSize(new Vector3()); assert.ok(s.x < 21 && s.z < 16, `${id} is ${s.x} x ${s.z}`); }
+});
+test('a hotel at its limit keeps every add-on on its own plot, palm leaves aside, and none overlap', () => {
+  const box = o => new Box3().setFromObject(o), order = ['bfast', 'pool', 'gym', 'park', 'dine', 'roof'];
+  assert.deepEqual(PLACES, { 1: 2, 2: 4, 3: 6 });
+  for (const id in size) {
+    const am = size[id] === 1 ? order.slice(0, 2) : size[id] === 2 ? ['pool', 'gym', 'dine', 'roof'] : order, g = plot(id, am, am), pads = am.map(a => g.getObjectByName('addon-' + a));
+    pads.forEach((p, i) => { assert.ok(p, `${id} ${am[i]}`); const b = box(p); assert.ok(b.max.x < PLOT.x + PLOT.w / 2 + 2 && b.max.z < PLOT.d / 2 + 2 && b.min.z > -PLOT.d / 2 - 2, `${id} ${am[i]} leaves the plot`); });
+    const low = pads.filter((p, i) => am[i] !== 'roof' || !onRoof(id)); for (const a of low) for (const b of low) if (a !== b) assert.ok(Math.abs(a.position.x - b.position.x) > 14 || Math.abs(a.position.z - b.position.z) > 11.9, `${id} ${a.name} is on ${b.name}`);
+  }
+});
+test('building one more add-on never moves the others', () => {
+  const at = (am, k) => plot('corner', am).getObjectByName('addon-' + k).position.toArray();
+  assert.deepEqual(at(['pool', 'roof'], 'pool'), at(['pool', 'roof', 'gym', 'dine'], 'pool'));
 });
 test('lit windows follow how full the hotel is', () => {
   const g = built.corner, lit = g.getObjectByName('lit').geometry, all = lit.index.count;
