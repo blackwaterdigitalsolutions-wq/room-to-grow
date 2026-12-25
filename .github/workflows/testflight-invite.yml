@@ -27,4 +27,6 @@ jobs:
         run: python3 scripts/asc_write_key.py
 
       - name: Add Trevor as a TestFlight tester and send the invite
+        env:
+          TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
         run: python3 scripts/asc_testflight_invite.py
