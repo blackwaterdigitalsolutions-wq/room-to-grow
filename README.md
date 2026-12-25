@@ -35,6 +35,10 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 | test/ | Tests, simulated players, random-press test |
 | docs/ | Deploy steps, balance targets, roadmap, starter issues |
 
+## Adding a city
+
+Add it to the end of the list in public/js/cities.js. The comment there lists every field. Every city is open from the first week, and old saves gain new ones when they load. Never reorder or remove one, because saves store cities and streets by position. Start its hotels as independents: giving rivals a head start there makes them, and their shares, grow far too fast. Tune `dem` until a typical hotel earns 9 to 11% of its value a year.
+
 Script order matters: engine, systems, art, host, ui. They share one global scope.
 
 ## Rules for changes

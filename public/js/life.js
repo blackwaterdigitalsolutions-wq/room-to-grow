@@ -199,7 +199,7 @@ function lifeStart(s) {
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
-function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(9).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
+function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(s.towns * 3).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
 const bestRate = (s, h) => { const f = fair(h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r))); return b; };
 const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
 const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };
@@ -234,7 +234,7 @@ const lawOdds = (s, c) => clamp(.6 - Math.max(0, share(s, c) - LIMIT) * .4, .4, 
 function cityDeal(s, c) { const x = lawDeal(s, c); if (lawRow(s, c).free || s.co.you.cash < x || share(s, c) <= WATCH) return false; pay(s, x); Object.assign(s.law[c], { free: 1, till: 0 }); say(s, `${CITY[c].n} has a new park with your name on it. There is no limit on you here anymore.`, 'good'); return true; }
 const finePaid = (s, c) => { const f = Math.min(lawFine(s, c), Math.max(0, s.co.you.cash)); pay(s, f); s.law[c].n++; s.law[c].calm = s.week + 104; return usd(f); };
 function lawWeek(s) {
-  for (const c of [0, 1, 2]) {
+  for (const c of towns(s)) {
     const x = share(s, c), l = s.law[c]; if (l && l.free) continue; if (x <= WATCH && !(l && l.till)) { if (l) l.warn = 0; continue; }
     const r = lawRow(s, c); if (!r.warn) { r.warn = s.week; say(s, `You own ${Math.round(x * 100)}% of the rooms in ${CITY[c].n}. Past half, the city opens an inquiry.`, 'bad'); }
     if (r.till && x <= LIMIT) { r.till = 0; say(s, `${CITY[c].n} closed its case. You are back under the limit.`, 'good'); }

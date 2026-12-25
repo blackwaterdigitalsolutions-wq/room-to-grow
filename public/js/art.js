@@ -84,7 +84,7 @@ function grand(h, x, o, a, b, snow, c) {
   return { s, top: tp, X, w, cells, wall: v === 4 ? top + 30 : top, deck: [X - 10, X + 72, 443] };
 }
 function tower(h, snow) {
-  const x = slotX(h), o = OWN[h.o], [a, b] = WALL[h.paint === undefined ? (h.id * 3 + h.d) % WALL.length : h.paint], c = cityOf(h), t = [0, motel, midrise, grand][h.t](h, x, o, a, b, snow, c), { X, w, wall } = t; let s = t.s;
+  const x = slotX(h), o = OWN[h.o], [a, b] = WALL[h.paint === undefined ? (h.id * 3 + h.d) % WALL.length : h.paint], c = cityLook(cityOf(h)), t = [0, motel, midrise, grand][h.t](h, x, o, a, b, snow, c), { X, w, wall } = t; let s = t.s;
   if (h.am.includes('roof') && h.t > 1) { const d = t.deck || [X + 2, X + 58, t.wall - (h.t === 2 && h.id % 5 === 3 ? 26 : 3)], y = d[2]; s += aLine([0, 1].map(i => `M${d[i] + 9} ${y}v-13`).join(''), '#4b5a5e', 1.5) + [0, 1].map(i => P(`M${d[i]} ${y - 11}q9-11 18 0z`, i ? '#fff' : o)).join('') + aLine(`M${d[0] + 9} ${y - 13}Q${(d[0] + d[1]) / 2 + 9} ${y - 3} ${d[1] + 9} ${y - 13}`, 'var(--lit)', 2.5, 'stroke-dasharray=".1 6"'); }
   if ((h.am.includes('dine') || h.am.includes('bfast')) && !shut(h)) s += aLine(`M${x + 14} 509v-11M${x + 7} 498h14M${x + 4} 509v-7h4M${x + 24} 509v-7h-4`, '#3b4a4f', 1.8) + (h.am.includes('dine') ? aLine(`M${x + 14} 498v-14`, '#3b4a4f', 1.5) + P(`M${x + 2} 486q12-13 24 0z`, o) + P(`M${x + 10} 486q4-13 8 0z`, '#fff') : P(`M${x + 11} 498q0-5 4-5t4 5z`, '#fff'));
   if (h.cond < 45) { // worn: grime, cracks, boarded windows, weeds
@@ -165,6 +165,7 @@ const aFall = (cls, n, w, c, seg, seed) => P(aSpan(n * 2, i => { const x = Math.
 const aBrolly = (x, y, c, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${aLine('M0 0L4-26', '#7a5638', 2)}${P('M-14-22q16-18 34 5z', c)}${P('M-3-28q8-3 12 9l-8-2q-2-5-4-7z', '#fff')}</g>`;
 const aBalloon = (x, y, c, cls) => `<g class="${cls}"><g transform="translate(${x} ${y})">${P('M-26-20a26 26 0 0152 0q0 18-19 36H-7q-19-18-19-36z', c) + P('M-9-44q-8 28 2 60h14q10-32 2-60-9-4-18 0z', '#fff', 'opacity=".75"') + aLine('M-7 17l2 9M7 17l-2 9', '#5b4a3c', 1.3) + R(-6, 26, 12, 9, '#8a5d38', 'rx="2"')}</g></g>`;
 function scene(ci, wk) {
+  ci = cityLook(ci);
   const q = Math.floor((wk - 1) % 52 / 13), winter = q === 0, spring = q === 1, summer = q === 2, fall = q === 3, snow = ci === 1 && (winter || fall), sun = [1190, 760, 420][ci]; artQ = q;
   const leaf = ci === 1 && winter ? '#b9ccd0' : fall ? 'var(--fall)' : spring ? '#f0a7b2' : winter ? '#8aa07a' : 'var(--leaf)';
   let s = `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sea1)"/><stop offset="1" stop-color="var(--sea2)"/></linearGradient><linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset=".2" stop-color="#fff6cf"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></linearGradient></defs>` + R(0, 0, 1560, 510, 'url(#sky)') + R(0, -400, 1560, 401, 'var(--s1)');
@@ -212,6 +213,7 @@ function lamps() {
   return s;
 }
 function life(ci) {
+  ci = cityLook(ci);
   const wet = ci === 0 && artQ === 3 || ci === 2 && artQ === 1, cold = ci === 1 && (artQ === 0 || artQ === 3), it = a => wet ? 'umb' : a;
   const who = [ // sk, hr, colour, hair or hat, thing carried, legs
     [0, 1, 0, 0, it('case')], [1, 0, 1, 0, it('brief')], [2, 2, 2, 1, ['map', 'map', 'cup'][ci]], [3, 0, 3, 2, it('dog')], [4, 3, 5, 3, 'cane'], [5, 0, 4, 1, it('bag')], [0, 4, 3, 3, ci === 0 && !wet ? 'board' : cold ? 'skis' : it('case')], [1, 0, 2, 0, it('balloon')]];
