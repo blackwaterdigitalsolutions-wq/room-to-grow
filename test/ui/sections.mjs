@@ -6,7 +6,7 @@ Object.assign(s, { ev: null, report: null, over: null }); s.me.cash = 34e5; s.co
 s.me.art = [{ k: 'vase', n: 'Tide Vase', seed: 5, val: 4e4, paid: 5e4, w: 9 }]; s.auc = { k: 'paint', n: 'Three Umbrellas', seed: 4242, val: 21e4, est: 18e4, price: 81000, lead: null, caps: { mer: 15e4, cro: 12e4, gal: 9e4 }, until: s.week + 2, looked: false };
 s.vc.offers = [{ id: 9991, n: 'SnoozeNest', d: 'Self-making beds.', ask: 15e4, q: .6, team: 4, idea: 3, until: s.week + 4 }]; const other = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h)));
 s.hq.lv = 2; s.hq.w = 0; G.newExecs(s); { const c = s.co.you.cash; s.co.you.cash = 1e8; while (s.hq.pool.length && G.execs(s).length < 3) G.hireExec(s, 0); G.growDept(s, 'hr'); for (let i = 0; i < 6; i++) G.hqWeek(s); s.co.you.cash = c; }
-const SUBS = { hotel: [], deals: [], money: ['money', 'people', 'hq', 'team', 'labs'], stocks: ['stocks', 'rivals', 'vc'], you: ['you', 'shop', 'auction', 'rich'] };
+const SUBS = { money: ['money', 'hq', 'people', 'team', 'labs'], bank: ['bank', 'repay', 'public'], deals: ['deals', 'lots', 'firms', 'cities'], stocks: ['stocks', 'rivals', 'vc'], you: ['you', 'shop', 'rich'], auction: [], club: [], goals: ['goals', 'gifts'] };
 G.setPlan(s, 'mer', { k: 'build', d: 1, i: 2 }); if (!s.co.mar.gone) G.setPlan(s, 'mar', { k: 'woo', h: G.mine(s)[0].id }); for (const h of s.hotels) if (h.d < 3 && h.o === 'ind' && G.share(s, 0) < .52) { h.o = 'you'; h.ask = 0; h.gm = null; } s.law[0] = { warn: 1, calm: 0, till: s.week + 9, n: 1 }; s.fresh = [];
 let n = 0; for (const [width, height] of [[360, 740], [1280, 800], [844, 390]]) for (const colorScheme of ['light', 'dark']) {
   const p = await (await b.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(`${width}: ${e.message}`)); await p.goto(URL_);
@@ -20,12 +20,13 @@ let n = 0; for (const [width, height] of [[360, 740], [1280, 800], [844, 390]]) 
       return out;
     }); bad.forEach(x => errs.push(`${width} ${colorScheme} ${name}: ${x}`));
   };
-  const nav = async k => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click(`#nav [data-v=${k}]`); };
+  const nav = async k => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#goto'); if (k === 'goto') return; if (k !== 'hotel') return p.click(`#body .tile[data-v=${k}]`); await p.locator('#body .gorow[data-a=sel]').first().click(); await p.click('#body [data-a=list]'); };
+  await nav('goto'); await check('go to'); await nav('hotel'); await check('hotel list');
   for (const k in SUBS) { await nav(k); if (!SUBS[k].length) await check(k); for (const g of SUBS[k]) { await p.click(`#subs [data-v=${g}]`); await check(g); } }
-  await p.click('#subs [data-v=you]'); await nav('stocks'); await p.click('#subs [data-v=stocks]'); await p.click('#body [data-a=stk]'); await check('one share');
-  await nav('hotel'); await p.click('#body [data-a=sel]'); for (const k of ['run', 'fix', 'num']) { await p.click(`#subs [data-v=${k}]`); await check(k); }
+  await nav('stocks'); await p.click('#subs [data-v=stocks]'); await p.click('#body [data-a=stk]'); await check('one share');
+  await nav('hotel'); await p.click('#body [data-a=sel]'); for (const k of ['run', 'fix', 'crew', 'num']) { await p.click(`#subs [data-v=${k}]`); await check(k); }
   if (await p.locator('#x').isVisible()) await p.click('#x'); await p.evaluate(id => document.querySelector(`#city [data-a=sel][data-v="${id}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true })), other.id); await check('another hotel');
-  await p.click('#menu'); await check('menu'); await p.click('#body [data-v=news]'); await check('news');
+  if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#menu'); await check('menu'); await p.click('#body [data-v=news]'); await check('news');
   await p.close();
 }
 await b.close(); if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); } console.log(`Opened ${n} sections with no problems.`);
