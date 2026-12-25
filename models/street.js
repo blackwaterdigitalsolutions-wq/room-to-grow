@@ -39,7 +39,7 @@ export async function create({ calm, onReady, onSlow }) {
     for (let r = 0; r < 6; r++) for (const x of COL) pad(x, ROW(r));
     for (let r = 0; r < 4; r++) pad(WEST, ROW(r));
     const curb = new T.Mesh(mergeGeometries(pads), new T.MeshStandardMaterial({ color: '#d8d0c1', roughness: .95 })); curb.receiveShadow = true; town.add(curb);
-    if (def.dash !== null) { const n = new T.InstancedMesh(new T.BoxGeometry(3, .05, .25), new T.MeshStandardMaterial({ color: def.dash || '#f3e9c8' }), 900), o = new T.Object3D(); let i = 0; const cut = [-135, -43, 43]; const dash = (x, z, ry, sx = 1, sz = 1) => { o.position.set(x, .04, z); o.rotation.y = ry; o.scale.set(sx, 1, sz); o.updateMatrix(); n.setMatrixAt(i++, o.matrix); };
+    if (def.dash !== null) { const n = new T.InstancedMesh(new T.PlaneGeometry(3, .25).rotateX(-Math.PI / 2).translate(0, .03, 0), new T.MeshStandardMaterial({ color: def.dash || '#f3e9c8' }), 900), o = new T.Object3D(); let i = 0; const cut = [-135, -43, 43]; const dash = (x, z, ry, sx = 1, sz = 1) => { o.position.set(x, .04, z); o.rotation.y = ry; o.scale.set(sx, 1, sz); o.updateMatrix(); n.setMatrixAt(i++, o.matrix); };
     for (let r = -1; r < 6; r++) { const z = ROW(r) + 25.5; for (let x = -244; x < 144; x += 8) if (!cut.some(c => Math.abs(x - c) < 10)) dash(x, z, 0); for (const c of cut) for (let k = -2; k < 3; k++) dash(c - 8.5, z + k * 2, 0, .8, 4); }
     for (const x of cut) for (let r = 0; r < 6; r++) for (let z = -15; z < 16; z += 7.5) dash(x, ROW(r) + z, Math.PI / 2); n.count = i; n.receiveShadow = true; town.add(n); }
     return curb; }
@@ -52,7 +52,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; quiet(town); }
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
     const now = cities[c]; town = now.town; town.visible = now.group.visible = true;
-    for (const r of rides) { [r.lo, r.hi] = def.main && def.main[r.r] || [-244, 142]; r.d = def.order.indexOf(clamp(Math.floor(r.r / 2), 0, 2)); } for (const p of walk) p.d = def.order.indexOf(Math.floor(p.r / 2));
+    for (const r of rides) { [r.lo, r.hi] = def.main && def.main[r.r] || [r.r === 4 ? -138 : -244, 142]; /* the big block in the southwest has no road through it */ r.d = def.order.indexOf(clamp(Math.floor(r.r / 2), 0, 2)); } for (const p of walk) p.d = def.order.indexOf(Math.floor(p.r / 2));
     cars.forEach((c, i) => { c.own = c.own || c.m.geometry; c.m.geometry = now.rides && now.rides[i] || c.own; }); folk.geometry = now.walker || (def.cold ? walkers.cold : walkers.warm); move(0);
   }
 
@@ -65,7 +65,7 @@ export async function create({ calm, onReady, onSlow }) {
   function move(dt) {
     clock += dt;
     for (const c of rides) { c.x += c.v * c.way * dt; const wide = c.hi - c.lo; if (c.x > c.hi) c.x -= wide; if (c.x < c.lo) c.x += wide; const s = c.on < .62 * busy[c.d] * (def.cars ?? 1) ? clamp(Math.min(c.hi - c.x, c.x - c.lo) / 6, .01, 1) : 0; O.position.set(c.x, .05, c.z); O.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0); O.scale.setScalar(s * 1.15); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); }
-    walk.forEach((p, i) => { p.x += p.v * dt; if (p.x > 122) p.x -= 344; if (p.x < -222) p.x += 344; O.position.set(p.x, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, p.z); O.rotation.set(0, p.v > 0 ? Math.PI / 2 : -Math.PI / 2, 0); O.scale.setScalar(p.on < .7 * busy[p.d] * (def.folk ?? 1) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
+    walk.forEach((p, i) => { p.x += p.v * dt; const lo = p.r === 4 ? -138 : -222, wide = 122 - lo; if (p.x > 122) p.x -= wide; if (p.x < lo) p.x += wide; O.position.set(p.x, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, p.z); O.rotation.set(0, p.v > 0 ? Math.PI / 2 : -Math.PI / 2, 0); O.scale.setScalar(p.on < .7 * busy[p.d] * (def.folk ?? 1) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
     for (const c of cars) c.m.instanceMatrix.needsUpdate = true; folk.instanceMatrix.needsUpdate = true;
     if (cities[at]) cities[at].move(clock, dt, tx, tz, busy);
   }

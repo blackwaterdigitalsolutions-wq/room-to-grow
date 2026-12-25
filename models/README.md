@@ -118,7 +118,7 @@ land, and `city`:
 | `green(k)` | Optional. What stands there before the gift, 34 x 32 |
 | `road`, `curb`, `dash`, `lot` | Ground colors. `dash: null` for no lane lines |
 | `cars`, `folk` | How busy, 1 is normal |
-| `main` | `{ 5: [-520, 420] }` lets cars drive on past the town on that row's front road |
+| `main` | `{ 5: [-520, 420] }` lets cars drive on past the town on that row's front road. Row 4 stops short of the southwest block |
 | `snow(season)` | True when roofs and lawns turn white |
 | `sky(season, night)` | `{ bg, hemi: [sky, ground, power], sun: [color, power] }`, all optional |
 | `build(x)` | Makes it all. Returns `{ group, curb, move, mood, rides, walker }` |

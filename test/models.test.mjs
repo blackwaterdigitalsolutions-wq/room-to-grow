@@ -64,7 +64,7 @@ test('lit windows follow how full the hotel is', () => {
 });
 test('hotel signs only use hotel names from the game', () => {
   const src = ['models.js', ...readdirSync(new URL('../models/cities/', import.meta.url)).map(f => 'cities/' + f)].map(f => readFileSync(new URL('../models/' + f, import.meta.url), 'utf8')).join('\n'), game = (readFileSync(new URL('../public/js/engine.js', import.meta.url), 'utf8') + readFileSync(new URL('../public/js/cities.js', import.meta.url), 'utf8')).toLowerCase();
-  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY', 'SKI LIFT', 'BANK', 'PROPERTY', 'DINER'];
+  const plain = ['POOL OPEN', 'VACANCY', 'BISTRO', 'BREAKFAST', 'MEETINGS', 'FITNESS', 'KIDS CLUB', 'LOUNGE', 'BALLROOM', 'GIFTS', 'P', 'COFFEE', 'SNACKS', 'GAS', 'BUS', 'ROOMS', 'TAILOR', 'HARBOR BANK', 'CITY HALL', 'AUCTION HOUSE', 'HOSPITAL', 'THE GULLS', 'HOME 4  AWAY 2', 'GRAND OPENING', 'MOVING DAY', 'SKI LIFT', 'BANK', 'PROPERTY', 'DINER', 'TONIGHT', 'MUSIC', 'COMEDY', 'OPERA'];
   for (const [, n] of src.matchAll(/(?:sign|brand)\((?:nice \? )?'([^']+)'/g)) assert.ok(plain.includes(n) || game.includes(n.toLowerCase()), n);
   assert.ok(!/[^\x00-\x7F]/.test(src), 'plain ASCII');
 });
