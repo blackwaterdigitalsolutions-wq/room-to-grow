@@ -19,7 +19,8 @@
   const slotHtml = act => SLOTS.map(n => { const s = n === slot ? S : read(n); return `<div class="item slot"><p><b>Slot ${n}${n === slot ? ', playing now' : ''}</b><br><span class="soft">${s ? `${(SCEN[s.scen] || SCEN.starlite).n}. ${done(s) ? 'Finished at week' : 'Week'} ${+s.week}, worth ${usd(stake(s))}` : 'Empty'}</span></p>${n === slot ? '' : btn(s ? act : 'New', s ? (act === 'Play' ? 'slot' : 'into') : 'newin', n)}${s && n !== slot && act === 'Play' ? `<button data-a="wipe" data-v="${n}" aria-label="Delete slot ${n}">Delete</button>` : ''}</div>`; }).join('');
   const save = () => { S.saved = Date.now(); try { localStorage.setItem(slotKey(slot), JSON.stringify(S)); } catch (e) { } };
   const syncData = () => ({ slots: Object.fromEntries(SLOTS.map(n => [n, n === slot ? S : read(n)])), slot });
-  let syncBusy = false;
+  let syncBusy = false, incoming = null;
+  const syncFail = e => e && e.status === 413 ? 'Your saved games are too big to sync. Delete a slot you have finished with, or use save codes.' : e && e.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'Sync did not work. Check your connection and try again.';
   async function syncNow(manual) {
     if (!HOST.syncCode() || syncBusy) return;
     syncBusy = true;
@@ -27,24 +28,23 @@
       const r = await HOST.syncPush(syncData());
       if (r && r.status === 409) { if (manual) tell('Another device saved newer games. Tap Get latest, or turn sync off and on to replace them.'); }
       else if (manual) tell('Synced.');
-    } catch (e) { if (manual) tell('Sync did not work. Check your connection and try again.'); }
+    } catch (e) { if (manual) tell(syncFail(e)); }
     syncBusy = false;
   }
   function applySync(data) {
     if (!data || !data.slots) return false;
-    let any = false;
-    for (const n of SLOTS) {
-      const o = data.slots[n];
-      if (!o) { try { localStorage.removeItem(slotKey(n)); } catch (e) { } continue; }
-      const g = migrate(clean(o));
-      if (!g || !num(g.week, g.seed)) continue;
-      try { localStorage.setItem(slotKey(n), JSON.stringify(g)); } catch (e) { }
-      any = true;
-    }
-    if (!any) return false;
+    // read every game before touching this device, so a bad copy never costs you the good ones
+    const got = {}; for (const n of SLOTS) { const o = data.slots[n]; if (!o) { got[n] = null; continue; } try { const g = migrate(clean(o)); if (g && num(g.week, g.seed) && (done(g) || sound_(g))) got[n] = g; } catch (e) { } }
+    if (!SLOTS.some(n => got[n])) return false;
+    for (const n of SLOTS) try { if (got[n]) localStorage.setItem(slotKey(n), JSON.stringify(got[n])); else if (got[n] === null) localStorage.removeItem(slotKey(n)); } catch (e) { }
     const n = SLOTS.includes(data.slot) && read(data.slot) ? data.slot : SLOTS.find(x => read(x)) || 1;
     enter(read(n) || S, n); return true;
   }
+  // the synced games replace the ones here, so ask first and say what is on each side
+  const swap_ = (r, code) => {
+    const at = o => Object.values(o).filter(Boolean).map(s => `week ${+s.week || 1}`).join(', '), there = at(r.data && r.data.slots || {}), here = at(syncData().slots); if (!there) return tell('Those games did not load.');
+    incoming = { ...r, code }; ask('Replace the games on this device?', `Synced games: ${there}. On this device: ${here}. All three slots are replaced.`, [['Keep these games', 'x', ''], ['Use the synced games', 'syncyes', '']]);
+  };
   // ---------- sound ----------
   let ac; const tone = (f, t = 0, d = .12, g = .05, ty = 'triangle') => { if (!sound) return; ac = ac || new AudioContext(); const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + t; o.type = ty; o.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(v).connect(ac.destination); o.start(n); o.stop(n + d); };
   const sfx = { tap: () => tone(520, 0, .05, .025), up: () => { tone(660); tone(880, .07); }, down: () => tone(220, 0, .2), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .28, .06)), bell: () => { tone(1320, 0, .5, .05, 'sine'); tone(1760, .02, .4, .025, 'sine'); }, deal: () => [392, 494, 587].forEach((f, i) => tone(f, i * .08, .2)) };
@@ -658,12 +658,13 @@
     savecode: async () => { const c = await HOST.pack(S); try { await navigator.clipboard.writeText(c); tell('Copied.'); } catch (e) { if (!$('code')) return; $('code').value = c; $('code').select(); tell('Copy the text above.'); } },
     loadcode: async () => { let o = null; try { o = migrate(clean(await HOST.unpack($('code').value))); if (!sound_(o)) o = null; } catch (e) { o = null; } if (!o) return tell('That code did not work. Check that you copied all of it.'); loaded = o; ask('Load this game?', `Week ${o.week}, worth ${usd(stake(o))}. ${freeSlot() ? `It goes in slot ${freeSlot()}. Your current game stays.` : `All slots are full, so it replaces slot ${slot}.`}`, [['Load it', 'loadyes', ''], ['Cancel', 'x', '']]); },
     loadyes: () => { enter(loaded, freeSlot() || slot); loaded = null; },
-    syncon: async () => { HOST.setSyncCode(HOST.newCode()); await syncNow(true); draw(); },
-    syncjoin: async () => { const c = ($('synccode').value || '').trim().toUpperCase(); if (!/^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)) return tell('That sync code does not look right.'); try { const r = await HOST.syncPull(c); if (!r) return tell('No games found for that code.'); HOST.setSyncCode(c); if (!applySync(r.data)) return tell('Those games did not load.'); tell('Synced. Your games are here.'); draw(); } catch (e) { tell('Sync did not work. Check your connection and try again.'); } },
+    syncon: async () => { HOST.setSyncCode(HOST.newCode()); draw(); await syncNow(true); },
+    syncjoin: async () => { const c = ($('synccode').value || '').trim().toUpperCase(); if (!/^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)) return tell('That sync code does not look right.'); try { const r = await HOST.syncPull(c); if (!r) return tell('No games found for that code.'); swap_(r, c); } catch (e) { tell(syncFail(e)); } },
     syncnow: () => syncNow(true),
-    syncpull: async () => { try { const r = await HOST.syncPull(); if (!r) return tell('Nothing synced yet.'); if (!applySync(r.data)) return tell('Those games did not load.'); tell('Got the latest games.'); draw(); } catch (e) { tell('Sync did not work. Check your connection and try again.'); } },
+    syncpull: async () => { try { const r = await HOST.syncPull(); if (!r) return tell('Nothing synced yet.'); swap_(r); } catch (e) { tell(syncFail(e)); } },
+    syncyes: () => { hold = false; const x = incoming; incoming = null; if (!x) return; if (!applySync(x.data)) return toast('Those games did not load. Nothing on this device changed.'); HOST.took(x.updated, x.code); if (intro) play(); toast('Your synced games are here.'); },
     syncoff: () => ask('Turn sync off?', 'Your games stay on this device. The synced copy is deleted, and the code stops working.', [['Keep sync on', 'x', ''], ['Turn it off', 'syncoffyes', '']]),
-    syncoffyes: async () => { try { await HOST.syncDelete(); } catch (e) { } HOST.setSyncCode(''); tell('Sync is off.'); draw(); },
+    syncoffyes: async () => { hold = false; try { await HOST.syncDelete(); } catch (e) { return toast('The synced copy could not be deleted, so sync is still on. Check your connection and try again.'); } HOST.setSyncCode(''); draw(); toast('Sync is off.'); },
     slot: v => { const s = read(+v); if (s) { enter(s, +v); if (intro) play(); } }, three: () => { const on = !want3(); hurt = false; if (on && st3state === 'loading' && !st3) st3state = ''; try { localStorage.setItem('rtg-3d', on ? 'on' : 'off'); } catch (e) { } if (on && st3) st3.patient(); }, wipe: v => ask(`Delete slot ${+v}?`, 'That game is gone for good.', [['Keep it', 'x', ''], ['Delete it', 'wipeyes', v]]), wipeyes: v => { hold = false; try { localStorage.removeItem(slotKey(+v)); } catch (e) { } },
     newin: v => { target_ = +v; ask('New game', `It goes in slot ${+v}. Pick a story.`, [...scens(), ['Cancel', 'x', '']]); }, into: v => { target_ = +v; begin(); }, stats: () => { HOST.setStats(!HOST.statsOn()); },
     play: () => { play(); if (S.week < 2 && !S.founder.set) { draw(); askFounder(); } }, founder: () => askFounder(true), fd: v => { const [k, x] = v.split(','); fd[k] = k === 'p' ? +x : x; paintSetup(); }, fdok: () => { hold = false; setFounder(S, fd); sfx.up(); }, title: () => { hold = false; S.over = null; title(); }, retire: () => { retire(); }, askretire: () => ask('Hang up the keys?', 'This ends your story and signs the guest book. You can\'t come back to this game.', [['Not yet', 'x', ''], ['Retire', 'retire', '']]),
