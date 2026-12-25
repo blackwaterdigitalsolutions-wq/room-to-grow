@@ -139,7 +139,7 @@ export async function create({ calm, onReady, onSlow }) {
   const calmly = f => { const was = mounted; mounted = false; f(); mounted = was; }; // jump, do not slide
   const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
-  const open = () => { const o = def.open || 0; if (Array.isArray(o)) go(o[0], o[1], Math.min(W / o[2], (Hh - pad) / o[2] * 1.8)); else dist(o); };
+  const open = () => { const o = def.open || 0; if (Array.isArray(o)) go(o[0], o[1], Math.min(W / o[2], (Hh - pad) / o[2] / 1.25)); else dist(o); };
   function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }
 
   const fingers = new Map(); let moved = 0, gap = 0, last2 = 0;
