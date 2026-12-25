@@ -188,15 +188,22 @@ Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. E
 
 The chief player buys when there is plenty of cash and rents when there is not. It wins 88% on Standard, against 90% when it could only buy. Moving money in circles between buying, selling and leasing back always loses. A test checks this.
 
-## When the money runs out
+## Homes, the ball club and gifts
 
-The first overdrawn week brings a call from the bank. The six week clock is unchanged.
+All of this is bought with personal money (world.js). A player who never touches it gets the same game as before.
 
-| Way out | Cost |
-|---|---|
-| Rescue loan | 10% more than you get, 18% a year, due in 52 weeks, one at a time |
-| Time from the bank | 13 weeks without payments, interest added to the loan at 2 points more, no borrowing, no salary, once in two years |
-| Your own money | your own money |
-| Sell a hotel | buyers pay 80% of value instead of 95%, and up to 75% of that goes to the loan |
+- Renovations put 85% of their cost into the home's value. Rent is 6% of the price a year, before upkeep, and moves with the economy. Renting halves the home's fame.
+- Gifts are money gone. In return, fame never fades and hotels in that city drift up 1 to 5 points in reputation.
+- The Gulls, four years, 80 runs for each row. Steady, Regulars and Fair is how the club always worked:
 
-Off target on purpose, until issue 72: these make debt far safer. On Standard, reckless goes bust 23% of the time (the goal is over 55%) and everything 10% (the goal is 35 to 65%). The simulated players used to do nothing at all while overdrawn, so the old numbers made debt look deadlier than it is for someone paying attention. The test for reckless play now only checks that it can still lose.
+| Coach, players, tickets | Money a year | Titles in 4 years | Fans |
+|---|---|---|---|
+| Steady, Regulars, Fair | $941k | 0.35 | 50 |
+| Steady, Rookies, Fair | $1.11M | 0.06 | 41 |
+| Steady, Stars, Fair | $735k | 1.59 | 62 |
+| Teacher, Regulars, Fair | $1.12M | 0.69 | 59 |
+| Showman, Regulars, Fair | $1.02M | 0.25 | 61 |
+| Steady, Regulars, Dear | $1.00M | 0.35 | 32 |
+| Teacher, Stars, Cheap | $746k | 2.00 | 87 |
+
+Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.

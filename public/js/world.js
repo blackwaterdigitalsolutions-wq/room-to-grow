@@ -1,0 +1,58 @@
+// Room to Grow: what you do with your own money. Fixing up and renting out homes, running the ball club, and gifts with your name on them.
+// ---------- homes ----------
+// Work is priced against what the home cost. ADDS of it goes into the home's value, and each step lifts rent and fame.
+const RENO = [{ n: 'New kitchen and greenery', c: .15, w: 6 }, { n: 'Glass garden room', c: .25, w: 10 }], ADDS = .85, YIELD = .06, LIFT = .25, LEAVE = 4;
+const isHome = k => !!THING[k] && THING[k].cat === 'home', homesOf = s => Object.keys(THING).filter(k => isHome(k) && owns(s, k));
+const renoOf = (s, k) => { const x = s.me.things[k]; return x && isHome(k) && !x.work && !x.let ? RENO[x.up || 0] || null : null; };
+const renoCost = (s, k) => { const r = renoOf(s, k); return r ? Math.round(THING[k].c * r.c / 100) * 100 : 0; };
+const rentAt = (s, k, up) => Math.round(THING[k].c * YIELD / 52 * (1 + LIFT * up) * econ(s) / 10) * 10, homeRent = (s, k) => rentAt(s, k, s.me.things[k].up || 0);
+const thingFame = (s, k) => { const x = s.me.things[k], t = THING[k]; return t.f * (1 + LIFT * (x.up || 0)) * (x.let ? .5 : 1); };
+function renovate(s, k) { const c = renoCost(s, k), x = s.me.things[k]; if (!c || s.me.cash < c) return false; s.me.cash -= c; x.add = (x.add || 0) + Math.round(c * ADDS); x.work = RENO[x.up || 0].w; return true; }
+function letHome(s, k) { const x = s.me.things[k]; if (!x || !isHome(k) || x.work || x.let) return false; x.let = 1; return true; }
+// tenants need notice, so moving back in costs you four weeks of rent
+function moveBack(s, k) { const x = s.me.things[k]; if (!x || !x.let) return false; const c = homeRent(s, k) * LEAVE; if (s.me.cash < c) return false; s.me.cash -= c; x.let = 0; return true; }
+function homesWeek(s) {
+  for (const k of homesOf(s)) { const x = s.me.things[k]; if (x.let) s.me.cash += homeRent(s, k); if (x.work && !--x.work) { x.up = (x.up || 0) + 1; say(s, `The work on your ${THING[k].n.replace(/^(.)(?!ingsbridge)/, c => c.toLowerCase())} is finished.`, 'good'); } }
+}
+// ---------- the Avalon Gulls ----------
+// p: added chance to win each game, fans: where the crowd settles, c: weekly cost on top of the usual
+const COACH = [{ n: 'Steady', p: 0, fans: 0, d: 'No surprises.' }, { n: 'Teacher', p: -.02, fans: 0, d: 'A little worse now. Better each season, for three seasons.' }, { n: 'Showman', p: -.02, fans: 14, d: 'Loses a bit more, but the crowd loves it.' }];
+const SQUAD = [{ n: 'Rookies', p: -.07, c: -9e3, d: 'Cheap and hopeful.' }, { n: 'Regulars', p: 0, c: 0, d: 'A fair team at a fair price.' }, { n: 'Stars', p: .09, c: 16e3, d: 'They win, and they know it.' }];
+const TICKET = [{ n: 'Cheap', m: .82, fans: 16 }, { n: 'Fair', m: 1, fans: 0 }, { n: 'Dear', m: 1.2, fans: -18 }];
+const PARK = [3e6, 6e6], PARKW = 12, SEATS = .15, GAMES = 27, TITLE = 18, PRIZE = 1e6, freshClub = () => ({ coach: 0, squad: 1, tix: 1, fans: 50, young: 0, park: 0, work: 0, titles: 0, last: null });
+const inSeason = s => { const w = s.week % 52; return w > 12 && w < 40; };
+const clubOdds = s => { const c = s.me.club; return clamp(.53 + COACH[c.coach].p + SQUAD[c.squad].p + c.young * .03, .2, .8); };
+const clubDraw = s => .02 + .04 * s.me.club.fans / 100; // extra guests in Port Avalon
+const clubGate = (s, win) => (win ? 9e4 : 25e3) * TICKET[s.me.club.tix].m * (.6 + .8 * s.me.club.fans / 100) * (1 + SEATS * s.me.club.park);
+const crowd = s => { const c = s.me.club; return clamp(50 + (clubOdds(s) - .53) * 130 + COACH[c.coach].fans + TICKET[c.tix].fans, 5, 100); };
+// what a year should bring in at today's settings, once the crowd has settled
+const clubYear = s => { const c = s.me.club, f = c.fans, p = clubOdds(s); c.fans = crowd(s); const x = GAMES * (p * clubGate(s, true) + (1 - p) * clubGate(s, false)) - (52 - GAMES) * 3e4 - 52 * SQUAD[c.squad].c; c.fans = f; return Math.round(x); };
+// the coach and the players are signed before the season. Ticket prices can change any week
+function setClub(s, k, i) { const o = { coach: COACH, squad: SQUAD, tix: TICKET }[k]; if (!o || !o[i] || !owns(s, 'team') || k !== 'tix' && inSeason(s)) return false; if (k === 'coach' && i !== s.me.club.coach) s.me.club.young = 0; s.me.club[k] = i; return true; }
+const parkCost = s => s.me.club.work ? 0 : PARK[s.me.club.park] || 0;
+function growPark(s) { const c = parkCost(s); if (!c || !owns(s, 'team') || s.me.cash < c) return false; s.me.cash -= c; const x = s.me.things.team; x.add = (x.add || 0) + Math.round(c * ADDS); s.me.club.work = PARKW; return true; }
+function clubWeek(s) {
+  const m = s.me, c = m.club; if (!owns(s, 'team')) return;
+  if (c.work && !--c.work) { c.park++; say(s, 'The new stand at the ballpark is open.', 'good'); }
+  m.cash -= SQUAD[c.squad].c; if (inSeason(s)) { const win = rnd(s) < clubOdds(s); m.rec[win ? 0 : 1]++; m.cash += clubGate(s, win); } else m.cash -= 3e4;
+  c.fans += (crowd(s) - c.fans) * .06;
+  if (s.week % 52 === 40 && m.rec[0] + m.rec[1]) {
+    const [w, l] = m.rec, title = w >= TITLE, good = w > l + 2, why = c.squad === 2 && good ? ' The stars earned their pay.' : c.squad === 0 && !good ? ' The rookies needed help.' : c.young > 1 && good ? ' The young players grew up.' : c.coach === 2 && !good ? ' At least it was fun to watch.' : '';
+    say(s, `The Gulls finished ${w} and ${l}.${title ? ` They are champions, and the prize is ${usd(PRIZE)}.` : ''}${why}${good && !title ? ' The whole city is in a good mood.' : ''}`, good ? 'good' : ''); if (title) { c.titles++; m.cash += PRIZE; } m.glow += title ? 18 : good ? 12 : 0;
+    if (c.coach === 1) c.young = Math.min(3, c.young + 1); c.last = [w, l]; m.rec = [0, 0];
+  }
+}
+// ---------- gifts ----------
+// one of each per city, paid from your own pocket. f: fame that never fades, rep: how much better every hotel you own there does with guests
+const GIFTS = { school: { n: 'Scholarship', c: 3e5, f: 2, rep: 1, d: 'Sends ten students to college every year.' }, library: { n: 'Library', c: 15e5, f: 5, rep: 1.5, d: 'Warm, free and open late.' }, wing: { n: 'Hospital wing', c: 6e6, f: 11, rep: 2.5, d: 'Forty beds, all with a window.' } };
+const gave = (s, c, k) => s.me.gifts.includes(c + k), giftList = (s, c) => Object.keys(GIFTS).filter(k => gave(s, c, k));
+const giftRep = (s, c) => s.me && s.me.gifts && s.me.gifts.length ? giftList(s, c).reduce((a, k) => a + GIFTS[k].rep, 0) : 0, giftFame = s => [0, 1, 2].reduce((a, c) => a + giftList(s, c).reduce((x, k) => x + GIFTS[k].f, 0), 0);
+const giftName = (s, k) => `${s.founder.n ? s.founder.n.split(' ').pop() : s.founder.co || 'Innkeeper'} ${GIFTS[k].n.replace(/ w/, ' W')}`;
+function give2(s, c, k) { const g = Object.hasOwn(GIFTS, k) && GIFTS[k]; if (!g || !s.cities.includes(c) || gave(s, c, k) || s.me.cash < g.c) return false; s.me.cash -= g.c; s.me.gifts.push(c + k); s.me.glow += 4; say(s, `The ${giftName(s, k)} opened in ${CITY[c].n}.`, 'good'); return true; }
+// ---------- older saves, and saves that were tampered with ----------
+function worldStart(s) {
+  const m = s.me, int = (v, hi, d = 0) => Number.isInteger(v) && v >= 0 && v <= hi ? v : d, c = m.club && typeof m.club === 'object' ? m.club : {};
+  m.club = { coach: int(c.coach, 2), squad: int(c.squad, 2, 1), tix: int(c.tix, 2, 1), fans: Number.isFinite(c.fans) ? clamp(c.fans, 0, 100) : 50, young: int(c.young, 3), park: int(c.park, PARK.length), work: int(c.work, PARKW), titles: int(c.titles, 999), last: Array.isArray(c.last) && c.last.length === 2 && c.last.every(Number.isInteger) ? c.last : null };
+  m.gifts = [...new Set(Array.isArray(m.gifts) ? m.gifts : [])].filter(g => typeof g === 'string' && /^[012]/.test(g) && Object.hasOwn(GIFTS, g.slice(1)));
+  for (const k in m.things) { const x = m.things[k]; if (x.up !== undefined) x.up = int(x.up, RENO.length); if (x.work !== undefined) x.work = int(x.work, 10); if (x.let !== undefined) x.let = x.let ? 1 : 0; if (x.add !== undefined) x.add = Number.isFinite(x.add) ? clamp(x.add, 0, THING[k].c) : 0; }
+}
