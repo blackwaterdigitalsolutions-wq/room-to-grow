@@ -189,9 +189,9 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Top of the page', 'Reach number one on the rich list', s => rankOf(s) === 1], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); }
 function lifeStart(s) {
-  hqStart(s); boardStart(s);
+  hqStart(s); boardStart(s); empireStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
@@ -243,7 +243,7 @@ function lawWeek(s) {
     else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) s.ev = { i: EVI('The city opens an inquiry'), x: { c } };
   }
 }
-// new events go after this one, because saves remember events by position
+// saves remember events by position, so add new ones at the end of CALL in empire.js
 EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Calloway', face: 61, bg: '#4a5a6a' }), f: () => null,
   b: (h, s, x) => `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The line is half. But this city needs a park, and I am a reasonable woman."`,
   c: (h, s, x) => { const c = x.c, r = lawRow(s, c), d = lawDeal(s, c), f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];
