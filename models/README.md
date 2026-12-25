@@ -1,6 +1,6 @@
 # 3D model pack
 
-76 models for the 3D street (#62). `models.js` draws them all in code, so there
+80 models for the 3D street (#62). `models.js` draws them all in code, so there
 are no binary files here. Nothing in the game loads this folder yet.
 
     import { make, list, setNight, setOccupancy } from './models.js';
@@ -31,10 +31,10 @@ Styles line up with the three sizes in `engine.js`. See `size` in `models.js`.
 
 ## Add-ons
 
-All 11 amenities in `engine.js`. The basic model uses the same key and the
+All 13 amenities in `engine.js`. The basic model uses the same key and the
 improved one adds a 2, so `gym2` can replace `gym` in place.
 
-bfast, pool, conf, dine, roof, spa, gym, park, kids, lounge, ball
+bfast, pool, conf, dine, roof, spa, gym, park, kids, lounge, ball, garden, shop
 
 A hotel fills its own lot, so where the pads go beside it is still to be decided.
 Only `roof` belongs on top of a building.
