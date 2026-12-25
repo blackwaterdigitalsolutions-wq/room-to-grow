@@ -43,6 +43,13 @@ export const bots = {
   roam: s => { care(s); firstBuy(s); amenities(s); extras(s); hunt(s); team(s); brand(s); },
   // the full player, who also grows a head office and hands the daily work to executives
   chief: s => { bots.full(s); office(s); },
+  // plays like a person: sees only what the screens show, pays the asking price or guesses, and buys when the bank and a cash cushion allow
+  person: s => {
+    care(s); const c = s.co.you; if (s.week < 4) for (const h of G.mine(s)) if (!h.work && h.cond < 60 && c.cash > G.workCost(s, h, 'refresh') + 5e4) G.doWork(s, h, 'refresh');
+    if (s.week % 4 === 0) amenities(s); if (s.week % 3 || c.debt && G.ltv(s) > .6) return;
+    if (G.stake(s) > 3e6 && s.cities.length < 2 && c.cash > 4e5) G.openCity(s, 1); if (G.stake(s) > 7e6 && s.cities.length < 3 && c.cash > 1e6) G.openCity(s, 2);
+    const o = s.hotels.filter(h => h.o === 'ind' && !h.flag && !h.cool && !h.work && s.cities.includes(G.cityOf(h)) && G.noi(h) / G.value(h) > .09).map(h => ({ h, n: h.ask || 1.12, p: G.plan(s, h, h.ask || 1.12, {}, 1).cash })).filter(x => x.n < 1.16 && x.p < c.cash - 1e5).sort((a, b) => G.noi(b.h) / G.value(b.h) - G.noi(a.h) / G.value(a.h))[0]; if (o) G.offer(s, o.h, o.n, 1);
+  },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   // reckless, and spends a line of credit to its limit as well
   maxed: s => { if (!s.cl) G.openCredit(s); else { G.raiseCredit(s); if (s.co.you.cash < 3e5) G.drawCredit(s, G.creditFree(s)); } bots.reckless(s); },
