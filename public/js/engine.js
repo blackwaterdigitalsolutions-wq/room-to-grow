@@ -135,6 +135,8 @@ function market(s, sd = .07) {
   }
 }
 // Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
+// For a few weeks the street shows a ribbon cutting (grand) or your sign going up (hung). Both hold the week it ends.
+const SHOWS = 3, GRAND = ['build', 'upgrade', 'wing'];
 const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5, better: .5 };
 function finish(s, h) {
   const { k, a, paid, counted } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
@@ -143,7 +145,7 @@ function finish(s, h) {
   if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); }
   if (k === 'amen' && AM[a]) h.am.push(a); if (k === 'better' && h.am.includes(a)) h.plus = [...(h.plus || []), a];
   if (k === 'build') h.rate = Math.round(fair(h) * .82);
-  h.party = s.week + 2;
+  h.party = s.week + 2; if (GRAND.includes(k)) h.grand = s.week + SHOWS;
   if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : k === 'upgrade' ? `${h.name} is now a ${T[h.t].n.toLowerCase()}. Rooms start at $${h.rate} while word gets around.` : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
@@ -172,7 +174,7 @@ const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager, no contract, no interior, no promises
 function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
-function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
+function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s))), room(s, [h])), c = s.co.you;
@@ -193,7 +195,7 @@ function takeover(s, o, pct) {
   if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   if (pct < groupNeed(s, o)) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(groupNeed(s, o) * 100)}% of net worth. No talks for a quarter.` }; }
   c.cash += r.cash - (price - loan); c.debt += loan + r.debt; book(s, 'hotels', r.cash - price); book(s, 'taken', r.debt);
-  g.hs.forEach(h => { h.o = 'you'; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
+  g.hs.forEach(h => { h.o = 'you'; h.grand = 0; h.hung = s.week + SHOWS; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
   delete s.me.port[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
 const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); // buyers can tell when you are desperate
