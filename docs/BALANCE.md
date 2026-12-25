@@ -65,7 +65,7 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 
 ## Debt
 
-- Every hotel and every takeover takes at least 25% of the price in cash (DOWN). A bank loan and seller credit share the rest.
+- Every hotel and every takeover takes at least 25% of the price in cash (DOWN). The first purchase takes 12% (FIRST_DOWN), once per game. A bank loan and seller credit share the rest.
 - Money owed to sellers counts in loan to value, in coverage and in how much more the bank will lend.
 - Loans cost more as loan to value passes 40%.
 - The banker's extra point cannot come in the first 26 weeks (GRACE).
@@ -90,29 +90,29 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 5%   | 1.9    |
-    | tidy       | 2%  | 199  | 0%   | 5      |
-    | steady     | 95% | 164  | 3%   | 22.7   |
-    | full       | 95% | 169  | 2%   | 16.9   |
-    | chief      | 95% | 170  | 0%   | 15.6   |
-    | reckless   | 43% | 177  | 72%  | 4.4    |
-    | credit     | 92% | 93   | 28%  | 39.9   |
-    | builder    | 90% | 165  | 12%  | 15.5   |
-    | everything | 97% | 86   | 52%  | 49     |
+    | idle       | 0%  | -    | 3%   | 1.9    |
+    | tidy       | 2%  | 199  | 0%   | 4.9    |
+    | steady     | 95% | 130  | 3%   | 35.5   |
+    | full       | 98% | 119  | 3%   | 30.7   |
+    | chief      | 97% | 146  | 5%   | 22     |
+    | reckless   | 52% | 165  | 70%  | 6.4    |
+    | credit     | 97% | 81   | 40%  | 40.9   |
+    | builder    | 93% | 157  | 15%  | 22.6   |
+    | everything | 98% | 71   | 50%  | 49.6   |
     +------------+-----+------+------+--------+
     normal, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 7%   | 1.3    |
-    | tidy       | 0%  | -    | 2%   | 4.1    |
-    | steady     | 90% | 174  | 3%   | 16.8   |
-    | full       | 80% | 179  | 2%   | 13.6   |
-    | chief      | 72% | 176  | 2%   | 11.8   |
-    | reckless   | 35% | 185  | 62%  | 6.6    |
-    | credit     | 90% | 114  | 38%  | 29.1   |
-    | builder    | 73% | 175  | 15%  | 12.5   |
-    | everything | 88% | 103  | 42%  | 41.4   |
+    | idle       | 0%  | -    | 3%   | 1.3    |
+    | tidy       | 0%  | -    | 0%   | 4.7    |
+    | steady     | 97% | 156  | 8%   | 25     |
+    | full       | 93% | 159  | 7%   | 21.1   |
+    | chief      | 90% | 149  | 5%   | 21.6   |
+    | reckless   | 35% | 174  | 72%  | 3.8    |
+    | credit     | 83% | 107  | 40%  | 34.2   |
+    | builder    | 90% | 163  | 8%   | 21.3   |
+    | everything | 82% | 96   | 60%  | 39.5   |
     +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
@@ -120,13 +120,13 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 12%  | 1.2    |
     | tidy       | 0%  | -    | 17%  | 3.6    |
-    | steady     | 55% | 179  | 17%  | 11.9   |
-    | full       | 48% | 181  | 17%  | 9.8    |
-    | chief      | 42% | 180  | 22%  | 9.5    |
-    | reckless   | 13% | 195  | 68%  | 1.9    |
-    | credit     | 60% | 166  | 45%  | 16.4   |
-    | builder    | 58% | 188  | 17%  | 10.8   |
-    | everything | 62% | 160  | 53%  | 22.4   |
+    | steady     | 72% | 174  | 20%  | 15.4   |
+    | full       | 65% | 161  | 22%  | 14.5   |
+    | chief      | 57% | 162  | 28%  | 11.6   |
+    | reckless   | 18% | 173  | 72%  | 1.9    |
+    | credit     | 62% | 156  | 43%  | 18.1   |
+    | builder    | 60% | 170  | 22%  | 11     |
+    | everything | 68% | 153  | 60%  | 20.5   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
@@ -139,7 +139,7 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     | chief      | 85% | 126  | 5%   | 21     |
     | reckless   | 70% | 102  | 65%  | 11.9   |
     | credit     | 95% | 75   | 37%  | 37.7   |
-    | builder    | 95% | 97   | 7%   | 28.8   |
+    | builder    | 95% | 97   | 7%   | 30.2   |
     | everything | 95% | 72   | 48%  | 44.8   |
     +------------+-----+------+------+--------+
     normal, snow
@@ -147,12 +147,24 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
     | idle       | 0%  | -    | 93%  | -0.2   |
-    | tidy       | 0%  | -    | 7%   | 1.7    |
-    | steady     | 77% | 178  | 10%  | 14.5   |
-    | full       | 72% | 188  | 2%   | 13     |
-    | chief      | 65% | 180  | 7%   | 11.5   |
-    | reckless   | 13% | 194  | 70%  | 2      |
-    | credit     | 80% | 109  | 45%  | 24.7   |
-    | builder    | 53% | 187  | 8%   | 10.9   |
-    | everything | 87% | 102  | 47%  | 34.6   |
+    | tidy       | 0%  | -    | 5%   | 1.7    |
+    | steady     | 80% | 160  | 13%  | 19.5   |
+    | full       | 90% | 155  | 10%  | 17.9   |
+    | chief      | 80% | 157  | 13%  | 17.2   |
+    | reckless   | 7%  | 187  | 93%  | 0.6    |
+    | credit     | 80% | 108  | 47%  | 29.6   |
+    | builder    | 85% | 159  | 10%  | 17.5   |
+    | everything | 83% | 101  | 55%  | 32.8   |
     +------------+-----+------+------+--------+
+
+## The first deal
+
+A careful player used to own one motel for almost two years. Two things caused that. The test player only borrowed half the price, and the cash needed was far more than a motel earns. The first purchase now takes 12% in cash, and the careful players use a full loan for it and pay 6% more than the seller would have taken.
+
+| 60 games | Second hotel before | Now |
+|---|---|---|
+| Steady, Standard | week 96 | week 38 |
+| Full, Standard | week 98 | week 42 |
+| Steady, Tough | not measured | week 68 |
+
+Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. Extra interest on the first loan and higher head office costs were both tried, and neither changed that by more than chance.
