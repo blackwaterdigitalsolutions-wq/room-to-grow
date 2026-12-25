@@ -1,12 +1,9 @@
 // Room to Grow: game rules. No drawing here. State is one plain JSON object.
 const CITY = [
-  { n: 'Port Avalon', open: 0, fee: 0, blurb: 'A seaside city. Busy in summer.' },
-  { n: 'Pine Summit', open: 2e6, fee: 90e3, blurb: 'A ski town. Winter pays for the whole year.' },
-  { n: 'Kingsbridge', open: 6e6, fee: 300e3, blurb: 'The capital. High rates and strong business travel.' }];
-// The first three are in every game. To add a city, put it at the end here and its three streets at the end of D, cheapest to open first.
-// look: which drawn street it borrows, 0 sea, 1 snow, 2 city. start: [name, owner, street 0 to 2, slot, type, rooms, condition, reputation, amenities]
-// fest: the festivals on each of its three streets
-// It joins a game once the player is worth half of what it takes to open there. s.towns is how many are in this game
+  { n: 'Port Avalon', fee: 0, blurb: 'A seaside city. Busy in summer.' },
+  { n: 'Pine Summit', fee: 90e3, blurb: 'A ski town. Winter pays for the whole year.' },
+  { n: 'Kingsbridge', fee: 300e3, blurb: 'The capital. High rates and strong business travel.' }];
+// Every city is in every game and open from the start. The rest are in cities.js. s.towns is how many this save has met
 const BASE = 3, towns = s => [...Array(s.towns || BASE).keys()], cityLook = c => CITY[c].look ?? c;
 // mix is the share of business, leisure and group guests
 const D = [
@@ -67,13 +64,11 @@ const cityOf = h => Math.floor(h.d / 3);
 // its own dice, so a new city never changes how the rest of a game plays out
 function addCity(s) {
   const c = s.towns, y = CITY[c], dice = { ...s, seed: s.seed ^ (0x51ed27 * (c + 1)) }; if (!y) return false; s.towns++; const had = s.nid;
-  for (const [name, o, d, slot, t, rooms, cond, rep, am] of y.start) {
-    const who = o !== 'ind' && s.co[o] && !s.co[o].gone ? o : 'ind'; dice.nid = s.nid; const h = mk(dice, name, who, c * 3 + d, slot, t, rooms, cond, rep, am || []); s.nid = dice.nid; h.val = target(h); if (who === 'ind') meet(dice, h); else s.co[who].debt += Math.round(value(h) * .55);
-  }
+  for (const [name, d, slot, t, rooms, cond, rep, am] of y.start) { dice.nid = s.nid; const h = mk(dice, name, 'ind', c * 3 + d, slot, t, rooms, cond, rep, am || []); s.nid = dice.nid; h.val = target(h); meet(dice, h); }
   for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1);
-  for (const h of s.hotels) if (h.id >= had) h.occ = clamp(forecast(s, h, h.rate), 0, 1); say(s, `${y.n} is within reach. An office there opens when you are worth ${usd(y.open)}.`); return true;
+  for (const h of s.hotels) if (h.id >= had) h.occ = clamp(forecast(s, h, h.rate), 0, 1); return true;
 }
-const nextCity = s => !!CITY[s.towns] && stake(s) >= CITY[s.towns].open / 2;
+const allCities = s => { while (s.towns < CITY.length) addCity(s); };
 const mine = (s, o = 'you') => s.hotels.filter(h => h.o === o);
 const skill = (s, r) => (s.team[r] ? s.team[r].k : 0) + boost(s, r);
 const say = (s, t, k = '') => { s.feed.unshift({ w: s.week, e: s.ed, t, k }); if (s.feed.length > 40) s.feed.pop(); s.fresh.push(t); };
@@ -94,7 +89,7 @@ function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.
 const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h))) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? clubDraw(s) : 0)) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
-  let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3));
+  let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3));
   const w = hs.map(h => weight(s, h, sub && sub.id === h.id ? sub.rate : rt(s, h))), n = hs.map(() => 0);
   for (let p = 0; p < 3; p++) {
     const tot = w.reduce((a, x, i) => a + (n[i] < cap(hs[i]) ? x : 0), out); if (tot === out) break;
@@ -125,7 +120,7 @@ function market(s, sd = .07) {
       const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * rt(s, h) + (q ? q * h.con.rate : 0) + n * perNight(s, h); const cs = costs(s, h, n); h.last = Math.round(h.rev - sum(cs)); if (h.o === 'you') tally(s, h, cs);
       if (!h.work) { h.hist.push(h.last); if (h.hist.length > 26) h.hist.shift(); }
       const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
-      h.rep += (target - h.rep) * .08; h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? 1 - dept(s, 'eng') * .08 : 1), 5, 100);
+      h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? 1 - dept(s, 'eng') * .08 : 1), 5, 100);
       if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
       else if (h.mgr) { if (h.occ > (has(h, 'sharp') ? .81 : .86)) h.rate *= 1.035; else if (h.occ < .64) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); }
     }
@@ -205,7 +200,7 @@ const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); 
 // while you are overdrawn the bank takes its share of a sale first, off the loan
 const bankCut = (s, p) => s.co.you.cash < 0 ? Math.round(Math.min(s.co.you.debt, p * .75)) : 0;
 function sell(s, h) { s.grew = 1; const p = saleOf(s, h), cut = bankCut(s, p); s.co.you.cash += p - cut; s.co.you.debt -= cut; book(s, 'hotels', p); h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.${cut ? ` The bank kept ${usd(cut)} of it for the loan.` : ''}`); }
-function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || stake(s) < CITY[i].open || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
+function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) : 1;
 function workCost(s, h, k, a) { return Math.round(off(s, h) * townX(s, cityOf(h), 'build') * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : k === 'better' ? h.rooms * AM[a].c * T[h.t].m : addN(a) * T[h.t].repl * ADD[addN(a)].c)); }
@@ -283,20 +278,21 @@ function carryOut(s, o, p) {
   if (p.k === 'sell') { const x = value(h); c.cash += x; const pay = Math.min(c.debt, x * .7); c.debt -= pay; c.cash -= pay; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `${CO[o]} sold ${h.name} to a private buyer.`, 'rival'); }
   if (p.k === 'lift') { const n = workCost(s, h, 'upgrade'); c.debt += n; c.cash += n; doWork(s, h, 'upgrade'); say(s, `${CO[o]} closed ${h.name} to turn it into a ${T[h.t + 1].n.toLowerCase()}.`, 'rival'); }
 }
+const NEAR = 8; // rivals care this much more about a city you are in
 function think(s, o, hs, dare) { // look for the next big move
   const c = s.co[o], v = WAYS[o], r = ltv(s, o), any = a => a[rnd(s) * a.length | 0], idle = hs.filter(h => !h.work && !h.war);
   const l = s.hotels.find(h => h.o === 'ind' && h.ask && !h.work && !h.flag && s.week - h.listed > 3 && h !== starter(s));
   if (l && r < v.max - .1 && c.cash > planPrice(l) * .2 && rnd(s) < .07 * dare) return { k: 'buy', h: l.id };
   if (o === 'cro' && s.week > 10 && heldPct(s, o) < .25) { const near = idle.filter(h => mine(s).some(y => y.d === h.d && y.occ > .75)); if (near.length && rnd(s) < .025 * dare) return { k: 'war', h: any(near).id }; }
   if (o === 'pik' && s.week > 16) {
-    const fix = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.ask && h.cond < 58 && c.cash > planPrice(h) * .2); if (fix.length && hs.length < 7 && r < v.max - .08 && rnd(s) < .025 * dare) return { k: 'buy', h: any(fix).id };
+    const fix = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.ask && h.cond < 58 && c.cash > planPrice(h) * .2); if (fix.length && hs.length < 7 && r < v.max - .08 && rnd(s) < .025 * dare) return { k: 'buy', h: any(fix.flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h))).id };
     const done = idle.filter(h => h.cond > 78 && s.week - (h.had || 0) > 26); if (done.length && hs.length > 3 && rnd(s) < .03 * dare) { const h = any(done); h.ask = 1.06; h.cool = 0; h.listed = s.week; return { k: 'sell', h: h.id }; }
   }
   if (o === 'mar' && s.week > 16) {
     const top = mine(s).filter(h => !shut(h) && h.rep > 55).sort((a, b) => b.rep - a.rep)[0]; if (top && heldPct(s, o) < .25 && rnd(s) < .022 * dare) return { k: 'woo', h: top.id };
     const up = idle.filter(h => h.t < 3); if (up.length && r < v.max - .1 && rnd(s) < .012 * dare) return { k: 'lift', h: any(up).id };
   }
-  if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < 5; i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push([d, i]); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
+  if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < 5; i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push(...Array(s.cities.includes(Math.floor(d / 3)) ? NEAR : 1).fill([d, i])); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
   return null;
 }
 function rivals(s) {
@@ -384,7 +380,7 @@ function step(s) {
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
   for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} on ${D[h.d].name} is for sale.`, 'deal'); } } }
   if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} on ${D[h.d].name} is for sale.`, 'deal'); } }
-  if (nextCity(s)) addCity(s); deeper(s); lifeWeek(s); checkGoals(s);
+  deeper(s); lifeWeek(s); checkGoals(s);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;
   if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) { const i = DRAWN[rnd(s) * DRAWN.length | 0], x = EV[i].f(s); if (x && i !== s.lastEv) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; } }
@@ -415,7 +411,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2) {
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); moneyStart(s);
+  setup(s, scen); allCities(s); hallStart(s); moneyStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }

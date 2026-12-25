@@ -1,8 +1,12 @@
 // Simple players used to check the economy. They know sellers' lowest prices, so they beat most people.
 import { game as G } from '../load.mjs';
 const care = s => G.mine(s).forEach(h => { h.mgr = true; if (h.cond < 50 && !h.work && s.co.you.cash > G.workCost(s, h, 'refresh') + 3e4) G.doWork(s, h, 'refresh'); });
+// the next office, once worth enough to need one: Pine Summit, then Kingsbridge
+const grow = s => { for (const [i, w] of [[1, 2e6], [2, 6e6]]) if (!s.cities.includes(i) && G.stake(s) > w && s.co.you.cash > G.CITY[i].fee * 2) G.openCity(s, i); };
+// the best deal in any of the fifteen cities, opening an office there if needed
+const hunt = s => { const c = s.co.you, o = s.hotels.filter(h => h.o === 'ind' && !h.flag && !h.cool && !h.work).map(h => { const n = G.lowest(s, h) + .01, fee = s.cities.includes(G.cityOf(h)) ? 0 : G.CITY[G.cityOf(h)].fee, p = G.value(h) * n; return { h, n, fee, p, y: G.noi(h) / (p + fee) }; }).filter(x => x.n < 1.2 && x.y > .06 && x.p * .5 + x.fee < c.cash - 15e4).sort((a, b) => b.y - a.y)[0]; if (!o) return; if (o.fee) G.openCity(s, G.cityOf(o.h)); G.offer(s, o.h, o.n, Math.min(.5, G.room(s, [o.h]) / o.p)); };
 const buy = (s, share, keep, skipFlags) => {
-  const c = s.co.you; for (let i = 0; i < 3; i++) if (G.stake(s) > G.CITY[i].open && c.cash > G.CITY[i].fee * 2) G.openCity(s, i);
+  const c = s.co.you; grow(s);
   const list = s.hotels.filter(h => h.o !== 'you' && !(skipFlags && h.flag) && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => ({ h, n: G.lowest(s, h) })).filter(x => x.n < 1.2 && G.noi(x.h) / G.value(x.h) > .055).sort((a, b) => a.n - b.n);
   for (const { h, n } of list) { const p = G.value(h) * (n + .01), loan = Math.min(p * share, G.room(s, [h])); if (p - loan < c.cash - keep) { G.offer(s, h, n + .01, share); break; } }
 };
@@ -20,7 +24,7 @@ const living = s => {
 };
 // asks the seller to wait for a fifth of the price and borrows the rest: as little cash down as the rules allow
 const credit = s => {
-  const c = s.co.you; for (let i = 0; i < 3; i++) if (G.stake(s) > G.CITY[i].open && c.cash > G.CITY[i].fee * 2) G.openCity(s, i);
+  const c = s.co.you; grow(s);
   const list = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => { const t = { carry: true, staff: true }; return { h, t, n: G.needOf(s, h) - G.talkWorth(s, h, t) + .002 }; }).filter(x => x.n < 1.15 && G.noi(x.h) / G.value(x.h) > .05).sort((a, b) => a.n - b.n);
   for (const { h, t, n } of list) if (G.plan(s, h, n, t, 1).cash < c.cash - 6e4 && G.talkOpen(s, h)) { G.talkOffer(s, n, t, 1); break; }
 };
@@ -36,6 +40,7 @@ export const bots = {
   idle: () => { }, tidy: care,
   steady: s => { care(s); firstBuy(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
   full: s => { bots.steady(s); living(s); },
+  roam: s => { care(s); firstBuy(s); amenities(s); extras(s); hunt(s); team(s); brand(s); },
   // the full player, who also grows a head office and hands the daily work to executives
   chief: s => { bots.full(s); office(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },

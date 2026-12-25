@@ -20,7 +20,7 @@ for (const width of [360, 1280]) {
   await p.focus('#next'); await p.keyboard.press('Enter'); assert.equal(await p.evaluate(() => document.activeElement.id), 'next'); assert.equal(await p.locator('#city.three').count(), 1);
   await p.reload(); await p.click('[data-a=play]'); await p.waitForSelector('#city.three .tag', { timeout: 60000 });
   // other cities stay drawn, and the menu switch turns 3D off and on again
-  await p.evaluate(() => document.querySelector('[data-a=citynext]').click()); await p.waitForSelector('#city #bld'); assert.equal(await p.locator('#city.three').count(), 0); await p.evaluate(() => { for (let i = 0; i < 2; i++) document.querySelector('[data-a=citynext]').click(); }); await p.waitForSelector('#city.three');
+  await p.selectOption('#pickcity', '1'); await p.waitForSelector('#city #bld'); assert.equal(await p.locator('#city.three').count(), 0); await p.selectOption('#pickcity', '0'); await p.waitForSelector('#city.three');
   await p.click('#menu'); await p.click('[data-a=three]'); await p.waitForSelector('#city #bld'); assert.equal(await p.locator('[data-a=three]').getAttribute('aria-checked'), 'false'); await p.click('[data-a=three]'); await p.waitForSelector('#city.three');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); await p.close();
 }

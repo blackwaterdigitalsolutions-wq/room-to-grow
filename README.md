@@ -37,7 +37,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 
 ## Adding a city
 
-Put it at the end of `CITY` and its three streets at the end of `D`, both in engine.js. The comment there lists every field. A city joins a game once the player is worth half of what it takes to open there, and old saves gain it the same way. Never reorder or remove one, because saves store cities and streets by position. `test/tools/towns.mjs` has twelve stand-ins that show the shape.
+Add it to the end of the list in public/js/cities.js. The comment there lists every field. Every city is open from the first week, and old saves gain new ones when they load. Never reorder or remove one, because saves store cities and streets by position. Start its hotels as independents: giving rivals a head start there makes them, and their shares, grow far too fast. Tune `dem` until a typical hotel earns 9 to 11% of its value a year.
 
 Script order matters: engine, systems, art, host, ui. They share one global scope.
 

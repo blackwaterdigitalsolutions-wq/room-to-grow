@@ -15,12 +15,12 @@ const firmEarn = (s, k, pol) => { const f = firmOf(s, k) || { size: 1, pol: 1 },
 // what it does for your hotels right now, as a share. City 0 to 2 matters only for the coaches
 const firmX = (s, k) => { const f = firmOf(s, k); return f ? OUTFIT[k].pol[f.pol].x : 0; };
 const firmPull = (s, c) => { const t = firmOf(s, 'tours'); return (t && OUTFIT.tours.pol[t.pol].c === c ? OUTFIT.tours.pol[t.pol].x : 0) + firmX(s, 'site'); };
-const newFirm = (s, k) => ({ w: s.week, paid: 0, size: 1, pol: k === 'tours' ? s.cities.includes(homeCity(s)) ? homeCity(s) : s.cities[0] : k === 'site' ? 0 : 1, keep: 0 });
+const newFirm = (s, k, pol) => ({ w: s.week, paid: 0, size: 1, pol: pol !== undefined ? pol : k === 'tours' ? s.cities.map(c => [c, firmGain(s, k, c)]).sort((a, b) => b[1] - a[1])[0][0] : k === 'site' ? 0 : 1, keep: 0 });
 // what it is worth to your hotels in an average week. The builder is judged on the work you paid for in the last year
 function firmGain(s, k, pol) {
   if (k === 'build') { const f = firmOf(s, k), qs = [...s.bk.q.slice(-4), s.bk.cur], n = Math.max(13, s.week - qs[0].w); return Math.round(-qs.reduce((a, b) => a + b.work, 0) / n / (1 - firmX(s, k)) * OUTFIT.build.pol[pol ?? (f ? f.pol : 1)].x); }
   const own = s.firms.own, was = own[k], hs = mine(s).filter(h => !shut(h)), at = () => yearly(s, () => hs.reduce((a, h) => a + profitAt(s, h, h.rate), 0));
-  own[k] = { ...(was || newFirm(s, k)) }; if (pol !== undefined) own[k].pol = pol; const w = at(); delete own[k]; const wo = at(); if (was) own[k] = was; return Math.round(w - wo);
+  own[k] = { ...(was || newFirm(s, k, pol)) }; if (pol !== undefined) own[k].pol = pol; const w = at(); delete own[k]; const wo = at(); if (was) own[k] = was; return Math.round(w - wo);
 }
 function buyFirm(s, k) { if (!Object.hasOwn(OUTFIT, k) || firmOf(s, k)) return false; const p = firmPrice(s, k); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; book(s, 'biz', -p); s.firms.own[k] = { ...newFirm(s, k), paid: p }; say(s, `You bought ${OUTFIT[k].n} for ${usd(p)}.`, 'good'); return true; }
 function sellFirm(s, k) { if (!firmOf(s, k)) return false; const p = firmSale(s, k); s.co.you.cash += p; book(s, 'biz', p); delete s.firms.own[k]; say(s, `You sold ${OUTFIT[k].n} for ${usd(p)}.`); return true; }
