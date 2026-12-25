@@ -36,7 +36,7 @@ Status is for the full game build in issue #19, read from the code:
 | Stock options for executives | None | No | |
 | Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
-| Income statement, balance sheet, cash flow | Last week's ledger, why net worth moved, quarter report | Part | No full statements, no quarter or year history |
+| Income statement, balance sheet, cash flow | The books: profit, cash and worth, by quarter and year | Have | |
 | Bank loans | Loans, rate lock, seller loans | Have | |
 | Business line of credit | None | No | |
 | Going public | Yes, with share sales and buybacks | Have | |
@@ -44,7 +44,7 @@ Status is for the full game build in issue #19, read from the code:
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
 | Politics: bills, elections, lobbying | None | No | |
 | Weekly newspaper | News line and news list | Part | No front page |
-| Insolvency weeks before bankruptcy | Six overdrawn weeks with warnings | Part | No recovery choices offered |
+| Insolvency weeks before bankruptcy | Six overdrawn weeks, with four ways out | Have | |
 
 ## Your own life
 
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 22 have, 15 part, 7 no.
+Count: 28 have, 9 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
