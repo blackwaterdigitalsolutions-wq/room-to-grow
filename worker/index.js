@@ -1,6 +1,6 @@
 // Serves the game from /public and records anonymous play stats in D1.
 const KINDS = new Set(['start', 'week', 'win', 'time', 'bust', 'fired', 'sold', 'retire', 'leave']);
-const LEVELS = new Set(['easy', 'normal', 'hard']), STORIES = new Set(['starlite', 'mess', 'snow']);
+const LEVELS = new Set(['easy', 'normal', 'hard']), STORIES = new Set(['starlite', 'mess', 'snow', 'story', 'tycoon']);
 const int = (v, lo, hi) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : null;
 
 export function check(b) {

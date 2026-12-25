@@ -152,6 +152,34 @@ Every city is open from the start. An office costs $60k to $500k and $600 a week
 - An empire over ten years, 24 games each: 28 hotels and $317M in three cities, 78 hotels and $903M if it opens offices everywhere. The difficulty pass left the $500M goal alone.
 - Owners keep their hotels up until you open an office in their city, so a city entered late is not all ruins.
 
+## Story and Tycoon
+
+Story starts with the Starlite and opens the other fourteen cities in five chapters. Reader plays like person and also does what the goal card says. The middle week each chapter ends, over six years:
+
+| Story, 60 to 100 games | Ch 1 | Ch 2 | Ch 3 | Ch 4 | Ch 5 | Win | Bust |
+|---|---|---|---|---|---|---|---|
+| Relaxed | 34 | 101 | 129 | 175 | 194 | 58% | 2% |
+| Standard | 55 | 155 | 171 | 193 | 243 | 24% | 3% |
+| Tough | 91 | 197 | 207 | 237 | 288 | 2% | 32% |
+
+- With every city open, reader wins 34% on Standard, so the locked cities make Story a little harder. Steady wins 95% against 98%.
+- Chapter 2 is the slow one, because it needs a hotel in a second city.
+- Every city is open once you are worth $10M, so the late game is the same as before. Buying a rival also opens the cities it is in.
+
+Tycoon turns the cheapest motel in the city you pick into a tired one. It has 40 rooms, or fewer where the street cannot fill them, and you own about as much of it as you would of the Starlite. The loan grows with what the place earns in its worst season. Share worth $10M by week 208 on Standard, 24 games each:
+
+| Start | Person, bust | Steady, bust | Start | Person, bust | Steady, bust |
+|---|---|---|---|---|---|
+| Port Avalon | 13%, 0% | 96%, 0% | Frosthaven | 4%, 8% | 96%, 0% |
+| Kingsbridge | 38%, 4% | 96%, 4% | Vinehurst | 46%, 4% | 100%, 0% |
+| Millbrook | 13%, 8% | 100%, 0% | Santa Brisa | 50%, 4% | 100%, 0% |
+| Fort Calder | 0%, 25% | 58%, 8% | Old Carrow | 38%, 0% | 96%, 4% |
+| Lake Merrin | 0%, 21% | 42%, 4% | Silver Bay | 29%, 8% | 96%, 0% |
+| Red Mesa | 0%, 4% | 58%, 4% | Coral Key | 54%, 0% | 96%, 4% |
+| Halden Junction | 0%, 0% | 96%, 0% | Aurelia | 17%, 0% | 96%, 0% |
+
+Pine Summit is First snow. Fort Calder, Lake Merrin and Red Mesa are the hard starts, and the resorts are the kind ones. Small samples: expect these to move by ten points or more.
+
 ## Building a hotel up
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.

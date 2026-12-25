@@ -65,10 +65,10 @@ Status is for the full game build in issue #19, read from the code:
 
 | Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
-| Thirteen cities | Fifteen invented cities, all open from the start | Have | Each has its own 3D look |
+| Thirteen cities | Fifteen invented cities. Story opens them in five chapters, Tycoon has them all from the start | Have | Each has its own 3D look |
 | Several currencies | One, on purpose. Trevor decided against more on 2026-12-25: the game is set in a made up world | Skipped | |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
-| Difficulty and number of rivals | Three levels, three stories, one to four rivals | Have | |
+| Difficulty and number of rivals | Three levels, two modes (Story and Tycoon), a start in any city, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
 | Save slots, sync between devices | Three slots and save codes | Part | No automatic sync |
 | Several languages | English | No | |

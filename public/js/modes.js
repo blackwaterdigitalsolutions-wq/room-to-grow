@@ -1,0 +1,44 @@
+// Room to Grow: the two modes. Story opens the cities chapter by chapter and keeps Uncle Walt, the goals and the bet.
+// Tycoon opens everything on the first day, starts in any city, and has no story. Rules only. Never touches the page.
+// Games from before the modes are 'classic': the goals and letters, with every city open.
+const MODE = {
+  story: { n: 'Story', d: 'Start with one tired motel in Port Avalon. Five chapters open the other fourteen cities.' },
+  tycoon: { n: 'Tycoon', d: 'Start in any city with everything open. No goals, no letters and no finish line.' } };
+// g: the goals that finish the chapter, by their place in GO. o: the cities it opens. t: what Walt writes then
+const PARTS = [
+  { n: 'The Starlite', g: [0, 1, 2, 3], o: [3, 4, 5], t: '"Two hotels, and guests who come back. Port Avalon was only ever the front porch. Try Millbrook, Fort Calder or Lake Merrin. The prices are kind and nobody there has met you yet."' },
+  { n: 'Out of town', g: [14, 7], o: [1, 6, 7], t: '"A second city! I only ever saw those from a train. Now go where the weather runs the business: snow in Pine Summit, sun in Red Mesa, and rain in Halden Junction, where they hold the conventions indoors."' },
+  { n: 'A proper company', g: [5, 4, 20], o: [8, 9, 10], t: '"An office with your name on the door. I had a drawer. Frosthaven, Vinehurst and Santa Brisa are open to you now. Short seasons and long wine lists. Mind the winters."' },
+  { n: 'Your name on the sign', g: [8, 9], o: [2, 11, 12], t: '"I saw your sign from the bus and told everybody on board. Kingsbridge, Old Carrow and Silver Bay will take your calls now. They wear ties there. Do not let it worry you."' },
+  { n: 'The bet', g: [10], o: [13, 14], t: '"Ten million. I have paid your cousin and I have never been so happy to lose. Coral Key and Aurelia are the last two doors. The whole map is yours, kid."' }];
+const partDone = (s, i) => PARTS[i].g.every(k => s.done.includes(k)), partOf = s => { const i = PARTS.findIndex((_, i) => !partDone(s, i)); return i < 0 ? PARTS.length : i; }; // the chapter being played, 5 once all are done
+const partFor = c => PARTS.findIndex(p => p.o.includes(c)); // the chapter that opens a city, -1 for home
+// a group you buy brings its cities along, even ones the story has not reached
+const locked = (s, c) => s.mode === 'story' && !s.cities.includes(c) && partFor(c) >= partOf(s);
+const modeName = s => s.mode === 'story' ? 'Story' : s.mode === 'tycoon' ? s.scen === 'town' || s.scen === 'starlite' ? 'Tycoon' : `Tycoon, ${SCEN[s.scen].n}` : (SCEN[s.scen] || SCEN.starlite).n;
+const goalName = (s, i) => i === 10 && s.week > END ? 'Be worth $10M' : GO[i].t;
+// one letter for each chapter you finish, in order, once nothing else is waiting
+function partWeek(s) { if (s.mode !== 'story' || s.ev || s.over || s.heard >= partOf(s)) return; s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: PARTS[s.heard].t } }; s.heard++; }
+
+// ---------- starting in a city of your choice ----------
+const EARNS = 900, TIMES = 6; // what a tired motel makes in a lean week, and the extra loan a better one takes on, in years of what more it makes
+// the motel you would run there: the cheapest one an owner still holds
+const inns = (s, c) => s.hotels.filter(h => h.o === 'ind' && cityOf(h) === c).sort((a, b) => a.t - b.t || value(a) - value(b));
+function modeStart(s, mode, at) {
+  s.mode = Object.hasOwn(MODE, mode) ? mode : 'classic'; s.heard = 0; if (s.mode !== 'tycoon') return;
+  s.told = 1; s.ch = 99; if (s.scen !== 'starlite') return;
+  const y = s.hotels[0], c = s.co.you; s.feed = []; s.fresh = [];
+  if (at > 0 && at < s.towns) {
+    const was = target(y), h = inns(s, at)[0]; s.hotels = s.hotels.filter(x => x !== y); s.scen = 'town'; s.cities = [at];
+    Object.assign(h, { o: 'you', t: 1, mgr: false, cond: 44, rep: 46, am: [], flaw: null, ask: 0, want: 1.1 });
+    // forty rooms, or fewer where the street cannot fill them. Judged by its worst season, because that is the one that breaks people
+    const lean = n => { h.rooms = n; h.rate = Math.round(fair(h) * .85); return Math.min(...[0, 13, 26, 39].map(w => { s.week = 1 + w; const p = profitAt(s, h, h.rate); s.week = 1; return p; })); };
+    let n = 40; while (lean(n) < 0 && n > 24) n -= 2; const low = lean(n); h.last = Math.round(yearly(s, () => profitAt(s, h, h.rate))); h.hist = Array(8).fill(h.last); h.val = target(h);
+    c.debt = Math.round(LEVEL[s.level].debt + Math.min(h.val - was, Math.max(0, low - EARNS) * 52 * TIMES)); // a dearer place comes with a bigger loan, but never more than it can carry
+    const e = inns(s, at)[0]; if (e) { e.ask = 1.03; e.listed = 6; }
+    s.cal = []; seedCal(s, at); calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
+  }
+  say(s, `You bought ${mine(s)[0].name}, a tired motel in ${CITY[at > 0 && at < s.towns ? at : 0].n}, with a bank loan.`);
+}
+// ---------- Tycoon: every screen is open ----------
+for (const k of Object.keys(OPEN)) { const f = OPEN[k]; OPEN[k] = s => s.mode === 'tycoon' || f(s); }

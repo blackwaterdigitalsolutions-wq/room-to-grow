@@ -1,9 +1,9 @@
 // Room to Grow: game rules. No drawing here. State is one plain JSON object.
 const CITY = [
-  { n: 'Port Avalon', fee: 0, blurb: 'A seaside city. Busy in summer.' },
+  { n: 'Port Avalon', fee: 1e5, blurb: 'A seaside city. Busy in summer.' },
   { n: 'Pine Summit', fee: 90e3, blurb: 'A ski town. Winter pays for the whole year.' },
   { n: 'Kingsbridge', fee: 300e3, blurb: 'The capital. High rates and strong business travel.' }];
-// Every city is in every game and open from the start. The rest are in cities.js. s.towns is how many this save has met
+// Every city is in every game. Story opens them by chapter (modes.js); otherwise all are open from the start. The rest are in cities.js. s.towns is how many this save has met
 const BASE = 3, towns = s => [...Array(s.towns || BASE).keys()], cityLook = c => CITY[c].look ?? c;
 // mix is the share of business, leisure and group guests
 const D = [
@@ -203,7 +203,7 @@ const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); 
 // while you are overdrawn the bank takes its share of a sale first, off the loan
 const bankCut = (s, p) => s.co.you.cash < 0 ? Math.round(Math.min(s.co.you.debt, p * .75)) : 0;
 function sell(s, h) { s.grew = 1; const p = saleOf(s, h), cut = bankCut(s, p); s.co.you.cash += p - cut; s.co.you.debt -= cut; book(s, 'hotels', p); h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `You sold ${h.name} for ${usd(p)}.${cut ? ` The bank kept ${usd(cut)} of it for the loan.` : ''}`); }
-function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
+function openCity(s, i) { const c = s.co.you; if (!CITY[i] || i >= s.towns || s.cities.includes(i) || locked(s, i) || c.cash < CITY[i].fee) return false; c.cash -= CITY[i].fee; s.cities.push(i); seedCal(s, i); say(s, `Your ${CITY[i].n} office is open.`, 'good'); return true; }
 // ---------- building work ----------
 const off = (s, h) => h.o === 'you' ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) : 1;
 function workCost(s, h, k, a) { return Math.round(off(s, h) * townX(s, cityOf(h), 'build') * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : k === 'better' ? h.rooms * AM[a].c * T[h.t].m : addN(a) * T[h.t].repl * ADD[addN(a)].c)); }
@@ -367,8 +367,9 @@ const GO = [
   { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'public', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6) },
   { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => s.co[o].gone === 'bought') ? 1 : 0 },
   { t: 'Be worth $50M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 50e6 }];
-function checkGoals(s) { GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${g.t}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
-const nextGoal = s => { const i = ORDER.find(i => !s.done.includes(i)); return i === undefined ? -1 : i; };
+function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${g.t}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
+// in Story the goals of the chapter come first. Tycoon has none
+const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode === 'story' && PARTS[partOf(s)], i = (p ? p.g : ORDER).find(i => !s.done.includes(i)); return i === undefined ? -1 : i; };
 // ---------- the week ----------
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
@@ -401,7 +402,7 @@ function step(s) {
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }
 }
-function newGame(seed, level = 'normal', scen = 'starlite', n = 2) {
+function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0) {
   const L = LEVEL[level], s = { v: 2, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null };
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);
@@ -420,7 +421,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2) {
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); hallStart(s); capitalStart(s); moneyStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }

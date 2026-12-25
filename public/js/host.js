@@ -12,7 +12,7 @@ const HOST = (() => {
   let last = null;
   function event(kind, s) {
     if (!statsOn() || !(APP || /^https?:$/.test(location.protocol)) || !s) return;
-    const body = JSON.stringify({ session, kind, week: s.week, hotels: s.hotels.filter(h => h.o === 'you').length, worth: Math.round(stake(s)), level: s.level, story: s.scen, visit, day: today - first });
+    const body = JSON.stringify({ session, kind, week: s.week, hotels: s.hotels.filter(h => h.o === 'you').length, worth: Math.round(stake(s)), level: s.level, story: s.mode === 'classic' ? s.scen : s.mode, visit, day: today - first });
     if (kind === 'leave' && body === last) return; last = body;
     try { if (kind === 'leave' && navigator.sendBeacon) navigator.sendBeacon(API, new Blob([body], { type: 'application/json' })); else fetch(API, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true }).catch(() => { }); } catch (e) { }
   }

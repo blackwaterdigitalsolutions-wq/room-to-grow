@@ -2,7 +2,9 @@
 import { game as G } from '../load.mjs';
 const care = s => G.mine(s).forEach(h => { h.mgr = true; if (h.cond < 50 && !h.work && s.co.you.cash > G.workCost(s, h, 'refresh') + 3e4) G.doWork(s, h, 'refresh'); });
 // the next office, once worth enough to need one: Pine Summit, then Kingsbridge
-const grow = s => { for (const [i, w] of [[1, 2e6], [2, 6e6]]) if (!s.cities.includes(i) && G.stake(s) > w && s.co.you.cash > G.CITY[i].fee * 2) G.openCity(s, i); };
+// in Story it is the cheapest one that has opened up, once there is cash to buy something there too
+const nextTown = (s, keep) => { const c = [...G.CITY.keys()].filter(c => !s.cities.includes(c) && !G.locked(s, c)).sort((a, b) => G.CITY[a].fee - G.CITY[b].fee)[0]; if (c !== undefined && s.co.you.cash > G.CITY[c].fee + keep) G.openCity(s, c); };
+const grow = s => { if (s.mode === 'story') { if (s.cities.length < 2 + G.stake(s) / 4e6) nextTown(s, 15e4); return; } for (const [i, w] of [[1, 2e6], [2, 6e6]]) if (!s.cities.includes(i) && G.stake(s) > w && s.co.you.cash > G.CITY[i].fee * 2) G.openCity(s, i); };
 // the best deal in any of the fifteen cities, opening an office there if needed
 const hunt = s => { const c = s.co.you, o = s.hotels.filter(h => h.o === 'ind' && !h.flag && !h.cool && !h.work).map(h => { const n = G.lowest(s, h) + .01, fee = s.cities.includes(G.cityOf(h)) ? 0 : G.CITY[G.cityOf(h)].fee, p = G.value(h) * n; return { h, n, fee, p, y: G.noi(h) / (p + fee) }; }).filter(x => x.n < 1.2 && x.y > .06 && x.p * .5 + x.fee < c.cash - 15e4).sort((a, b) => b.y - a.y)[0]; if (!o) return; if (o.fee) G.openCity(s, G.cityOf(o.h)); G.offer(s, o.h, o.n, Math.min(.5, G.room(s, [o.h]) / o.p)); };
 const buy = (s, share, keep, skipFlags) => {
@@ -47,8 +49,16 @@ export const bots = {
   person: s => {
     care(s); const c = s.co.you; if (s.week < 4) for (const h of G.mine(s)) if (!h.work && h.cond < 60 && c.cash > G.workCost(s, h, 'refresh') + 5e4) G.doWork(s, h, 'refresh');
     if (s.week % 4 === 0) amenities(s); if (s.week % 3 || c.debt && G.ltv(s) > .6) return;
-    if (G.stake(s) > 3e6 && s.cities.length < 2 && c.cash > 4e5) G.openCity(s, 1); if (G.stake(s) > 7e6 && s.cities.length < 3 && c.cash > 1e6) G.openCity(s, 2);
+    if (s.mode === 'story') grow(s); else if (G.stake(s) > 3e6 && s.cities.length < 2 && c.cash > 4e5) G.openCity(s, 1); if (s.mode !== 'story' && G.stake(s) > 7e6 && s.cities.length < 3 && c.cash > 1e6) G.openCity(s, 2);
     const o = s.hotels.filter(h => h.o === 'ind' && !h.flag && !h.cool && !h.work && s.cities.includes(G.cityOf(h)) && G.noi(h) / G.value(h) > .09).map(h => ({ h, n: h.ask || 1.12, p: G.plan(s, h, h.ask || 1.12, {}, 1).cash })).filter(x => x.n < 1.16 && x.p < c.cash - 1e5).sort((a, b) => G.noi(b.h) / G.value(b.h) - G.noi(a.h) / G.value(a.h))[0]; if (o) G.offer(s, o.h, o.n, 1);
+  },
+  // person, and does what the goal card says
+  reader: s => {
+    bots.person(s); const g = G.nextGoal(s), c = s.co.you, h = G.mine(s).find(h => !h.gm && !h.work);
+    if (g === 7 && s.cities.length > 1 && s.week % 3 === 1 && G.ltv(s) < .7) { const o = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && G.cityOf(h) !== G.cityOf(G.mine(s)[0]) && s.cities.includes(G.cityOf(h)) && G.noi(h) / G.value(h) > .06).map(h => ({ h, n: h.ask || 1.12 })).map(x => ({ ...x, p: G.plan(s, x.h, x.n, {}, 1).cash })).filter(x => x.p < c.cash - 8e4).sort((a, b) => a.p - b.p)[0]; if (o) G.offer(s, o.h, o.n, 1); }
+    if (g === 14 && h && s.gms.length) { const i = s.gms.map((p, i) => [p.pay, i]).sort((a, b) => a[0] - b[0])[0][1]; if (c.cash > 6e4) G.hireGm(s, h, i); }
+    if (g === 4 && s.pool.length && c.cash > 1e5) G.hire(s, 0); if (g === 20) { const n = G.hqNext(s); if (n && n.can && n.can.rent && c.cash > n.dep + 1e5) G.moveHq(s, 'rent'); else if (n && !n.why && c.cash > n.price + 1e5) G.moveHq(s); }
+    if (g === 8 && G.canBrand(s) && c.cash > 1e5) G.launch(s, 'Test');
   },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   // reckless, and spends a line of credit to its limit as well
@@ -57,8 +67,8 @@ export const bots = {
   // steady, plus better amenities and extra rooms that pay back within about three years, rooms only once there are three hotels
   builder: s => { bots.steady(s); if (s.week % 4) return; for (const h of G.mine(s)) { if (h.work || h.cond < 55) continue; const o = [...h.am.filter(k => G.amUp(h, k) === 1).map(k => ['better', k]), ['wing', 10], ['wing', 20], ['wing', 40]].map(([k, a]) => [k, a, G.workGain(s, h, k, a) * 52 / G.workBill(s, h, k, a)]).filter(x => x[2] > (x[0] === 'better' ? .4 : .3) && (x[0] === 'better' || G.mine(s).length > 2) && s.co.you.cash > G.workCost(s, h, x[0], x[1]) + 1e5).sort((a, b) => b[2] - a[2])[0]; if (o) G.doWork(s, h, o[0], o[1]); } },
   everything: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, p = G.takePlan(s, o, q); if (p.cash < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
-export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2) {
-  const s = G.newGame(seed, level, story, n); let win = 0, nw4 = null;
+export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2, mode, at) {
+  const s = G.newGame(seed, level, story, n, mode, at); let win = 0, nw4 = null;
   for (let w = 0; w < weeks; w++) { bots[bot](s); G.step(s); s.report = null; if (s.ev) G.resolve(s, Math.min(G.evView(s).c.length - 1, G.rnd(s) < .6 || G.evView(s).t === 'An offer for everything' ? 0 : 1)); if (watch) watch(s); if (w === 206) nw4 = G.stake(s); if (s.over === 'win') win = s.week; if (s.over === 'win' || s.over === 'time') s.over = null; if (s.over) break; }
   return { s, win, bust: s.over === 'bust', worth: nw4 ?? G.stake(s) };
 }

@@ -30,7 +30,7 @@ const spareFor = (s, x) => s.co.you.cash >= x + Math.max(25e4, port(s) * .01);
 // a choice with a third part, [title, text, button], is asked twice
 // w: how likely this call is now, 0 for never. every: weeks before it can come back
 const CALL = [
-  { t: 'What is it all for?', w: s => s.emp.aim ? 0 : 99, every: 26, p: () => 'walt', b: () => '"Ten million. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
+  { t: 'What is it all for?', w: s => s.emp.aim || s.mode === 'tycoon' ? 0 : 99, every: 26, p: () => 'walt', b: () => '"Ten million. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
     c: () => Object.keys(AIM).map(k => [`${AIM[k].n}. ${AIM[k].d}`, s => { setAim(s, k); say(s, `You told Walt you want to be ${AIM[k].n.replace('The', 'the')}. Find it at city hall.`, 'good'); }]) },
   { t: 'The bank wants some back', w: s => s.co.you.debt > 2e6 && !s.hold ? ltv(s) * 8 : 0, every: 52, p: () => 'bank', b: s => `"Head office is nervous about hotels. You owe us ${usd(s.co.you.debt)}. I would like some of it home before the winter."`,
     c: s => { const x = Math.round(s.co.you.debt * .08), up = ltv(s) > .4 ? .015 : .005; return [...spareFor(s, x) ? [[`Pay back ${usd(x)} now`, s => { s.co.you.cash -= x; s.co.you.debt -= x; }]] : [], [`Keep the loan, and pay ${up > .01 ? 'a point and a half' : 'half a point'} more for a year`, s => { s.emp.rate = s.week + 52; s.emp.up = up; }]]; } },

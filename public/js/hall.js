@@ -54,8 +54,9 @@ function elect(s, c) {
   const h = hallOf(s, c), who = runners(h), r = h.race, w = rnd(s.hall) < winOdds(s, c, 'open') ? 'open' : 'quiet', stay = h.mayor.w === w; h.mayor = who[w]; if (r.back) h.st = clamp(h.st + (r.back === w ? 20 : -15), 0, 100); h.race = null; h.elect = s.week + LAWFOR;
   say(s, `${h.mayor.n} ${stay ? 'stays on as' : 'is the new'} mayor of ${CITY[c].n}.${r.back ? r.back === w ? ' They remember who helped.' : ' They remember who you backed.' : ''}`, r.back ? r.back === w ? 'good' : 'bad' : '');
 }
+function hallOpen(s) { s.hall.on = s.week; s.hall.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c % 4 * 7; h.elect = s.week + 40 + c % 5 * 12; }); }
 function hallWeek(s) {
-  if (s.hall.c.length < s.towns) hallStart(s); const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; H.on = s.week; H.c.forEach((h, c) => { h.st = standGoal(s, c); h.next = s.week + 3 + c % 4 * 7; h.elect = s.week + 40 + c % 5 * 12; }); }
+  if (s.hall.c.length < s.towns) hallStart(s); const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; hallOpen(s); }
   for (const c of s.cities) {
     const h = H.c[c]; h.st += (standGoal(s, c) - h.st) * .04;
     for (const l of h.laws) if (s.week >= l.until) say(s, `${BYLAW[l.k].n} in ${CITY[c].n} has run its two years.`); h.laws = h.laws.filter(l => s.week < l.until);
