@@ -61,7 +61,7 @@ function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^
 const cityOf = h => Math.floor(h.d / 3);
 const mine = (s, o = 'you') => s.hotels.filter(h => h.o === o);
 const skill = (s, r) => (s.team[r] ? s.team[r].k : 0) + boost(s, r);
-const say = (s, t, k = '') => { s.feed.unshift({ w: s.week, t, k }); if (s.feed.length > 40) s.feed.pop(); s.fresh.push(t); };
+const say = (s, t, k = '') => { s.feed.unshift({ w: s.week, e: s.ed, t, k }); if (s.feed.length > 40) s.feed.pop(); s.fresh.push(t); };
 
 function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
   const h = { id: s.nid++, name, o, d, slot, t, rooms, cond, rep, am, staff: 1, ads: 0, rate: 0, mgr: o !== 'you', occ: .6, hist: [], work: null, ask: 0, want: (o === 'ind' ? 1.02 : 1.1) + rnd(s) * .2, cool: 0, last: 0, rev: 0, war: 0, val: 0 };
@@ -352,7 +352,7 @@ const nextGoal = s => { const i = ORDER.find(i => !s.done.includes(i)); return i
 // ---------- the week ----------
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
-  if (s.over || s.ev) return; s.fresh = [];
+  if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
   const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s) }; economy(s); calendar(s); market(s);
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });

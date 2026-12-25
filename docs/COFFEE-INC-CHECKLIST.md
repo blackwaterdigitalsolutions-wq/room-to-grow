@@ -43,7 +43,7 @@ Status is for the full game build in issue #19, read from the code:
 | Buy other companies | Buy out any rival group | Part | Only hotel rivals |
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
 | Politics: bills, elections, lobbying | None | No | |
-| Weekly newspaper | News line and news list | Part | No front page |
+| Weekly newspaper | The Harbor Herald: a headline, a picture and share prices, from what happened that week | Have | |
 | Insolvency weeks before bankruptcy | Six overdrawn weeks, with four ways out | Have | |
 
 ## Your own life
@@ -74,7 +74,7 @@ Status is for the full game build in issue #19, read from the code:
 | Several languages | English | No | |
 | No ads | No ads | Have | |
 
-Count: 28 have, 9 part, 7 no.
+Count: 29 have, 8 part, 7 no.
 
 ## Extras Coffee Inc 2 does not list
 
