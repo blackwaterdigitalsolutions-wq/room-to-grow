@@ -730,6 +730,38 @@ So benefits are a small, slow gain for a patient company, and the top step is a 
 that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
 above still hold.
 
+## Insurance and lawsuits (#205)
+
+With the lawsuits switched off and no cover, all 200 games below end the same as before, to the dollar. With them on,
+100 games for each bot (Standard, Starlite). "Low" is every kind of cover with the smallest part to pay yourself:
+
+| Bot | Win before | Win, no cover | Win, low | Bust before | Bust, no cover | Bust, low | Paid in | Paid out |
+|---|---|---|---|---|---|---|---|---|
+| steady | 90% | 92% | 90% | 0% | 0% | 1% | $401k | $264k |
+| full | 85% | 88% | 90% | 0% | 0% | 0% | $297k | $197k |
+| person | 42% | 41% | 39% | 2% | 3% | 2% | $301k | $172k |
+| reckless | 22% | 20% | 19% | 45% | 43% | 46% | $215k | $94k |
+| credit | 99% | 99% | 97% | 13% | 15% | 14% | $695k | $395k |
+
+So the lawsuits cost too little to move the results, and going without cover is as good a plan as having it. Cover
+gives back 55 to 85 cents of every dollar over a whole game (six years). You pay the difference for fewer bad weeks.
+
+What the events cost, for every room you own in a year, and what each step pays of it. This is where the prices come from:
+
+| Kind | Losses | Low | Middle | High |
+|---|---|---|---|---|
+| Storms and damage, before you are worth $10M | $55 | $47 | $32 | $16 |
+| and after, when the big storms begin | $116 | $108 | $90 | $54 |
+| Illness, before | $9 | $7 | $2 | $0 |
+| and after | $95 | $89 | $74 | $37 |
+| Lawsuits, before | $48 | $42 | $27 | $6 |
+| and after | $25 | $19 | $9 | $2 |
+
+The price is 1.25 times that, times the risk of each city (0.7 to 1.6), and a quarter more for each claim in the last
+two years, up to double. A lawsuit comes every 50 to 99 weeks once you own two hotels. Settling costs about what two
+and a half nights of a full hotel bring, and fighting it costs about the same on average.
+
+
 ## Four banks (#201)
 
 Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as

@@ -1,6 +1,10 @@
 // City hall: rules that come to a vote, taking a side, elections, and what a rule does to every hotel in town.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
 const copy = o => JSON.parse(JSON.stringify(o)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`), base = run('full', 7922, 'normal', 'starlite', 170).s;
+{ // two ordinary hotels in the first city, half full at a fair price, whatever the bot ended up with, so its rules have something to land on
+  for (const h of base.hotels.filter(h => h.o === 'ind' && !h.work && G.cityOf(h) === 0).slice(0, Math.max(0, 2 - G.mine(base).filter(h => G.cityOf(h) === 0 && !h.work).length))) { h.o = 'you'; h.ask = 0; h.flag = null; }
+  for (const h of G.mine(base)) if (G.cityOf(h) === 0) { h.cond = 80; h.rep = 60; h.rate = Math.round(G.fair(h) * 1.05); }
+}
 const town = (k, cash = 4e7) => { const s = copy(base); Object.assign(s, { ev: null, over: null, report: null, told: 1 }); s.done = [...G.GO.keys()]; s.co.you.cash = cash; delete s.bk; G.moneyStart(s); s.hall.on = 1; for (const h of s.hall.c) Object.assign(h, { st: 60, vote: null, race: null, laws: [], next: 1e6, elect: 1e6 }); if (k) s.hall.c[0].vote = { k, until: s.week + 6, side: 0, paid: 0, asked: 0 }; return s; };
 const mineIn = (s, c = 0) => G.mine(s).filter(h => G.cityOf(h) === c);
 test('the city leaves small companies alone', () => { const s = G.newGame(5); for (let i = 0; i < 30; i++) { s.week++; G.hallWeek(s); } assert.equal(s.hall.on, 0); assert.equal(G.hallOf(s, 0), null); assert.equal(G.townDem(s, 0), 1); });
