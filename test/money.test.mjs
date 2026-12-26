@@ -2,7 +2,8 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { game as G, bad } from './load.mjs'; import { run, bots } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2, m = '') => assert.ok(Math.abs(a - b) <= d, `${m} ${a} is not ${b}`);
 const grown = run('full', 3, 'normal', 'starlite', 160).s; Object.assign(grown, { over: null, ev: null, report: null, hold: 0 }); // the bot sometimes has the bank waiting in week 161, which rules out dividends and more time. These tests start from a company that is not in a wait
-const firm = (cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; delete s.bk; G.moneyStart(s); return s; };
+// three hotels at least, whatever the bot ended up with, because an office needs them
+const firm = (cash = 2e7) => { const s = copy(grown); for (const h of s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(G.cityOf(h))).slice(0, Math.max(0, 3 - G.mine(s).length))) { h.o = 'you'; h.ask = 0; h.flag = null; } s.co.you.cash = cash; delete s.bk; G.moneyStart(s); return s; };
 const agrees = (s, b, m) => {
   near(b.ops + b.invest + b.fund, b.cash, 3, m + ' cash flow'); near(b.start.cash + b.cash, b.end.cash, 3, m + ' cash'); near(b.profit + b.revalue + b.own, b.change, 3, m + ' net worth');
   near(G.equity(b.start) + b.change, G.equity(b.end), 3, m + ' equity'); near(b.rev - b.costs + b.fee + b.inv + b.rent + b.firm - b.hq - b.int, b.run, 1, m + ' profit');
