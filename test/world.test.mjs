@@ -21,3 +21,14 @@ test('older and broken saves are repaired', () => {
   const o = copy(own(G.newGame(4), 'team', 'loft')); delete o.me.club; delete o.me.gifts; const s = G.migrate(o); assert.equal(s.me.club.squad, 1); assert.deepEqual(s.me.gifts, []);
   const h = G.migrate({ ...o, me: { ...o.me, club: { coach: 'x', squad: -1, tix: 1.5, fans: null, young: 99, last: ['<b>', 2] }, gifts: ['0library', '0library', '99wing', '0constructor', 5], things: { loft: { w: 1, up: 77, work: -3, let: 'yes', add: 1e99 } } } }); assert.deepEqual([h.me.club.coach, h.me.club.squad, h.me.club.tix, h.me.club.fans, h.me.club.young, h.me.club.last], [0, 1, 1, 50, 0, null]); assert.deepEqual(h.me.gifts, ['0library']); assert.deepEqual(h.me.things.loft, { w: 1, up: 0, work: 0, let: 1, add: G.THING.loft.c }); assert.ok(Number.isFinite(G.stake(h)));
 });
+test('the ball club costs what a real one does, and is bought a share at a time', () => {
+  const s = rich(6, 6e7), cash = s.me.cash, p = G.clubPrice(s); near(G.clubWorth(s), 1e9, 2e6); near(p, 5e7, 2e5); assert.ok(G.buyThing(s, 'team')); assert.equal(s.me.cash, cash - p); assert.equal(G.clubOwn(s), .05); assert.equal(G.buyThing(s, 'team'), false, 'not enough left for more');
+  const fair = own(rich(6), 'team'); near(G.clubYear(s) / G.clubYear(fair), .05 / .032, .01); // the money follows the share
+  s.me.cash = 2e9; const y = G.clubYear(s); assert.ok(G.buyThing(s, 'team')); near(G.clubYear(s), y * 2, 5); while (G.buyThing(s, 'team')); assert.equal(G.clubOwn(s), 1); assert.equal(G.buyThing(s, 'team'), false);
+  // a new stand is in the price, so a small owner cannot build it cheaply and then buy the rest for less than it is worth
+  const a = rich(7, 2e9); G.buyThing(a, 'team'); const w = G.clubPrice(a); assert.ok(G.growPark(a)); assert.ok(G.clubPrice(a) > w * 1.05); const t = G.meWorth(a); G.buyThing(a, 'team'); assert.ok(G.meWorth(a) < t); G.sellThing(a, 'team'); assert.equal(G.clubOwn(a), 0); assert.equal(a.me.club.park, 0);
+});
+test('a club bought at the old price stays yours, worth at least as much, with the same money', () => {
+  const o = copy(own(rich(9), 'team')); o.week = 110; o.me.things.team = { w: 60, add: 2e6 }; o.me.club.park = 1; const s = G.migrate(o), old = (32e6 * 1.04 ** (50 / 52) + 2e6) * .94; assert.equal(G.clubOwn(s), .032); assert.ok(G.thingVal(s, 'team') >= old); assert.equal(G.parkCost(s), 6e6); assert.equal(G.migrate(copy(s)).me.things.team.own, .032);
+  for (const bad of [-1, 'x', null, 0]) { const b = copy(s); b.me.things.team.own = bad; assert.equal(G.clubOwn(G.migrate(b)), .032); } const b = copy(s); b.me.things.team.own = 7; assert.equal(G.clubOwn(G.migrate(b)), 1);
+});

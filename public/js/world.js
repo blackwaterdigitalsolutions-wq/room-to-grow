@@ -20,25 +20,35 @@ const COACH = [{ n: 'Steady', p: 0, fans: 0, d: 'No surprises.' }, { n: 'Teacher
 const SQUAD = [{ n: 'Rookies', p: -.07, c: -9e3, d: 'Cheap and hopeful.' }, { n: 'Regulars', p: 0, c: 0, d: 'A fair team at a fair price.' }, { n: 'Stars', p: .09, c: 16e3, d: 'They win, and they know it.' }];
 const TICKET = [{ n: 'Cheap', m: .82, fans: 16 }, { n: 'Fair', m: 1, fans: 0 }, { n: 'Dear', m: 1.2, fans: -18 }];
 const PARK = [3e6, 6e6], PARKW = 12, SEATS = .15, GAMES = 27, TITLE = 18, PRIZE = 1e6, freshClub = () => ({ coach: 0, squad: 1, tix: 1, fans: 50, young: 0, park: 0, work: 0, titles: 0, last: null });
+// A real ball club costs about a billion, so you buy in one share at a time. The first share puts you in charge. You get your part of
+// every dollar the club makes, loses, wins or builds with. The numbers here are for a share of OLD, which is what buying the club meant before
+const CLUB = 1e9, CLUBG = .04, SHARE = .05, OLD = .032, clubOwn = s => owns(s, 'team') ? s.me.things.team.own || OLD : 0, clubPart = s => (clubOwn(s) || SHARE) / OLD;
+const clubWorth = s => CLUB * Math.pow(1 + CLUBG, s.week / 52) + PARK.slice(0, s.me.club.park + (s.me.club.work ? 1 : 0)).reduce((a, b) => a + b, 0) / OLD * ADDS;
+const shareNext = s => Math.min(SHARE, 1 - clubOwn(s)), clubPrice = s => Math.round(clubWorth(s) * shareNext(s) / 1e4) * 1e4;
+function buyClub(s) {
+  const p = clubPrice(s), had = clubOwn(s); if (shareNext(s) < 1e-6 || s.me.cash < p) return false; const own = +Math.min(1, had + SHARE).toFixed(4); s.me.cash -= p;
+  if (had) s.me.things.team.own = own; else s.me.things.team = { w: s.week, own }; say(s, had ? `You own ${sharePc(s)} of the Avalon Gulls now.` : `You bought ${sharePc(s)} of the Avalon Gulls, and you run the club.`, 'good'); return true;
+}
+const sharePc = s => `${+(clubOwn(s) * 100).toFixed(1)}%`, clubPrize = s => Math.round(PRIZE * clubPart(s));
 const inSeason = s => { const w = s.week % 52; return w > 12 && w < 40; };
 const clubOdds = s => { const c = s.me.club; return clamp(.53 + COACH[c.coach].p + SQUAD[c.squad].p + c.young * .03, .2, .8); };
 const clubDraw = s => .02 + .04 * s.me.club.fans / 100; // extra guests in Port Avalon
-const clubGate = (s, win) => (win ? 9e4 : 25e3) * TICKET[s.me.club.tix].m * (.6 + .8 * s.me.club.fans / 100) * (1 + SEATS * s.me.club.park);
+const clubGate = (s, win) => (win ? 9e4 : 25e3) * TICKET[s.me.club.tix].m * (.6 + .8 * s.me.club.fans / 100) * (1 + SEATS * s.me.club.park) * clubPart(s);
 const crowd = s => { const c = s.me.club; return clamp(50 + (clubOdds(s) - .53) * 130 + COACH[c.coach].fans + TICKET[c.tix].fans, 5, 100); };
 // what a year should bring in at today's settings, once the crowd has settled
-const clubYear = s => { const c = s.me.club, f = c.fans, p = clubOdds(s); c.fans = crowd(s); const x = GAMES * (p * clubGate(s, true) + (1 - p) * clubGate(s, false)) - (52 - GAMES) * 3e4 - 52 * SQUAD[c.squad].c; c.fans = f; return Math.round(x); };
+const clubYear = s => { const c = s.me.club, f = c.fans, p = clubOdds(s); c.fans = crowd(s); const x = GAMES * (p * clubGate(s, true) + (1 - p) * clubGate(s, false)) - ((52 - GAMES) * 3e4 + 52 * SQUAD[c.squad].c) * clubPart(s); c.fans = f; return Math.round(x); };
 // the coach and the players are signed before the season. Ticket prices can change any week
 function setClub(s, k, i) { const o = { coach: COACH, squad: SQUAD, tix: TICKET }[k]; if (!o || !o[i] || !owns(s, 'team') || k !== 'tix' && inSeason(s)) return false; if (k === 'coach' && i !== s.me.club.coach) s.me.club.young = 0; s.me.club[k] = i; return true; }
-const parkCost = s => s.me.club.work ? 0 : PARK[s.me.club.park] || 0;
-function growPark(s) { const c = parkCost(s); if (!c || !owns(s, 'team') || s.me.cash < c) return false; s.me.cash -= c; const x = s.me.things.team; x.add = (x.add || 0) + Math.round(c * ADDS); s.me.club.work = PARKW; return true; }
+const parkCost = s => s.me.club.work ? 0 : Math.round((PARK[s.me.club.park] || 0) * clubPart(s));
+function growPark(s) { const c = parkCost(s); if (!c || !owns(s, 'team') || s.me.cash < c) return false; s.me.cash -= c; s.me.club.work = PARKW; return true; }
 function clubWeek(s) {
   const m = s.me, c = m.club; if (!owns(s, 'team')) return;
   if (c.work && !--c.work) { c.park++; say(s, 'The new stand at the ballpark is open.', 'good'); }
-  m.cash -= SQUAD[c.squad].c; if (inSeason(s)) { const win = rnd(s) < clubOdds(s); m.rec[win ? 0 : 1]++; m.cash += clubGate(s, win); } else m.cash -= 3e4;
+  m.cash -= SQUAD[c.squad].c * clubPart(s); if (inSeason(s)) { const win = rnd(s) < clubOdds(s); m.rec[win ? 0 : 1]++; m.cash += clubGate(s, win); } else m.cash -= 3e4 * clubPart(s);
   c.fans += (crowd(s) - c.fans) * .06;
   if (s.week % 52 === 40 && m.rec[0] + m.rec[1]) {
     const [w, l] = m.rec, title = w >= TITLE, good = w > l + 2, why = c.squad === 2 && good ? ' The stars earned their pay.' : c.squad === 0 && !good ? ' The rookies needed help.' : c.young > 1 && good ? ' The young players grew up.' : c.coach === 2 && !good ? ' At least it was fun to watch.' : '';
-    say(s, `The Gulls finished ${w} and ${l}.${title ? ` They are champions, and the prize is ${usd(PRIZE)}.` : ''}${why}${good && !title ? ' The whole city is in a good mood.' : ''}`, good ? 'good' : ''); if (title) { c.titles++; m.cash += PRIZE; } m.glow += title ? 18 : good ? 12 : 0;
+    say(s, `The Gulls finished ${w} and ${l}.${title ? ` They are champions, and your part of the prize is ${usd(clubPrize(s))}.` : ''}${why}${good && !title ? ' The whole city is in a good mood.' : ''}`, good ? 'good' : ''); if (title) { c.titles++; m.cash += clubPrize(s); } m.glow += title ? 18 : good ? 12 : 0;
     if (c.coach === 1) c.young = Math.min(3, c.young + 1); c.last = [w, l]; m.rec = [0, 0];
   }
 }
@@ -54,5 +64,5 @@ function worldStart(s) {
   const m = s.me, int = (v, hi, d = 0) => Number.isInteger(v) && v >= 0 && v <= hi ? v : d, c = m.club && typeof m.club === 'object' ? m.club : {};
   m.club = { coach: int(c.coach, 2), squad: int(c.squad, 2, 1), tix: int(c.tix, 2, 1), fans: Number.isFinite(c.fans) ? clamp(c.fans, 0, 100) : 50, young: int(c.young, 3), park: int(c.park, PARK.length), work: int(c.work, PARKW), titles: int(c.titles, 999), last: Array.isArray(c.last) && c.last.length === 2 && c.last.every(Number.isInteger) ? c.last : null };
   m.gifts = [...new Set(Array.isArray(m.gifts) ? m.gifts : [])].filter(g => { const m = typeof g === 'string' && /^(\d{1,2})([a-z]+)$/.exec(g); return !!m && !!CITY[+m[1]] && String(+m[1]) === m[1] && Object.hasOwn(GIFTS, m[2]); });
-  for (const k in m.things) { const x = m.things[k]; if (x.up !== undefined) x.up = int(x.up, RENO.length); if (x.work !== undefined) x.work = int(x.work, 10); if (x.let !== undefined) x.let = x.let ? 1 : 0; if (x.add !== undefined) x.add = Number.isFinite(x.add) ? clamp(x.add, 0, THING[k].c) : 0; }
+  for (const k in m.things) { const x = m.things[k]; if (x.up !== undefined) x.up = int(x.up, RENO.length); if (x.work !== undefined) x.work = int(x.work, 10); if (x.let !== undefined) x.let = x.let ? 1 : 0; if (x.add !== undefined) x.add = Number.isFinite(x.add) ? clamp(x.add, 0, THING[k].c) : 0; if (k === 'team') { x.own = Number.isFinite(x.own) && x.own > 0 ? Math.min(1, x.own) : OLD; delete x.add; } }
 }
