@@ -26,7 +26,7 @@ function periods(s, year) {
 function closeBooks(s) { if (!s.bk || (s.week - 1) % 13) return; const r = x => typeof x === 'number' ? Math.round(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)])), end = sheet(s); s.bk.q.push(r1({ ...s.bk.cur, end }, r)); if (s.bk.q.length > KEEP_Q) s.bk.q.shift(); s.bk.cur = newBook(s); }
 const r1 = (b, r) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)]));
 // ---------- when the money runs out ----------
-const HOLD = 13, HOLD_AGAIN = 400, SHARK = { fee: .1, rate: .18, due: 52 };
+const HOLD_AGAIN = 400, SHARK = { fee: .1, rate: .18, due: 52 };
 const shortBy = s => Math.max(0, -s.co.you.cash);
 const keepOf = (s, h) => { const p = saleOf(s, h); return p - bankCut(s, p); };
 const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sort((a, b) => value(a) - value(b))[0] || mine(s).sort((a, b) => value(b) - value(a))[0];
@@ -36,7 +36,7 @@ const hasShark = s => s.notes.some(n => n.shark);
 function rescues(s) {
   const o = [], h = quickSale(s), l = sharkLoan(s), own = Math.ceil((shortBy(s) + 1e4) / 1e4) * 1e4;
   o.push({ k: 'shark', n: 'Take a rescue loan', x: l.get, owe: l.owe, why: hasShark(s) ? 'You already have one.' : worth(s) < l.owe * 4 ? 'You own too little for them to risk it.' : '' });
-  if (s.co.you.debt > 1) o.push({ k: 'hold', n: 'Ask the bank for time', why: s.hold ? 'The bank is already waiting.' : s.held && ltv(s) > .85 ? 'You owe more than 85% of what your hotels are worth.' : s.held && s.week - s.held < HOLD_AGAIN ? `They gave you time in week ${s.held}. Not again so soon.` : '' });
+  if (s.co.you.debt > 1) o.push({ k: 'hold', n: 'Ask the bank for time', why: s.hold ? 'The bank is already waiting.' : !bankOf(s).hold ? `${bankOf(s).n} does not wait for anybody.` : s.held && ltv(s) > .85 ? 'You owe more than 85% of what your hotels are worth.' : s.held && s.week - s.held < HOLD_AGAIN ? `They gave you time in week ${s.held}. Not again so soon.` : '' });
   if (s.me && s.me.cash >= own) o.push({ k: 'own', n: 'Use your own money', x: own, why: '' });
   if (h && mine(s).length > 1) o.push({ k: 'sell', id: h.id, n: `Sell ${h.name}`, x: saleOf(s, h), get: keepOf(s, h), why: '' });
   return o;
@@ -46,12 +46,12 @@ function rescue(s, k) {
   if (k === 'sell') { sell(s, s.hotels.find(h => h.id === o.id)); return true; }
   if (k === 'own') return putIn(s, o.x);
   if (k === 'shark') { s.co.you.cash += o.x; book(s, 'notes', o.x); s.notes.push({ to: 'Last Harbor Lending', h: 'your rescue loan', amt: o.owe, due: s.week + SHARK.due, r: SHARK.rate, shark: 1 }); say(s, `Last Harbor Lending gave you ${usd(o.x)}. You owe ${usd(o.owe)} in a year.`); return true; }
-  s.hold = s.week + HOLD; s.held = s.week; s.late = 0; s.me.pay = 0; say(s, `The bank will wait ${HOLD} weeks. It adds your interest to the loan, and your salary stops.`); return true;
+  s.hold = s.week + bankOf(s).hold; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${bankOf(s).hold} weeks. It adds your interest to the loan, and your salary stops.`); return true;
 }
 const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
-const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%`, hold: () => `Ask the bank to wait ${HOLD} weeks`, own: o => `Put in ${usd(o.x)} of your own` };
+const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%`, hold: (o, s) => `Ask the bank to wait ${bankOf(s).hold} weeks`, own: o => `Put in ${usd(o.x)} of your own` };
 EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}. What will you do?"`,
-  c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
+  c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o, s), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
 function rescueWeek(s) {
   if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.', 'bad'); }
   if (!s.late) s.called = 0;

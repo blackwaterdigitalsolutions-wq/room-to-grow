@@ -729,3 +729,38 @@ team leads left in all 60:
 So benefits are a small, slow gain for a patient company, and the top step is a matter of taste. A company
 that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
 above still hold.
+
+## Four banks (#201)
+
+Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
+before, except that good years now take a tenth of a point off the rate, up to three tenths. With that switched off,
+24 games of four bots match to the dollar. With it on, 100 games each, Standard Starlite:
+
+| Bot | Win before | Win after | Net worth before | after |
+|---|---|---|---|---|
+| steady | 91% | 92% | $18.0M | $18.6M |
+| full | 87% | 90% | $14.0M | $13.1M |
+| person | 47% | 42% | $9.3M | $8.6M |
+| reckless | 22% (36% bust) | 18% (35% bust) | $6.0M | $5.0M |
+| credit | 99% (7% bust) | 95% (7% bust) | $24.7M | $24.3M |
+
+Terms, on top of the rate everybody pays:
+
+| Bank | Rate | Above 40% debt | Cash down | Lends to | Cover | Recession | Runs dry | Credit line in a recession |
+|---|---|---|---|---|---|---|---|---|
+| Vale Savings | none | 0.20 | 25% | 70% | 1.2 | same | waits 13 weeks | half |
+| Mossgate Mutual | +0.5 | 0.20 | 25% | 70% | 1.15 | 1.5 points less | waits 26 weeks | kept |
+| Thimblewick Brothers | -1.25 | 0.35 | 35% | 50% | 1.6 | same | does not wait | a quarter |
+| Quickmoor Capital | +1.2 | 0.10 | 12% | 80% | 1.05 | 2.5 points more | waits 13 weeks | half |
+
+Who each bank is for. The same 100 companies of each kind, copied to each bank and played on for two to three years.
+Change in net worth against staying at Vale, average and median, and how often that bank came first:
+
+| Company | Vale | Mossgate | Thimblewick | Quickmoor |
+|---|---|---|---|---|
+| Careful: owes 30%, buys nothing | 0 / 0 (10%) | +$20k / -$14k (5%) | **+$86k / +$70k (79%)** | -$117k / -$83k (6%) |
+| Ordinary: owes 58%, buys now and then | **0 / 0 (43%)** | -$64k / -$21k (12%) | -$1,890k / -$1,170k (22%) | -$177k / -$55k (23%) |
+| In a hurry: buys whenever the down payment is there | 0 / 0 (26%) | +$129k / -$30k (19%) | -$798k / -$741k (22%) | **+$124k / +$164k (33%)** |
+| Caught by a recession with $60k, owing 66% | 0 / 0 (25%) | **+$595k / 0 (29%)** | -$3,257k / -$2,924k (5%) | +$431k / +$60k (44%) |
+
+Mossgate wins on average because it saves the companies that would have lost hotels. Most of the time you do not need it.
