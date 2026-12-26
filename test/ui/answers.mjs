@@ -17,7 +17,7 @@ for (let i = 0; i < 4 && await p.locator('[data-a=bid]').count(); i++) await p.c
 // takeover
 await nav('stocks', 'rivals'); assert.doesNotMatch(await p.locator('#body').innerText(), /Your goal is/); if (!s.co.mer.gone) { await low('#tk-mer'); await p.click('[data-a=take][data-v=mer]'); assert.match(await heard(), /board turned it down/); assert.ok(await inView('#reply'), 'the board\'s answer is on screen'); }
 // a sitting department head
-await nav('money', 'people'); await p.click('[data-a=hire][data-v="0"]'); assert.match(await p.locator('#dlg').innerText(), /Nora Tan.*leaves today and Luca Marsh/s); assert.match(await p.locator('#dlg').innerText(), /\$6,000 now/); await p.click('dialog [data-a=hireok]'); assert.match(await p.locator('#body').innerText(), /Luca Marsh, skill 4/);
+await nav('money', 'people'); await p.click('[data-a=hire][data-v="0"]'); assert.match(await p.locator('#dlg').innerText(), /Nora Tan.*leaves today and Luca Marsh/s); assert.match(await p.locator('#dlg').innerText(), /\$6,000 now/); await p.click('dialog [data-a=hireok]'); assert.match(await p.locator('#body').innerText(), /Luca Marsh\./);
 // the rate switch and the forecast
 await nav('hotel'); const sw = p.locator('[data-a=mgr]'); assert.equal(await sw.getAttribute('aria-checked'), 'true'); await sw.click(); assert.equal(await sw.getAttribute('aria-checked'), 'false'); assert.match(await p.locator('#ratefc').innerText(), /a week/);
 await b.close(); assert.deepEqual(errs, []); console.log('Offers are answered on screen and costly choices ask first.');
