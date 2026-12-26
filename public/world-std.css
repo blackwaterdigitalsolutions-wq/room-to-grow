@@ -1,0 +1,10 @@
+/* The company menu: one long printed card, with exceptions pencilled in at the side. Signatures are product cards. See docs/DESIGN.md */
+.menucard>h3{margin-top:26px}
+.mrow{padding:16px 0;border-top:1px solid var(--line)}#body .mrow h4{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:18px;font-weight:800;margin:0 0 10px}.mrow h4 em{font-style:normal;font-weight:600;font-size:14px;color:var(--soft)}
+.mrow .seg button{font-size:15px}.mrow p{margin:10px 0 0;font-size:15px;line-height:1.4}.mrow .step{margin:12px 0 0}.mrow .fol{font-weight:600}
+.excs{margin-top:10px;padding:4px 12px 8px;border-left:4px solid #c98a1e;background:light-dark(#fff6da,#332c16);border-radius:3px}.exh,.exc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;font-size:15px}.exc{border-top:1px dashed var(--line)}.exc span{min-width:0}.exc button,.exh button{flex:none;min-height:44px}
+.mrow .grp{margin-top:6px}
+.mhere{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0;padding:10px 14px;border-left:4px solid #c98a1e;background:light-dark(#fff6da,#332c16);border-radius:3px}.mhere p{margin:0;font-size:15px;line-height:1.4}.mhere button{flex:none}
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-top:14px}
+.prod{border:2px solid var(--line);border-radius:6px;overflow:hidden;background:light-dark(#fffdf6,#142e36)}.prod.on{border-color:#c98a1e}.prod>svg{display:block;width:100%;height:auto;background:light-dark(#d5e6e0,#24444b)}.prod>div{padding:10px 12px 12px}.prod small{display:block;font-size:13px;color:var(--soft)}.prod b{display:block;font-size:17px;line-height:1.2;margin:2px 0 6px}.prod div>span:last-child{display:block;font-size:14px;margin-top:6px;color:var(--soft)}.prod.on div>span:last-child{color:var(--good);font-weight:600}
+@media(max-width:400px){.prods{grid-template-columns:1fr 1fr}.mhere{flex-wrap:wrap}}
