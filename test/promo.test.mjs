@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = o => JSON.parse(JSON.stringify(o)), at = w => { const s = copy(run('steady', 7922, 'normal', 'starlite', w).s); s.ev = null; s.over = null; return s; }, mid = at(120), LK = Object.keys(G.PROMO), CK = Object.keys(G.REACHOUT);
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs'; import { ready } from './tools/ready.mjs';
+const copy = o => JSON.parse(JSON.stringify(o)), mid = ready({ seed: 7922, week: 120, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 }), LK = Object.keys(G.PROMO), CK = Object.keys(G.REACHOUT);
 test('with no marketing nothing changes, and looking at a campaign changes nothing', () => {
   const s = copy(mid), h = G.mine(s)[0], was = JSON.stringify(s); assert.equal(G.promoPull(s, h), 0); assert.equal(G.promoCost(s, h), 0); for (const k of LK) G.promoPlan(s, h, k, 2); for (const k of CK) G.promoPlan(s, null, k, 2);
   if (h.promo && !Object.keys(h.promo).length) delete h.promo; assert.equal(JSON.stringify(s), was);

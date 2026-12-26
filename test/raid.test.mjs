@@ -1,7 +1,7 @@
 // Buying up other companies through their shares: what your stake sets off, how they fight back, and somebody doing the same to you.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), odd = o => /undefined|NaN|Infinity|\[object/.test(typeof o === 'string' ? o : JSON.stringify(o)), RIVALS = ['MRDN', 'CRWN'], ALL = [...RIVALS, ...Object.keys(G.LISTED)];
-const grown = run('steady', 7922, 'normal', 'starlite', 160).s; Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
+const grown = ready({ seed: 7922, week: 160, hotels: 3, city: 0, cash: 2e7, debt: 0, cond: 80, rep: 65 }); Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
 const rich = (cash = 5e9, own = 1) => { const s = copy(grown); s.me.cash = cash; s.co.you.cash = cash; if (own < 1) { s.pub = { on: true, own, sent: 1.1, faith: 70, q: 0, want: 5e4, since: s.week - 40, cool: 0 }; G.boardSeat(s); } delete s.bk; G.moneyStart(s); return s; };
 const agrees = (s, m) => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 5); near(b.profit + b.revalue + b.own, b.change, 5); near(G.equity(b.end), G.worth(s), 5, m); };
 // buys with your own money until you hold this much
