@@ -37,7 +37,7 @@ function grantPlan(s, r, g) { const x = s.hq.exec[r], G = GRANT[g]; if (!x || !G
 function grant(s, r, g) { const p = grantPlan(s, r, g); if (!p || p.why) return false; const x = s.hq.exec[r]; x.pay = p.pay; x.opt = { n: p.n, strike: p.strike, w: s.week, used: 0, g }; x.mood = Math.min(100, x.mood + 8); say(s, `${x.name} took options for part of their pay.`, 'good'); return true; }
 // they sit through a bad year for options that still pay, and lose heart over ones that do not
 const optMood = (s, x) => !waiting(s, x) ? 0 : GRANT[x.opt.g].mood * clamp(sharePrice(s) / Math.max(1e-9, x.opt.strike), .4, 1.6);
-const tied = (s, x) => waiting(s, x) && sharePrice(s) > x.opt.strike;
+const tied = (s, x) => !!x && !!x.home || waiting(s, x) && sharePrice(s) > x.opt.strike;
 function optWeek(s) {
   if (!s.pub.on) return;
   for (const x of execs(s)) {

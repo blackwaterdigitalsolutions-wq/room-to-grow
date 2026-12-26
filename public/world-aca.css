@@ -1,0 +1,4 @@
+/* The hotel academy: a staircase, and a chalk-edged row for each step. See docs/DESIGN.md */
+.rungs{display:block;width:100%;max-width:460px;height:auto;margin:4px 0 12px;background:light-dark(#dfeceb,#1d3b42);border-radius:4px}
+.rung{border-left:5px solid #2f7f86;padding-left:14px;margin:0 0 8px}.rung.done{border-left-color:#c98a1e}.rung .item{padding:10px 0;border-top:0}.rung .item+.item{border-top:1px dashed var(--line)}.rung .hint{margin:0 0 8px}.rung .row{margin:2px 0 10px}
+.stud{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0}.stud+.stud{border-top:1px dashed var(--line)}.stud b{display:block;font-size:17px}.stud span{display:block;font-size:15px}.stud .meter{margin:7px 0 4px}
