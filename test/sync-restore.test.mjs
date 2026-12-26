@@ -7,7 +7,7 @@ const read = f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8
 const html = read('index.html'), scripts = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
 const rules = scripts.slice(scripts.indexOf('js/engine.js'), scripts.indexOf('js/laws.js') + 1).map(read).join('\n');
 const ui = read('js/ui.js'), validation = ui.slice(ui.indexOf('  const clean ='), ui.indexOf('  let loaded')), done = ui.match(/  const done = .*?;\n/)[0], apply = ui.slice(ui.indexOf('  function applySync(data)'), ui.indexOf('  // the synced games replace'));
-function fixture() {
+function fixture(challenge = false) {
   const stored = new Map(), SLOTS = [1, 2, 3], slotKey = n => 'roomtogrow' + n;
   let failure = null, active = null;
   const localStorage = {
@@ -16,7 +16,7 @@ function fixture() {
     removeItem(k) { if (failure && failure(k, null)) throw Error('storage full'); stored.delete(k); },
   };
   const enter = (s, n) => { active = { s, n }; };
-  const code = new Function('SLOTS', 'slotKey', 'localStorage', 'enter', rules + '\n' + validation + done + apply + '\nreturn { newGame, applySync };')(SLOTS, slotKey, localStorage, enter);
+  const code = new Function('SLOTS', 'slotKey', 'localStorage', 'enter', 'challenge', rules + '\n' + validation + done + apply + '\nreturn { newGame, applySync };')(SLOTS, slotKey, localStorage, enter, challenge);
   const game = week => { const s = code.newGame(week); s.week = week; return s; };
   for (const n of SLOTS) stored.set(slotKey(n), JSON.stringify(game(10 + n)));
   stored.set('rtg-sync-hold', '1'); stored.set('rtg-sync-base', '42');
@@ -64,4 +64,10 @@ test('a write or hold removal failure rolls back all prior changes and leaves th
     assert.deepEqual(Object.fromEntries(f.stored), old);
     assert.equal(f.active, null);
   }
+});
+
+test('a challenge rejects even a valid incoming sync without touching any personal slot', () => {
+  const f = fixture(true), old = [...f.stored];
+  assert.equal(f.apply(pack({ 1: f.game(25), 2: f.game(26), 3: null }, 2)), false);
+  assert.deepEqual([...f.stored], old); assert.equal(f.active, null);
 });

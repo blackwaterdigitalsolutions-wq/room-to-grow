@@ -30,3 +30,13 @@ test('the challenge envelope only accepts its own week and a valid game, and nev
   for (const bad of [null,'not JSON','{}',G.weeklyEnvelope(G.weeklySpec(now+7*864e5),s),G.weeklyEnvelope(spec,{...s, mode:'story'}),G.weeklyEnvelope(spec,{...s,week:54}),G.weeklyEnvelope(spec,{...s,over:'challenge'})]) assert.equal(load(spec)(bad),null);
   assert.deepEqual(own,before);
 });
+
+test('regular save and resume cannot change the challenge result or seed', () => {
+  const spec = G.weeklySpec(now), a = G.weeklyGame(spec); let b = G.weeklyGame(spec);
+  for (let w = 1; w <= 52; w++) {
+    for (const s of [a,b]) { if (s.ev) G.resolve(s,0); G.weeklyTurn(s); }
+    if (w % 7 === 0) b = load(spec)(G.weeklyEnvelope(spec,b));
+    assert.ok(b); assert.equal(a.seed,b.seed); assert.equal(G.stake(a),G.stake(b));
+  }
+  assert.equal(a.over,'challenge'); assert.equal(G.weeklyScore(a),G.weeklyScore(b));
+});

@@ -865,7 +865,7 @@
     weeklyrestart: () => ask('Restart this challenge?', 'Only this weekly attempt is replaced. Your own games stay as they are.', [['Keep attempt', 'x', ''], ['Restart', 'weeklyreset', '']]),
     weeklyreset: () => { hold = false; enter(weeklyGame(challenge), slot); title(); },
     weeklyleave: () => { if (!challenge) return; hold = false; stop(); save(); challenge = null; const newer = read(slot), own = newer && newer.saved > (normalGame.saved || 0) ? newer : normalGame; normalGame = null; hold = false; enter(own, slot); skipNormalSave = true; title(); },
-    weeklycopy: async () => { const text = weeklyScoreText(challenge, S); try { await navigator.clipboard.writeText(text); if ($('weeklycopied')) $('weeklycopied').textContent = 'Copied.'; } catch (e) { if ($('weeklyscore')) { $('weeklyscore').focus(); $('weeklyscore').select(); $('weeklycopied').textContent = 'Copy the selected text.'; } } },
+    weeklycopy: async () => { const text = weeklyScoreText(challenge, S); await 0; try { await navigator.clipboard.writeText(text); if ($('weeklycopied')) $('weeklycopied').textContent = 'Copied.'; } catch (e) { if ($('weeklyscore')) { $('weeklyscore').focus(); $('weeklyscore').select(); $('weeklycopied').textContent = 'Copy the selected text.'; } } },
 
     sound: () => $('snd').onclick(), music: () => SND.setMusic(!SND.musicOn()), fx: () => SND.setFx(!SND.fxOn()),
     saves: () => { hold = false; if (intro) play(); tab = 'menu'; open = true; }, badwipe: k => ask('Delete this game?', 'It cannot be opened now, but a later version of the game might manage it.', [['Keep it', 'x', ''], ['Delete it', 'badyes', k]]), badyes: k => { hold = false; if (BAD.includes(k)) drop(k); if (!bads().length) drop('rtg-sync-hold'); },
