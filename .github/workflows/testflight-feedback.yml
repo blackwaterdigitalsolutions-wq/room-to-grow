@@ -1,0 +1,40 @@
+name: TestFlight feedback
+# Read-only: prints TestFlight screenshot/crash feedback and the beta
+# review state for a build, and uploads feedback screenshots as an
+# artifact. Manual only. Changes nothing in App Store Connect.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_build:
+        description: Build number to report beta state for
+        required: false
+        default: '9'
+permissions:
+  contents: read
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the App Store Connect key to a temp file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 scripts/asc_write_key.py
+
+      - name: Read TestFlight feedback and beta review state
+        env:
+          EXPECTED_BUILD: ${{ inputs.expected_build }}
+        run: python3 scripts/asc_feedback.py
+
+      - name: Upload feedback screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-feedback-screenshots
+          path: feedback-screenshots/
+          if-no-files-found: ignore
