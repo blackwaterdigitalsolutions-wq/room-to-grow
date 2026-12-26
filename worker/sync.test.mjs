@@ -1,23 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import worker from './index.js';
 
-function fakeDb() {
-  const rows = new Map();
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        bind(...a) { this.a = a; return this; },
-        async first() { const r = rows.get(this.a[0]); return r ? { data: r.data, updated: r.updated } : null; },
-        async run() {
-          if (sql.startsWith('DELETE')) rows.delete(this.a[0]);
-          else rows.set(this.a[0], { data: this.a[1], updated: this.a[2] });
-        },
-      };
-    },
-  };
-}
-const env = () => ({ DB: fakeDb(), ASSETS: { fetch: async () => new Response('game') } });
+import { sqliteDb } from '../test/tools/sync-db.mjs';
+
+const env = () => ({ DB: sqliteDb(), ASSETS: { fetch: async () => new Response('game') } });
 const call = (e, method, code, body) => worker.fetch(new Request('https://game.example/api/save', {
   method, headers: { 'x-sync-code': code, 'content-type': 'application/json', ...(body ? { 'content-length': String(JSON.stringify(body).length) } : {}) },
   body: body ? JSON.stringify(body) : undefined,
@@ -45,10 +31,59 @@ test('bad codes and bad bodies are refused, code itself is never stored', async 
   assert.equal((await call(e, 'PUT', CODE, { base: 'x', data: {} })).status, 400);
   for (const slots of [undefined, 'x', { 4: { week: 1 } }, { 1: 'junk' }, { 1: { pad: 'x' } }, { 1: null, 2: { week: null } }]) assert.equal((await call(e, 'PUT', CODE, { base: 0, data: { slots } })).status, 400, 'only games are kept');
   await call(e, 'PUT', CODE, { base: 0, data: { slots: {} } });
-  assert.equal([...e.DB.rows.keys()].some(k => k.includes('7K2P')), false);
+  assert.equal(e.DB.db.prepare('SELECT code_hash FROM saves').all().some(r => r.code_hash.includes('7K2P')), false);
 });
 
 test('three ten-year games in fifteen cities fit, and a silly size does not', async () => {
   const e = env(), put = n => call(e, 'PUT', CODE, { base: 0, data: { slots: { 1: { week: 9, pad: 'x'.repeat(n) } } } });
   assert.equal((await put(16e5)).status, 413); assert.equal((await put(6e5)).status, 200);
+});
+
+const push = (e, base, week) => call(e, 'PUT', CODE, { base, data: { slots: { 1: { week }, 2: null, 3: null }, slot: 1 } });
+const pull = async e => (await call(e, 'GET', CODE)).json();
+function meet(e) {
+  let release, waiting = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  e.DB.beforeRun = async () => { if (++waiting === 2) { e.DB.beforeRun = null; release(); } await gate; };
+}
+
+test('two simultaneous first writes: exactly one creates the code', async () => {
+  const e = env(); meet(e);
+  const results = await Promise.all([push(e, 0, 12), push(e, 0, 27)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const winner = results[0].ok ? 12 : 27, got = await pull(e);
+  assert.equal(got.data.slots[1].week, winner);
+  for (const r of results) assert.equal((await r.json()).updated, got.updated);
+});
+
+test('two simultaneous updates: one succeeds, the loser must pull before retrying', async t => {
+  t.mock.method(Date, 'now', () => 1000);
+  const e = env(), initial = await (await push(e, 0, 9)).json();
+  meet(e);
+  const results = await Promise.all([push(e, initial.updated, 12), push(e, initial.updated, 27)]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const got = await pull(e);
+  assert.equal(got.data.slots[1].week, results[0].ok ? 12 : 27);
+  assert.equal(got.updated, initial.updated + 1, 'new revision even at the same millisecond');
+  for (const r of results) assert.equal((await r.json()).updated, got.updated);
+  assert.equal((await push(e, initial.updated, 40)).status, 409);
+  const fresh = await push(e, got.updated, 41);
+  assert.equal(fresh.status, 200);
+  assert.equal((await fresh.json()).updated, got.updated + 1);
+  assert.equal((await pull(e)).data.slots[1].week, 41);
+});
+
+test('deleting a code erases the data and prevents stale or first writes from reviving it', async () => {
+  const e = env(), { updated } = await (await push(e, 0, 9)).json();
+  assert.equal((await call(e, 'DELETE', CODE)).status, 204);
+  assert.equal((await call(e, 'GET', CODE)).status, 404);
+  const retired = e.DB.db.prepare('SELECT data, updated FROM saves').get();
+  assert.equal(retired.data, 'null');
+  for (const base of [0, updated, retired.updated]) assert.equal((await push(e, base, 99)).status, 409);
+  assert.equal((await call(e, 'DELETE', CODE)).status, 204, 'delete is idempotent');
+  assert.equal((await call(e, 'GET', CODE)).status, 404);
+  const absent = env();
+  assert.equal((await push(absent, updated, 99)).status, 409, 'old client after a legacy physical delete');
+  assert.equal((await call(absent, 'DELETE', CODE)).status, 204);
+  assert.equal((await push(absent, 0, 99)).status, 409, 'delete before a delayed first write');
 });
