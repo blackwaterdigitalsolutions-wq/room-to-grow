@@ -139,7 +139,7 @@ function market(s, sd = .07) {
   for (const h of s.hotels) {
     if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
     if (h.work) {
-      if (shut(h)) { h.last = -Math.round(sum(costs(s, h, 0))); h.occ = 0; h.rev = 0; h.nights = 0; }
+      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') billWeek(s, h, 0, 0, 0, cs); }
       if (--h.work.w <= 0) finish(s, h);
     }
     if (h.work && h.work.k === 'build') h.val = target(h);
