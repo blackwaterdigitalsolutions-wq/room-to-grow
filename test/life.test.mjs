@@ -202,3 +202,8 @@ test('the first deal takes less cash, once, and selling down does not bring it b
   const s = rich(4, 5e6), h = seller(s); assert.ok(G.firstDeal(s)); const p = G.plan(s, h, 1, {}, 1); assert.ok(p.cash >= p.price * G.FIRST_DOWN - 2); assert.equal(p.cash + p.loan + p.carry, p.price); assert.ok(G.offer(s, h, 1.4, 1).ok); assert.equal(G.downOf(s), G.DOWN); G.sell(s, G.mine(s)[1]); assert.equal(G.mine(s).length, 1); assert.equal(G.downOf(s), G.DOWN);
   const m = G.newGame(4, 'normal', 'mess'); assert.equal(G.firstDeal(m), false); G.sell(m, G.mine(m)[0]); G.sell(m, G.mine(m)[0]); assert.equal(G.downOf(m), G.DOWN);
 });
+test('an upgrade is judged with the amenities it opens up, and looking changes nothing', () => {
+  const s = G.newGame(98, 'normal', 'starlite', 3, 'tycoon'), hs = s.hotels.filter(h => h.o === 'ind' && h.t === 1 && G.fits(h, 'upgrade')); let better = 0;
+  for (const h of hs) { h.o = 'you'; h.rep = 78; h.cond = 88; const was = JSON.stringify(s), p = G.upgradePlan(s, h); assert.equal(JSON.stringify(s), was); for (const k of p.add) assert.ok(G.AM[k] && !h.am.includes(k) && G.AM[k].t <= 2); assert.ok(p.cost >= 0 && h.am.length + p.add.length <= G.T[2].am); if (p.gain > G.workGain(s, h, 'upgrade')) better++; h.o = 'ind'; }
+  assert.ok(better > hs.length / 2, `${better} of ${hs.length}`); assert.equal(G.upgradePlan(s, { ...hs[0], t: 3 }), null);
+});
