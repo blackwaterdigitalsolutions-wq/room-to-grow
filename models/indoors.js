@@ -2,6 +2,7 @@
 // Holds no rules and no controls of the game. ui.js says what the hotel is like, inside.js draws it
 import { T, clamp, mats, faceCamera, drop, setNight, nightNow, setFont, EYE } from './tools.js';
 import { plan, build } from './inside.js';
+import { room } from './office.js';
 
 const UP = EYE.y, FLAT = Math.SQRT1_2, TALL = Math.hypot(EYE.x, EYE.z), GAP = 1.1; // how much of a meter along the ground, and up a wall, shows on screen
 const SPAN = { office: [14, 11, 3.6], lobby: [20, 14, 3.5], grand: [24, 16, 5], open: [20, 14, 3] };
@@ -62,10 +63,12 @@ export async function create({ calm, onLost }) {
     panel.innerHTML = list.map((F, i) => `<button data-i="${i}" aria-pressed="false" aria-label="${F.name}"><b>${F.tag}</b><span aria-hidden="true">${F.name}</span></button>`).reverse().join('');
     queue = list.map((_, i) => i).sort((a, b) => Math.abs(a - home) - Math.abs(b - home) || a - b); size(); s = base(); x = 0; const span = H / s, all = at[at.length - 1].mid - at[0].mid + 22; u = all < span ? (at[0].mid + at[at.length - 1].mid) / 2 : at[home].mid; hold(); wake();
   }
-  // a still of the ground floor, for the hotel page
-  function picture(q, w = 1080, h = 675) {
-    if (on) return null; const F = plan(q), i = F.findIndex(f => f.k === 'lobby' || f.k === 'office'), G = fixed(build(q, F[i], i)), [a, b, c] = spanOf(F[i], q.t), k = Math.min(w / ((a + b) * FLAT + 1.2), h / ((a + b) * FLAT * UP + (c + .7) * TALL + .8)); scene.add(G); mood(q.night); light(0); R.setPixelRatio(1); R.setSize(w, h, false); aim((c - .7) * TALL / 2, 0, w, h, k); render(q.night); const url = canvas.toDataURL('image/jpeg', .86); free(G); shadeAt = 1e9; return url;
+  // a still of one floor that is not kept: the ground floor for the hotel page, and each floor of your head office
+  function shoot(G, [a, b, c], night, w, h) {
+    const k = Math.min(w / ((a + b) * FLAT + 1.2), h / ((a + b) * FLAT * UP + (c + .7) * TALL + .8)); scene.add(G); mood(night); light(0); R.setPixelRatio(1); R.setSize(w, h, false); aim((c - .7) * TALL / 2, 0, w, h, k); render(night); const url = canvas.toDataURL('image/jpeg', .86); free(G); shadeAt = 1e9; return url;
   }
+  function picture(q, w = 1080, h = 675) { if (on) return null; const F = plan(q), i = F.findIndex(f => f.k === 'lobby' || f.k === 'office'); return shoot(fixed(build(q, F[i], i)), spanOf(F[i], q.t), q.night, w, h); }
+  function office(v, F, w = 1000, h = 730) { if (on) return null; const G = fixed(room(v, F)); return shoot(G, G.userData.size, v.night, w, h); }
   el.info = () => ({ ...R.info.render, floors: list.map(F => F.name), built: floors.filter(Boolean).length, left: queue.length + (fly ? 1 : 0), at: list.length ? near() : -1, u, x, s, moves, running, people: floors.reduce((a, G) => a + (G ? G.userData.people : 0), 0) });
-  return { el, show, picture, floor, close() { on = false; empty(); list = []; at = []; panel.innerHTML = ''; } };
+  return { el, show, picture, office, floor, close() { on = false; empty(); list = []; at = []; panel.innerHTML = ''; } };
 }

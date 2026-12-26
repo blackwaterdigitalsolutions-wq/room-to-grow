@@ -22,7 +22,7 @@ let n = 0; for (const [width, height] of [[360, 740], [1280, 800], [844, 390]]) 
   };
   const nav = async k => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#goto'); if (k === 'goto') return; if (k !== 'hotel') return p.click(`#body .tile[data-v=${k}]`); await p.locator('#body .gorow[data-a=sel]').first().click(); await p.click('#body [data-a=list]'); };
   await nav('goto'); await check('go to'); await nav('hotel'); await check('hotel list');
-  for (const k in SUBS) { await nav(k); if (!SUBS[k].length) await check(k); for (const g of SUBS[k]) { await p.click(`#subs [data-v=${g}]`); await check(g); } }
+  for (const k in SUBS) { await nav(k); if (!SUBS[k].length) await check(k); for (const g of SUBS[k]) { await p.click(`#subs [data-v=${g}]`); await check(g); if (g === 'hq') for (const f of await p.locator('[data-a=hqin]').evaluateAll(a => a.map(e => e.dataset.v))) { await p.click(`[data-a=hqin][data-v=${f}]`); await check('office ' + f); await p.click('.back'); } } }
   await nav('stocks'); await p.click('#subs [data-v=stocks]'); await p.click('#body [data-a=stk]'); await check('one share');
   await nav('hotel'); await p.click('#body [data-a=sel]'); for (const k of ['run', 'fix', 'crew', 'num']) { await p.click(`#subs [data-v=${k}]`); await check(k); }
   if (await p.locator('#x').isVisible()) await p.click('#x'); await p.evaluate(id => document.querySelector(`#city [data-a=sel][data-v="${id}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true })), other.id); await check('another hotel');

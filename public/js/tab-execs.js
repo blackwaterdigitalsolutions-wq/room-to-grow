@@ -18,7 +18,7 @@ TABS.execs = U => {
   return {
     html: r => {
       const s = U.S, x = s.hq.exec[r], e = EXEC[r], opt = U.optHtml(r, x);
-      return `<button class="back" data-a="exshow" data-v="">People</button><div class="xdoor"><div class="xface">${face(x, 132)}</div><div class="xname"><b>${x.name}</b><span>${e.n}</span></div><p>${stars(x.k)}<span>Joined ${date(x.since).toLowerCase()}.</span><span>With you for ${served(s.week - x.since)}.</span></p></div>
+      return `<button class="back" data-a="exshow" data-v="">Executives</button><div class="xdoor"><div class="xface">${face(x, 132)}</div><div class="xname"><b>${x.name}</b><span>${e.n}</span></div><p>${stars(x.k)}<span>Joined ${date(x.since).toLowerCase()}.</span><span>With you for ${served(s.week - x.since)}.</span></p></div>
         <div class="xbars">${bars(r, x)}</div>${pay(r, x)}${jobs(r, x)}
         <h3>Stock options</h3>${opt.replace('<h4>Stock options</h4>', '') || hint('They can take part of their pay in shares once the company is public.')}
         <h3>Lately</h3>${x.log.length ? x.log.map(l => `<p class="say"><span class="soft">Week ${l.w}.</span> ${l.t.replace(/^./, c => c.toUpperCase())}${l.c ? `, ${usd(l.c)}` : ''}.</p>`).join('') : hint('Nothing done yet. Give them a week or two.')}
