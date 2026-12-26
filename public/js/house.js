@@ -33,5 +33,5 @@ function buyouts(s) {
 const houseReady = s => s.pub.on || canList(s) || typeof bondWhy === 'function' && !['unrated', 'small'].includes(bondWhy(s));
 function houseWeek(s) { if (s.house.on || !houseReady(s)) return; s.house.on = s.week; if (!s.pub.on) say(s, 'The investment house will see you now. It handles share sales and buyouts.', 'good'); }
 function houseStart(s) { const h = s.house && typeof s.house === 'object' ? s.house : {}; s.house = { on: Number.isInteger(h.on) && h.on > 0 ? Math.min(h.on, s.week) : s.pub && s.pub.on ? s.week : 0 }; }
-Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0 });
-Object.assign(LOCK, { public: 'The investment house opens when you own four hotels and are worth $8M.', buyouts: 'The investment house opens when you own four hotels and are worth $8M.' });
+Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0, reit: s => OPEN.public(s) });
+Object.assign(LOCK, { public: 'The investment house opens when you own four hotels and are worth $8M.', buyouts: 'The investment house opens when you own four hotels and are worth $8M.', reit: 'The investment house opens when you own four hotels and are worth $8M.' });

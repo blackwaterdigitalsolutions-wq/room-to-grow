@@ -35,13 +35,21 @@ const goalName = (s, i) => [9, 10].includes(i) ? `Be worth ${usd(storyWorth(s, i
 // one letter for each chapter you finish, in order, once nothing else is waiting
 function partWeek(s) { if (s.mode !== 'story' || s.ev || s.over || s.heard >= partOf(s)) return; s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: PARTS[s.heard].t } }; s.heard++; }
 
+// ---------- how much cash a Tycoon game starts with ----------
+// x: times what the level gives. Usual is the game as it always was. Story and classic games are always usual
+const FUNDS = { tight: { n: 'Tight', x: .5, d: 'Half the usual' }, usual: { n: 'Usual', x: 1, d: 'The normal start' }, comfortable: { n: 'Comfortable', x: 3, d: '3 times the usual' }, rich: { n: 'Rich', x: 10, d: '10 times the usual' } };
+const fundsOf = k => has_(FUNDS, k) ? k : 'usual';
+// the badges for reaching a sum of money. A rich start cannot earn them
+const WEALTH = ['nodebt', 'ten', 'mess', 'snow', 'rich'];
+for (const b of BADGE) if (WEALTH.includes(b[0])) { const f = b[3]; b[3] = s => s.funds !== 'rich' && f(s); }
+
 // ---------- starting in a city of your choice ----------
 const EARNS = 900, TIMES = 6; // what a tired motel makes in a lean week, and the extra loan a better one takes on, in years of what more it makes
 // the motel you would run there: the cheapest one an owner still holds
 const inns = (s, c) => s.hotels.filter(h => h.o === 'ind' && cityOf(h) === c).sort((a, b) => a.t - b.t || value(a) - value(b));
-function modeStart(s, mode, at) {
-  s.mode = Object.hasOwn(MODE, mode) ? mode : 'classic'; s.heard = 0; if (s.mode !== 'tycoon') return;
-  s.told = 1; s.ch = 99; if (s.scen !== 'starlite') return;
+function modeStart(s, mode, at, funds) {
+  s.mode = Object.hasOwn(MODE, mode) ? mode : 'classic'; s.heard = 0; s.funds = s.mode === 'tycoon' ? fundsOf(funds) : 'usual'; if (s.mode !== 'tycoon') return;
+  s.told = 1; s.ch = 99; const more = Math.round(LEVEL[s.level].cash * (FUNDS[s.funds].x - 1)); s.co.you.cash += more; s.qtr.nw += more; if (s.scen !== 'starlite') return;
   const y = s.hotels[0], c = s.co.you; s.feed = []; s.fresh = [];
   if (at > 0 && at < s.towns) {
     const was = target(y), h = inns(s, at)[0]; s.hotels = s.hotels.filter(x => x !== y); s.scen = 'town'; s.cities = [at];

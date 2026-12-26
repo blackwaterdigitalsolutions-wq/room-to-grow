@@ -17,13 +17,14 @@ Status is for the full game build in issue #19, read from the code:
 | Set menus and prices | Room rates, event pricing, amenities | Have | |
 | Pick store sites | Buy, build or haggle for hotels on nine streets | Have | |
 | Equipment | Thirteen amenities, each can be improved, and extra rooms | Have | |
-| Create new products | Signatures | Have | |
+| Create new products | Signatures: pick the parts and materials, name them, and improve them in tasting rounds | Have | |
 | Store looks, inside and out | Paint, six interiors, and a building style for each hotel | Part | No signs or awnings to pick on their own |
 | Design your own layouts | None | No | Hotel upgrades were chosen instead, #43 and #58 |
 | Local and city-wide marketing | Hotel ads and a brand campaign | Have | |
 | Hire staff and keep them happy | Staffing levels, general managers, and team leads for the desk, rooms and kitchen, with skill, pay and mood | Have | |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
+| Laws you can follow or break | Minimum pay, fire safety and recycling, with an inspector, climbing fines and a hotel shut for a week or two | Have | |
 | Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
 | Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city, a farm store with leftovers to sell or hold, better varieties, and a farm manager | Have | |
 
@@ -59,7 +60,7 @@ Status is for the full game build in issue #19, read from the code:
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
 | Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
-| Own sports teams | The Avalon Gulls: coach, players, ticket prices and ballpark | Have | One team |
+| Own sports teams | Twelve clubs in twelve cities, in baseball, basketball and soccer, with seasons against each other. Own one in each sport: coach, six named players to swap, a general manager, ticket prices and stands | Have | |
 | University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
 
 ## The game itself
@@ -69,7 +70,7 @@ Status is for the full game build in issue #19, read from the code:
 | Thirteen cities | Fifteen invented cities. Story opens them in five chapters, Tycoon has them all from the start | Have | Each has its own 3D look |
 | Several currencies | One, on purpose. Trevor decided against more on 2026-12-25: the game is set in a made up world | Skipped | |
 | Name, portrait and logo for your company | Your name, portrait, company name, logo and color, on every sign | Have | |
-| Difficulty and number of rivals | Three levels, two modes (Story and Tycoon), a start in any city, one to four rivals | Have | |
+| Difficulty and number of rivals | Three levels, two modes (Story and Tycoon), a start in any city, four amounts of starting cash in Tycoon, one to four rivals | Have | |
 | Tutorial | Opening chapter, screens that unlock | Have | |
 | Save slots, sync between devices | Three slots and save codes | Part | No automatic sync |
 | Several languages | English | No | |
