@@ -9,7 +9,7 @@ Object.assign(s, { ev: null, report: null, over: null, fresh: [] }); s.founder =
 for (const h of G.mine(s)) if (!h.gm && s.gms.length) { s.co.you.cash += 1e5; G.hireGm(s, h, 0); }
 s.done = s.done.filter(i => G.GO[i].at !== 'heads'); for (const k in s.team) s.team[k] = null;
 const check = () => {
-  const out = [], lum = c => { const m = c.match(/[\d.]+/g).map(Number), a = m.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return [.2126 * a[0] + .7152 * a[1] + .0722 * a[2], m[3] ?? 1]; };
+  const out = [], px = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = c => { if (/^rgb/.test(c)) return c; px.canvas.width = 1; px.fillStyle = c; px.fillRect(0, 0, 1, 1); const d = px.getImageData(0, 0, 1, 1).data; return `rgba(${d[0]}, ${d[1]}, ${d[2]}, ${d[3] / 255})`; } /* newer color formats, as they are painted */, lum = c => { const m = rgb(c).match(/[\d.]+/g).map(Number), a = m.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return [.2126 * a[0] + .7152 * a[1] + .0722 * a[2], m[3] ?? 1]; };
   const back = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.backgroundImage !== 'none') return null; const [l, a] = lum(c.backgroundColor); if (a > .95) return l; } return null; };
   const box = document.getElementById('body').getBoundingClientRect();
   for (const e of document.querySelectorAll('#sheet *')) {
@@ -42,7 +42,7 @@ await Promise.all(['light', 'dark'].map(async scheme => {
 const p = await open('light'), body = p.locator('#body');
 // managers: one short row each, unhappiest first, and Manage opens that hotel's staff page
 await tile(p, 'money'); await sub(p, 'people'); const gms = G.mine(s).filter(h => h.gm).sort((a, z) => a.gm.mood - z.gm.mood); assert.ok(gms.length > 2);
-assert.equal(await body.locator('.gm').count(), 0); await body.locator('[data-a=visit]').first().click(); assert.equal(await p.locator('#head').textContent(), gms[0].name); await body.locator('.gm').waitFor();
+assert.equal(await body.locator('.gm').count(), 0); await body.locator('[data-a=visit]').first().click(); assert.equal(await p.locator('#head').textContent(), gms[0].name); await body.locator(".idcard").waitFor();
 // the department head goal lands on the department heads
 await list(p); await p.click('.gogoal'); await p.waitForFunction(() => document.activeElement?.id === 'heads');
 // each city shows its price on the button
