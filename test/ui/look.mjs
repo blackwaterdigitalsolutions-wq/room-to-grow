@@ -42,7 +42,7 @@ await Promise.all(['light', 'dark'].map(async scheme => {
 const p = await open('light'), body = p.locator('#body');
 // managers: one short row each, unhappiest first, and Manage opens that hotel's staff page
 await tile(p, 'money'); await sub(p, 'people'); const gms = G.mine(s).filter(h => h.gm).sort((a, z) => a.gm.mood - z.gm.mood); assert.ok(gms.length > 2);
-assert.equal(await body.locator('.gm').count(), 0); await body.locator('[data-a=visit]').first().click(); assert.equal(await p.locator('#head').textContent(), gms[0].name); await body.locator('.gm').waitFor();
+assert.equal(await body.locator('.gm').count(), 0); await body.locator('[data-a=visit]').first().click(); assert.equal(await p.locator('#head').textContent(), gms[0].name); await body.locator(".idcard").waitFor();
 // the department head goal lands on the department heads
 await list(p); await p.click('.gogoal'); await p.waitForFunction(() => document.activeElement?.id === 'heads');
 // each city shows its price on the button
