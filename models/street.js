@@ -3,7 +3,7 @@ import * as T from 'three';
 import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, pools, mergeGeometries } from './tools.js';
 import { gate } from './gates.js';
-import { landmark, AT as MARKS } from './landmarks.js';
+import { landmark, clearSite, SITES } from './landmarks.js';
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
 
@@ -54,7 +54,7 @@ export async function create({ calm, onReady, onSlow }) {
   const free = o => { scene.remove(o); drop(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); };
   function enter(c) {
     if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];
-    if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; quiet(town); }
+    if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; clearSite(FILES[c] || 'avalon', town); quiet(town); }
     sunAt = null;
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
     const now = cities[c]; town = now.town; town.visible = now.group.visible = true;
@@ -99,7 +99,7 @@ export async function create({ calm, onReady, onSlow }) {
     hq(h, G) { const g = make(['', 'officeShop', 'officeFloor', h.own ? 'towerOwn' : 'towerRent'][h.lv]); dress(g, h.who); G.add(g); if (h.show) moment(h, G, 20, 20.6, 1.15); },
     gift(h, G) { const g = h.k === 'school' ? schoolModel() : make(h.k === 'wing' ? 'hospital' : 'library'); dress(g, h.who); G.add(g); },
     gate(h, G) { const { group, lit } = gate(FILES[at] || 'avalon', def.plan.lots, h); G.add(group); const p = pools(G, lit, .5); p.name = 'pool'; p.userData.own = 1; },
-    mark(h, G) { const { model, crane, lit } = landmark(FILES[at] || 'avalon', h.stage); G.add(model); if (lit.length) { const p = pools(G, lit, .6); p.name = 'pool'; p.userData.own = 1; } if (crane) again('crane', ...crane, 0, G, 0); },
+    mark(h, G) { const { y = 0 } = SITES[FILES[at] || 'avalon'], { model, crane, lit } = landmark(FILES[at] || 'avalon', h.stage); G.add(model); if (lit.length) { const p = pools(G, lit, .6); p.name = 'pool'; p.userData.own = 1; } if (crane) again('crane', ...crane, 0, G, 0); for (const c of G.children) c.position.y += y; },
     green(h, G) { if (def.green) { const k = new Kit(); def.green(k); G.add(k.done('green')); return; } const k = new Kit(); k.box(34, .1, 32, 0, 0, 0, '#79bd58').box(34, .06, 2.4, 0, .1, 4, '#e4d6b5').box(2.4, .06, 32, 0, .1, 0, '#e4d6b5').cyl(4, 4, .08, 0, .1, 4, '#e4d6b5', 20); G.add(k.done('green')); for (const [x, z] of [[-12, -9], [-7, -4], [9, -10], [13, -3], [-13, 11], [12, 11]]) again(x === 9 ? 'pine' : 'tree', x, z, 0, G, .1); again('bench', -6, 7.4, Math.PI, G, .1); again('bench', 6, 7.4, Math.PI, G, .1); },
     park(h, G) { again('fountain', 0, 0, 0, G, 0); for (const [x, z] of [[-14, -8], [14, -8], [-14, 9], [14, 9], [0, -13]]) again('tree', x, z, 0, G, 0); again('bench', -6, 9, 0, G, 0); again('bench', 8, 9, 0, G, 0); }
   };
@@ -119,7 +119,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (d.hq) { const [hx, hz, hr] = def.plan ? def.plan.hq : [WEST + (d.hq.lv ? 0 : 2), ROW(3), 0]; turn(add('hq', d.hq.lv ? 'hq' : 'park', hx, hz, d.hq, JSON.stringify([d.hq.lv, d.hq.own, d.hq.who.color, d.hq.who.company, d.hq.who.mark.d, d.hq.show]), d.hq.lv && !off.has('you') ? { a: 'go', v: 'money', name: d.hq.name, say: d.hq.name + ', your office', cls: 'place', rank: 3 } : null), hx, hz, hr); }
     const spots = def.gifts(block); for (const k in spots) if (!d.gifts.some(g => g.k === k)) turn(add('gift' + k, 'green', spots[k][0], spots[k][1], 0, 'green', null), ...spots[k]); for (const g of d.gifts) turn(add('gift' + g.k, 'gift', spots[g.k][0], spots[g.k][1], g, JSON.stringify([g.k, g.who.company]), { name: g.name, cls: 'plain', rank: 5 }), ...spots[g.k]);
     for (const g of d.own || []) add('gate' + g.d, 'gate', 0, 0, g, JSON.stringify(g), null);
-    const mk = d.mark && MARKS[FILES[here] || 'avalon']; if (mk) turn(add('mark', 'mark', mk[0], mk[1], d.mark, 'mark' + d.mark.stage, off.has('place') ? null : { a: 'go', v: 'mark', name: d.mark.name, say: d.mark.say, cls: 'place', rank: 3 }), ...mk);
+    const mk = d.mark && SITES[FILES[here] || 'avalon'].at; if (mk) turn(add('mark', 'mark', mk[0], mk[1], d.mark, 'mark' + d.mark.stage, off.has('place') ? null : { a: 'go', v: 'mark', name: d.mark.name, say: d.mark.say, cls: 'place', rank: 3 }), ...mk);
     const places = def.spots(block); for (const p of d.places) { const spot = places[p.k]; if (!spot) continue; live.add(p.k); if (!things.has(p.k)) things.set(p.k, {}); Object.assign(things.get(p.k), { key: p.k, kind: 'place', built: 1, look: 1, x: spot[0], z: spot[1], top: spot[2], tag: off.has('place') ? null : { a: p.a, v: p.v, name: p.name, say: p.say, cls: 'place', rank: 3 }, all: new T.Box3(new T.Vector3(spot[0] - (wideOf[p.k] || 20), 0, spot[1] - 13), new T.Vector3(spot[0] + (wideOf[p.k] || 20), 14, spot[1] + 13)) }); }
     for (const [key, t] of things) if (!live.has(key)) { if (t.G) { scene.remove(t.G); drop(t.G); shade = true; } if (t.btn) t.btn.remove(); things.delete(key); }
     queue = queue.filter(t => things.get(t.key) === t);

@@ -30,7 +30,7 @@ export const city = {
   snow: q => q === 0 || q === 3, main: { 5: [-520, 420] }, cold: true, dist: { 2: 0 },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [50, -40, 290] : [0, -40, 190],
-  lim: { x: [-225, 335], z: [-230, 190] },
+  lim: { x: [-240, 335], z: [-230, 190] },
   spots: () => ({ bank: [-169, -135, 27], hall: [-168, -19, 30], deals: [-187, -87, 17], chalet: [206, -135, 21] }),
   gifts: () => ({ school: [332, -19, 0], library: [-140, -135, 0], wing: [-18, 101, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

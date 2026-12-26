@@ -107,7 +107,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86bd62'); lay(k, blob(0, 1, 9, 7, 4), .16, SAND); k.box(2.4, .05, 12, 0, .1, 11, SAND); for (const [x, z, w] of [[-10, -10, 11], [9, -11, 9], [-11, 9, 7], [11, 10, 8]]) hibiscus(k, w, x, z); for (const [x, z, s] of [[-4, -3, .9], [5, 2, 1]]) k.palm(x, z, s, .1); k.slab([[-4, 1.7], [-2, .9], [2, .9], [4, 1.7], [2, 1.15], [-2, 1.15]], 1.2, .4, .1, -.6, CORAL); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [90, 0, 300] : [30, -30, 200],
-  lim: { x: [-225, 410], z: [-190, 215] },
+  lim: { x: [-225, 410], z: [-190, 300] },
   spots: () => ({ bank: [-50, -72, 14], hall: [113, 21, 26], deals: [150, 21, 12] }),
   gifts: () => ({ school: [393, -52, 0], library: [-55, 123, 0], wing: [247, 123, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

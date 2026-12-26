@@ -62,7 +62,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, [[-3, 16], [-5, 6], [-14, 0], [-5, -5], [0, -13], [5, -5], [14, 0], [5, 6], [3, 16]], .16, PALE); k.cyl(3.4, 3.6, .6, 0, .1, 0, WHITE, 12).cyl(3, 3, .1, 0, .65, 0, LAGOON, 12).cyl(.3, .5, 1.8, 0, .7, 0, WHITE, 6); for (const [x, z, c] of [[-11, -10, PINK], [11, -10, MANGO], [-11, 10, MANGO], [11, 10, PINK]]) { leafy(k, x, z, .95, .1); for (let i = 0; i < 6; i++) k.ball(.6, x + Math.cos(i) * 2, .3, z + Math.sin(i) * 2, i % 2 ? c : LEAF, 0); } },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [40, 30, 280] : [70, 30, 200],
-  lim: { x: [-290, 190], z: [-160, 250] },
+  lim: { x: [-290, 345], z: [-160, 250] },
   spots: () => ({ bank: [-148, -134, 15], hall: [-184, -8, 24], deals: [-146, -8, 11] }),
   gifts: () => ({ school: [-154, -82, 0], library: [-244, -134, 0], wing: [-244, -82, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

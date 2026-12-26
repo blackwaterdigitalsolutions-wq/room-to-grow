@@ -110,7 +110,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, PAVE); for (const x of [-9, 9]) for (const z of [-8.4, 8.4]) { k.box(13, .3, 12, x, .1, z, '#86b065').box(13.4, .5, .5, x, .1, z + 6, '#3f7a49').box(.5, .5, 12, x + 6.5, .1, z, '#3f7a49'); k.cyl(.16, .3, 3, x, .3, z, '#7a5636', 5).ball(2.1, x, 4.4, z, '#5f9a4a', 1); } k.cyl(3.4, 3.6, .7, 0, .1, 0, STONE, 16).cyl(3, 3, .1, 0, .75, 0, '#5fb4c4', 16).cyl(.3, .6, 2, 0, .3, 0, STONE, 8).ball(.6, 0, 2.6, 0, GOLD, 1); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [0, -60, 250] : [10, -50, 190],
-  lim: { x: [-230, 300], z: [-170, 190] },
+  lim: { x: [-352, 300], z: [-170, 190] },
   spots: () => ({ bank: [-189, -135, 24], hall: [28, -135, 39], deals: [-57, -31, 15] }),
   gifts: () => ({ school: [204, -31, 0], library: [46, 126, 0], wing: [304, -31, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

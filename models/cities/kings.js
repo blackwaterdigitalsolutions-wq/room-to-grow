@@ -39,7 +39,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).box(34, .06, 3, 0, .1, 0, GRAVEL).box(3, .06, 32, 0, .1, 0, GRAVEL).cyl(5, 5, .08, 0, .1, 0, GRAVEL, 18).cyl(1.7, 2, 1.2, 0, .1, 0, STONE, 12).ball(1.3, 0, 2, 0, '#c8506a', 1); for (const x of [-9.4, 9.4]) for (const z of [-9, 9]) k.box(11, .3, 4, x, .1, z, x * z > 0 ? '#d8483c' : '#ecb53c').box(11.6, .2, 4.6, x, .1, z, '#4c8a48').cyl(.16, .3, 3, x, .1, z + (z > 0 ? 4.6 : -4.6), '#75583c', 5).ball(1.9, x, 4.2, z + (z > 0 ? 4.6 : -4.6), '#5f9a4c', 1); for (const x of [-16.6, 16.6]) k.box(.2, 1, 32, x, .1, 0, DARK); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [-30, -90, 210] : [-20, -80, 170],
-  lim: { x: [-215, 310], z: [-224, 190] },
+  lim: { x: [-215, 310], z: [-224, 288] },
   spots: () => ({ bank: [-205, -136, 21], hall: [197, 122, 33], deals: [312, 125, 13] }),
   gifts: () => ({ school: [135, -136, 0], library: [135, -84, 0], wing: [-90, 60, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

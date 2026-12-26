@@ -50,7 +50,7 @@ export const city = {
     for (let i = 0; i < 9; i++) k.box(.1, 2.6, .1, -16 + i * 4, .1, -10.6, '#6d777b'); for (const y of [.9, 1.8, 2.6]) k.box(32, .08, .08, 0, y, -10.6, '#6d777b'); k.box(5, .5, .7, -9, .3, 13, TIMBER).box(5, .5, .7, 5, .3, 13, TIMBER); for (const [x, z] of [[-14, 13.6], [14.4, 13], [11, -13.4], [-6, -13.6], [-15, -13]]) k.ball(.55, x, .3, z, '#76865c', 0); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [30, 0, 290] : [-10, 20, 190],
-  lim: { x: [-275, 320], z: [-150, 180] },
+  lim: { x: [-275, 320], z: [-150, 256] },
   spots: () => ({ bank: [234, -132, 13], hall: [197, -132, 24], deals: [-175, -132, 11] }),
   gifts: () => ({ school: [229, -80, 0], library: [-9, 144.5, 0], wing: [139, 144.5, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

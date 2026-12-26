@@ -95,7 +95,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8fae56'); lay(k, [[-17, 8], [-8, 5], [0, 7], [9, 3], [17, 5], [17, 7.6], [9, 5.6], [0, 9.6], [-8, 7.6], [-17, 10.6]], .18, DIRT); for (const [x, z, s] of [[-11, -9, 1.2], [-5, -12, .9], [12, -10, 1.1]]) k.pine(x, z, s, .1); for (const [x, z] of [[4, -8], [-13, 0], [12, 12]]) { k.cyl(.12, .2, 4, x, .1, z, '#efeadc', 5).ball(1.5, x, 4.4, z, '#9dbb5a', 1).ball(1.1, x + .3, 6, z, '#a9c566', 1); } table(k, 4, .1, 0, .3); chair(k, -5, .1, 1, .2, RED); chair(k, -2.8, .1, .8, -.1, GREEN); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [30, 0, 290] : [-20, 20, 190],
-  lim: { x: [-250, 370], z: [-230, 205] },
+  lim: { x: [-250, 370], z: [-230, 262] },
   spots: () => ({ bank: [-175, -133, 15], hall: [-93, -72, 28], deals: [-56, -72, 12] }),
   gifts: () => ({ school: [341, -134, 0], library: [237, -28, 0], wing: [341, -84, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)
