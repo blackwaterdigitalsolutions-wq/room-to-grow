@@ -42,7 +42,7 @@ TABS.hood = U => {
       const demTxt = v.demPct === 0 ? 'Normal demand' : `${v.demPct > 0 ? '+' : ''}${v.demPct.toFixed(1)}% demand`;
       const demCls = v.demPct > 0 ? 'good' : v.demPct < 0 ? 'bad' : 'soft';
       const trendTxt = v.trend === 'rising' ? 'Heading up' : v.trend === 'fading' ? 'Slipping' : 'Holding steady';
-      const priceNote = v.pricePct < -0.5 ? ` Property sells about ${Math.abs(v.pricePct).toFixed(1)}% cheaper here.` : '';
+      const priceNote = v.pricePct < -0.5 ? ` Land here costs about ${Math.abs(v.pricePct).toFixed(1)}% less.` : '';
       return `${sec('street', 'Neighborhood', v.tier.n)}<div class="hood-card hood-${v.tier.k}" data-hood="${v.tier.k}">
         ${scene(v.tier.k)}
         <div class="hood-meta">

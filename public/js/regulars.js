@@ -110,7 +110,8 @@ function regsWeek(s) {
   for (const m of r.met) {
     if (m.st !== 'here' || s.week < m.at) continue;
     const c = regById(m.id); if (!c) continue;
-    const h = regPickHotel(s, c), res = regHappy(h, c), bonus = m.comp ? 1 : 0;
+    const h = regPickHotel(s, c); if (!h) continue; // every hotel is closed for work, so the visit and any upgrade wait for a door to open
+    const res = regHappy(h, c), bonus = m.comp ? 1 : 0;
     m.comp = 0; m.visits++;
     m.at = s.week + 4 + ((rnd(r) * 4) | 0);
     if (res.ok || bonus) {
@@ -126,7 +127,7 @@ function regsWeek(s) {
       }
     } else {
       m.l = Math.max(0, m.l - 1);
-      m.last = `Disappointed at ${h ? h.name : 'your hotel'}: ${res.why}.`;
+      m.last = `Disappointed at ${h.name}: ${res.why}.`;
       if (m.l <= 0) {
         m.st = 'lost'; m.rival = regLostTo(s);
         say(s, `${c.n} moved their stays to ${CO[m.rival]}.`);
@@ -139,6 +140,7 @@ function compRegular(s, id) {
   const m = s.regs.met.find(x => x.id === id && x.st === 'here');
   if (!m || m.comp) return false;
   const c = regById(id), h = regPickHotel(s, c), cost = regCompCost(c, h);
+  if (!h) return false;
   if (s.co.you.cash < cost) return false;
   s.co.you.cash -= cost; book(s, 'work', -cost); m.comp = 1; m.used = 1;
   say(s, `Left an upgrade note for ${c.n}'s next visit.`);
