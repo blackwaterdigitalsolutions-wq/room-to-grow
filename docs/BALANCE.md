@@ -490,3 +490,32 @@ The 60-seed opening and Story comparisons above are the primary evidence.
 The broad difficulty targets remain imperfect: steady is above its win band,
 and credit and everything remain below their bust bands in this small sample.
 This change addresses the opening appraisal surge, not the full difficulty pass.
+
+## Story goals after capped appraisals (#137)
+
+Story now asks for $5M and then $8M in chapter 5, with the same four-year
+deadline. Classic keeps $6M and $10M. Goal indexes, rewards, completed goals
+and already-open chapters stay in place. The $10M achievement still requires
+$10M; winning Story at $8M does not award that achievement.
+
+Matched 60 seeds (i * 7919 + 3), Standard Story, reader, 312 turns, using
+`node test/tools/valuation.mjs 60 strategies reader` before and after.
+Baseline: main 5e37dd1. Chapter weeks are medians among completers.
+
+| Metric | Before | After |
+|---|---|---|
+| Chapter 1 | 70 | 70 |
+| Chapter 2 | 106 | 106 |
+| Chapter 3 | 129 | 129 |
+| Chapter 4 | 148 | 148 |
+| Chapter 5 | 254 | 199 |
+| Chapter 5 completers by week 313 | 54/60 | 59/60 |
+| Wins within four years | 21/60 (35%) | 38/60 (63%) |
+| Busts through six years | 1/60 | 1/60 |
+| Median winning week | 196 | 191 |
+| Median four-year wealth | $9.17M | $9.01M |
+
+The old pre-cap chapter-5 median was week 203. The new week 199 restores
+that pace without restoring inflated collateral. Earlier chapters do not
+change. The appraisal cap stays at 2%. This calibrates Story's finish, not
+the general difficulty targets or the first-deal wait in chapter 1.

@@ -4,6 +4,9 @@
 const MODE = {
   story: { n: 'Story', d: 'Start with one tired motel in Port Avalon. Five chapters open the other fourteen cities.' },
   tycoon: { n: 'Tycoon', d: 'Start in any city with everything open. No goals, no letters and no finish line.' } };
+// Story milestones reflect capped bank appraisals; classic keeps the original bet.
+const storyWorth = (s, i) => s.mode === 'story' ? (i === 9 ? 5e6 : 8e6) : (i === 9 ? 6e6 : GOAL);
+for (const i of [9, 10]) GO[i].p = s => stake(s) / storyWorth(s, i);
 // a goal for chapter 4. This file loads after crew.js so the goals in saves keep their places. Never add one above it
 GO.push({ t: 'Put your brand on another owner\'s hotel', h: 'Open Brand, then ask an owner. A stronger brand gets more yeses, and a campaign builds it.', r: 0, go: 'brand', p: s => flags(s).length ? 1 : 0 });
 ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);
@@ -13,7 +16,7 @@ const PARTS = [
   { n: 'Out of town', g: [14, 7], o: [1, 6, 7], t: '"A second city! I only ever saw those from a train. Now go where the weather runs the business: snow in Pine Summit, sun in Red Mesa, and rain in Halden Junction, where they hold the conventions indoors."' },
   { n: 'A proper company', g: [5, 4, 20], o: [8, 9, 10], t: '"An office with your name on the door. I had a drawer. Frosthaven, Vinehurst and Santa Brisa are open to you now. Short seasons and long wine lists. Mind the winters."' },
   { n: 'Your name on the sign', g: [8, 29], o: [2, 11, 12], t: '"I saw your sign from the bus and told everybody on board. Kingsbridge, Old Carrow and Silver Bay will take your calls now. They wear ties there. Do not let it worry you."' },
-  { n: 'The bet', g: [9, 10], o: [13, 14], t: '"Ten million. I have paid your cousin and I have never been so happy to lose. Coral Key and Aurelia are the last two doors. The whole map is yours, kid."' }];
+  { n: 'The bet', g: [9, 10], o: [13, 14], t: '"Eight million. I have paid your cousin and I have never been so happy to lose. Coral Key and Aurelia are the last two doors. The whole map is yours, kid."' }];
 const partDone = (s, i) => PARTS[i].g.every(k => s.done.includes(k)), partOf = s => { const i = PARTS.findIndex((_, i) => !partDone(s, i)); return Math.max(i < 0 ? PARTS.length : i, s.heard || 0); }; // the chapter being played, 5 once all are done. One whose letter has come stays done, even if its goals change later
 const partFor = c => PARTS.findIndex(p => p.o.includes(c)); // the chapter that opens a city, -1 for home
 // a group you buy brings its cities along, even ones the story has not reached
@@ -28,7 +31,7 @@ function farPick(s) {
   const good = l.filter(x => noi(x.h) > value(x.h) * y); return (good.length ? good : l).sort((a, b) => a.cash - b.cash)[0] || null;
 }
 const modeName = s => s.mode === 'story' ? 'Story' : s.mode === 'tycoon' ? s.scen === 'town' || s.scen === 'starlite' ? 'Tycoon' : `Tycoon, ${SCEN[s.scen].n}` : (SCEN[s.scen] || SCEN.starlite).n;
-const goalName = (s, i) => i === 10 && s.week > END ? 'Be worth $10M' : GO[i].t;
+const goalName = (s, i) => [9, 10].includes(i) ? `Be worth ${usd(storyWorth(s, i))}${i === 10 && s.week <= END ? ' by the end of year 4' : ''}` : GO[i].t;
 // one letter for each chapter you finish, in order, once nothing else is waiting
 function partWeek(s) { if (s.mode !== 'story' || s.ev || s.over || s.heard >= partOf(s)) return; s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: PARTS[s.heard].t } }; s.heard++; }
 
