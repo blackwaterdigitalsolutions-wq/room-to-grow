@@ -902,3 +902,23 @@ The existing brand (`s.brand`) stays the first brand in the family with unchange
 | Luxury (`lux`) | $100k | $500 | 12.0% | Grand hotel, cond 80+, rep 75+, spa/restaurant/lounge |
 
 Assigning an off-brand hotel pulls strength down (`-22` per mismatch toward target) while fitting hotels lift it (`+8`). A game that never launches an extra tier plays out identically week for week.
+
+Correction, 2026-12-26: as first built, no screen could put a hotel in a second brand, and a hotel in one earned only its royalty less 9%, so a second brand could only lose money. Now:
+
+- Your own hotel that meets a brand's standards draws .08% more guests for each point of that brand's strength, on top of the first brand. One below standard draws nobody extra and weakens the brand. The board shows what each hotel would gain a week.
+- Owners fly the strongest brand they fit and find strong enough, and pay that brand's royalty.
+- Fees and support go through the same `fees()` and `support()` as the first brand, so the weekly figures add up.
+
+What a second brand brings in a week after its support, at full strength, in 116 games of the builder player between weeks 150 and 250:
+
+| Brand | Hotels that fit (median) | Gain for each | Pays its way in | Launch cost back in |
+|---|---|---|---|---|
+| Value | 2 of 4 | about $500 | 94 of 116 | about 50 weeks |
+| Business | 0 of 4 | about $1,000 | 19 of 116 | about 70 to 105 weeks |
+| Luxury | 0 of 4 | too few to say | 1 of 116 | not reached |
+
+So Value suits a company of motels, and the other two wait until you own hotels that fit them. Four games of 200 weeks that never launch one came out the same to the dollar before and after.
+
+## Events desk pay (#191)
+
+An offer showed the room sales lost by moving guests out, but accepting it paid the full price. It now pays the net figure on the card. The simulated players do not use the desk, so the tables above do not move.
