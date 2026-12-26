@@ -108,24 +108,16 @@ def main():
     else:
         print("App lookup failed: " + error_text(status, payload))
 
+    # Collection GET is forbidden for these resources; they are read
+    # through the app relationship (and, as a fallback, per build).
+    q = urllib.parse.urlencode({"include": "tester,build", "limit": "50",
+                                "sort": "-createdDate"})
     total = 0
     for label, resource in (
             ("screenshot-feedback", "betaFeedbackScreenshotSubmissions"),
             ("crash-feedback", "betaFeedbackCrashSubmissions")):
-        q = urllib.parse.urlencode({
-            "filter[app]": APP_ID,
-            "include": "tester,build",
-            "limit": "50",
-            "sort": "-createdDate",
-        })
-        total += show_feedback(asc, label, "/%s?%s" % (resource, q))
-
-    # Fallback shape some docs describe.
-    if total == 0:
-        q = urllib.parse.urlencode({"include": "tester,build",
-                                    "limit": "50"})
-        show_feedback(asc, "betaFeedbacks",
-                      "/apps/%s/betaFeedbacks?%s" % (APP_ID, q))
+        total += show_feedback(
+            asc, label, "/apps/%s/%s?%s" % (APP_ID, resource, q))
 
     # Build + beta review state.
     q = urllib.parse.urlencode({
@@ -148,6 +140,14 @@ def main():
                                     a.get("processingState"),
                                     a.get("uploadedDate"), a.get("expired"),
                                     build.get("id")))
+        if total == 0:
+            for label, resource in (
+                    ("screenshot-feedback",
+                     "betaFeedbackScreenshotSubmissions"),
+                    ("crash-feedback", "betaFeedbackCrashSubmissions")):
+                total += show_feedback(
+                    asc, label,
+                    "/builds/%s/%s?%s" % (build.get("id"), resource, q))
         if EXPECTED_BUILD and str(a.get("version")) != EXPECTED_BUILD:
             continue
         for name in ("buildBetaDetail", "betaAppReviewSubmission"):
