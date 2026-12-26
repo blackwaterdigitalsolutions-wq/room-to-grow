@@ -25,7 +25,7 @@ Status is for the full game build in issue #19, read from the code:
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
 | Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
-| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city | Have | |
+| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city, a farm store with leftovers to sell or hold, better varieties, and a farm manager | Have | |
 
 ## Running the company
 
