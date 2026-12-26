@@ -1,0 +1,7 @@
+/* Staff benefits: leaflets from the staff handbook, folded once down the edge. See docs/DESIGN.md */
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+.perk{padding:14px 14px 12px 20px;border:1px solid var(--line);border-left:8px double var(--line);border-radius:3px;background:light-dark(#fffdf6,#142e36)}.perk.on{border-left-color:var(--on)}
+.perk .ptop{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.perk .ptop b{font-size:18px;font-weight:800}.perk .ptop span{font-size:15px;font-weight:600;white-space:nowrap}.perk:not(.on) .ptop span{color:var(--soft)}
+.perk p{margin:4px 0 0;font-size:15px;line-height:1.4}.perk .seg{margin:12px 0}.perk .seg button{padding:0 4px;font-size:15px}
+.perk dl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin:0}.perk dl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px dashed var(--line);font-size:15px}.perk dt{color:var(--soft)}.perk dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+@media(max-width:400px){.perk dl{grid-template-columns:1fr}}

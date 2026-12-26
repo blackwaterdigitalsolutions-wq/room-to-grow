@@ -702,3 +702,30 @@ at 6d61a48 against main with this change:
 Is chasing five stars worth it? In 20 games each (steady and full, year 3), against three stars the middle
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
+
+## Staff benefits (#196)
+
+Six benefits for everyone who works for the company (`perks.js`), each in three steps. They need the People
+team. Every step costs part of the payroll, of the profit, or some laundry. Every step lifts mood, keeps rivals
+from hiring people away, and adds a little reputation. With everything off a game plays out to the dollar as before.
+
+60 games (steady and full, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's hotels after the cost, against no benefits, and how many managers and
+team leads left in all 60:
+
+| Benefits | Year 1 | Year 2 | People who left |
+|---|---|---|---|
+| None | | | 12 |
+| Step 1 of everything | +0.6% | +1.8% | 4 |
+| Step 2 of everything | -0.1% | +2.1% | 0 |
+| Step 3 of everything | -3.1% | 0.0% | 0 |
+| Health cover, step 1 | +0.3% | +0.6% | 9 |
+| Retirement match, step 1 | 0.0% | +0.5% | 10 |
+| Paid leave, step 1 | +0.1% | +0.3% | 10 |
+| Training days, step 1 | +0.3% | +0.6% | 9 |
+| Profit sharing, step 1 | +0.3% | +0.8% | 7 |
+| Free staff stays, step 1 | 0.0% | +0.4% | 7 |
+
+So benefits are a small, slow gain for a patient company, and the top step is a matter of taste. A company
+that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
+above still hold.

@@ -58,7 +58,7 @@ function crewWeek(s) {
       if (p.tr && !--p.tr) { p.k = Math.min(10, p.k + .9 * (1 - p.k / 12)); p.mood = Math.min(100, p.mood + 6); say(s, `${p.name} finished training.`, 'good'); }
       const want = clamp(55 + (p.pay / leadPay(p.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) + (h.gm ? (h.gm.mood - 50) * .1 + (has(h, 'warm') ? 4 : 0) : 0) - (h.work ? 4 : 0) - (r === 'chef' && !cooks(h) ? 30 : 0), 0, 100); p.mood += (want - p.mood) * .07;
       if (p.mood < 18) { h.crew[r] = null; h.rep = Math.max(0, h.rep - 2); say(s, `${p.name} quit as ${POST[r].n.toLowerCase()} at ${h.name}.`, 'bad'); }
-      else if (p.k > 5 && p.mood < 64 && !(p.safe > s.week) && rnd(c) < .012) wooed(s, h, r);
+      else if (p.k > 5 && p.mood < 64 && !(p.safe > s.week) && rnd(c) < .012 * benKeep(s)) wooed(s, h, r);
     }
   }
   if (got.length) say(s, `${got.length === 1 ? got[0] : `Your managers filled ${got.length} posts. ${got[0]}`}.`, 'good');
