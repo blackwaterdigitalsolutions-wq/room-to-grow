@@ -1,7 +1,7 @@
 // The late game: calls that fit how you built the company, lasting effects, promises, and endings.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = o => JSON.parse(JSON.stringify(o)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`);
-const base = run('chief', 7922, 'normal', 'starlite', 150).s;
+const base = ready({ seed: 7922, week: 150, hotels: 3, city: 0, cash: 4e7, debt: 0, cond: 80, rep: 65 });
 const big = (cash = 4e7) => { const s = copy(base); Object.assign(s, { ev: null, over: null, report: null, told: 1, emp: copy(G.newGame(1).emp) }); s.hotels.filter(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))).slice(0, 5).forEach(h => { h.o = 'you'; h.ask = 0; h.flag = null; h.work = null; }); s.co.you.cash = cash; s.co.you.debt = 5e6; s.done = [...G.GO.keys()]; s.cities = [0, 1, 2]; s.hotels.filter(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))).slice(0, 4).forEach(h => { h.flag = null; h.work = null; h.cool = 0; }); s.law = { 0: { free: 1 }, 1: { free: 1 }, 2: { free: 1 } }; G.empireWeek(s); return s; };
 const call = (s, t) => { const k = G.CALL.find(k => k.t === t); s.ev = { i: G.EVI(t), x: k.x ? k.x(s) : {} }; return G.evView(s); }, pickc = (s, t) => G.resolve(s, G.evView(s).c.findIndex(c => c[0].startsWith(t)));
 const due = (mode = 'classic') => {

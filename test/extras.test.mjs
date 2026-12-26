@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = x => JSON.parse(JSON.stringify(x)), base = run('steady', 7922, 'normal', 'starlite', 60).s, KS = Object.keys(G.EXTRA);
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = x => JSON.parse(JSON.stringify(x)), base = ready({ seed: 7922, week: 60, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 }), KS = Object.keys(G.EXTRA);
 const hotel = (am = ['bfast', 'pool', 'gym', 'park'], t = 2) => { const s = copy(base), h = G.mine(s).find(h => !h.work) || G.mine(s)[0]; Object.assign(h, { work: null, con: null, t, am, plus: [] }); delete h.xt; return [s, h]; };
 test('until something is priced, extras change nothing and store nothing', () => {
   const [s, h] = hotel(); assert.deepEqual([G.extraPull(h), G.extraNight(s, h), G.extraCost(s, h, 100), G.extraRep(h)], [1, 0, 0, 0]); G.extrasWeek(s); assert.ok(s.hotels.every(h => h.xt === undefined && h.xs === undefined));
