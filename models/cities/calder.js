@@ -1,5 +1,6 @@
 // Fort Calder's scenery: a dock basin with a cargo ship and two orange cranes that never stop, a container yard, the works on their terraces, and gray concrete everywhere else.
 import { T, Kit, mats, ROW, WEST, clamp, mix, ease, random, draw, solid, terrain, spread, crowd, neon, pools, tree } from '../tools.js';
+import * as P from '../tools.js';
 
 const CONC = '#8f979b', PALE = '#b4babb', EDGE = '#c6cac8', STEEL = '#37536b', RUST = '#a8492c', ORANGE = '#ee7a22', ORANGE2 = '#c8621a', YELLOW = '#e8b923', SOOT = '#6b4238', BRICK = '#7d4d40', SLATE = '#4d565c', IRON = '#2c3438', WHITE = '#eceeea', TEAL = '#1d7f86', NAVY = '#2b4060', MUSTARD = '#d09a26', COPPER = '#6fa592', STONE = '#b9b6aa', TAR = '#5a6268', GLASS = '#33444e', HULL = '#7e2a28', TIMBER = '#7f684f';
 const PAINT = [RUST, TEAL, NAVY, MUSTARD, '#dfe2de', RUST, '#46698a', TEAL]; // what the boxes come in
@@ -11,19 +12,48 @@ const LOAD = [[4, 4, 4, 4, 4, 3, 4, 3], [3, 2, 3, 2, 2, 1, 2, 1], [4, 3, 4, 3, 3
 const CRANE = [{ z: BAY(5), bay: 5, lane: -251, at: 7.4 }, { z: BAY(1), bay: 1, lane: -258, at: 23 }], TAKE = [3, 5, 1]; // the rows they work, in turn. at: how far into its round each one is at time 0
 const CX = -255, WX = -195, WZ = 100; // the middle of the cranes, and of the container yard
 
+// ---------- the street plan: three dock slips are cut deep into the town like the teeth of a comb, and the hotels stand on the piers between them ----------
+const LOTS = [[P.south(-66, -32), P.south(-66, 21), P.south(-66, 74), P.south(-140, -152), P.south(-140, -100)], [P.south(82, -32), P.south(82, 21), P.south(82, 74), P.south(-36, -152), P.south(-36, -100)], [P.south(230, -32), P.south(230, 21), P.south(230, 74), P.south(68, -152), P.south(68, -100)]];
+const PIERS = [-66, 82, 230], SLIPS = [[-112, -82], [34, 66], [182, 214]], INNER = -36, FRONTS = [[-249, -112], [-82, 34], [66, 182], [214, 834]];
+const BLOCKS = [...PIERS.flatMap(x => [-32, 21, 74].map(z => [x, z, x + 94, z + 44])), [-66, 126, 12, 163], [82, 126, 160, 163], [230, 126, 324, 163], ...[-140, -36, 68].flatMap(x => [[x, -152, x + 94, -108], [x, -100, x + 94, -56]]), [172, -152, 250, -112], [172, -100, 250, -60], [260, -152, 330, -108], [260, -100, 330, -56],
+  [-236, -152, -156, -112], [-236, -100, -156, -60], [-236, -33, -156, 8], [-246, 50, -132, 158]];
+const STREETS = [[-245, -45, 340, -45, 14, 1], [-236, -104, 340, -104, 7, 1], [-148, -152, -148, -52, 9, 0], [-41, -152, -41, -52, 8, 0], [63, -152, 63, -52, 8, 1], [167, -152, 167, -52, 8, 2], [255, -152, 255, -52, 8, 2], [-122, -38, -122, 164, 12, 0], [-245, 29, -128, 29, 12, 0], ...PIERS.flatMap((x, d) => [[x - 8, -38, x - 8, 164, 9, d], [x, 16.5, x + 94, 16.5, 8, d], [x, 69.5, x + 94, 69.5, 8, d], [x, 122, x + 94, 122, 7, d]])];
+const WORKS = { walls: ['#a8584a', '#8f9a9c', '#c8cccb', '#7d4a3f', '#5f7c82', '#b7a58c'], trims: [PALE, '#d5d8d2'], roofs: ['#6b7579', '#56666b', '#8a4a3a'], awn: [ORANGE, TEAL, NAVY], pitch: .6, shop: .3, floor: 3.6 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[-30, 20], [60, -60], [250, 20]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 44, order: [2, 1, 0], gap: [-249, -160, 380, 172], out: { e: 230 }, extra: [...SLIPS.map(([a, b]) => ({ from: [a - 3, 155, b + 3, 183], to: null })), { from: [-249, 159, 1300, 183], to: [0, 0] }], to: { w0: [-196, -132], w1: [-196, -80], w2: [211, -132], w3: [-196, -12], big: [-195, 101.5], b0: [211, -80], b1: [-27, 144.5], b2: [121, 144.5] },
+  draw({ town, B, put, rnd, road }) {
+    const comb = [[-250, -170], [420, -170], [420, 167], ...[...SLIPS].reverse().flatMap(([a, b]) => [[b, 167], [b, INNER], [a, INNER], [a, 167]]), [-250, 167]]; P.wall(town, comb, SEA - 2, .1, CONC); P.lay(town, comb, .03, road);
+    const curb = P.blocksOf(town, BLOCKS, '#a9b0b1', 3); P.paint(town, BLOCKS, STREETS, { color: '#d5d8d2' });
+    B.kit(k => { for (const [a, b] of SLIPS) { for (const x of [a - .6, b + .6]) { k.box(1.4, .5, 203, x, 0, 65.5, EDGE); for (let i = 0; i < 12; i++) k.cyl(.42, .55, .9, x + (x < (a + b) / 2 ? -1.6 : 1.6), 0, INNER + 10 + i * 17, IRON, 6).cyl(.8, .7, .4, x + (x < (a + b) / 2 ? -1.6 : 1.6), .9, INNER + 10 + i * 17, IRON, 6); } k.box(b - a + 2, .5, 1.4, (a + b) / 2, 0, INNER - .6, EDGE); for (let i = 0; i < 20; i++) k.at(a + .5, -1.7, INNER + 8 + i * 10, Math.PI / 2, q => q.add(new T.TorusGeometry(.95, .4, 4, 8), 0, 0, 0, '#23282b')); } }, 0, 0, 0, 0);
+    // a freighter in each slip, and a yellow dock crane working over it
+    const ship = (len, hull, deck, n) => k => { k.slab([[-len / 2, 0], [len / 2 - 6, 0], [len / 2 + 1, 5.4], [-len / 2 - 1.5, 4.6]], 12, 0, 0, 0, hull, .2).box(len - 5, .3, 11, -2, 4.6, 0, deck).box(len - 1, .7, .2, -1, 4.8, 5.9, PALE); for (let i = 0; i < n; i++) for (const s of [-1, 0, 1]) for (let j = 0; j < 1 + (i * 3 + s + 5) % 3; j++) k.box(6.8, 2.5, 2.9, -len / 2 + 25 + i * 7.4, 4.9 + j * 2.6, s * 3.1, PAINT[(i * 2 + s + j + 6) % 5]);
+      k.box(9, 8, 10.4, -len / 2 + 11, 4.8, 0, WHITE).box(7, 2.8, 11.6, -len / 2 + 11.5, 12.8, 0, WHITE).box(7.2, 1.3, 11.8, -len / 2 + 11.6, 13.5, 0, '#22313a').box(3, 3.4, 3, -len / 2 + 7.6, 12.8, 0, ORANGE).box(.3, 7, .3, len / 2 - 6, 5, 0, IRON); };
+    for (const [x, z, l, h, d, n] of [[-97.5, 78, 104, '#7c2f28', '#8d6a56', 9], [50.6, 60, 116, '#24404f', '#7d8a8c', 10], [198.4, 86, 92, '#2f5a4c', '#8d8a72', 7]]) B.kit(ship(l, h, d, n), x, z, Math.PI / 2, SEA - .4);
+    const crane = k => { for (const x of [-4, 4]) for (const z of [-3, 3]) k.box(.8, 11, .8, x, 0, z, YELLOW); k.box(9.6, 1, 7, 0, 10.6, 0, YELLOW).box(5, 3.2, 4.4, -1.4, 11.6, 0, YELLOW).box(2.2, 1.6, 2.4, 2.2, 11.8, 1.4, '#22313a').at(1, 13, -1, 0, q => q.slab([[0, 0], [1.2, 0], [15, 3.6], [15, 4.2]], .9, 0, 0, 0, YELLOW)).box(.12, 9, .12, 15.4, 7.6, -1, IRON); };
+    for (const [x, z, r] of [[-119, 48, 0], [-119, 104, 0], [-119, 150, 0]]) B.kit(k => { k.at(0, 0, 0, r, crane); }, x + 1, z, 0, .1);
+    const stack = (x, z, n, m) => B.kit(k => { for (let i = 0; i < n; i++) for (let j = 0; j < 1 + Math.floor(rnd() * m); j++) k.box(6.9, 2.7, 2.7, i * 7.4, j * 2.8, 0, PAINT[Math.floor(rnd() * 5)]); }, x, z, 0, .15);
+    for (const [x, z, n, m] of [[340, -30, 5, 3], [340, -25, 5, 2], [340, 0, 5, 3], [340, 5, 5, 3], [340, 40, 5, 2], [340, 45, 5, 3], [340, 80, 5, 3], [340, 85, 5, 2], [340, 120, 5, 3], [340, 125, 5, 2]]) stack(x, z, n, m);
+    P.homes(B, rnd, [232, 127, 322, 162], 1.7, WORKS, { wide: 24, deep: 26, gap: 2 }); P.homes(B, rnd, [262, -150, 328, -109], 2.4, WORKS, { wide: 18, deep: 17, gap: 1.5 }); P.homes(B, rnd, [262, -98, 328, -57], 2, WORKS, { wide: 22, deep: 17, gap: 1.5 });
+    P.dressed(put, BLOCKS, { step: 30 }); return { curb };
+  } };
 export const city = {
   rise: 35, order: [2, 1, 0], styles: [['starter', 'starter', 'city'], ['city', 'old', 'modern'], ['starter', 'city', 'starter']],
-  road: TAR, curb: '#a9b0b1', dash: '#d5d8d2', lot: '#9ba19e', folk: 1, cars: 1.15, main: { 5: [-244, 420] }, lim: { x: [-275, 118], z: [-150, 170] }, get open() { return innerWidth < 700 ? [-163, 18, 160] : [-199, -49, 160]; }, // cranes and ship up and to the left, Dock Road below
+  road: TAR, curb: '#a9b0b1', dash: '#d5d8d2', lot: '#9ba19e', folk: 1, cars: 1.15, main: { 5: [-244, 420] }, // cranes and ship up and to the left, Dock Road below
   sky: (q, night) => night ? { bg: '#1c262e', hemi: ['#92a4bd', '#4a5058', 2.05], sun: ['#a9bbdf', .75] } : [{ bg: '#6a7377', hemi: ['#dfe9f4', '#8f989e', 1.95], sun: ['#dfe6ee', 1.6] }, { bg: '#88928f', hemi: ['#e4effc', '#a4aba8', 2.05], sun: ['#fdf7ec', 2.7] }, { bg: '#9fa099', hemi: ['#eaf1fa', '#b6b4aa', 2.2], sun: ['#fff0d2', 3.6] }, { bg: '#70736f', hemi: ['#e2e8ee', '#98968e', 1.95], sun: ['#ffe6c8', 2] }][q],
-  spots: () => ({ bank: [WEST + 23, ROW(2), 13], hall: [WEST - 14, ROW(2), 24], deals: [WEST + 21, ROW(0), 11] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { // spare ground, never the same twice in a row: a five-a-side court, a drum store, a pallet yard
     k.box(34, .1, 32, 0, 0, 0, '#9ca3a3'); const n = turn++ % 3; if (n) { for (let i = 0; i < 9; i++) k.box(.1, 2.2, .1, -16 + i * 4, .1, -15, '#6d777b'); for (const y of [1.1, 2.2]) k.box(32, .08, .08, 0, y, -15, '#6d777b');
       if (n === 1) { for (const [x, z, a] of [[-10, -9, .2], [-3, -10, .1], [4.4, -8.6, -.2], [-7, -2, .4], [11, -9.6, 0]]) k.at(x, 2.4, z, a, q => { for (const s of [-1, 1]) q.add(new T.CylinderGeometry(2.3, 2.3, .3, 14).rotateX(PI / 2), 0, 0, s * 1.3, TIMBER).add(disc(.5, 8), 0, 0, s * 1.3 + .22, IRON); q.add(new T.CylinderGeometry(1.5, 1.5, 2.4, 12).rotateX(PI / 2), 0, 0, 0, x > 0 ? IRON : ORANGE); }); for (let i = 0; i < 12; i++) k.cyl(.7, .7, 1.8, 3 + i % 6 * 1.7, .1, 5 + Math.floor(i / 6) * 1.8, [STEEL, RUST, STEEL, YELLOW][i * 5 % 4], 9); }
       else { for (let i = 0; i < 8; i++) for (let j = 0; j < 2 + i * 3 % 5; j++) k.box(3, .24, 2.6, -11 + i % 4 * 4.6, .1 + j * .55, -9 + Math.floor(i / 4) * 6, j % 2 ? '#a08a68' : '#8f7955').box(2.6, .3, .4, -11 + i % 4 * 4.6, .34 + j * .55, -8 + Math.floor(i / 4) * 6, '#6f5d43'); k.at(8.5, .1, 6, .5, q => { q.box(3.4, 1.3, 1.9, 0, .4, 0, YELLOW).box(.2, 3.4, 1.4, 1.9, .3, 0, IRON).box(2, .1, .3, 3, .3, -.5, IRON).box(2, .1, .3, 3, .3, .5, IRON).box(1.8, .12, 1.8, -.2, 3, 0, IRON); for (const a of [-.9, .7]) for (const b of [-.8, .8]) q.box(.12, 1.4, .12, a, 1.7, b, IRON); wheels(q, [-1.1, 1.1], 2, .8); }); } for (const [x, z] of [[-14, 13.6], [14.4, 13], [11, -13.4], [-15, 2]]) k.ball(.55, x, .3, z, '#76865c', 0); return; }
     k.box(29, .06, 19, 0, .1, 1, '#5f7c82'); for (const s of [-1, 1]) { k.box(29, .04, .3, 0, .18, 1 + s * 9.3, WHITE).box(.3, .04, 18.8, s * 14.2, .18, 1, WHITE).box(.3, .04, 7, s * 10.4, .18, 1, WHITE).box(.16, 2.2, .16, s * 13.8, .1, -1.2, WHITE).box(.16, 2.2, .16, s * 13.8, .1, 3.2, WHITE).box(.16, .16, 4.5, s * 13.8, 2.2, 1, WHITE); } k.box(.3, .04, 18.8, 0, .18, 1, WHITE).add(new T.RingGeometry(2.6, 2.95, 20).rotateX(-PI / 2), 0, .24, 1, WHITE);
     for (let i = 0; i < 9; i++) k.box(.1, 2.6, .1, -16 + i * 4, .1, -10.6, '#6d777b'); for (const y of [.9, 1.8, 2.6]) k.box(32, .08, .08, 0, y, -10.6, '#6d777b'); k.box(5, .5, .7, -9, .3, 13, TIMBER).box(5, .5, .7, 5, .3, 13, TIMBER); for (const [x, z] of [[-14, 13.6], [14.4, 13], [11, -13.4], [-6, -13.6], [-15, -13]]) k.ball(.55, x, .3, z, '#76865c', 0); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [30, 0, 290] : [-10, 20, 190],
+  lim: { x: [-275, 320], z: [-150, 180] },
+  spots: () => ({ bank: [234, -132, 13], hall: [197, -132, 24], deals: [-175, -132, 11] }),
+  gifts: () => ({ school: [229, -80, 0], library: [-9, 144.5, 0], wing: [139, 144.5, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 let turn = 0;
 const TERRACE = [[-238, -182, 5], [-238, -238, 10]]; // behind Furnace Hill the ground climbs in two steps
@@ -98,12 +128,12 @@ function build({ town, scene, slab, streets, bag, seeded, block, calm }) {
   const curb = streets(), road = town.children[0], B = bag(560), many = (f, list) => { const g = draw(f); for (const [x, y, z, sc = 1, ry = 0] of list) B.add(g, x, z, ry, y, sc); }, roads = [road]; concrete(road.material);
   const land = terrain({ height: ground, skip: (x, z) => (x > FARX && x < QX && z > NORTH) || z > 168, tint: (q, x, z) => ['#71797d', '#929b9d', '#9fa4a5', '#7a7f7e'][q] }), groundMat = concrete(land.children[0].material); for (const m of land.children) m.material = groundMat; town.add(land);
   const apron = (w, d, x, z, h = 6) => { const m = slab(w, d, x, z, CONC, 0, h); concrete(m.material); roads.push(m); return m; };
-  apron(17, 442, -257.5, -47); apron(1083, 8, 292.5, 170); apron(222, 8, -489, 170); // edge to edge, never one on top of the other
+  apron(17, 442, -257.5, -47); for (const [a, b] of FRONTS) apron(b - a, 8, (a + b) / 2, 170); apron(222, 8, -489, 170); // edge to edge, never one on top of the other
   const sea = new T.Mesh(plane(1092, 830).rotateX(-PI / 2), water(new T.MeshStandardMaterial({ color: '#2b4a54', roughness: .5 }))); sea.position.set(-42, SEA, 131); sea.receiveShadow = true; town.add(sea);
 
   // ---------- quay walls, rails, bollards ----------
-  B.kit(k => { k.box(770, 6, .8, 119, -5.7, FRONT + .1, PALE).box(770, .3, 1.6, 119, .06, FRONT - .5, EDGE).box(112, 6, .8, -322, -5.7, NORTH + .1, PALE).box(112, .3, 1.6, -322, .06, NORTH - .4, EDGE).box(.8, 6, 440, FARX + .1, -5.7, -46, CONC).box(1.6, .3, 440, FARX - .4, .06, -46, EDGE).box(1.4, .3, 440, QX + .5, .06, -46, EDGE).box(210, 6, .8, -483, -5.7, FRONT + .1, PALE);
-    for (const x of [CX + L0, CX - L0]) k.box(.24, .16, 335, x, .06, -2.5, IRON); for (const x of [-254.6, -261.4]) k.box(.3, .04, 330, x, .08, -20, YELLOW); k.box(.3, .04, 330, -245.4, .08, -20, WHITE); k.box(720, .16, .24, 100, .06, 165.4, IRON).box(720, .16, .24, 100, .06, 168.4, IRON); }, 0, 0, 0, 0);
+  B.kit(k => { for (const [a, b] of FRONTS) k.box(b - a, 6, .8, (a + b) / 2, -5.7, FRONT + .1, PALE).box(b - a, .3, 1.6, (a + b) / 2, .06, FRONT - .5, EDGE); k.box(112, 6, .8, -322, -5.7, NORTH + .1, PALE).box(112, .3, 1.6, -322, .06, NORTH - .4, EDGE).box(.8, 6, 440, FARX + .1, -5.7, -46, CONC).box(1.6, .3, 440, FARX - .4, .06, -46, EDGE).box(1.4, .3, 440, QX + .5, .06, -46, EDGE).box(210, 6, .8, -483, -5.7, FRONT + .1, PALE);
+    for (const x of [CX + L0, CX - L0]) k.box(.24, .16, 335, x, .06, -2.5, IRON); for (const x of [-254.6, -261.4]) k.box(.3, .04, 330, x, .08, -20, YELLOW); k.box(.3, .04, 330, -245.4, .08, -20, WHITE); }, 0, 0, 0, 0);
   { const at = [], tire = []; for (let x = -258; x < 330; x += 16) at.push([x, .3, 172]); for (let z = -250; z < 170; z += 18) at.push([-264, .3, z], [-380, .3, z]); many(k => k.cyl(.42, .55, .9, 0, 0, 0, IRON, 6).cyl(.8, .7, .4, 0, .9, 0, IRON, 6), at);
     for (let x = -262; x < 330; x += 8) tire.push([x, -1.5, FRONT + .9]); for (let x = -370; x < -268; x += 9) tire.push([x, -1.5, NORTH + .9]); for (let z = -258; z < 170; z += 9) tire.push([FARX + .9, -1.5, z, 1, PI / 2]); many(k => k.add(new T.TorusGeometry(.95, .4, 4, 8), 0, 0, 0, '#23282b'), tire); }
 

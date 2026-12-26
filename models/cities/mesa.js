@@ -1,5 +1,6 @@
 // Red Mesa's scenery: banded mesas, the slot canyon, the oasis, balloons, and the neon on Route Nine.
 import { T, Kit, ROW, COL, WEST, ease, rough, random, draw, solid, terrain, spread, crowd, tree, palm, neon, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const ADOBE = '#d99a6c', PALE = '#f2dcc0', TURQ = '#2aa5a0', BLUE = '#2f6f9f', BEAM = '#7a5136', ROCK = '#b5522f', LIGHT = '#d07a48', DARK = '#8d3b26', SAND = '#e2bd8b';
 
@@ -41,21 +42,45 @@ function pueblo(k) { // flagship: six setbacks around a palm court, with a long 
 const adobe = [{ id: 'adobeInn', name: 'Courtyard motel', wall: ADOBE, draw: courtyard }, { id: 'adobeSteps', name: 'Stepped terraces', wall: ADOBE, draw: terraces }, { id: 'adobeGrand', name: 'Desert palace', wall: ADOBE, draw: pueblo }];
 
 // Oasis Drive in the middle, Canyon Road at the back under the rock, Route Nine by the highway
+// ---------- the street plan: a ranch town with room to spare. A few long roads over the sand, big lots far apart, and open desert between them ----------
+const LOTS = [[P.south(74, -150), P.south(74, -44), P.east(3, -150), P.east(3, -42), P.east(3, 54)], [P.south(196, -112), P.south(320, -112), P.south(196, -44), P.south(320, -36), P.south(196, 98)], [P.south(74, 24), P.south(74, 92), P.south(-106, -44), P.south(-106, 98), P.south(196, 40)]];
+const BLOCKS = [[74, -150, 168, -106], [74, -44, 168, 0], [3, -150, 47, -62], [3, -42, 47, 46], [3, 54, 47, 142], [196, -112, 290, -68], [320, -112, 414, -68], [196, -44, 290, 0], [320, -36, 414, 8], [196, 98, 290, 142], [74, 24, 168, 68], [74, 92, 168, 136], [-106, -44, -12, 0], [-106, 98, -12, 142], [196, 40, 290, 84],
+  [-116, -118, -36, -78], [-236, -118, -156, -78], [-236, -42, -156, -2], [-106, 28, -26, 68], [320, 26, 400, 66], [320, 98, 400, 138], [74, -100, 154, -62], [-249, 52, -131, 140], [196, -166, 276, -126], [-236, 21, -166, 45]];
+const STREETS = [[60, -166, 60, 144, 14, 0], [-245, -56, 420, -56, 12, 1], [-122, -56, -122, 144, 10, 2], [180, -56, 180, 144, 10, 2], [304, -56, 304, 144, 9, 1], [-245, 9, -122, 9, 9, 2], [-122, 83, -12, 83, 9, 2], [60, 80, 180, 80, 9, 2], [180, 91, 304, 91, 8, 1], [304, 17, 400, 17, 9, 1], [304, 82, 400, 82, 9, 1], [60, 12, 180, 12, 9, 0]];
+const PUEBLO = { kind: 'adobe', walls: [ADOBE, '#d99a68', '#e8b98a', '#c98a5c'], trims: [ADOBE], roofs: [ADOBE], top: '#e6b88c', awn: [TURQ, BLUE, '#c4452f'], pitch: 0, shop: .25 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[50, -30], [270, 0], [-40, 60]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 53, order: [1, 0, 2], gap: [-249, -168, 470, 144], out: { e: 300 }, to: { w0: [-76, -98], w1: [-196, -98], w2: [-196, -22], w3: [360, 46], big: [-195, 101.5], b0: [-66, 48], b1: [360, 118], b2: [236, -146] },
+  draw({ town, B, put, rnd }) {
+    const sand = P.lay(town, P.rect([-290, -200, 480, 144]), -.03, SAND); const R = '#77706c', lines = new P.Kit();
+    // roads are ribbons with sandy edges, so the desert comes right up to them
+    for (const [y, m, c] of [[.0, 3, '#dcb27c'], [.045, 0, R]]) B.kit(k => { for (const [a, b, e, d, w] of STREETS) k.box(e - a + (b === d ? m : w + m * 2), .05, d - b + (b === d ? w + m * 2 : m), (a + e) / 2, 0, (b + d) / 2, c); k.cyl(9 + m, 9 + m, .05, -14, 0, 83, c, 24).cyl(9 + m, 9 + m, .05, 402, 0, 17, c, 24).cyl(9 + m, 9 + m, .05, 402, 0, 82, c, 24); }, 0, 0, 0, y);
+    const curb = P.blocksOf(town, BLOCKS, '#ead2ac', 6); P.paint(town, [], STREETS.filter(s => s[4] > 11), { color: '#f0c95a' });
+    P.homes(B, rnd, [76, -98, 152, -63], 1.4, PUEBLO, { wide: 14, deep: 12, gap: 3, yard: 5 }); P.homes(B, rnd, [-234, 22, -168, 45], 1.4, PUEBLO, { wide: 14, deep: 13, gap: 3 });
+    // cactus, agave and red boulders in the open ground
+    const free = (x, z, m) => !BLOCKS.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) && !STREETS.some(([a, b, c, d, w]) => x > a - w / 2 - m && x < c + w / 2 + m && z > b - w / 2 - m && z < d + w / 2 + m); let n = 0;
+    B.kit(k => { for (let i = 0; i < 2600 && n < 190; i++) { const x = -270 + rnd() * 720, z = -160 + rnd() * 298, t = rnd(); if (!free(x, z, 3.6) || Math.hypot(x + 14, z - 83) < 13) continue; n++; if (t < .3) cactus(k, x, z, .7 + rnd() * .5, 0); else if (t < .72) agave(k, x, z, 0, .8 + rnd() * .7); else { const s = 1 + rnd() * 2.2; k.ball(s, x, s * .4, z, i % 2 ? '#c06a3e' : '#a9512f', 0).ball(s * .6, x + s * 1.1, s * .25, z + s * .5, '#c9794a', 0); } }
+      k.cyl(5, 5.4, .5, -14, .1, 83, '#ead2ac', 18); cactus(k, -14, 83, 1.6, .6); }, 0, 0, 0, 0);
+    P.along(put, 50, -150, 50, 140, 'lamp', 30, .05); P.along(put, 70.4, -150, 70.4, 140, 'lamp', 30, .05); P.dressed(put, BLOCKS, { step: 34 }); return { curb, tint: [[sand, [SAND, '#e0bc88', '#ecd0a2', '#deb582']]] };
+  } };
 export const city = {
   rise: 50, order: [1, 0, 2], styles: [['adobe', 'resort', 'modern'], ['adobe', 'adobe', 'starter'], ['starter', 'starter', 'adobe']], hotels: { adobe },
-  road: '#77706c', curb: '#ead2ac', dash: '#f4e6c6', lot: '#dcb682', main: { 5: [-520, 420] }, lim: { z: [-230, 190] }, open: [-58, -84, 160],
+  road: '#77706c', curb: '#ead2ac', dash: '#f4e6c6', lot: '#dcb682', main: { 5: [-520, 420] }, 
   sky: (q, night) => night ? { bg: '#3a3550', hemi: ['#6676b8', '#3a3048', 1.5], sun: ['#8f9cf0', .6] } : { bg: q === 2 ? '#ecd3a8' : SAND, hemi: ['#eaf2ff', '#d9b592', 2.1], sun: [q === 2 ? '#fffaf0' : '#ffedcc', q === 2 ? 3.5 : 3] },
-  spots: () => ({ bank: [WEST + 16, ROW(1), 14], hall: [WEST - 14, ROW(2), 27], deals: [WEST + 22, ROW(2), 12] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 16, b(1)[1]], wing: [b(2)[0] + 16, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#d9b27c').box(34, .06, 2.4, 0, .1, 4, PALE).box(2.4, .06, 32, 0, .1, 0, PALE); for (const [x, z, s] of [[-11, -8, 1], [10, -9, .8], [-8, 11, .7], [12, 10, 1]]) cactus(k, x, z, s, .1); for (const [x, z] of [[-5, -5], [6, -3], [-13, 4], [7, 8], [14, -1]]) agave(k, x, z, .1); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [80, -20, 270] : [50, -40, 190],
+  lim: { x: [-225, 400], z: [-230, 190] },
+  spots: () => ({ bank: [-180, -98, 14], hall: [-210, -22, 27], deals: [-174, -22, 12] }),
+  gifts: () => ({ school: [-48, 48, 0], library: [376, 118, 0], wing: [252, -146, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- land ----------
 const WASH = z => -372 + 34 * Math.sin(z * .013) + 14 * Math.sin(z * .031);
 const GOLF = [[-272, -52, 21, 14], [-296, -8, 17, 20], [-268, 36, 22, 13]];
-export function ground(x, z) {
-  const far = Math.max(-262 - x, -172 - z, x - 152, z - 215, 0), wash = Math.abs(x - WASH(z)); return ((rough(x * .6, z * .6) * 2.4 + 1.6) * ease(0, 90, far) - 3.4 * ease(26, 8, wash)) * ease(9, 40, Math.abs(z - 152.5)) * ease(24, 44, Math.min(...GOLF.map(g => Math.hypot(g[0] - x, g[1] - z))));
+export function ground(x, z) { if (x > 100) x = Math.max(100, x - 300);  const far = Math.max(-262 - x, -172 - z, x - 152, z - 215, 0), wash = Math.abs(x - WASH(z)); return ((rough(x * .6, z * .6) * 2.4 + 1.6) * ease(0, 90, far) - 3.4 * ease(26, 8, wash)) * ease(9, 40, Math.abs(z - 152.5)) * ease(24, 44, Math.min(...GOLF.map(g => Math.hypot(g[0] - x, g[1] - z))));
 }
 // A flat-topped mesa with colored bands. The side away from the sun turns violet
 function mesa(out, cx, cz, rx, rz, h, seed, flat = 0) {

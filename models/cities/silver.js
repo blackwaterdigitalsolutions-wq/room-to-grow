@@ -1,5 +1,6 @@
 // Silver Bay's scenery: a white bridge that bends away into the fog, a stone sea wall, round campuses in lawns with curved paths, and small robots with orange flags.
 import { T, ROW, COL, WEST, clamp, mix, ease, rough, random, solid, terrain, spread, crowd, drift, neon, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const WHITE = '#f7f8f6', PALE = '#e3e8e8', SILVER = '#c3ccd0', STEEL = '#8d9ba3', GLASS = '#7fb0be', WOOD = '#c69a6b', PARK = '#7fb35a', LEAF = '#5c9a4c', TANG = '#ff7a45', BRICK = '#9a5644', STONE = '#cdd1cc', STONE2 = '#b3bab8', INK = '#2c3a43', POND = '#5f9db2', PATH = '#eceae2', ROAD = '#747f88', EYES = '#8ff0ff';
 const PI = Math.PI, SEA = -1.6, EYE = [.575, .581, .575];
@@ -41,15 +42,43 @@ export function ground(x, z) {
 const SPAN = curve([[43, .16, -156], [43, 1.4, -178], [37, 6.2, -206], [17, 11, -235], [-22, 14, -261], [-80, 15, -281], [-150, 15.5, -296], [-232, 15.5, -312], [-322, 15, -334], [-420, 14, -366], [-520, 13, -406]], 130), HIGH = 74, MASTS = [27, 49, 71, 93];
 const PIER = [-50, -205, 15];
 
+// ---------- the street plan: six campuses instead of blocks. Hotels stand around shared lawns, and a tram runs down the middle of one wide boulevard ----------
+const LOTS = [[P.south(-232, -146), P.south(-232, -72), P.south(-120, -72), P.south(0, -146), P.south(0, -72)], [P.east(186, -146), P.south(256, -146), P.south(256, -72), P.south(130, 26), P.south(130, 110)], [P.south(-102, 110), P.south(10, 26), P.south(10, 110), P.south(338, 26), P.south(338, 110)]];
+const BLOCKS = [[-236, -150, -22, -22], [-4, -150, 234, -22], [252, -150, 440, -22], [-246, 22, -124, 160], [-106, 22, 108, 160], [126, 22, 436, 160]], RAIL = [-250, 450];
+const STREETS = [[-250, -11.5, 446, -11.5, 9, 0], [-250, 11.5, 446, 11.5, 9, 2], [-250, -157, 446, -157, 12, 0], [-250, 166, 446, 166, 10, 2], [-13, -156, -13, -6, 14, 0], [243, -156, 243, -6, 14, 1], [-115, 6, -115, 166, 14, 2], [117, 6, 117, 166, 14, 1], [-241.5, -156, -241.5, 0, 9, 0], [446, -156, 446, 166, 9, 1]];
+const LAWNS = [[-120, -102, -27, -78], [4, -99, 178, -76], [-228, -99, -128, -76], [256, -99, 434, -76], [-100, 72, 104, 106], [130, 73, 432, 107]];
+const sheet2 = (k, pts, y, c) => k.raw(P.flat(pts, y), c);
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[-100, -70], [230, -20], [40, 80]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 19, order: [2, 1, 0], gap: [-249, -150, 480, 172], out: { e: 316 }, to: { w0: [-70, -126], w1: [398, -126], w2: [-62, 46.5], w3: [141, -50], big: [-185, 101.5], b0: [396, -50], b1: [276, 46], b2: [276, 132] },
+  draw({ town, B, put, rnd, group, was }) {
+    const grass = P.lay(town, P.rect([-262, -164, 474, 178]), -.03, '#86b75c'); P.lay(town, P.rect([-250, -163, 451, 171]), .02, PALE); for (const [a, b, c, d, w] of STREETS) P.lay(town, P.rect(b === d ? [a, b - w / 2, c, b + w / 2] : [a - w / 2, b, a + w / 2, d]), .045 + (b === d ? 0 : .012), ROAD);
+    const curb = P.blocksOf(town, BLOCKS, PALE, 12), lawns = BLOCKS.map(([a, b, c, d]) => P.lay(town, P.round(P.rect([a + 4, b + 4, c - 4, d - 4]), 11), .195, '#86b866')); P.paint(town, [], STREETS.filter(s => s[4] > 11), { color: '#f2f5f4' });
+    // the shared lawns: winding paths, a pond or a round of trees on each, no two alike
+    B.kit(k => { LAWNS.forEach(([a, b, c, d], i) => { const x = (a + c) / 2, z = (b + d) / 2, w = (c - a) / 2, h = (d - b) / 2; for (const s of [-1, 1]) { const pts = Array.from({ length: 25 }, (_, j) => [a + (c - a) * j / 24, z + s * Math.sin(j / 24 * Math.PI * (2 + i % 3)) * h * .72]), up = [], dn = []; pts.forEach(([p, q]) => { up.push([p, q - 1.1]); dn.unshift([p, q + 1.1]); }); sheet2(k, [...up, ...dn], .24 + (s > 0 ? .012 : 0), PATH); }
+      if (i % 2) sheet2(k, Array.from({ length: 26 }, (_, j) => { const t = j / 26 * Math.PI * 2, r = 1 + .14 * Math.sin(t * 2 + i) + .1 * Math.sin(t * 3); return [x + Math.cos(t) * Math.min(18, w * .3) * r, z + Math.sin(t) * h * .62 * r]; }), .275, '#5fb3c4'); });
+      // the tram: two tracks in grass, glass stops with orange roofs
+      k.box(700, .1, 11.4, 100, .02, 0, '#7fb05c'); for (const z of [-3.6, -2.1, 2.1, 3.6]) k.box(700, .1, .22, 100, .1, z, '#7d8a92'); for (const x of [-64, 60, 180, 340]) for (const s of [-1, 1]) k.at(x + s * 11, .1, s * 5.9 - (s > 0 ? 0 : .2), 0, q => { q.box(20, .5, 2.2, 0, 0, 0, '#d9dfe0').box(16, .25, 2.8, 0, 3.6, 0, TANG).box(14, 2.6, .12, 0, .8, -s * .1, '#bfe0ea').box(.2, 3.2, .2, -7, .5, 0, SILVER).box(.2, 3.2, .2, 7, .5, 0, SILVER); }); for (let x = -240; x < 440; x += 34) k.box(.2, 7, .2, x, .1, 0, SILVER).box(.14, .14, 6, x, 6.8, 0, SILVER); }, 0, 0, 0, 0);
+    // trees around the lawns and down both sides of the boulevard
+    const spots = []; const tr = (x, z, s = 1) => spots.push([x, .2, z, s * (1 + rnd() * .35), rnd() * 6]); for (const [a, b, c, d] of LAWNS) for (let i = 0; i < (c - a) / 13; i++) { const x = a + 6 + i * 13; tr(x, i % 2 ? b + 2 : d - 2, 1); if (i % 3 === 1) tr(x + 5, i % 2 ? b + 6 : d - 7, .8); } for (const z of [-19.6, 19.6]) for (let x = -230; x < 440; x += 15) if ([-13, 243, -115, 117].every(q => Math.abs(q - x) > 11)) tr(x, z, .85);
+    for (const [a, , c, d] of BLOCKS) for (let x = a + 10; x < c - 6; x += 19) tr(x, d - 3.4, .8); const trees = spread(town, was.round, spots, { cell: 330 });
+    for (const [a, b, c, d] of BLOCKS) { P.along(put, a + 6, d - 1.4, c - 6, d - 1.4, 'lamp', 34); P.along(put, c - 1.4, b + 6, c - 1.4, d - 6, 'lamp', 34); }
+    const car = P.solid(k => { for (const x of [-10.4, 0, 10.4]) k.box(9.8, 2.9, 2.5, x, .5, 0, WHITE).box(9.4, 1.3, 2.56, x, 1.6, 0, '#2f4d5c').box(9.8, .3, 2.6, x, .6, 0, TANG).box(4, .4, 1.6, x, 3.4, 0, '#c9d2d4'); k.box(1, 2, 2.3, -15.6, .6, 0, '#2f4d5c').box(1, 2, 2.3, 15.6, .6, 0, '#2f4d5c'); }), trams = [0, 1, 2, 3].map(i => { const m = new T.Mesh(car, P.mats.body); m.castShadow = true; group.add(m); return m; });
+    return { curb, tint: [[grass, ['#7cba57', '#86b75c', '#a0ad5e', '#cbb468'].map((c, i) => ['#76b452', '#7fb157', '#86b75c', '#a9b268'][i])], ...lawns.map(m => [m, ['#8fb87a', '#8cc46c', '#86b866', '#9ab565']])], mood: m => trees.look(m.season), move: t => trams.forEach((m, i) => { const w = i % 2 ? 1 : -1, u = (t / 46 + i * .25) % 1, far = u < .38 ? -440 * (1 - u / .38) ** 1.7 : u < .52 ? 0 : 440 * ((u - .52) / .48) ** 1.7; m.position.set((i < 2 ? 60 : 180) + w * far, .1, w * 2.85); }) };
+  } };
 export const city = {
   rise: 40, order: [2, 1, 0], styles: [['modern', 'modern', 'starter'], ['city', 'modern', 'city'], ['modern', 'resort', 'modern']],
-  road: ROAD, curb: PALE, dash: '#f2f5f4', lot: '#9fb978', lim: { x: [-205, 125], z: [-196, 200] }, get open() { return (globalThis.innerWidth || 1280) < 700 ? [20, -144, 160] : [-72, -192, 330]; },
+  road: ROAD, curb: PALE, dash: '#f2f5f4', lot: '#9fb978', 
   main: { '-1': [-244, 420], 5: [-244, 420] }, cars: .85,
   sky: (q, night) => night ? { bg: '#33475e', hemi: ['#9db4e0', '#4d5a68', 1.7], sun: ['#b4c8f4', .8] } : { bg: ['#aebcc4', '#c3d3da', '#d3dee2', '#a9c3cf'][q], hemi: [['#dfe8f2', '#eaf2ff', '#eaf2ff', '#eaf2ff'][q], '#b8bbb4', [2.2, 2.3, 2.35, 2.2][q]], sun: [['#e6edf4', '#fffaf0', '#fffaf2', '#ffeccf'][q], [2, 2.9, 2.9, 3][q]] },
-  spots: () => ({ bank: [WEST + 24, ROW(1), 15], hall: [WEST - 12, ROW(2), 24], deals: [WEST + 26, ROW(2), 11] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, oval(0, 0, 13, 11.5, 28), .16, PATH, oval(0, 0, 10.6, 9.2, 28)); lay(k, oval(1, 1, 6, 4.4, 18), .16, '#a5c97f'); for (const [x, z, s] of [[-13, -11, 1], [13, -11, 1.1], [-13, 11, .9], [13, 11, 1], [0, 0, 1.4], [3.6, 1.6, 1]]) k.cyl(.16 * s, .3 * s, 2 * s, x, .1, z, '#8a6a4c', 5).ball(1.9 * s, x, 3.3 * s, z, LEAF, 1); k.box(3.4, .5, 1, -6, .1, 13.4, WHITE).box(3.4, .5, 1, 6, .1, 13.4, WHITE); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [60, -30, 320] : [-10, -40, 200],
+  lim: { x: [-225, 420], z: [-196, 200] },
+  spots: () => ({ bank: [422, -126, 15], hall: [-74, 46.5, 24], deals: [-36, 46.5, 11] }),
+  gifts: () => ({ school: [414, -50, 0], library: [294, 46, 0], wing: [294, 132, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- water and fog ----------
@@ -167,7 +196,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
   for (const [x, z, r, n] of [[152, -118, 5, 5], [200, -122, 8, 9], [158, -20, 6, 6], [200, 68, 9, 10], [156, 30, 5, 5], [158, 92, 6, 6], [252, -96, 10, 11], [262, 0, 9, 9], [274, 100, 8, 8], [-196, 188, 6, 6], [-100, 236, 8, 9], [-40, 206, 5, 5], [66, 206, 7, 7], [80, 246, 7, 7], [168, 224, 9, 10], [-20, 268, 6, 6], [-210, 290, 10, 11], [-96, 300, 10, 11], [100, 310, 10, 10], [190, 330, 12, 13], [-20, 400, 12, 13], [230, 200, 7, 7], [340, 160, 12, 12], [360, -20, 12, 12], [380, 260, 12, 12], [-170, 370, 14, 14], [430, -110, 12, 12], [430, 120, 13, 12]]) clump(x, z, r, n);
   for (let x = -252; x < 500; x += 13) { if (Math.abs(x - 43) < 16 || Math.abs(x + 48) < 7) continue; TREES.push([x, .1, -163.4, .8 + seeded() * .25, x]); } for (const [x, z] of [[-42, -26], [-38, -31], [42, -30], [44, 26], [38, 33], [-44, 28], [-41, 22], [2, -35]]) TREES.push([CX + x, .2, CZ + z, 1 + seeded() * .3, x]); for (const [x, z] of [[-7, -7], [-11, 1], [-4, 11], [9, -10]]) TREES.push([CX + x, .3, CZ + z, .9, x]);
   for (const [x, r, z] of [[-34, 1, 15], [10, 1, 14], [36, 1, -15], [35, 1, 15], [-34, 2, 4], [12, 2, 15], [36, 2, 13], [15, 2, -14]]) TREES.push([WEST + x, .2, ROW(r) + z, .85, x]); { const [x, z] = block(2); for (const [a, b, s] of [[-33, -15, 1], [-3, -6, .9], [-35, 15, .9], [-3, 16, .8]]) TREES.push([x + a, .1, z + b, s, a]); }
-  const crown = (a, b, c) => solid(k => k.cyl(.18, .32, 2.2, 0, 0, 0, '#8a6a4c', 4).ball(2, 0, 3.5, 0, a, 1).ball(1.25, 1.1, 4.3, .7, b || a, 0)), leaf = spread(town, [crown('#4f9150', '#5a9c58'), crown('#76b356', '#e9f0e4'), crown('#5c9f4e', '#69ad58'), crown('#a9a34a', '#c4ae50')], TREES, { cell: 210 });
+  const crown = (a, b, c) => solid(k => k.cyl(.18, .32, 2.2, 0, 0, 0, '#8a6a4c', 4).ball(2, 0, 3.5, 0, a, 1).ball(1.25, 1.1, 4.3, .7, b || a, 0)), round = [crown('#4f9150', '#5a9c58'), crown('#76b356', '#e9f0e4'), crown('#5c9f4e', '#69ad58'), crown('#a9a34a', '#c4ae50')], leaf = spread(town, round, TREES, { cell: 210 });
 
   still(new T.Mesh(solid(k => { for (const [P, w, y, c] of ways) strip(k, P, -w / 2, 0, w / 2, 0, c, y); }), paths));
   // path lights set in the ground: small cool white studs along every path
@@ -210,7 +239,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
     rain.fall(dt, x || 0, z || 0);
   }
   const BIKE = curve(off(10.4).filter(p => p[0] > -245 && p[0] < 250), 128);
-  return { group, curb, move, rides: [pod(WHITE), null, pod('#eef2f2'), van, null], walker: solid(k => k.box(.17, .8, .24, -.11, 0, .06, '#33414b').box(.17, .8, .24, .11, 0, -.08, '#33414b').cyl(.2, .32, .76, 0, .72, 0, '#f3f5f4', 6).box(.36, .5, .2, 0, .85, -.26, TANG).ball(.24, 0, 1.7, 0, '#d9a77f', 0).ball(.24, 0, 1.82, -.05, '#4a3427', 0)), mood({ season: q, night, calm }) {
+  return { group, curb, move, round, rides: [pod(WHITE), null, pod('#eef2f2'), van, null], walker: solid(k => k.box(.17, .8, .24, -.11, 0, .06, '#33414b').box(.17, .8, .24, .11, 0, -.08, '#33414b').cyl(.2, .32, .76, 0, .72, 0, '#f3f5f4', 6).box(.36, .5, .2, 0, .85, -.26, TANG).ball(.24, 0, 1.7, 0, '#d9a77f', 0).ball(.24, 0, 1.82, -.05, '#4a3427', 0)), mood({ season: q, night, calm }) {
     season = q; land.look(q); leaf.look(q); poppies.visible = q === 1; rain.visible = !q && !calm; paths.roughness = q ? .9 : .22; paths.color.set(q ? '#ffffff' : '#b9c9d2'); if (curb && curb.material) curb.material.roughness = q ? .95 : .35;
     air.gloom.value = night ? 1 : 0; air.deep.value.set(night ? '#3a5262' : ['#657d87', '#688793', '#6f909c', '#5c8190'][q]); air.near.value.set(night ? '#4c6878' : ['#93a7ad', '#98b6be', '#a2bcc3', '#8baab4'][q]); air.thick.value = [.85, .75, 1.12, .42][q]; air.front.value = [-288, -322, -232, -376][q]; air.haze.value.set(night ? '#7d92ab' : ['#e4eaec', '#f3f7f8', '#f7fafa', '#f3f1ec'][q]); air.shade.value.set(night ? '#435a74' : ['#a9b8bf', '#bccdd4', '#c2d0d6', '#c3cdd0'][q]);
     tin.color.setScalar(night ? 1.9 : 1); wake.material.color.set(night ? '#5f7f92' : '#dcebee'); wires.material.color.set(night ? '#7fbfee' : '#ffffff'); dark.visible = !night; stud.power(night ? 1.5 : .95); line2.power(night ? 1.5 : 0); glow.visible = sheen.visible = night; screen.power(night ? 1.15 : .85); move(0, 0, 0, 0); } };
