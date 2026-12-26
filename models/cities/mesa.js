@@ -71,7 +71,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#d9b27c').box(34, .06, 2.4, 0, .1, 4, PALE).box(2.4, .06, 32, 0, .1, 0, PALE); for (const [x, z, s] of [[-11, -8, 1], [10, -9, .8], [-8, 11, .7], [12, 10, 1]]) cactus(k, x, z, s, .1); for (const [x, z] of [[-5, -5], [6, -3], [-13, 4], [7, 8], [14, -1]]) agave(k, x, z, .1); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [80, -20, 270] : [50, -40, 190],
-  lim: { x: [-225, 400], z: [-230, 190] },
+  lim: { x: [-225, 400], z: [-230, 268] },
   spots: () => ({ bank: [-180, -98, 14], hall: [-210, -22, 27], deals: [-174, -22, 12] }),
   gifts: () => ({ school: [-48, 48, 0], library: [376, 118, 0], wing: [252, -146, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

@@ -95,7 +95,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8fae56'); lay(k, [[-17, 8], [-8, 5], [0, 7], [9, 3], [17, 5], [17, 7.6], [9, 5.6], [0, 9.6], [-8, 7.6], [-17, 10.6]], .18, DIRT); for (const [x, z, s] of [[-11, -9, 1.2], [-5, -12, .9], [12, -10, 1.1]]) k.pine(x, z, s, .1); for (const [x, z] of [[4, -8], [-13, 0], [12, 12]]) { k.cyl(.12, .2, 4, x, .1, z, '#efeadc', 5).ball(1.5, x, 4.4, z, '#9dbb5a', 1).ball(1.1, x + .3, 6, z, '#a9c566', 1); } table(k, 4, .1, 0, .3); chair(k, -5, .1, 1, .2, RED); chair(k, -2.8, .1, .8, -.1, GREEN); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [30, 0, 290] : [-20, 20, 190],
-  lim: { x: [-250, 370], z: [-230, 205] },
+  lim: { x: [-250, 370], z: [-230, 262] },
   spots: () => ({ bank: [-175, -133, 15], hall: [-93, -72, 28], deals: [-56, -72, 12] }),
   gifts: () => ({ school: [341, -134, 0], library: [237, -28, 0], wing: [341, -84, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)
@@ -232,7 +232,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
 
   // ---------- what moves ----------
   const group = new T.Group(); scene.add(group); const spot = { x: 0, z: 0, a: 0 }, track = (pts, closed) => Float32Array.from(curve(pts, 300, closed).flat()), along = (L, u) => { const f = clamp(u, 0, .99999) * 300, i = Math.floor(f), k = f - i, x = L[i * 2], z = L[i * 2 + 1], a = L[i * 2 + 2], b = L[i * 2 + 3]; spot.x = mix(x, a, k); spot.z = mix(z, b, k); spot.a = Math.atan2(z - b, a - x); };
-  const PATHS = [track([[-130, 218], [-78, 230], [-34, 240], [-40, 282], [-90, 296], [-134, 262]], true), track([[-262, 200], [-284, 172], [-276, 126], [-296, 104], [-334, 120], [-340, 170], [-310, 214], [-260, 250], [-190, 252], [-160, 226], [-206, 214]], true), track([[24, 224], [100, 214], [182, 216], [196, 250], [120, 278], [30, 262]], true)];
+  const PATHS = [track([[-130, 218], [-78, 230], [-34, 240], [-40, 282], [-90, 296], [-134, 262]], true), track([[-262, 200], [-284, 172], [-276, 126], [-296, 104], [-334, 120], [-340, 170], [-310, 214], [-260, 250], [-190, 252], [-160, 226], [-206, 214]], true), track([[24, 224], [100, 212], [182, 214], [204, 250], [192, 304], [116, 322], [36, 304], [16, 262]], true)];
   const paint = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: T.DoubleSide }), WAKE = '#6fa6b0', vee = (k, L, w) => { for (const s of [-1, 1]) skin(k, [[L * .4, .1, s * w * .34], [-L * 1.3, .1, s * w * 1.3]], [[L * .4, .1, s * w * .5], [-L * 1.3, .1, s * w * 1.36]], WAKE); }, crews = [[RED, GOLD, WHITE], [GREEN, RED, '#4f8d9c'], [GOLD, GREEN, RED]].map(([c, a, b], i) => crowd(group, solid(k => { boat(k, 0, -.1, 0, 0, c, { len: 8, w: 1.8, load: i ? BLUE : 0 }); sitter(k, -1.9, .4, 0, a, CREAM); sitter(k, 1.7, .4, 0, b, CREAM); for (const [x, s] of [[-1.3, 1], [2.3, -1]]) beam(k, [x, 1.5, s * .1], [x + .2, .1, s * 1.5], .12, '#e2c79a'); vee(k, 6, 1.2); }), i < 2 ? 2 : 1, { material: paint })), RUN = [[0, 0, .08], [0, 1, .3], [1, 0, .24], [1, 1, .74], [2, 0, .1]];
   const boatM = ferry(), lit = boatM.getObjectByName('lit'), FROUTE = track([SLIP, [-271, 47], [-273, 14], [-272, -24], [-282, -66], [-304, -104], [-342, -142], [-384, -166]]), foam = crowd(group, solid(k => vee(k, 22, 8)), 1, { material: paint }); group.add(boatM); boatM.traverse(m => { m.castShadow = m.name === 'body'; });
   const landing = k => { k.box(16, .6, 9, 0, 0, 0, PLANK2); for (const s of [-1, 1]) k.box(.9, 8, .9, 6, 0, s * 5, WHITE); k.box(.9, .9, 11, 6, 7.6, 0, WHITE); }; set(k => k.at(-404, 0, -176, .42, landing));

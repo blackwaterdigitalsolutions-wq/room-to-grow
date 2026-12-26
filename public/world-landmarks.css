@@ -1,0 +1,17 @@
+/* The landmark screen, and the landmark on the drawn street. Follows docs/DESIGN.md: small corners, light and dark, 44px taps. */
+.hero .markpic{display:block;width:100%;height:100%;overflow:hidden}.hero .markpic svg{display:block;width:100%;height:100%;overflow:visible}
+.marksay{margin:0 0 14px}
+.markwhy{border-left:4px solid var(--gold);padding-left:12px;font-weight:600}
+.marksteps{list-style:none;margin:0;padding:0}
+.marksteps li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.marksteps p{margin:0}.marksteps p .soft{display:block;font-size:14.5px}
+.marksteps i{display:grid;place-items:center;width:28px;height:28px;border:2px solid var(--line);border-radius:50%;font-style:normal;font-weight:800;font-size:14px;color:var(--soft)}
+.marksteps .now i{border-color:var(--gold);color:var(--ink)}.marksteps .done i{background:var(--house);border-color:var(--house);color:#fff}
+.marksteps .cost{color:var(--soft);font-variant-numeric:tabular-nums}
+.markad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 6px}
+.markad button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:52px;padding:12px;text-align:left;border:2px solid var(--line);border-radius:6px;background:none;color:var(--ink);font-weight:400;font-size:14.5px;line-height:1.35}
+.markad button b{font-size:16px}.markad button[aria-pressed=true]{border-color:var(--house);color:var(--ink);background:light-dark(#e4f2ee,#0f4540)}
+@media(max-width:420px){.markad{grid-template-columns:1fr}}
+.board .tile .markpic{height:92px;margin:8px 0 2px;overflow:hidden;width:100%}.board .tile .markpic svg{height:100%;width:100%;overflow:visible}
+.gpic svg[viewBox^="-56"]{width:64px;height:44px;border-radius:4px}
+#city .marked{cursor:pointer}#city .marked:focus-visible{outline:3px solid var(--gold);outline-offset:4px}

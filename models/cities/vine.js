@@ -80,7 +80,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#cdbb74').box(34, .05, 2.4, 0, .1, 2, GRAVEL).box(2.4, .05, 32, 0, .1, 0, GRAVEL); for (const x of [-12.6, -8.8, -5]) k.box(1.5, .9, 10, x, .1, -7, LAV).box(1.5, .9, 8, x, .1, 10, LAV); for (const [x, z] of [[7, -9], [13, -9], [7, -3.4], [13, -3.4], [7, 9], [13, 9]]) k.cyl(.2, .34, 1.6, x, .1, z, '#8a7560', 5).ball(1.7, x, 2.9, z, '#94a178', 1); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [40, -20, 290] : [10, -20, 190],
-  lim: { x: [-230, 385], z: [-230, 200] },
+  lim: { x: [-230, 448], z: [-230, 200] },
   spots: () => ({ bank: [168, 150, 15], hall: [-11, -57, 27], deals: [26, -57, 12] }),
   gifts: () => ({ school: [-63, 104, 0], library: [22, -3.5, 0], wing: [255, 105, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)
