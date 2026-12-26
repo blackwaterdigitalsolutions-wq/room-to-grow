@@ -29,16 +29,16 @@ const plotSale = (s, b) => Math.round(plotVal(s, b) * CUT);
 function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; book(s, 'prop', p); say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
 function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if (!b || !ASK[i]) return false; b.ask = i; return true; }
 // ---------- shares ----------
-// only ordinary companies. A stake in a rival is yours to hold, because it counts toward a buyout
+// shares in a rival count toward running it, together with your own. See raid.js
 function fundTrade(s, y, x) { // x is dollars, negative sells
-  const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] || !(p > 0) || !Number.isFinite(x) || !x) return false;
-  if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !buyOk(s, x)) return false; c.cash -= x; book(s, 'prop', -x); s.fund.port[y] = { n: (h ? h.n : 0) + x * (1 - FEE) / p, cost: (h ? h.cost : 0) + x }; return true; }
+  const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] && !(RSYM[y] && live(s, y) && (x < 0 || coMay(s, y))) || !(p > 0) || !Number.isFinite(x) || !x) return false;
+  if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !coAsk(s, y, x)) return false; const q = order(s, y, x); if (!q) return false; c.cash -= q.pay; book(s, 'prop', -q.pay); s.fund.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + q.pay }; return true; }
   if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; c.cash += n * p * (1 - FEE); book(s, 'prop', n * p * (1 - FEE)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 // ---------- the week ----------
 // rent and dividends reach company cash and the books before anything else happens that week
 function fundPay(s) {
-  const f = s.fund, rent = rentNet(s); let div = 0; if ((s.week + 1) % 13 === 0) for (const y in f.port) div += f.port[y].n * priceOf(s, y) * STOCK[y].d / 4; div = Math.round(div); f.div = div || f.div;
+  const f = s.fund, rent = rentNet(s); let div = 0; if ((s.week + 1) % 13 === 0) for (const y in f.port) div += f.port[y].n * priceOf(s, y) * divOf(s, y) / 4; div = Math.round(div); f.div = div || f.div;
   s.co.you.cash += rent + div; book(s, 'rent', rent + div); Object.assign(s.led, { rent, div, net: s.led.net + rent + div }); s.qtr.net += rent + div;
 }
 function fundWeek(s) {
@@ -52,5 +52,5 @@ function fundStart(s) {
   const f = s.fund = { ...newFund(s), ...s.fund }, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; if (!Number.isInteger(f.seed)) f.seed = 1; if (!Number.isInteger(f.id)) f.id = 1e6; if (!num(f.div, 0, 1e12)) f.div = 0;
   const ok = b => b && Object.hasOwn(PLOT, b.k) && Number.isInteger(b.id) && D[b.d] && num(b.v, 1, 1e9) && num(b.w, 0, s.week) && num(b.x, .5, 2) && !!ASK[b.ask] && Array.isArray(b.u) && b.u.length === PLOT[b.k].u && b.u.every(t => t === null || t && num(t.r, 0, 1e6) && num(t.until, 0, 1e6));
   for (const k of ['own', 'list']) f[k] = Array.isArray(f[k]) ? f[k].filter(ok) : []; f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};
-  for (const y in f.port) if (!Object.hasOwn(STOCK, y) || !f.port[y] || !num(f.port[y].n, 0, 1e12) || !num(f.port[y].cost, 0, 1e13)) delete f.port[y];
+  for (const y in f.port) if (!Object.hasOwn(STOCK, y) && !Object.hasOwn(RSYM, y) || !f.port[y] || !num(f.port[y].n, 0, 1e12) || !num(f.port[y].cost, 0, 1e13)) delete f.port[y];
 }

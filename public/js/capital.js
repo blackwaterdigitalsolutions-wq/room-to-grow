@@ -47,7 +47,7 @@ function optWeek(s) {
   }
 }
 // new shares sold, or bought back, change how many there are
-const reshare = (s, m) => { if (s.pub.on) s.pub.sh = shares(s) * m; };
+const reshare = (s, m) => { if (!s.pub.on) return; s.pub.sh = shares(s) * m; const f = s.raid && s.raid.foe; if (f) { f.pct /= m; f.friend /= m; } };
 function capitalStart(s) {
   if (s.cl === undefined) s.cl = null; const l = s.cl; if (l && !(l.lim > 0 && l.used >= 0)) s.cl = null;
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], o = x && x.opt; if (o && !(GRANT[o.g] && o.n > 0 && o.used >= 0 && o.strike >= 0 && o.w > 0)) x.opt = null; }

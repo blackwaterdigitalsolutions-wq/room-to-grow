@@ -51,7 +51,7 @@ Status is for the full game build in issue #19, read from the code:
 | Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
-| Stock market | Ten companies plus every rival | Have | |
+| Stock market and takeovers | Ten companies plus every rival, each with its owners and quotes. Past half you may run it. Targets fight back, and a public company of yours can be one | Have | |
 | Investment division for the company | The company buys shares with its own money | Have | |
 | Real estate as an investment | Five kinds of building with tenants and rent you set, homes, office floors | Have | |
 | Startups | Startup pitches | Have | |
