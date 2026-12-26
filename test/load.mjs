@@ -28,6 +28,7 @@ const MORE = {
   brands: 'BRAND_UNLOCK,BRAND_TIERS,brandsStart,brandsUnlocked,activeBrands,launchBrandTier,setHotelBrand,hotelFitsBrand,brandHotels,bestFlagFor,brandSupport,brandsWeek,brandsView,brandPull,brandGain,flagBrand,brandFees,BRANDROY,royalty',
   supply: 'SHELF,SPOIL,storeOn,weeksLeft,storeWeeks,spareOf,spareWeeks,spoilOf,openStore,FOODPX,foodBill,sellPrice,sellWorth,sellSpare,GENE,GENEMAX,BREEDWK,breedCost,startBreed,breedGain,bossPay,setBoss,bestCrop,goodTime,farmRun,yieldX,weather,PAYBACK,farmView',
   duties: 'DUTY,CALLS,DO,duties,execTakes,callCost,jobsLeft,allJobs,dutiesWeek,may,execLeft,fixCost,turnOf',
+  players: 'POS,PLAIM,PLOLD,PLBUY,PLSELL,plPay,plFee,plForm,squadEdge,squadCost,plFirst,plSwap,swapPlayer,canRaisePl,raisePlayer,setClubGm,playersYear,playersWeek,playersView,clubWeek,freshClub',
   landmarks: 'MARKOWN,MARKPULL,MARKSTEP,MARKAD,LEGENDS,markSize,markAt,markOpen,markFound,markCost,markHotels,markBusy,markTix,markSegs,markWhy,markStart,markAd,marksWeek,marksStart,markShown,markView',
   museum: 'MUS,MUSMAX,MUSNAME,musYear,musTrim,hang,museumStart,musSay,musRoom',
 };
