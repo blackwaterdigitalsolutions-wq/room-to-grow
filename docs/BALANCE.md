@@ -360,19 +360,19 @@ All of this is bought with personal money (world.js). A player who never touches
 
 | Coach, players, tickets | Money a year | Titles in 4 years | Fans |
 |---|---|---|---|
-| Steady, Regulars, Fair | $875k | 0.40 | 50 |
-| Steady, Rookies, Fair | $1.03M | 0.06 | 41 |
-| Steady, Stars, Fair | $649k | 1.61 | 62 |
-| Teacher, Regulars, Fair | $1.05M | 0.71 | 59 |
-| Showman, Regulars, Fair | $940k | 0.26 | 61 |
-| Steady, Regulars, Dear | $937k | 0.40 | 32 |
-| Teacher, Stars, Cheap | $670k | 2.05 | 87 |
+| Steady, Regulars, Fair | $909k | 1.24 | 50 |
+| Steady, Rookies, Fair | $1.08M | 0.35 | 41 |
+| Steady, Stars, Fair | $511k | 2.80 | 62 |
+| Teacher, Regulars, Fair | $1.04M | 1.70 | 59 |
+| Showman, Regulars, Fair | $971k | 0.89 | 61 |
+| Steady, Regulars, Dear | $971k | 1.24 | 32 |
+| Teacher, Stars, Cheap | $442k | 2.99 | 87 |
 
 Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.
 
 ### The players
 
-Six key players (players.js, #280). Each point of average skill is worth 5% on the odds of every game. Their pay follows skill and is steeper at the top, set so that average skill 3.6, 5 and 6.8 give exactly the odds and the wages that Rookies, Regulars and Stars always had. An older club turns into six players with the same totals. The table above is about $75k a year lower than before the players, about 8%, which is what the general manager spends on swaps.
+Six key players (players.js, #280). Each point of average skill is worth 5% on the odds of every game. Their pay follows skill and is steeper at the top, set so that average skill 3.6, 5 and 6.8 give exactly the odds and the wages that Rookies, Regulars and Stars always had. An older club turns into six players with the same totals. The first row of the table was $941k a year before there were players. The general manager spends a little on swaps.
 
 - Skill grows until 25, holds until 30, then falls. Players retire at 37 and a free youngster takes the place.
 - A swap costs 105% of the new player's price, less 95% of the old one's. Nobody can be sold without a replacement, so free youngsters cannot be sold for money.
@@ -380,11 +380,20 @@ Six key players (players.js, #280). Each point of average skill is worth 5% on t
 
 | How you pick | Money a year | Titles in 12 years | Average skill |
 |---|---|---|---|
-| Never swap anybody | $26.8M | 0.82 | 4.6 |
-| Buy youngsters, trade them in at 26 | $33.5M | 1.27 | 5.0 |
-| Best player on the market, every time | -$1.6M | 7.63 | 8.2 |
+| Never swap anybody | $27.4M | 2.5 | 4.6 |
+| Buy youngsters, trade them in at 26 | $32.7M | 3.4 | 5.0 |
+| Best player on the market, every time | -$11.8M | 10.1 | 8.2 |
 
-The whole club costs $1.00B, so the best trading earns 3.4% a year on it.
+The whole club costs $1.00B, so the best trading earns 3.3% a year on it.
+
+### The leagues
+
+Twelve clubs in three sports (leagues.js, #281). The four clubs of a sport play each other nine times, 27 games, and the most wins takes the title. That replaced the old rule of 18 wins, so titles come about three times as often and the prize for a 3.2% share went from $1M to $400k. The table above has both changes in it.
+
+- Basketball is 1.4 times baseball's money and soccer 0.6 times, for the price, wages, gates, stands and prize. A first share is about $70M or $30M.
+- The other clubs' owners aim for an average skill of 4, 4.7, 5.3 and 6, dealt out at the start of each game.
+- A club gives your hotels in its own city 2% to 6% more guests, as the Gulls always did in Port Avalon. You can own one club in each sport.
+- The leagues roll dice of their own. A game without a club ends exactly the same with any set of leagues. A test checks this.
 
 ## When the money runs out
 

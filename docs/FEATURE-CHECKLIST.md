@@ -60,7 +60,7 @@ Status is for the full game build in issue #19, read from the code:
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
 | Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
-| Own sports teams | The Avalon Gulls: coach, six named players to swap between seasons, a general manager, ticket prices and ballpark | Have | One team. More cities and sports are #281 |
+| Own sports teams | Twelve clubs in twelve cities, in baseball, basketball and soccer, with seasons against each other. Own one in each sport: coach, six named players to swap, a general manager, ticket prices and stands | Have | |
 | University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
 
 ## The game itself
