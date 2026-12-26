@@ -45,9 +45,18 @@
 /* Cities in 3D */
 #city.three{overflow:hidden;display:block}#city.three .street3{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}#city.three .street3:active{cursor:grabbing}#city.three canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .street3 .tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.street3 .tag{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;min-height:0;width:max-content;max-width:210px;padding:3px 9px 3px 4px;border:0;border-radius:9px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap}
-.street3 button.tag::after{content:"";position:absolute;inset:-9px -4px}.street3 .tag b{overflow:hidden;text-overflow:ellipsis;font-weight:600}.street3 .tag svg{flex:none;width:20px;height:20px;padding:2px;border-radius:6px;margin:0}
-.street3 .tag.mine{background:var(--btn);color:#fff}.street3 .tag.mine svg{outline:1.5px solid #fff8}.street3 .tag.on{box-shadow:0 0 0 3px #ffd34d}.street3 .tag.lot,.street3 .tag.place,.street3 .tag.plain{padding-left:9px}.street3 .tag.lot,.street3 .tag.sale{background:#ffd34d;color:#3d2f00}.street3 .tag.place{background:var(--on);color:#fff}.street3 .tag.plain{pointer-events:none}
-.street3 .tag.small{padding:3px;min-width:26px;min-height:26px;justify-content:center}.street3 .tag.small b{display:none}.street3 .tag.small.lot::before,.street3 .tag.small.place::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.street3 .tag{--pole:light-dark(#4a3a2a,#c9bfae);position:absolute;left:0;top:0;pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,auto);align-items:center;gap:0 7px;min-height:0;width:max-content;max-width:210px;padding:0 9px 0 0;border:0;border-radius:3px;background:light-dark(#fffaf0,#f3ead6);color:#22312f;font-size:14px;font-weight:700;line-height:1.15;white-space:nowrap;text-align:left;box-shadow:0 0 0 1.5px var(--rim,#22312f)}
+/* a sign on a post, planted on the roof it names */
+.street3 .tag::before{content:"";position:absolute;left:50%;top:100%;width:3px;height:9px;margin-left:-1.5px;background:var(--rim,#22312f)}
+.street3 button.tag::after{content:"";position:absolute;inset:-9px -4px}.street3 .tag b{overflow:hidden;text-overflow:ellipsis;font-weight:700;padding:5px 0}.street3 .tag svg{flex:none;width:24px;height:100%;min-height:26px;padding:0 4px;border-radius:2px 0 0 2px;margin:0;grid-row:1/3}
+.street3 .tag small{grid-column:2;font-size:12px;font-weight:600;padding:0 0 5px;margin-top:-4px;line-height:1.1}
+.street3 .tag.mine{color:#fff;--rim:#fff}.street3 .tag.mine svg{border-right:1.5px solid #fff8}.street3 .tag.on{box-shadow:0 0 0 1.5px #22312f,0 0 0 5px #ffd34d}
+.street3 .tag.sale small{background:#c93a26;color:#fff;margin:0 -9px 0 -7px;padding:3px 9px 3px 7px;font-weight:800}.street3 .tag.sale b{padding:4px 0}
+/* places wear a green road sign, and an empty lot has a surveyor's stake */
+.street3 .tag.lot,.street3 .tag.place,.street3 .tag.plain{display:block;padding:0 9px}.street3 .tag.lot b,.street3 .tag.place b,.street3 .tag.plain b{display:block;padding:4px 0}
+.street3 .tag.place{background:#14603f;color:#fff;--rim:#14603f;border-radius:5px;outline:1.5px solid #ffffffd0;outline-offset:-3.5px}
+.street3 .tag.lot{background:#ffd34d;color:#3d2f00;--rim:#7a5c00;clip-path:none}.street3 .tag.plain{pointer-events:none}
+.street3 .tag.small{padding:0;min-width:26px;min-height:26px;width:26px;display:grid;grid-template-columns:1fr;place-items:center}.street3 .tag.small svg{width:26px;height:26px;border-radius:2px;border:0;grid-row:auto}.street3 .tag.small b,.street3 .tag.small small{display:none}.street3 .tag.small.lot{width:16px;min-width:16px;min-height:16px;transform-origin:50% 100%}.street3 .tag.small.place{width:20px;min-width:20px;min-height:20px;outline-offset:-4px}
 .street3 .pop3{position:absolute;left:50%;bottom:100%;font:800 18px/1 Figtree,sans-serif;color:#17695c;-webkit-text-stroke:4px #fff;paint-order:stroke;transform:translateX(-50%);animation:pop3 1.7s ease-out both;pointer-events:none}.street3 .pop3.dn{color:#b93522}@keyframes pop3{0%{opacity:0;translate:0 14px}20%,75%{opacity:1}100%{opacity:0;translate:0 -30px}}
 .street3 .zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}.street3 .zoom button{width:44px;height:44px;padding:0;border:0;font-size:22px}
+.street3 .tag b:last-child{grid-row:1/3}
