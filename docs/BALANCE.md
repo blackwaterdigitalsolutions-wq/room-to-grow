@@ -923,3 +923,9 @@ The existing brand (`s.brand`) stays the first brand in the family with unchange
 | Luxury (`lux`) | $100k | $500 | 12.0% | Grand hotel, cond 80+, rep 75+, spa/restaurant/lounge |
 
 Assigning an off-brand hotel pulls strength down (`-22` per mismatch toward target) while fitting hotels lift it (`+8`). A game that never launches an extra tier plays out identically week for week.
+
+## Own the street (#208)
+
+A street is yours while you own every open hotel on it and at least 3 of them (`YOURS_MIN`). It draws 3% more guests (`YOURS_DEM = 0.03`) and nothing else. For scale, neighborhoods move a street between `0.928x` and `1.084x`.
+
+`npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.

@@ -79,7 +79,7 @@ Count: 39 have, 2 part, 3 no.
 
 ## Extras beyond the genre
 
-Haggling with sellers who have personalities, inspections, franchising, corporate contracts, an event calendar, an economy cycle, starting stories, characters, endings, fame, and a rich list.
+Haggling with sellers who have personalities, inspections, franchising, corporate contracts, an event calendar, an economy cycle, starting stories, characters, endings, fame, a rich list, and postcards of your city to save or share.
 
 ## Suggested order for the gaps
 
