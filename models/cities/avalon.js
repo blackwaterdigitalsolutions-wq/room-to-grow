@@ -1,6 +1,6 @@
 // Port Avalon: a harbor town. Streets run on the same two lines as everywhere, but no two blocks are alike: a boat basin cuts in from the sea,
 // a canal bends around the old quay, and streets stop where something is in the way. x runs down to the right of the screen, z down to the left.
-import { T, Kit, make, mix, ease, clamp, neon, pools, random, south, east, traffic, islands, blocksOf, paint, homes, along, dressed, rail, bridge, lay, rect } from '../tools.js';
+import { T, Kit, make, mix, ease, clamp, neon, pools, random, south, east, traffic, islands, blocksOf, paint, homes, along, dressed, rail, bridge, lay, rect, grow, round } from '../tools.js';
 
 const Q = Math.PI / 2;
 const BLOCKS = [[-306, -166, -257, -122], [-244, -166, -150, -122], [-137, -166, -43, -122], [-23, -166, 71, -122], [84, -166, 172, -122], [185, -166, 300, -122],
@@ -19,17 +19,17 @@ const plan = {
 };
 export const city = {
   order: [0, 1, 2], styles: [['starter', 'modern', 'city'], ['city', 'modern', 'old', 'starter'], ['resort', 'old', 'resort', 'modern']], plan,
-  open: [16, 46, 250], lim: { x: [-250, 260], z: [-190, 200] },
+  open: [16, 46, 250], lim: { x: [-250, 260], z: [-190, 262] },
   spots: () => ({ bank: [212, -81, 27], club: [-254, 92, 22], hall: [2, -80, 44], exchange: [260, -80, 53], auction: [57, 28, 24], deals: [89, 30, 17], home: [-220, -64, 19] }),
   gifts: () => ({ school: [210, -23, 0], library: [250, -23, 0], wing: [192, 34, 0] }),
   build
 };
 // the shore, clockwise from the far right. Corners are square, like a quay
-const SHORE = [[900, -900], [900, -260], [312, -260], [312, 12], [236, 12], [236, 196], [100, 196], [100, 58], [34, 58], [34, 208], [-111, 208], [-111, 24], [-900, 24], [-900, -900]], ISLE = [[-900, 48], [-137, 48], [-137, 158], [-320, 158], [-320, 196], [-900, 196]];
+const SHORE = [[900, -900], [900, -260], [312, -260], [312, 12], [236, 12], [236, 196], [100, 196], [100, 58], [34, 58], [34, 208], [-111, 208], [-111, 24], [-900, 24], [-900, -900]], REST = [[84, 232], [172, 232], [172, 293], [84, 293]], ISLE = [[-900, 48], [-137, 48], [-137, 158], [-320, 158], [-320, 196], [-900, 196]];
 
 function build({ town, scene, slab, bag, calm }) {
   const B = bag(120), rnd = random(41), kept = {}, put = (id, x, z, ry = 0, y = .15, s = 1) => B.add(kept[id] = kept[id] || make(id), x, z, ry, y, s);
-  const sea = slab(2600, 2600, 0, 0, '#2f93b5', -2.6, .3), shoal = islands(town, [SHORE, ISLE]);
+  const sea = slab(2600, 2600, 0, 0, '#2f93b5', -2.6, .3), shoal = [...islands(town, [SHORE, ISLE]), ...islands(town, [REST], { road: '#d3c8b2' })]; lay(town, round(grow(REST, -1.4), 8), .09, '#9dbb6c'); // the last one is for the landmark, see landmarks.js
   for (const p of [[[-900, -900], [900, -900], [900, -262], [312, -262], [312, -172], [-312, -172], [-312, 24], [-900, 24]], [[-900, 48], [-312, 48], [-312, 158], [-320, 158], [-320, 196], [-900, 196]]]) lay(town, p, .07, '#86b566');
   const curb = blocksOf(town, BLOCKS); paint(town, BLOCKS, STREETS);
   // the beaches at the end of town, and the promenades behind them
@@ -76,7 +76,7 @@ function build({ town, scene, slab, bag, calm }) {
   const glow = []; for (const [x0, z0, x1, z1, s] of [[-98, 182, 30, 182, 12], [30, 62, 30, 176, 19], [104, 62, 104, 160, 19], [-107, 34, -107, 176, 20], [-20, -61, 296, -61, 25], [-240, -121, 296, -121, 26], [-20, 0, 296, 0, 28], [116, 166, 220, 166, 13]]) { const l = Math.hypot(x1 - x0, z1 - z0); for (let u = s / 2; u < l; u += s) glow.push([x0 + (x1 - x0) * u / l, z0 + (z1 - z0) * u / l, 9, '#ffc873']); } for (let i = 0; i < 7; i++) glow.push([-48, 212 + i * 10, 9, '#ffd08a', 1]); glow.push([wx, wz - 3, 27, '#ff9d6b', 1], [2, -64, 18, '#ffd9a0'], [228, 214, 24, '#fff0c0', 2]); const lights = pools(town, glow, .62);
   const rim = neon(wheel, k => { for (let i = 0; i < 48; i++) { const t = i * Math.PI / 24; for (const e of [-1.8, 1.8]) k.ball(.5, Math.sin(t) * 20.4, Math.cos(t) * 20.4, e, ['#ffd45c', '#ff6b57', '#59d6d6', '#ff8fc0'][i >> 2 & 3], 0); } for (let i = 0; i < 12; i++) for (let j = 1; j < 6; j++) { const t = i * Math.PI / 6; k.ball(.3, Math.sin(t) * j * 3.3, Math.cos(t) * j * 3.3, 1.9, '#fff0c0', 0); } }, 0);
   const cabs = Array.from({ length: 12 }, (_, i) => { const k = new Kit(); k.cyl(1.5, 1.3, 2, 0, -3, 0, C[i % 4], 10).cyl(1.7, 1.7, .3, 0, -.6, 0, '#ffffff', 10).box(.14, 1.8, .14, 1.2, -1.4, 0, '#ffffff').box(.14, 1.8, .14, -1.2, -1.4, 0, '#ffffff'); const g = k.done('cab'); group.add(g); return g; });
-  const boats = [[-190, 214, 2], [70, 236, -1.6], [150, 262, 1.8], [290, 120, 1.6]].map(([x, z, v], i) => { const k = new Kit(); k.slab([[-6, 1.6], [6.4, 1.9], [4.6, 0], [-5.4, 0]], 3.4, 0, 0, 0, i === 2 ? '#24415c' : '#ffffff', .1).box(4, 1.2, 2.2, -2, 1.7, 0, i === 2 ? '#ffffff' : '#c4452f').cyl(.12, .12, 11, .6, 1.6, 0, '#7a5a3a', 6).slab([[1, 0], [5.4, 0], [1, 9]], .1, 0, 3, 0, '#fff8e8').slab([[.2, 0], [-4.4, 0], [.2, 8]].reverse(), .1, 0, 3, 0, ['#f3ead6', '#e9a820', '#f3ead6', '#d63d2a'][i]); const g = k.done('boat'); g.userData = { v, x, z }; group.add(g); return g; });
+  const boats = [[-190, 214, 2], [70, 330, -1.6], [250, 292, 1.8], [290, 120, 1.6]].map(([x, z, v], i) => { const k = new Kit(); k.slab([[-6, 1.6], [6.4, 1.9], [4.6, 0], [-5.4, 0]], 3.4, 0, 0, 0, i === 2 ? '#24415c' : '#ffffff', .1).box(4, 1.2, 2.2, -2, 1.7, 0, i === 2 ? '#ffffff' : '#c4452f').cyl(.12, .12, 11, .6, 1.6, 0, '#7a5a3a', 6).slab([[1, 0], [5.4, 0], [1, 9]], .1, 0, 3, 0, '#fff8e8').slab([[.2, 0], [-4.4, 0], [.2, 8]].reverse(), .1, 0, 3, 0, ['#f3ead6', '#e9a820', '#f3ead6', '#d63d2a'][i]); const g = k.done('boat'); g.userData = { v, x, z }; group.add(g); return g; });
   const plane = jet('#d63d2a'); group.add(plane); let flight = calm ? .06 : .3;
   return { group, curb, move(clock, dt) {
     const t = clock * .09; wheel.rotation.z = -t; cabs.forEach((c, i) => { const a = t + i * Math.PI / 6; c.position.set(wx + Math.sin(a) * 20.3, H + 1.6 + Math.cos(a) * 20.3, wz); });

@@ -53,7 +53,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8bb35c').box(34, .06, 2.2, 0, .1, 3, PATH).box(2.2, .06, 32, -4, .1, 0, PATH); for (const [x, z, h] of [[-12, -8, 1.2], [6, -8, 1], [11, -9, 1.3], [-12, 11, 1]]) { k.cyl(.25, .3, 1.2, x, .1, z, '#6f5140', 5); for (let i = 0; i < 3; i++) k.cone((2.2 - i * .55) * h, 2.7 * h, x, .9 + i * 1.6 * h, z, i % 2 ? '#3f7a4c' : '#356b43', 7); } /* evergreens, right in every season */ for (const x of [2, 10]) k.box(2.6, .16, .8, x, .6, 6, WOOD).box(2.6, .7, .12, x, .8, 6.4, WOOD); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [-40, -40, 260] : [0, -50, 190],
-  lim: { x: [-330, 150], z: [-230, 205] },
+  lim: { x: [-330, 150], z: [-230, 292] },
   spots: () => ({ bank: [38, 103, 14], hall: [3, 103, 27], deals: [-271, 81, 13] }),
   gifts: () => ({ school: [-67, 153, 0], library: [21, 153, 0], wing: [109, 153, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

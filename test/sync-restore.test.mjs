@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 // validation and restore code in Node with the same ordered rule scripts as the page.
 const read = f => readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
 const html = read('index.html'), scripts = [...html.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
-const rules = scripts.slice(scripts.indexOf('js/engine.js'), scripts.indexOf('js/brands.js') + 1).map(read).join('\n');
+const rules = scripts.slice(scripts.indexOf('js/engine.js'), scripts.indexOf('js/landmarks.js') + 1).map(read).join('\n');
 const ui = read('js/ui.js'), validation = ui.slice(ui.indexOf('  const clean ='), ui.indexOf('  let loaded')), done = ui.match(/  const done = .*?;\n/)[0], apply = ui.slice(ui.indexOf('  function applySync(data)'), ui.indexOf('  // the synced games replace'));
 function fixture() {
   const stored = new Map(), SLOTS = [1, 2, 3], slotKey = n => 'roomtogrow' + n;
