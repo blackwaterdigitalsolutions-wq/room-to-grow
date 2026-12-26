@@ -1,0 +1,6 @@
+/* The board for owning a whole street, on the hotel Run tab. Follows docs/DESIGN.md. */
+.yours-board p{margin:0 0 8px}
+.yours-board label{display:block;font-size:13.5px;font-weight:600;margin:4px 0}
+.yours-board .row{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}
+.yours-board .row input{flex:1 1 0;min-width:0}
+.yours-board .row button{flex:0 0 auto}

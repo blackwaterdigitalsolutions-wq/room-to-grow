@@ -947,3 +947,9 @@ An offer showed the room sales lost by moving guests out, but accepting it paid 
 ## Rival moods and land prices (#209, #207)
 
 As first built, nothing could raise a rival's mood, so Friendly was out of reach, and the lower land price on a rough street was shown but never charged. Now buying a hotel from a rival is worth 10 points, or 20 when it is short of cash, and beating one to a hotel it was about to buy costs 15. The mood moves what a rival's board wants by -3% or +4%, and the land part of a new build follows the street. 60 games each on Standard, The Starlite, on the same seeds, before and after: every strategy's wins are within 3 points and its busts within 4. Steady and full are the same (97% and 85%), and person is the same (52%, 8% bust).
+
+## Own the street (#208)
+
+A street is yours while you own every open hotel on it and at least 3 of them (`YOURS_MIN`). It draws 3% more guests (`YOURS_DEM = 0.03`) and nothing else. For scale, neighborhoods move a street between `0.928x` and `1.084x`.
+
+`npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.
