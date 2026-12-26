@@ -129,6 +129,7 @@
       ${sec('money', 'During events')}${seg('surge', ['Same rate', 'Add 20%', 'Add 40%'], h.surge || 0, [0, 20, 40])}<p class="soft hint">${nextOn(h.d)}</p>
       ${TAB.promo.html(h)}
       ${h.con ? `${sec('money', 'Contract', wks(Math.max(0, h.con.until - S.week)) + ' left')}<p><b>${h.con.n}</b> has ${h.con.rooms} rooms for ${h.con.w} at $${h.con.rate} a night, ${wks(Math.max(0, h.con.until - S.week))} left. They leave if reputation drops under ${h.con.rep - 10}.</p>` : ''}
+      ${TAB.desk.html(h)}
       ${sec('house', 'What guests say')}${revs(h)}
       ${TAB.regulars.html(h)}`;
     }
