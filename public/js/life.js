@@ -197,7 +197,7 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   benStart(s);
   stdStart(s);
   bankStart(s);
-  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
+  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); agendaStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
