@@ -37,7 +37,7 @@ function moveHq(s, how = 'own') {
   q.next = { lv: n.lv, how: how === 'rent' ? 'rent' : 'own', rent: n.rent, dep: how === 'rent' ? n.dep : 0 }; q.w = MOVE; return true;
 }
 function arrive(s) { // the old place is sold, or its deposit comes back
-  const q = s.hq, n = q.next || { lv: Math.min(q.lv + 1, 3), how: 'own', rent: 0, dep: 0 }; s.co.you.cash += hqHeld(s); book(s, 'office', hqHeld(s)); Object.assign(q, { lv: n.lv, how: n.how, rent: n.rent, dep: n.dep, since: s.week, next: null, floors: Array(n.how === 'own' ? HQ[n.lv].spare : 0).fill(null) });
+  const q = s.hq, n = q.next || { lv: Math.min(q.lv + 1, 3), how: 'own', rent: 0, dep: 0 }; s.co.you.cash += hqHeld(s); book(s, 'office', hqHeld(s)); Object.assign(q, { lv: n.lv, how: n.how, rent: n.rent, dep: n.dep, since: s.week, next: null, floors: Array(n.how === 'own' ? HQ[n.lv].spare : 0).fill(null) }); hang(s, 'office', { lv: n.lv });
 }
 // the building you are in now: buy it from the landlord, or sell it and stay as a tenant
 const buyCost = (s, loan) => { const p = hqPrice(s, s.hq.lv), l = loan ? hqLoan(s, s.hq.lv) : 0; return { price: p, loan: l, cash: p - l - s.hq.dep }; };
@@ -57,13 +57,13 @@ function floorsWeek(s) {
 }
 const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) + acaRun(s) : 0;
 // ---------- executives ----------
-// each one runs up to three jobs. You choose which, how much they may spend in a year, and how much cash they must leave
+// each one runs jobs for you, three here and the rest in duties.js. You choose which, how much they may spend in a year, and how much cash they must leave
 const EXEC = {
   coo: { n: 'Chief operating officer', s: 'COO', r: 'ops', d: 'Runs the hotels day to day.', jobs: { care: ['Repairs and refreshes', 'Even where there is no manager.'], staff: ['Hiring managers', 'Fills empty desks, trains people and keeps them happy.'], rates: ['Room rates', 'Turns on managed rates everywhere.'] } },
-  cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'Whenever you owe more than 45% of what your hotels are worth.'], lock: ['Locking good rates', 'When bank rates are low.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
-  cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
+  cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'Whenever you owe more than 45% of what your hotels are worth. The credit line comes first.'], lock: ['Locking good rates', 'When bank rates are low, or the bank offers you a deal.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
+  cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand. Also picks which hotels carry your other brands.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
   cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Keeps trying new ideas until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } },
-  chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before a manager, a lead or an executive walks out.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
+  chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before somebody walks out, and answers when a rival wants your people.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
 const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }], KEEP = [1e5, 5e5, 2e6];
 const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r, d = s) { const k = +clamp(1.5 + rnd(d) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); const p = { r, k, name: FIRST[rnd(d) * FIRST.length | 0] + ' ' + LAST[rnd(d) * LAST.length | 0], face: rnd(d) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(d) * .25) / 10) * 10, mood: 68 }; return { ...p, ...barsOf(p) }; }
@@ -122,12 +122,12 @@ const RUN = {
   } };
 function hqWeek(s) {
   const q = s.hq; if (q.w && !--q.w) { arrive(s); newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
-  if (!q.lv) return; floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
+  if (!q.lv) return; dutiesWeek(s); floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
   for (const r in EXEC) {
     const x = q.exec[r]; if (!x) continue; const on = jobsOn(x); x.k = Math.min(10, x.k + .008);
     x.mood += (execAim(s, x) - x.mood) * .05; execGrow(s, x, on);
     if (x.mood < quitAt(x)) { say(s, `${x.name}, your ${EXEC[r].s}, quit.`, 'bad'); q.exec[r] = null; continue; }
-    if (s.co.you.cash > 0 && rnd(s) < .4 + x.k * .06) RUN[r](s, x);
+    if (s.co.you.cash > 0 && rnd(s) < .4 + x.k * .06) { RUN[r](s, x); duties(s, r, x); }
   }
   if (q.now.length) say(s, `${q.now.length > 3 ? `Your executives handled ${q.now.length} things. ${q.now.slice(0, 2).join('. ')}` : q.now.join('. ')}.`, 'good'); q.now = [];
 }

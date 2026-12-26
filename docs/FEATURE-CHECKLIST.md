@@ -25,14 +25,14 @@ Status is for the full game build in issue #19, read from the code:
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
 | Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
-| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city | Have | |
+| Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city, a farm store with leftovers to sell or hold, better varieties, and a farm manager | Have | |
 
 ## Running the company
 
 | Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
-| Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
+| Executives (COO, CFO, CTO, CMO) | Five executives who take over the hands-on work you choose, everyday calls included. Buying, building, politics, money moves and people at the top stay with you | Have | |
 | Stock options for executives | Three sizes of grant once public. They vest over four years, and your share shrinks as they are used | Have | |
 | Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases. You can call a meeting and set its agenda | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
@@ -59,7 +59,7 @@ Status is for the full game build in issue #19, read from the code:
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
 | Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
-| Own sports teams | The Avalon Gulls: coach, players, ticket prices and ballpark | Have | One team |
+| Own sports teams | The Avalon Gulls: coach, six named players to swap between seasons, a general manager, ticket prices and ballpark | Have | One team. More cities and sports are #281 |
 | University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
 
 ## The game itself

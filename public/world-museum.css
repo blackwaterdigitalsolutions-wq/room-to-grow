@@ -1,0 +1,15 @@
+/* The company museum: one long papered hallway with a picture rail, a light over each piece and a brass plate under it. See docs/DESIGN.md */
+.mhall{--wall:light-dark(#7a2e38,#3f1a22);--stripe:light-dark(#722a34,#39171e);--dado:light-dark(#efe3c8,#4a3f36);--rail:light-dark(#fff6e0,#6b5a48);--floor:light-dark(#b98754,#4d3524);
+ position:relative;list-style:none;margin:0 -20px 18px;padding:0 26px;display:flex;align-items:stretch;gap:34px;overflow-x:auto;height:clamp(400px,58dvh,560px);overscroll-behavior-x:contain;
+ background:linear-gradient(var(--rail) 0 5px,#0003 5px 7px,#0000 7px) 0 34px/100% 7px no-repeat local,linear-gradient(#0000 calc(100% - 84px),var(--rail) 0 calc(100% - 78px),var(--dado) 0 calc(100% - 34px),#0003 0 calc(100% - 32px),var(--floor) 0) local,repeating-linear-gradient(90deg,var(--wall) 0 17px,var(--stripe) 17px 34px) local}
+.mhall li{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:52px 0 98px;position:relative}
+.mhall li>svg{display:block;height:auto;max-width:none;filter:drop-shadow(0 5px 4px #0006)}
+.mhall li:not(.yr,.next)::before{content:'';position:absolute;inset:40px -30px 84px;background:radial-gradient(ellipse 60% 62% at 50% 42%,#ffe9b84d,#ffe9b800);pointer-events:none}
+.mhall li>*{position:relative}
+.mhall p{margin:0;max-width:210px;padding:7px 13px 8px;background:linear-gradient(#e9c878,#d3a94f);color:#33240a;border-radius:2px;text-align:center;line-height:1.25;box-shadow:0 2px 3px #0005}.mhall p b{display:block;font-size:15px}.mhall p span{display:block;font-size:14px}.mhall small{display:block;margin-top:1px;font-size:13px;font-weight:600}
+.mhall .yr b{writing-mode:vertical-rl;transform:rotate(180deg);font:700 30px/1 "Oleo Script",cursive;color:#e9c878}.mhall .yr{padding-inline:2px}
+.mhall .next i{width:120px;height:150px;border:2px dashed #e9c87899}.mhall .next p{background:none;box-shadow:none;color:#f0dcae;font-size:14px}
+.mgo{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:600}.mgo .pick{width:auto}
+/* a phone held sideways: the lower wall goes, so a whole piece fits */
+@media(max-height:460px){.mhall{height:330px;background:linear-gradient(var(--floor) 0 0) 0 100%/100% 12px no-repeat local,repeating-linear-gradient(90deg,var(--wall) 0 17px,var(--stripe) 17px 34px) local}.mhall li{padding:14px 0 26px}.mhall li:not(.yr,.next)::before{inset:0 -30px 12px}}
+@media(min-width:600px){.mhall{margin-inline:0;border-radius:8px}}
