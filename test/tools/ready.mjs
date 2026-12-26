@@ -9,6 +9,7 @@ export function ready(opts = {}) {
     scen = 'starlite',
     week = 100,
     hotels = 3,
+    away = 0, // how many of those hotels are in the next city, which gets an office
     city = 0,
     cash = 2e7,
     debt = 0,
@@ -31,6 +32,7 @@ export function ready(opts = {}) {
   if (Array.isArray(openCities)) {
     for (const c of openCities) if (!s.cities.includes(c)) s.cities.push(c);
   }
+  if (away && !s.cities.includes(city + 1)) s.cities.push(city + 1);
   const need = Math.max(0, hotels - G.mine(s).length);
   if (need > 0) {
     const pool = [
@@ -38,7 +40,8 @@ export function ready(opts = {}) {
       ...s.hotels.filter(h => h.o === 'ind' && !h.work && G.cityOf(h) !== city && s.cities.includes(G.cityOf(h))),
       ...s.hotels.filter(h => h.o === 'ind' && !h.work && !s.cities.includes(G.cityOf(h))),
     ];
-    for (const h of pool.slice(0, need)) {
+    const next = away ? pool.filter(h => G.cityOf(h) === city + 1).slice(0, away) : [];
+    for (const h of [...pool.filter(h => !next.includes(h)).slice(0, need - next.length), ...next]) {
       h.o = 'you';
       h.ask = 0;
       h.flag = null;
