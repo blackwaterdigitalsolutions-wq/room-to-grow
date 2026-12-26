@@ -1,6 +1,84 @@
 // Room to Grow: marketing, for one hotel and for the whole company. Rules only, no drawing.
-// h.ads is the old setting and stays readable. With nothing running, every function here changes nothing.
-const promoStart = s => { };
-const promoWeek = s => { };
-const promoPull = (s, h) => 0; // added to a hotel's pull, .1 is 10% more guests
-const promoCost = (s, h) => 0; // what one hotel pays for its own marketing in a week
+// h.promo[k] is one campaign at a hotel, s.promo.on[k] one that the company runs for every hotel: { l: level, r: how well known it is by now, w: week it started, n: rooms sold a week back then }.
+// h.ads is the old ad deal. A save that has one keeps its exact cost and effect until the player ends it, and it is no longer sold. With nothing running, every function here changes nothing.
+const REACH = [0, .5, .8, 1], PRICE = [0, 1, 2, 3.2]; // three times the money never buys three times the guests
+const LEVEL_N = ['Off', 'Small', 'Medium', 'Large'];
+// s: pull on business, leisure and groups at full reach. up and down: how much of the way it moves each week. It never fades slower than it builds, so stopping early is no trick
+// c: weekly price of the small one, for each dollar a full house takes in a week. cut: part of the room money that goes with it
+const PROMO = {
+  board: { n: 'Highway billboard', c: .0125, s: [.17, .17, .03], up: .12, down: .15, d: 'Drivers who had not picked a place yet.', tip: 'Best for a motel. Takes about two months to sink in.' },
+  writer: { n: 'Travel writer visits', c: .014, s: [.05, .27, .04], up: 0, down: .08, d: 'A free stay, and then an honest story.', tip: 'They write what they see. A worn hotel gets a bad story.' },
+  wedding: { n: 'Wedding packages', c: .0125, s: [0, .05, .85], up: .15, down: .2, d: 'Forty cousins, two nights, one cake.', tip: 'Needs a ballroom, a garden or a restaurant. Best in spring and summer.' },
+  radio: { n: 'Local radio', c: .0135, s: [.09, .2, .12], up: .5, down: .6, d: 'A jingle by Friday, guests by Saturday.', tip: 'Best with rooms to fill, or when an event is on. Forgotten in two weeks.' },
+  deal: { n: 'Seasonal deals', c: .002, s: [.07, .36, .26], up: .4, down: .5, cut: [0, .032, .06, .09], d: 'Stay three nights, pay for less.', tip: 'Best out of season. Guests who would have come anyway take the deal too.' } };
+const REACHOUT = {
+  brand: { n: 'Brand campaign', c: .0115, s: [.08, .09, .08], up: .08, down: .1, d: 'Your name in every city, week after week.', tip: 'Builds brand strength, and a strong brand makes it work better. Needs a brand.' },
+  loyal: { n: 'Loyalty program', c: .004, s: [.26, .07, .03], up: .05, down: .08, cut: [0, .007, .013, .02], d: 'The tenth night is on the house.', tip: 'Best with many hotels in several cities. Slow to build. Free nights cost a little of every stay.' },
+  book: { n: 'Booking platforms', c: .0005, s: [.1, .28, .16], up: .5, down: .7, cut: [0, .035, .063, .092], d: 'Top of the page when somebody searches.', tip: 'Best for hotels with empty rooms. The platform keeps a cut of what it sells.' },
+  sponsor: { n: 'Sponsorships', c: .011, s: [.07, .12, .16], up: .1, down: .14, d: 'Your sign at the races, the fair and the marathon.', tip: 'Best in cities with events on. A sponsored team can embarrass you.' } };
+const promoDef = k => PROMO[k] || REACHOUT[k], onOf = (s, h, k) => PROMO[k] ? h && h.promo && h.promo[k] : s.promo && s.promo.on[k];
+const fullTake = h => h.rooms * 7 * D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * .9; // what a full house takes in a good week, so a bigger hotel buys bigger campaigns
+const clampStory = h => clamp((h.cond * .5 + h.rep * .5 - 55) / 20, -1, 1); // what a writer makes of the place: under 55 the story is a bad one
+const VENUE = { ball: 1, garden: .75, dine: .4, conf: .3 };
+// how well a campaign suits this hotel this week: 1 is normal
+function promoFit(s, h, k) {
+  const occ = h.occ || 0, busy = s.boost && s.boost[h.d] > 1, own = mine(s).length;
+  if (k === 'board') return [0, 1.15, .85, .5][h.t];
+  if (k === 'wedding') return clamp(h.am.reduce((a, x) => a + (VENUE[x] || 0), 0), .08, 1.3) * (1 + .35 * Math.cos((s.week - 24) / 52 * 2 * Math.PI));
+  if (k === 'radio') return clamp(1.7 - occ, .7, 1.3) * (busy ? 1.3 : 1);
+  if (k === 'deal') return clamp(1 + (1 - season(h.d, s.week)) * 2.2, .35, 1.6);
+  if (k === 'brand') return s.brand ? .6 + s.brand.str / 100 : 0;
+  if (k === 'loyal') return clamp(.25 + own * .1 + new Set(mine(s).map(cityOf)).size * .1, .35, 1.3) * clamp(h.rep / 65, .5, 1.25);
+  if (k === 'book') return clamp(1.75 - occ, .75, 1.35);
+  if (k === 'sponsor') return busy ? 1.8 : .85;
+  return 1;
+}
+const promoSat = (x, ads) => x > 0 ? x / (1 + (x + ads) / .7) : x; // each one more adds less
+function promoRaw(s, h) {
+  if (h.o !== 'you') return 0; let mix = null, x = 0;
+  const add = (k, e) => { if (!e || !e.r) return; if (!mix) { const g = segs(h, h.rate), t = g.reduce((a, b) => a + b, 0) || 1; mix = g.map(v => v / t); } x += e.r * promoFit(s, h, k) * promoDef(k).s.reduce((a, v, i) => a + v * mix[i], 0); };
+  if (h.promo) for (const k in h.promo) add(k, h.promo[k]); if (s.promo) for (const k in s.promo.on) add(k, s.promo.on[k]); return x;
+}
+const promoPull = (s, h) => { const x = promoRaw(s, h); return x ? promoSat(x, ADS[h.ads].b) : 0; }; // added to a hotel's pull, .1 is 10% more guests
+// the bill at one hotel for one campaign: the price, and any cut of last week's room money. A company campaign is split over your open hotels by size
+const promoFee = (h, k, l) => Math.round(fullTake(h) * promoDef(k).c * PRICE[l] / 10) * 10;
+const promoCut = (h, k, l) => promoDef(k).cut ? Math.round((h.nights || 0) * h.rate * promoDef(k).cut[l]) : 0;
+const promoBill = (h, k, l) => l ? promoFee(h, k, l) + promoCut(h, k, l) : 0;
+function promoCost(s, h) { // what one hotel pays for marketing in a week, with its part of what the company runs
+  if (h.o !== 'you') return 0; let x = 0; if (h.promo) for (const k in h.promo) x += promoBill(h, k, h.promo[k].l); if (s.promo) for (const k in s.promo.on) x += promoBill(h, k, s.promo.on[k].l); return x;
+}
+// ---------- what it does: the rules worked out with it and without it ----------
+const promoSpots = (s, h, k) => mine(s).filter(x => !shut(x) && (!PROMO[k] || x.d === h.d)); // your other hotels on the street count too, since some guests only move over
+function promoWorth(s, h, k, e, f) { // e: the campaign as it would stand. Rooms sold and dollars a week it adds, before its price
+  const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, was = box[k], hs = promoSpots(s, h, k), look = v => { if (v) box[k] = v; else delete box[k]; return hs.reduce((a, x) => [a[0] + forecast(s, x, x.rate) * full(x), a[1] + profitAt(s, x, x.rate) + promoCost(s, x)], [0, 0]); };
+  const on = look(e), off = look(null); if (was) box[k] = was; const paid = PROMO[k] ? promoBill(h, k, e.l) : hs.reduce((a, x) => a + promoBill(x, k, e.l), 0); return { nights: Math.round(on[0] - off[0]), gross: Math.round(on[1] - off[1]), cost: paid, net: Math.round(on[1] - off[1]) - paid };
+}
+const VISITS = [0, .1, .2, .3], TALE = [0, .59, .84, .98]; // chance of a visit each week, and how much of a story is around on average
+const promoSteady = (h, k, l) => k === 'writer' ? TALE[l] * clampStory(h) : REACH[l];
+const promoPlan = (s, h, k, l) => promoWorth(s, h, k, { l, r: promoSteady(h, k, l) }); // once it is as well known as it will get
+const promoNow = (s, h, k) => { const e = onOf(s, h, k); return e ? promoWorth(s, h, k, e) : null; };
+function setPromo(s, h, k, l) {
+  if (!promoDef(k) || ![0, 1, 2, 3].includes(l) || k === 'brand' && l && !s.brand) return false; if (PROMO[k] && (!h || h.o !== 'you' || h.work && h.work.k === 'build')) return false;
+  const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, e = box[k]; if ((e ? e.l : 0) === l) return false;
+  const sold = Math.round((PROMO[k] ? [h] : mine(s)).reduce((a, x) => a + (x.nights || 0), 0));
+  if (!l) { if (e.r) e.l = 0; else delete box[k]; } else if (e && e.l) e.l = l; else box[k] = { l, r: e ? e.r : 0, w: s.week, n: sold };
+  return true;
+}
+const stopAds = h => { if (!h.ads) return false; h.ads = 0; return true; }; // ends the old ad deal for good
+// ---------- the week ----------
+const promoRoll = s => rnd(s.promo); // its own dice, so a game without marketing plays out as it always did
+function promoStep(k, e) { const d = promoDef(k), to = k === 'writer' ? 0 : REACH[e.l]; e.r += (to - e.r) * (to > e.r ? d.up : d.down); if (Math.abs(e.r) < .02 && !e.l) return true; }
+function promoWeek(s) {
+  if (!s.promo) return;
+  for (const h of s.hotels) { const p = h.promo; if (!p) continue; if (h.o !== 'you') { delete h.promo; continue; }
+    for (const k in p) { const e = p[k]; if (shut(h)) { e.r *= 1 - PROMO[k].down; continue; } if (promoStep(k, e)) { delete p[k]; continue; }
+      if (k === 'writer' && e.l && promoRoll(s) < VISITS[e.l]) { const q = clamp(clampStory(h) + (promoRoll(s) - .5) * .5, -1, 1); e.r = clamp(e.r * .4 + q * .8, -1, 1); say(s, q > .15 ? `A travel writer loved ${h.name}.` : q < -.15 ? `A travel writer stayed at ${h.name} and wrote about the stains.` : `A travel writer called ${h.name} fine. Just fine.`, q > .15 ? 'good' : q < -.15 ? 'bad' : ''); } } }
+  const on = s.promo.on; for (const k in on) { const e = on[k]; if (promoStep(k, e)) { delete on[k]; continue; }
+    if (k === 'brand' && s.brand) s.brand.str = clamp(s.brand.str + .55 * e.r * (1 - s.brand.str / 100), 0, 100);
+    if (k === 'sponsor' && e.l && promoRoll(s) < .012) { e.r *= .25; say(s, 'The team you sponsor made the news for the wrong reasons.', 'bad'); } }
+}
+function promoStart(s) { // defaults, and only what makes sense from a save
+  const tidyP = (box, defs) => { const o = {}; if (box && typeof box === 'object') for (const k in defs) { const e = Object.hasOwn(box, k) && box[k]; if (e && [0, 1, 2, 3].includes(e.l) && Number.isFinite(e.r)) o[k] = { l: e.l, r: clamp(e.r, k === 'writer' ? -1 : 0, 1), w: Number.isFinite(e.w) ? e.w : s.week, n: Number.isFinite(e.n) ? e.n : 0 }; } return o; };
+  const p = s.promo; s.promo = { seed: p && Number.isInteger(p.seed) ? p.seed : s.seed ^ 0x3c6ef35f, on: tidyP(p && p.on, REACHOUT) };
+  for (const h of s.hotels || []) { if (![0, 1, 2].includes(h.ads)) h.ads = 0; if (h.promo !== undefined) { h.promo = tidyP(h.promo, PROMO); if (h.o !== 'you') delete h.promo; } }
+}

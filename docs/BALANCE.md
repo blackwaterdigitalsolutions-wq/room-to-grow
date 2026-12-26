@@ -189,6 +189,9 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 
 - Every lot is small, medium or large (LAND and LANDS in engine.js). A small lot holds 60 rooms, a medium one 120 and a large one 400, and only a large one takes a grand hotel. Hotels already bigger than that stay as they are. Building on a small lot is cheaper and on a large lot dearer, by up to a fifth on the dearest streets.
 - Lot sizes change little on the way to $10M. Over 24 four-year Starlite games each, half Standard and half Tough: steady wins 19 against 18 before, builder 12 against 12, person 10 against 10, and the middle results are the same.
+- The neighbor next door sells their land for about $400k times the street's land price, 1.5 times that for the second and twice for the third (doors.js). Each one makes the lot a size bigger, up to 600 rooms. The bank counts 80% of what you paid.
+- In 53 cases from 32 simulated games, adding 20 or 40 rooms that needed the neighbor's land returned over 10% a year in 42, land included. With space to spare it was 149 of 179. Buying land to turn a hotel into a grand hotel did so in 7 of 15.
+- A shop in your lobby takes 35% off the price and costs that back in about 200 weeks.
 - Extra rooms share the front desk and lobby (SHARED, DRAW and ADD in engine.js). Before that, a wing lost money at 9 hotels in 10. Now it returns over 10% a year at about half of them.
 - The bank counts a new room at 40% of a full one. Without that, building 40 rooms and selling two months later made about $800k.
 - Payback figures include the profit lost while the hotel is closed. A builder who ignored it won 28% of games.
@@ -572,3 +575,71 @@ Whole games, `node test/tools/rooms-balance.mjs 24`, Normal, Classic goals:
 
 Rebuilding early, with cash that could have bought a hotel, came out slightly
 behind steady ($20.8M). Medians of 24 games move by about $1M from luck alone.
+
+## Marketing (#144)
+
+New and optional. A game that never runs a campaign plays out the same to the
+dollar: 13 strategies, seed 77, 150 weeks, with the same week, worth and dice
+as before. Nothing that existed was changed. The old ad deals (Local $700 for
+14%, Citywide $2,200 for 32%) keep their exact cost and effect in a save that
+has one, until the player ends it. They are no longer sold.
+
+The price grows with what a full house takes in a week. Medium costs twice
+Small and reaches 1.6 times as far. Large costs 3.2 times and reaches 2 times.
+Everything a hotel runs is added up, x, and then pulls x / (1 + x / 0.7).
+
+What a dollar brings back at one hotel, worked out by the rules with and
+without, at full reach (steady, seed 7922, week 120):
+
+| Hotel | Best pair, Medium | Worst pair, Medium | All five, Large | All four company, Large | Everything, Large |
+|---|---|---|---|---|---|
+| Starlite, 40 rooms, 69% full | 1.53 | 0.70 | 0.57 | 0.73 | 0.44 |
+| Corner Rooms, 34 rooms, 42% full | 1.57 | 1.08 | 0.64 | 0.75 | 0.46 |
+| Bakers Rest, 28 rooms, 56% full | 1.76 | 1.57 | 0.76 | 0.84 | 0.52 |
+
+A hotel that is already full gets nothing back. A writer at a hotel with
+condition 15 and reputation 62 loses it money. Weddings without a garden,
+kitchen, meeting room or ballroom bring back under 0.2.
+
+The same saves played on for 78 weeks, 16 games each, against the same game
+with no marketing. This counts the weeks before a campaign is known, managers
+raising the rate, and extra wear:
+
+| Plan | From steady, week 100 | From everything, week 150 |
+|---|---|---|
+| Two best at every hotel, Medium | 1.09 | 0.96 |
+| Picked only where the card shows 1.5 or more, dropped when behind | 1.06 | 1.16 |
+| Two worst at every hotel, Medium | 0.60 | 0.28 |
+| Brand and loyalty, Medium | 0.78 | 0.85 |
+| Everything, Large | 0.24 | 0.20 |
+
+So a careful player gains a little and a careless one loses a lot. The brand
+campaign also lifts brand strength, which brings franchise fees that are not
+counted here.
+
+## Amenities and extras (#163)
+
+Eight things a hotel can sell on top of the room (`extras.js`). Nothing is on the list until the player
+prices it, and a game that never does plays out to the dollar as before.
+
+How it works: each extra has "included" and three prices. Fewer rooms take it as the price rises. Including
+it lifts reputation and costs money. A price costs a little reputation, and the top one costs four times as much
+as the middle one. Past three prices guests feel nickel and dimed, .8 points for each one more. All of it grows
+with how much that street's guests care, so leisure streets reward free pools and dog beds.
+
+No income is counted twice. The breakfast room, pool, gym and spa have no income of their own in `AM`, only
+guests, and they keep bringing those. The garage does (`AM.park.inc`), so a parking price replaces it.
+
+Ten games (8 steady, 2 roam, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's healthy hotels against no price list:
+
+| Price list | First quarter | Year 1 | Year 2 |
+|---|---|---|---|
+| Chosen for each hotel | +4.0% | +4.4% | +5.0% |
+| Everything included | -0.3% | +1.3% | +1.2% |
+| Middle price for everything | +2.6% | +0.8% | -0.3% |
+| Top price for everything | -1.4% | -5.1% | -7.5% |
+
+Hotel by hotel, a chosen list adds 1.3% to 11.5%, half of them over 4.5%. The biggest gains are at
+motels that barely made money. A full motel on a business street can get away with high prices longest.
+The bots do not use extras, so the tables above still hold.
