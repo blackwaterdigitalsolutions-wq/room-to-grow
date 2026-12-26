@@ -505,6 +505,8 @@ export function plate(who, s = 1) {
   const g = new T.ShapeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p)))), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5 + .5, (p.getY(i) + .3) / 5); g.translate(0, 3.2, .27);
   const m = new T.Mesh(g, paint(1, 1, (q, W, H) => { q.fillStyle = who.color; q.fillRect(0, 0, W, H); if (who.mark) mark(q, who.mark, W / 2, H * .5, W * .054, '#ffffff'); })); m.name = 'sign'; m.receiveShadow = true; G.add(m); G.rotation.y = PI / 4; G.scale.setScalar(s); return G;
 }
+// a company's mark, white on its color, for flags and banners
+export const crest = who => paint(1, 1, (q, W, H) => { q.fillStyle = who.color; q.fillRect(0, 0, W, H); if (who.mark) mark(q, who.mark, W / 2, H * .5, W * .07, '#ffffff'); });
 // Puts a name and colors on a model from make() or plot(). who: { name, color, mark: { d }, plate }
 // Hotels show who.name. Offices, gifts and event signs that say YOUR NAME show who.company, or who.name.
 export function dress(G, who) {

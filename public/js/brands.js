@@ -1,7 +1,9 @@
 // Room to Grow: a family of brands (Wave 4, #211). Rules only, no drawing.
 // Keeps s.brand as the first brand in the family untouched so old saves keep their exact
 // strength, flags, and fees. Extra brands live in s.brands and unlock once s.brand.str >= 45.
-const BRAND_UNLOCK = 45;
+// h.brandK is the extra brand one of your hotels carries. A hotel that meets its standards draws more guests, one that does not
+// weakens the brand. h.flag.k is the extra brand a franchise picked. Its royalty and strength are then that brand's.
+const BRAND_UNLOCK = 45, BRANDDRAW = .0008, BRANDNAME = 30; // extra guests for each point of strength, on top of the first brand
 const BRAND_TIERS = {
   budget: {
     n: 'Value', cost: 40e3, sup: 200, roy: .07,
@@ -22,7 +24,7 @@ const BRAND_TIERS = {
     need: 'Grand hotel, condition 80+, rep 75+, spa/restaurant/lounge.',
   },
 };
-const cleanBrandName = x => String(x || '').replace(/<[^>]*>/g, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, 22);
+const cleanBrandName = x => String(x || '').replace(/<[^>]*>/g, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, BRANDNAME);
 
 function brandsStart(s) {
   const src = s.brands && typeof s.brands === 'object' ? s.brands : {};
@@ -39,7 +41,8 @@ function brandsStart(s) {
   }
   s.brands = { list };
   for (const h of s.hotels || []) {
-    if (h.brandK !== undefined && !Object.hasOwn(BRAND_TIERS, h.brandK)) delete h.brandK;
+    if (h.brandK !== undefined && !(Object.hasOwn(BRAND_TIERS, h.brandK) && list[h.brandK])) delete h.brandK;
+    if (h.flag && h.flag.k !== undefined && !(Object.hasOwn(BRAND_TIERS, h.flag.k) && list[h.flag.k])) delete h.flag.k;
   }
 }
 const brandsUnlocked = s => !!(s.brand && s.brand.str >= BRAND_UNLOCK);
@@ -55,7 +58,7 @@ function launchBrandTier(s, k, name) {
   if (s.co.you.cash < spec.cost) return false;
   s.co.you.cash -= spec.cost;
   book(s, 'hq', -spec.cost);
-  s.brands.list[k] = { n, str: 28, avg: 0 };
+  s.brands.list[k] = { n, str: 28, avg: -spec.sup };
   say(s, `Launched ${n} (${spec.n.toLowerCase()} brand).`, 'good');
   return true;
 }
@@ -71,41 +74,36 @@ const hotelFitsBrand = (h, k) => Object.hasOwn(BRAND_TIERS, k) && BRAND_TIERS[k]
 function brandHotels(s, k) {
   return mine(s).filter(h => h.brandK === k);
 }
+// the brand an owner would fly: the strongest one that is strong enough for them and that their hotel fits, or null
 function bestFlagFor(s, h) {
   if (!s.brand) return null;
-  let best = { k: 'main', n: s.brand.n, roy: .09, str: s.brand.str };
-  for (const b of activeBrands(s)) {
-    if (b.fit(h) && b.str >= flagNeed(h) - 4) {
-      if (!best || b.str > best.str || (b.str === best.str && b.roy > best.roy)) best = b;
-    }
-  }
-  return best;
+  const main = { k: 'main', n: s.brand.n, roy: BRANDROY, str: s.brand.str };
+  return [main, ...activeBrands(s)].filter(b => b.str >= flagNeed(h) && (b.k === 'main' || b.fit(h))).reduce((a, b) => !a || b.str > a.str ? b : a, null);
+}
+// the brand a franchise flies now
+const flagBrand = (s, h) => { const k = h.flag && h.flag.k, b = k && s.brands && s.brands.list[k]; return b ? { k, n: b.n, roy: BRAND_TIERS[k].roy, str: b.str } : { k: 'main', n: s.brand ? s.brand.n : '', roy: BRANDROY, str: s.brand ? s.brand.str : 0 }; };
+// what carrying an extra brand does for the guests of one of your hotels. 0 without one, so a game that skips this plays as before
+const brandPull = (s, h) => { const b = h.brandK && s.brands && s.brands.list[h.brandK]; return b && BRAND_TIERS[h.brandK].fit(h) ? b.str * BRANDDRAW : 0; };
+// change in this hotel's weekly profit from carrying brand k, against carrying only the first brand
+function brandGain(s, h, k) {
+  const was = h.brandK, at = x => { if (x) h.brandK = x; else delete h.brandK; return yearly(s, () => profitAt(s, h, h.rate)); }, gain = at(k) - at(null);
+  if (was) h.brandK = was; else delete h.brandK;
+  return Math.round(gain);
 }
 function brandSupport(s) {
   return activeBrands(s).reduce((a, b) => a + b.sup, 0);
 }
+// strength and the running average of what each brand brings in. The money itself is in fees() and support(), with the first brand's
 function brandsWeek(s) {
   if (!s.brands) brandsStart(s);
-  const act = activeBrands(s);
-  if (!act.length) return;
-  for (const b of act) {
-    const hs = brandHotels(s, b.k);
-    const fits = hs.filter(h => b.fit(h)).length;
-    const miss = hs.length - fits;
-    // Hotels that do not fit weaken the brand; fitting hotels strengthen it
-    const target = clamp(42 + fits * 8 - miss * 22, 0, 100);
-    const row = s.brands.list[b.k];
+  for (const b of activeBrands(s)) {
+    const hs = brandHotels(s, b.k), fits = hs.filter(h => b.fit(h)).length, miss = hs.length - fits;
+    const target = clamp(42 + fits * 8 - miss * 22, 0, 100), row = s.brands.list[b.k];
     row.str = clamp(row.str + (target - row.str) * .05, 0, 100);
-    // Small net royalty vs weekly support
-    const rev = hs.reduce((a, h) => a + (h.rev || 0) * (b.roy - .09), 0);
-    const net = Math.round(rev - b.sup);
-    row.avg = (row.avg || 0) + (net - (row.avg || 0)) * .08;
-    if (net !== 0) {
-      s.co.you.cash += net;
-      book(s, 'fee', net);
-    }
+    row.avg += (brandFees(s, b.k) - b.sup - row.avg) * .08;
   }
 }
+const brandFees = (s, k) => flags(s).filter(h => h.flag.k === k).reduce((a, h) => a + (h.rev || 0) * BRAND_TIERS[k].roy, 0);
 function brandsView(s) {
   if (!s.brands) brandsStart(s);
   const first = s.brand ? { k: 'main', n: s.brand.n, str: Math.round(s.brand.str), flags: flags(s).length, fees: Math.round(fees(s)) } : null;
@@ -122,6 +120,9 @@ function brandsView(s) {
       hotels: hs.length,
       fits,
       miss: hs.length - fits,
+      flags: flags(s).filter(h => h.flag.k === k).length, fees: Math.round(brandFees(s, k)),
+      on: cur ? hs.map(h => ({ id: h.id, name: h.name, fits: spec.fit(h), gain: brandGain(s, h, k) })) : [],
+      can: cur ? mine(s).filter(h => !h.brandK && !shut(h) && spec.fit(h)).map(h => ({ id: h.id, name: h.name, gain: brandGain(s, h, k) })).sort((a, b) => b.gain - a.gain) : [],
     };
   });
   return {
@@ -129,6 +130,5 @@ function brandsView(s) {
     needStr: BRAND_UNLOCK,
     first,
     tiers,
-    canAssign: mine(s).map(h => ({ id: h.id, name: h.name, t: h.t, brandK: h.brandK || 'main', fits: Object.fromEntries(Object.keys(BRAND_TIERS).map(k => [k, BRAND_TIERS[k].fit(h)])) })),
   };
 }

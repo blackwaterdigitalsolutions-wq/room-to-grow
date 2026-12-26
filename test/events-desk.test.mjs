@@ -112,3 +112,9 @@ test('old saves without desk hydrate safely', () => {
   const loaded = migrate(JSON.parse(JSON.stringify(s)));
   assert.ok(loaded.desk && Array.isArray(loaded.desk.offers) && Array.isArray(loaded.desk.hist));
 });
+
+test('guests who are moved out cost what the offer said they would', () => {
+  const s = newGame(707, 'normal', 'starlite'), h = mine(s)[0]; h.rooms = 40; h.occ = .75; h.rate = 100;
+  s.desk.offers = [{ id: 1, h: h.id, k: 'conf', tier: 1, who: 'Test Guild', rooms: 20, days: 2, pay: 5000, until: s.week + 2 }];
+  const net = deskView(s, h).offers[0].quote.net, cash = s.co.you.cash; assert.equal(net, 3000); acceptEvent(s, 1); assert.equal(s.co.you.cash - cash, net);
+});

@@ -923,3 +923,43 @@ The existing brand (`s.brand`) stays the first brand in the family with unchange
 | Luxury (`lux`) | $100k | $500 | 12.0% | Grand hotel, cond 80+, rep 75+, spa/restaurant/lounge |
 
 Assigning an off-brand hotel pulls strength down (`-22` per mismatch toward target) while fitting hotels lift it (`+8`). A game that never launches an extra tier plays out identically week for week.
+
+Correction, 2026-12-26: as first built, no screen could put a hotel in a second brand, and a hotel in one earned only its royalty less 9%, so a second brand could only lose money. Now:
+
+- Your own hotel that meets a brand's standards draws .08% more guests for each point of that brand's strength, on top of the first brand. One below standard draws nobody extra and weakens the brand. The board shows what each hotel would gain a week.
+- Owners fly the strongest brand they fit and find strong enough, and pay that brand's royalty.
+- Fees and support go through the same `fees()` and `support()` as the first brand, so the weekly figures add up.
+
+What a second brand brings in a week after its support, at full strength, in 116 games of the builder player between weeks 150 and 250:
+
+| Brand | Hotels that fit (median) | Gain for each | Pays its way in | Launch cost back in |
+|---|---|---|---|---|
+| Value | 2 of 4 | about $500 | 94 of 116 | about 50 weeks |
+| Business | 0 of 4 | about $1,000 | 19 of 116 | about 70 to 105 weeks |
+| Luxury | 0 of 4 | too few to say | 1 of 116 | not reached |
+
+So Value suits a company of motels, and the other two wait until you own hotels that fit them. Four games of 200 weeks that never launch one came out the same to the dollar before and after.
+
+## Events desk pay (#191)
+
+An offer showed the room sales lost by moving guests out, but accepting it paid the full price. It now pays the net figure on the card. The simulated players do not use the desk, so the tables above do not move.
+
+## Rival moods and land prices (#209, #207)
+
+As first built, nothing could raise a rival's mood, so Friendly was out of reach, and the lower land price on a rough street was shown but never charged. Now buying a hotel from a rival is worth 10 points, or 20 when it is short of cash, and beating one to a hotel it was about to buy costs 15. The mood moves what a rival's board wants by -3% or +4%, and the land part of a new build follows the street. 60 games each on Standard, The Starlite, on the same seeds, before and after: every strategy's wins are within 3 points and its busts within 4. Steady and full are the same (97% and 85%), and person is the same (52%, 8% bust).
+
+## Own the street (#208)
+
+A street is yours while you own every open hotel on it and at least 3 of them (`YOURS_MIN`). It draws 3% more guests (`YOURS_DEM = 0.03`) and nothing else. For scale, neighborhoods move a street between `0.928x` and `1.084x`.
+
+`npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.
+
+## Private residences (#213)
+
+A grand hotel of 80 rooms or more, on a street with land at 1.4 or higher, can sell up to four top floors as homes for good. Numbers are in `RESID` in homes.js.
+
+- Many grand hotels have more rooms than their street can fill, so a flat price per room was free money. The price is now 110% of the value the hotel really loses, and a floor only sells if losing it costs profit.
+- The bank takes back its share of the loan on the sold part first, so loan to value stays the same. Sold rooms still count against the lot, and rooms added later go first, at their lower value.
+- Owners pay 1.2% of the price a year. Under condition 75 or reputation 70 they pay half and reputation drops 5.
+- 41 grown companies, each with one hotel turned into a busy grand hotel of 80 or 100 rooms, played on with and without a sale, cash left idle. The middle result after four years was $4.6M lower with a sale (24 full players) and $6.2M lower (17 chief players). Single games vary a lot, so selling pays when the cash is put to work.
+- Players who ignore it are not touched: 96 games of six strategies over four stories and levels end the same as before, byte for byte.

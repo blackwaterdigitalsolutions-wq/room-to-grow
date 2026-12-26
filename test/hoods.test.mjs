@@ -75,3 +75,4 @@ test('old saves without hood hydrate safely and clamp corrupted values', () => {
   assert.equal(loaded.hood.v[0], G.HOOD_MIN);
   assert.equal(loaded.hood.v[1], G.HOOD_MAX);
 });
+test('land on a rough street costs less to build on', () => { const s = G.newGame(4), was = G.buildCost(s, 2, 1, 0); s.hood.v[1] = 20; assert.ok(G.buildCost(s, 2, 1, 0) < was); s.hood.v[1] = 85; assert.ok(G.buildCost(s, 2, 1, 0) > was); });

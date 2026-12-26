@@ -37,7 +37,7 @@ const homesHappy = h => h.cond >= RESID.cond && h.rep >= RESID.rep;
 function residWeek(s) {
   for (const h of s.hotels) if (h.homes && s.week >= h.homes.due) {
     h.homes = { ...h.homes, due: h.homes.due + 52 }; if (h.o !== 'you') continue;
-    const ok = homesHappy(h), x = Math.round(h.homes.fee * (ok ? 1 : .5)); s.co.you.cash += x; book(s, 'fee', x); if (!ok) h.rep = Math.max(0, h.rep - RESID.miss);
+    const ok = homesHappy(h), x = Math.round(h.homes.fee * (ok ? 1 : .5)); s.co.you.cash += x; book(s, 'rent', x); if (!ok) h.rep = Math.max(0, h.rep - RESID.miss);
     say(s, ok ? `The home owners at ${h.name} paid their yearly ${usd(x)}.` : `The home owners at ${h.name} are unhappy with the place. They paid half, ${usd(x)}, and people heard.`, ok ? 'good' : 'bad');
   }
 }
