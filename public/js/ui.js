@@ -8,7 +8,7 @@
   const clean = v => typeof v === 'string' ? v.replace(/[<>&"]/g, '').slice(0, 400) : Array.isArray(v) ? v.slice(0, 500).map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).map(([k, x]) => [k.replace(/[<>&"]/g, ''), clean(x)])) : v;
   const num = (...a) => a.every(x => typeof x === 'number' && Number.isFinite(x));
   const okHotel = h => num(h.rev || 0, h.px || 0) && STAFF[h.staff] && ADS[h.ads] && (!h.work || Object.hasOwn(WEEKS, String(h.work.k)) && num(h.work.w)) && (!h.style || Object.hasOwn(STYLE, String(h.style))), okRest = o => LEVEL[o.level] && o.done.every(i => GO[i]) && o.feed.every(f => typeof f.t === 'string') && Object.values(o.team).every(p => !p || num(p.k, p.pay)) && o.hotels.every(okHotel) && new Set(o.hotels.map(h => h.id)).size === o.hotels.length;
-  const sound_ = o => o && num(o.week, o.seed, o.base, o.co.you.cash, o.co.you.debt, stake(o)) && o.hotels.length <= D.length * 5 && o.hotels.every(h => num(h.id, h.d, h.slot, h.t, h.rooms, h.cond, h.rep, h.rate, h.val) && CO[h.o] && D[h.d] && T[h.t] && h.am.every(k => AM[k]) && (!h.plus || Array.isArray(h.plus) && h.plus.every(k => AM[k]))) && o.feed.every(f => num(f.w)) && okRest(o) && o.cal.every(e => num(e.w, e.d, e.len, e.up)) && mine(o).length > 0;
+  const sound_ = (o, finished = false) => o && num(o.week, o.seed, o.base, o.co.you.cash, o.co.you.debt, stake(o)) && o.hotels.length <= D.length * 5 && o.hotels.every(h => num(h.id, h.d, h.slot, h.t, h.rooms, h.cond, h.rep, h.rate, h.val) && CO[h.o] && D[h.d] && T[h.t] && h.am.every(k => AM[k]) && (!h.plus || Array.isArray(h.plus) && h.plus.every(k => AM[k]))) && o.feed.every(f => num(f.w)) && okRest(o) && o.cal.every(e => num(e.w, e.d, e.len, e.up)) && (mine(o).length > 0 || finished && done(o));
   let loaded = null;
   // ---------- three save slots. Slot 1 keeps the key every earlier version used ----------
   const SLOTS = [1, 2, 3], slotKey = n => 'roomtogrow' + n; let slot = 1;
@@ -54,14 +54,41 @@
     syncBusy = false;
   }
   function applySync(data) {
-    if (!data || !data.slots) return false;
-    // read every game before touching this device, so a bad copy never costs you the good ones
-    const got = {}; for (const n of SLOTS) { const o = data.slots[n]; if (!o) { got[n] = null; continue; } try { const g = migrate(clean(o)); if (g && num(g.week, g.seed) && (done(g) || sound_(g))) got[n] = g; } catch (e) { } }
-    if (!SLOTS.some(n => got[n])) return false;
-    const old = SLOTS.map(n => raw(slotKey(n))); let fits = true; for (const n of SLOTS) if (got[n]) fits = put(slotKey(n), JSON.stringify(got[n])) && fits; else if (got[n] === null) drop(slotKey(n));
-    if (!fits) { SLOTS.forEach(n => drop(slotKey(n))); SLOTS.forEach((n, i) => old[i] && put(slotKey(n), old[i])); return false; } drop('rtg-sync-hold');
-    const n = SLOTS.includes(data.slot) && read(data.slot) ? data.slot : SLOTS.find(x => read(x)) || 1;
-    enter(read(n) || S, n); return true;
+    const slots = data && data.slots;
+    if (!slots || typeof slots !== 'object' || Array.isArray(slots) || Object.keys(slots).length !== SLOTS.length || !SLOTS.every(n => Object.hasOwn(slots, n))) return false;
+    // An explicit null is an empty slot. Anything else must migrate and pass validation.
+    // Read and serialize every game before touching this device.
+    const got = {}, writes = [];
+    try {
+      for (const n of SLOTS) {
+        const o = slots[n];
+        if (o === null) { writes.push([slotKey(n), null]); continue; }
+        if (!o || typeof o !== 'object' || Array.isArray(o)) return false;
+        const g = migrate(clean(o));
+        if (!sound_(g, true)) return false;
+        got[n] = g; writes.push([slotKey(n), JSON.stringify(g)]);
+      }
+      if (!SLOTS.some(n => got[n])) return false;
+    } catch (e) { return false; }
+    // Save the old bytes first. Free space before growing the store, and undo only
+    // successful changes in reverse order if a write fails (including clearing the hold).
+    const changed = [], write = (k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+    try {
+      const plan = writes.map(([k, v]) => [k, v, localStorage.getItem(k)]);
+      plan.sort((a, b) => ((a[1] || '').length - (a[2] || '').length) - ((b[1] || '').length - (b[2] || '').length));
+      plan.push(['rtg-sync-hold', null, localStorage.getItem('rtg-sync-hold')]);
+      for (const [k, v, old] of plan) {
+        if (v === old) continue;
+        write(k, v); changed.push([k, old]);
+      }
+    } catch (e) {
+      let restored = true;
+      for (const [k, old] of changed.reverse()) try { write(k, old); } catch (err) { restored = false; }
+      if (!restored) return 'storage';
+      return false;
+    }
+    const n = SLOTS.includes(data.slot) && got[data.slot] ? data.slot : SLOTS.find(x => got[x]);
+    enter(got[n], n); return true;
   }
   // the synced games replace the ones here, so ask first and say what is on each side
   const swap_ = (r, code) => {
@@ -791,7 +818,7 @@
     syncjoin: async () => { const c = ($('synccode').value || '').trim().toUpperCase(); if (!/^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)) return tell('That sync code does not look right.'); try { const r = await HOST.syncPull(c); if (!r) return tell('No games found for that code.'); swap_(r, c); } catch (e) { tell(syncFail(e)); } },
     syncnow: () => syncNow(true),
     syncpull: async () => { try { const r = await HOST.syncPull(); if (!r) return tell('Nothing synced yet.'); swap_(r); } catch (e) { tell(syncFail(e)); } },
-    syncyes: () => { hold = false; const x = incoming; incoming = null; if (!x) return; if (!applySync(x.data)) return toast('Those games did not load. Nothing on this device changed.'); HOST.took(x.updated, x.code); if (intro) play(); toast('Your synced games are here.'); },
+    syncyes: () => { hold = false; const x = incoming; incoming = null; if (!x) return; const result = applySync(x.data); if (result !== true) return toast(result === 'storage' ? 'Sync could not restore all local saves. Keep this game open and copy its save code.' : 'Those games did not load. Nothing on this device changed.'); HOST.took(x.updated, x.code); if (intro) play(); toast('Your synced games are here.'); },
     syncoff: () => ask('Turn sync off?', 'Your games stay on this device. The synced copy is deleted, and the code stops working.', [['Keep sync on', 'x', ''], ['Turn it off', 'syncoffyes', '']]),
     syncoffyes: async () => { hold = false; try { await HOST.syncDelete(); } catch (e) { return toast('The synced copy could not be deleted, so sync is still on. Check your connection and try again.'); } HOST.setSyncCode(''); draw(); toast('Sync is off.'); },
     slot: v => { const s = read(+v); if (s) { enter(s, +v); if (intro) play(); } }, three: () => { const on = !want3(); hurt = false; if (on && st3state === 'loading' && !st3) st3state = ''; try { localStorage.setItem('rtg-3d', on ? 'on' : 'off'); } catch (e) { } if (on && st3) st3.patient(); }, wipe: v => ask(`Delete slot ${+v}?`, 'That game is gone for good.', [['Keep it', 'x', ''], ['Delete it', 'wipeyes', v]]), wipeyes: v => { hold = false; try { localStorage.removeItem(slotKey(+v)); } catch (e) { } },
