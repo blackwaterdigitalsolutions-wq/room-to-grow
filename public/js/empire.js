@@ -80,6 +80,6 @@ GO.push(
   { t: 'Be worth $100M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 1e8 },
   { t: 'Keep your promise to Walt', h: 'He will ask what it is all for once you win the bet.', r: 0, go: 'goals', p: s => s.emp ? aimPart(s) : 0 },
   { t: 'Be worth $250M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 2.5e8 },
-  { t: 'Be worth $500M', h: 'There is nobody left in town to compare with.', r: 0, go: 'rivals', p: s => stake(s) / 5e8 });
+  { t: 'Be worth $500M', h: 'Half a billion, and it started with one tired motel.', r: 0, go: 'rivals', p: s => stake(s) / 5e8 });
 ORDER.push(GO.length - 4, GO.length - 3, GO.length - 2, GO.length - 1);
 BADGE.push(['promise', 'A promise kept', 'Finish what you told Walt you would do', s => aimDone(s)], ['exit', 'Wired on Friday', 'Sell the whole company', s => s.over === 'sold']);
