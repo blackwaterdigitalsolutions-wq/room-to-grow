@@ -14,6 +14,7 @@ const PAL = {
   shop: { ...base, wall: '#3f7472', low: '#e9dcc0', trim: '#fff6e0', floor: ['#b98754', '#a97848'], lay: 'plank', cloth: ['#c9573f', '#fff0cf'], seat: ['#c9573f', '#e2a93b'], panel: true, wood: '#7d5236' },
   back: { ...base, wall: '#ead9b8', low: '#b98754', trim: '#fff6e0', floor: ['#a9764c', '#9c6b42'], lay: 'plank', cloth: ['#3f8f8c', '#fff0cf'], seat: ['#c93a26', '#e2a93b'], wood: '#80573a' },
   let: { ...base, wall: '#dfe3ea', low: '#6a5a93', floor: ['#cfd3d8', '#c5cad0'], lay: 'slab', cloth: ['#6a5a93', '#f0ecf6'], seat: ['#6a5a93', '#d97f9a'], wood: '#d8b88a' },
+  hall: { ...base, wall: '#7a2e38', low: '#efe3c8', trim: '#fff6e0', floor: ['#b98754', '#a97848'], lay: 'plank', cloth: ['#8c2f3c', '#e8c46a'], seat: ['#2f6f6b', '#e2a93b'], wood: '#80573a' },
   bare: { ...base, wall: '#cfc8ba', low: '#bdb5a5', trim: '#b5ad9d', floor: ['#bcb6a9', '#b4aea1'], lay: 'slab', cloth: ['#9a9282', '#cfc8ba'], seat: ['#9a9282', '#9a9282'] },
 };
 const chair = (q, c) => { soft(q, .62, .14, .6, 0, .44, 0, c, .05); soft(q, .6, .72, .12, 0, .55, -.3, c, .04); q.cyl(.04, .04, .4, 0, .06, 0, INK, 6).cyl(.32, .32, .05, 0, .03, 0, INK, 5); };
@@ -128,6 +129,19 @@ const DRAW = {
     rug(f, 6, 4.2, -5, 3.8, p.cloth); f.at(-5, 0, 5.4, Math.PI, q => sofa(q, 3, p.seat[1])); f.at(-8, 0, 3.8, Q, q => sofa(q, 1.5, p.seat[0])); f.cyl(.7, .7, .08, -5, .46, 3.4, p.wood, 18).cyl(.1, .3, .46, -5, 0, 3.4, p.wood, 8); man(k, r, -5.6, .1, 5.25, Math.PI, { pose: 'sit', cup: true });
     f.box(5, .1, 1.8, 5, .74, 2.6, p.wood).box(.3, .74, 1.3, 3.2, 0, 2.6, p.wood).box(.3, .74, 1.3, 6.8, 0, 2.6, p.wood); for (const [x, z, ry] of [[3.8, 1.1, 0], [6.2, 1.1, 0], [5, 4.2, Math.PI]]) { f.at(x, 0, z, ry, q => chair(q, p.seat[0])); man(k, r, x, .02, z, ry, { pose: 'sit' }); } man(k, r, 8.4, 0, -2.6, -2.4, { cup: true }); wins(f, p, v, [3.4, -2.4]); fern(f, r, 9.1, -6, 1.1); fern(f, r, 9.1, 6.1, 1.1);
   },
+  hall(k, f, v, p, r, F) { // the company museum: a long hallway. The first sign, then what happened since, in the order it happened
+    const { W, D } = SIZE, z = -D / 2, on = F.has || [], spot = i => -W / 2 + 7.1 + i * 2.95; rug(f, W - 2, 2.6, 0, 1.2, p.cloth);
+    f.at(-W / 2 + 3, 0, z + 1.1, 0, q => { soft(q, 4.6, .5, 1.5, 0, 0, 0, '#f0e8d8', .04); q.box(4.7, .07, 1.6, 0, .5, 0, BRASS); for (const s of [-1.5, 1.5]) q.box(.14, .9, .14, s, .55, 0, STEEL); q.box(4.3, 1.35, .3, 0, 1.4, 0, '#c93a26').box(4.44, .08, .34, 0, 1.36, 0, '#ffd34d').box(4.44, .08, .34, 0, 2.72, 0, '#ffd34d').sign((F.sign || 'MOTEL').toUpperCase(), 4, 1, '#c93a26', '#fff3cf', 0, 2.07, .17); star(q, 3.5, .85); for (let i = 0; i < 11; i++) q.lamp(.06, -1.9 + i * .38, 2.86, .12); });
+    const wall = { cover: q => q.box(1.5, 2, .1, 0, -.1, .05, INK).box(1.3, 1.8, .05, 0, 0, .1, '#e2a93b').box(1.3, .4, .04, 0, 1.4, .12, '#c93a26').cyl(.3, .42, .7, 0, .1, .16, '#1f4a50', 10).ball(.27, 0, .98, .18, '#e3b083', 2),
+      buy: q => picture(q, 'oil', 1.9, 1.35, r), ipo: q => { q.box(2, 1.5, .1, 0, 0, .05, BRASS).box(1.8, 1.3, .05, 0, .1, .1, PAPER); for (let i = 0; i < 4; i++) q.box([1, 1.3, 1.3, .7][i], .07, .03, i > 2 ? -.3 : 0, 1.12 - i * .2, .14, i ? '#9a8f7c' : INK); q.add(new T.CylinderGeometry(.2, .2, .06, 18).rotateX(Q), .55, .38, .15, '#c93a26'); },
+      rival: q => q.box(2.3, .95, .16, 0, .35, .08, '#23568c').sign('MERIDIAN', 2.1, .75, '#23568c', '#ffffff', 0, .825, .2), office: q => { q.box(1.5, 1.9, .1, 0, -.1, .05, BRASS).box(1.3, 1.7, .05, 0, 0, .1, '#a9d9e8').box(.6, 1.35, .05, 0, 0, .13, '#2f7f86'); for (let i = 0; i < 12; i++) q.box(.12, .1, .03, -.17 + i % 3 * .17, .15 + (i / 3 | 0) * .28, .17, '#ffe28a'); } };
+    wall.sold = wall.buy; const up = on.filter(x => wall[x]).slice(0, 6), cups = Math.min(3, on.filter(x => x === 'award').length);
+    for (let i = 0; i < 6; i++) f.at(spot(i), 1.65, z, 0, q => { if (up[i]) { wall[up[i]](q); q.box(.7, .16, .04, 0, -.38, .06, BRASS); } else q.box(.12, .12, .14, 0, 1.6, .06, BRASS); }); // a bare hook where the next one goes
+    for (let i = 0; i < cups; i++) f.at(-1.5 + i * 3.7, 0, 3.1, 0, q => { soft(q, 1.2, 1.05, 1.2, 0, 0, 0, '#f0e8d8', .04); q.box(1.3, .08, 1.3, 0, 1.05, 0, BRASS).cyl(.24, .3, .14, 0, 1.13, 0, INK, 14).cyl(.06, .12, .3, 0, 1.27, 0, '#ffd34d', 10).cyl(.4, .16, .5, 0, 1.55, 0, '#ffd34d', 16).ball(.13, 0, 2.15, 0, '#ffd34d', 1); for (const s of [-1, 1]) q.add(new T.TorusGeometry(.16, .045, 6, 14), s * .44, 1.84, 0, '#ffd34d'); });
+    side(f, 1, 1.3, q => window_(q, 1.9, 1.7, p.cloth[0], v.night, '#9fb7bd')); f.at(W / 2 - 1.6, 0, 2.7, -Q, q => sofa(q, 2, p.seat[0], p.seat[1]));
+    man(k, r, -6.4, 0, .4, -2.7, { coat: '#31526e', arm: true }); man(k, r, -5.3, 0, .9, -2.7, { coat: '#e2a93b' }); if (up.length > 2) man(k, r, spot(2) + .3, 0, -.9, Math.PI, { cup: true }); if (up.length > 4) man(k, r, spot(4), 0, -.6, Math.PI + .2, { coat: v.color, bag: INK });
+    fern(f, r, -W / 2 + .9, D / 2 - .9, 1.1); fern(f, r, W / 2 - .9, z + .9, 1.1);
+  },
   bare(k, f, v, p, r, F) { // an empty floor, waiting for a tenant or for a department to start
     f.at(3.4, 0, -7, 0, q => lift(q, 1.8)); f.at(-4.4, 0, -7, 0, q => q.box(5.4, 1.5, .1, 0, 1.2, .05, WHITE).sign(F.name || 'FLOOR TO RENT', 5, 1.1, F.name ? '#5b6a72' : v.color, '#ffffff', 0, 1.95, .14)); side(f, -2.4, 1.25, q => q.box(2.2, 1.85, .12, 0, -.15, 0, WHITE).box(1.9, 1.55, .05, 0, 0, .06, v.night ? '#2b4a66' : '#a9d9e8').box(.08, 1.55, .08, 0, 0, .08, WHITE)); side(f, 3.4, 1.25, q => q.box(2.2, 1.85, .12, 0, -.15, 0, WHITE).box(1.9, 1.55, .05, 0, 0, .06, v.night ? '#2b4a66' : '#a9d9e8').box(.08, 1.55, .08, 0, 0, .08, WHITE));
     for (const [x, z] of [[-3.3, 1], [3.6, 1]]) f.box(.7, 3.4, .7, x, 0, z, '#d8d1c3').box(.9, .3, .9, x, 0, z, '#c4bdae'); ladder(f, -6.6, -2.4, .5); boxes(f, 6.8, 3.6); f.cyl(.26, .2, .4, -5, 0, -.6, STEEL, 12).cyl(.24, .24, .02, -5, .38, -.6, '#f3ead6', 12);
@@ -156,7 +170,7 @@ const DRAW = {
   },
 };
 // how wide, deep and tall each floor is
-export const span = F => F.k === 'back' || F.k === 'shop' ? [14, 11, 3.6] : F.k === 'grand' ? [24, 16, 5] : F.k === 'top' && F.seats.length > 3 ? [25, 14, 3.5] : [20, 14, 3.5];
+export const span = F => F.k === 'back' || F.k === 'shop' ? [14, 11, 3.6] : F.k === 'grand' ? [24, 16, 5] : F.k === 'hall' ? [25, 9, 4.6] : F.k === 'top' && F.seats.length > 3 ? [25, 14, 3.5] : [20, 14, 3.5];
 export const KINDS = Object.keys(DRAW);
 export function room(v, F) {
   v = { ...v, name: v.name || 'Head office', color: v.color || '#c93a26' }; const k = DRAW[F.k] ? F.k : 'bare', size = span(F), fix = new Kit(), who = new Kit(), r = random(77 + k.length * 13 + k.charCodeAt(0)), p = PAL[k === 'grand' ? 'lobby' : k];
