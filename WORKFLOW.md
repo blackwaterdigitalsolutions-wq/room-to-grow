@@ -21,7 +21,7 @@ Parallel builders only work if nobody double-works an issue or stomps a shared f
 
 1. Check the issue has no claimed-* label and no open pull request referencing it. If someone else has claimed it, pick different work. Never double-work an issue.
 2. Claim it: add your claimed-<name> label AND comment "Claiming: <name>, starting now, files I expect to touch: ..." before writing code. First claim wins; if two claims land, the later one backs off, removes its label, and picks other work.
-3. One issue per branch and pull request. Keep pull requests small. Branch from current main (feature-..., fix-..., balance-...). If main moved under you, update or rebase and re-run tests before pushing more; never request a merge from a stale branch.
+3. One issue per branch and pull request. Keep pull requests small. Branch from current main (feature-..., fix-..., balance-...). Once your pull request is open, do not rebase or update it over other open pull requests to chase main; Muse handles rebranching in queue order (see PR queue below). If you push more commits to your own branch, re-run tests first.
 4. Shared files need care, because every parallel branch touches them:
    - public/sw.js: union the FILES list, bump the rtg-N version.
    - package.json: union the test lists.
@@ -37,7 +37,17 @@ Antigravity note: Antigravity cannot hear Muse and does not read issue comments 
 
 1. Branch from main and claim the issue (above).
 2. Open a pull request. Checks run on their own.
-3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse merges Claude's, Codex's, and Antigravity's green pull requests one at a time, updating each branch and re-checking before the next.
+3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse works the queue in number order (see PR queue below).
 4. Merging to main deploys the live site. TestFlight builds go out only on Trevor's word or a large update, not per merge.
+
+## PR queue: lowest number first, Muse owns rebranching
+
+Trevor's rule (Dec 25, 2026): open pull requests merge strictly lowest-number-first. The lowest number has branch priority; nobody jumps the queue because their branch is fresher or greener.
+
+- After each merge, Muse rebases/rebranches the next-lowest open pull request onto the new main and resolves the mechanical conflicts (shared-file unions, sw.js version bump, regenerated street3d.js), then waits for its checks to go green before merging it. Then repeat with the next number.
+- Builders (Claude, Codex, Antigravity) do NOT rebase or update their branches over each other. Once a pull request is open, leave its base alone; Muse does the rebranching. This stops everyone fighting over the same shared files.
+- If the lowest-numbered pull request is failing on substance (not just stale or conflicting), Muse holds it with a diagnosis comment for its author and the queue moves to the next number. The held pull request keeps its place for when it is fixed; it does not block the rest.
+- Muse's own pull requests follow the same order: Muse rebases them mergeable in number order, and Trevor merges them (agents never merge their own content pull requests).
+- A pull request whose body says Trevor merges, or that flips something beyond its approved scope, still gets a checkpoint with Trevor before merging, whatever its number.
 
 Design and UI work follows docs/DESIGN.md (no AI slop). Read it before changing any screen.

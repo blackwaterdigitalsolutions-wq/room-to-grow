@@ -2,7 +2,7 @@
 
 Claude, Codex, and Antigravity are all full builders here (rules, balance, writing, design, tests); Muse handles hosting, deploys, stores, merging, and play-testing; Trevor approves, and merging is the approval. Work is not split by task type. Collisions are prevented by claiming: before starting any issue, check it has no claimed-* label and no open pull request, then add your claimed-<name> label and comment "Claiming: <name>, starting now, files I expect to touch: ..." before writing code. First claim wins. Antigravity cannot hear Muse and does not read issue comments or labels reliably; Trevor relays instructions to it, and its claim is recorded on the issue by Antigravity if it can, otherwise by Trevor or Muse when relaying. Full protocol in WORKFLOW.md; read it first.
 
-1. Read WORKFLOW.md. `main` is the source of truth. Work on a branch and open a pull request. One issue per branch, small pull requests, branch from current main, and update or rebase (re-running tests) if main moves under you.
+1. Read WORKFLOW.md. `main` is the source of truth. Work on a branch and open a pull request. One issue per branch, small pull requests, branch from current main. Once your pull request is open, do not rebase or update it over other open pull requests; Muse owns rebranching in queue order (rule 15).
 2. Do not rewrite the game in another engine or framework. Change what is here.
 3. Old saves must keep loading. Add new state with a default in `hydrate()` in systems.js. Never rename or reuse existing keys. Goals are stored by index, so add new ones at the end.
 4. Randomness in rules comes from `rnd(s)`, never Math.random, so a seed always replays the same game.
@@ -16,3 +16,4 @@ Claude, Codex, and Antigravity are all full builders here (rules, balance, writi
 12. Plain ASCII in docs and game text.
 13. Design and UI changes follow docs/DESIGN.md.
 14. Pull request body: "Closes #N" (or Refs), files touched, preview link, what to check. Comment on the issue when starting and finishing, and unclaim (remove your claimed-* label, comment why) when done or blocked. Never merge your own content pull request.
+15. PR queue: pull requests merge strictly lowest-number-first; the lowest number has branch priority. After each merge, Muse rebases/rebranches the next-lowest pull request onto new main and resolves mechanical conflicts. Builders do not rebase over each other. A pull request failing on substance is held with a diagnosis and the queue moves to the next number. Muse's own pull requests: Muse rebases them mergeable in number order, Trevor merges them.
