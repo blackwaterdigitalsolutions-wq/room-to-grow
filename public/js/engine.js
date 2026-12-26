@@ -44,6 +44,7 @@ const ADD = { 10: { w: 7, c: .55 }, 20: { w: 10, c: .5 }, 40: { w: 15, c: .46 } 
 // chosen once, at a reopening. Each draws 12% more of one kind of guest
 const STYLE = { quiet: { n: 'Quiet and quick', s: 0 }, retro: { n: 'Roadside retro', s: 1 }, group: { n: 'Room for everyone', s: 2 } };
 const STAFF = [{ n: 'Lean', c: .7, s: 8 }, { n: 'Standard', c: 1, s: 27 }, { n: 'Attentive', c: 1.35, s: 40 }];
+const STAFFMOOD = [-14, 0, 6]; // what each level does to the mood of the managers and leads
 const ADS = [{ n: 'None', c: 0, b: 0 }, { n: 'Local', c: 700, b: .14 }, { n: 'Citywide', c: 2200, b: .32 }];
 const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', pik: 'Pikestaff', mar: 'Marrowby', ind: 'Independent' };
 const ROLE = {
@@ -114,13 +115,15 @@ const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) + crewFood(h) : 0); // bars, parking, and what the booking app earns
 const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
 const profitAt = (s, h, rate) => { const q = conN(h), n = forecast(s, h, rate) * full(h); return (n - q) * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h) - sum(costs(s, h, n)); };
+// where a hotel's reputation is heading. It covers 8% of the way each week
+const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
 function market(s, sd = .07) {
   for (let d = 0; d < s.towns * 3; d++) {
     const noise = 1 + (rnd(s) - .5) * 2 * sd;
     for (const [h, free] of alloc(s, d, noise)) {
       const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * rt(s, h) + (q ? q * h.con.rate : 0) + n * perNight(s, h); const cs = costs(s, h, n); h.last = Math.round(h.rev - sum(cs)); if (h.o === 'you') tally(s, h, cs);
       if (!h.work) { h.hist.push(h.last); if (h.hist.length > 26) h.hist.shift(); }
-      const target = clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
+      const target = repAim(s, h);
       h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? (1 - dept(s, 'eng') * .08) * crewWear(h) : 1), 5, 100);
       if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
       else if (h.mgr) { if (h.occ > (has(h, 'sharp') ? .81 : .86)) h.rate *= 1.035; else if (h.occ < .64) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); }

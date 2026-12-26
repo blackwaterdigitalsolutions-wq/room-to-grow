@@ -56,7 +56,7 @@ function crewWeek(s) {
     for (const r in POST) {
       const p = leadOf(h, r); if (!p) continue; p.weeks = (p.weeks || 0) + 1; p.k = Math.min(10, p.k + .014 * (1 - p.k / 11));
       if (p.tr && !--p.tr) { p.k = Math.min(10, p.k + .9 * (1 - p.k / 12)); p.mood = Math.min(100, p.mood + 6); say(s, `${p.name} finished training.`, 'good'); }
-      const want = clamp(55 + (p.pay / leadPay(p.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + [-14, 0, 6][h.staff] + dept(s, 'hr') * 5 + (h.gm ? (h.gm.mood - 50) * .1 + (has(h, 'warm') ? 4 : 0) : 0) - (h.work ? 4 : 0) - (r === 'chef' && !cooks(h) ? 30 : 0), 0, 100); p.mood += (want - p.mood) * .07;
+      const want = clamp(55 + (p.pay / leadPay(p.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + dept(s, 'hr') * 5 + (h.gm ? (h.gm.mood - 50) * .1 + (has(h, 'warm') ? 4 : 0) : 0) - (h.work ? 4 : 0) - (r === 'chef' && !cooks(h) ? 30 : 0), 0, 100); p.mood += (want - p.mood) * .07;
       if (p.mood < 18) { h.crew[r] = null; h.rep = Math.max(0, h.rep - 2); say(s, `${p.name} quit as ${POST[r].n.toLowerCase()} at ${h.name}.`, 'bad'); }
       else if (p.k > 5 && p.mood < 64 && !(p.safe > s.week) && rnd(c) < .012) wooed(s, h, r);
     }
