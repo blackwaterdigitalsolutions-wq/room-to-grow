@@ -1057,3 +1057,24 @@ The player picks tight, usual, comfortable or rich: 0.5, 1, 3 or 10 times the ca
 - More cash forgives early mistakes but does not finish the game: a rich start is worth about twice as much after four years, not ten times.
 - The badges for reaching a sum of money do not count on rich.
 - Usual is the game as it was: 24 games of three strategies in Story, Tycoon and classic, 160 weeks each, end on the same net worth, cash and seed as before.
+
+## Laws you can break (#277)
+
+Minimum pay, fire safety and recycling. They reach a company once city hall knows it and it owns three hotels: one letter, eight weeks of notice, 40 weeks between letters. Numbers are in `CODE` and `LAWS` in laws.js.
+
+- Following is the default. A law takes a few dollars a room each week (2.5% of the base staff cost, 3.5% of the building cost or 3.5% of supplies).
+- Ignoring one law gives a hotel about a 27% chance of being caught in a year, and half as much again for each warning. The fine is 50, 100, then 200 weeks of what that law costs there. The third time the hotel also shuts for a week, and for two weeks after that. A warning fades after two years.
+- Ten steady hotels over five years, 40 seeds. Ignoring one law came out ahead in 30 of 40 games, by a little. Ignoring all three came out behind in all 40, because the warnings are shared. Ignoring all three but going back to the law after a second warning came out behind in 39. So it is a real gamble: small and short can pay, a habit does not.
+- Meant to reach every game. `npm run balance 60`, before and after (the players answer each letter with a coin that favors following). Most moves are within what 60 games can tell apart:
+
+| Standard, The Starlite | Before: win, bust, worth | After |
+|---|---|---|
+| steady | 97%, 0%, $18.7M | 92%, 2%, $16.6M |
+| full | 85%, 0%, $14.1M | 85%, 0%, $13.6M |
+| chief | 73%, 0%, $12.8M | 67%, 0%, $12.2M |
+| person | 52%, 8%, $10M | 52%, 5%, $10.9M |
+| credit | 98%, 12%, $25.7M | 98%, 13%, $24.4M |
+| everything | 95%, 20%, $31.8M | 98%, 18%, $38.2M |
+
+- Outside Relaxed and The mess, which were not run again, the largest moves elsewhere were busts for credit and everything in First snow (20% to 35%, 25% to 33%) and chief on Tough (57% to 48% wins).
+- Eight years, 24 seeds, median worth with no laws, following all three, ignoring all three: full $77M, $69M, $47M. Chief $49M, $61M, $37M. Nobody went bust.

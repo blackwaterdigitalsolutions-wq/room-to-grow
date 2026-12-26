@@ -24,6 +24,7 @@ Status is for the full game build in issue #19, read from the code:
 | Hire staff and keep them happy | Staffing levels, general managers, and team leads for the desk, rooms and kitchen, with skill, pay and mood | Have | |
 | Hand daily work to managers | General managers, with a yearly budget for repairs and refreshes | Have | |
 | Staff and guest incidents | Event cards | Have | |
+| Laws you can follow or break | Minimum pay, fire safety and recycling, with an inspector, climbing fines and a hotel shut for a week or two | Have | |
 | Online services and apps | Booking app with fees, loyalty deals, crews and outages | Have | |
 | Grow your own supply | Farm and laundry with seasonal crops, quality and a site in each city, a farm store with leftovers to sell or hold, better varieties, and a farm manager | Have | |
 
