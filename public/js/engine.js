@@ -249,7 +249,7 @@ function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), 
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
 function issue(s) { if (!s.pub.on || s.pub.cool || !boardOk(s, 'sell')) return false; s.board.ok.sell = 0; const r = mcap(s) * .1 / .9; s.co.you.cash += r * .96; book(s, 'own', r * .96); s.pub.own *= .9; reshare(s, 1 / .9); s.pub.sent = clamp(s.pub.sent - .06, .5, 1.8); s.pub.cool = 13; say(s, `You sold new shares and raised ${usd(r * .96)}.`); return true; }
 function buyback(s) { const c = Math.min(.05, 1 - s.pub.own) * mcap(s); if (!s.pub.on || s.pub.own >= 1 || s.pub.cool || s.co.you.cash < c || c <= 0) return false; s.co.you.cash -= c; book(s, 'own', -c); reshare(s, Math.max(.95, s.pub.own)); s.pub.own = Math.min(1, s.pub.own / .95); s.pub.sent = clamp(s.pub.sent + .03, .5, 1.8); s.pub.cool = 13; say(s, `You bought back shares for ${usd(c)}.`); return true; }
-const office = s => 400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1) + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? 2500 : 0) + (s.me ? PAYS[s.me.pay] : 0) + bizRun(s) + hqRun(s);
+const office = s => 400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1) + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? 2500 : 0) + (s.me ? PAYS[s.me.pay] : 0) + bizRun(s) + hqRun(s) + coverRun(s);
 // ---------- rivals ----------
 // A game has one to four of these. The ones left out are marked gone: 'none', and older saves keep their two.
 // dare: how often they act, max: how far they will borrow, worn: the condition at which they refresh a hotel
@@ -365,8 +365,8 @@ const EV = [
     c: h => [[`Give them a deal, earn ${usd(h.rooms * 95)}`, s => { pay(s, -h.rooms * 95); h.rep += 5; }], [`Full price, earn ${usd(h.rooms * 170)}`, s => { if (rnd(s) < .55) { pay(s, -h.rooms * 170); say(s, 'The conference paid full price.', 'good'); } else say(s, 'The conference went somewhere cheaper.'); }]] },
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120)}`, s => { pay(s, h.rooms * 120); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
-function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x), c: e.c(h, s, s.ev.x) }; }
-function resolve(s, i) { const v = evView(s), id = s.ev.h; s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); checkGoals(s); }
+function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x) + coverSays(s, e.t), c: e.c(h, s, s.ev.x) }; }
+function resolve(s, i) { const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
 const GO = [

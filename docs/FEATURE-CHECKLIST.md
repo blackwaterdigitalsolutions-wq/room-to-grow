@@ -39,6 +39,7 @@ Status is for the full game build in issue #19, read from the code:
 | Income statement, balance sheet, cash flow | The books: profit, cash and worth, by quarter and year | Have | |
 | Bank loans | Loans, rate lock, seller loans | Have | |
 | Business line of credit | Use and pay back any time, at a higher rate than a loan. A recession halves it | Have | |
+| Insurance | Cover for storms, illness and lawsuits. Four ways to split the bill, priced by city and by past claims | Have | |
 | Going public | Yes, with share sales and buybacks | Have | |
 | Buy other companies | Buy out any rival, or a linen supplier, a coach line, a builder and a travel site | Have | |
 | Antitrust limits and fines | A warning at 40% of a city, an inquiry past half | Have | |
