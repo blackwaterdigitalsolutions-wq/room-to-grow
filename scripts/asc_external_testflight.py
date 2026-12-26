@@ -41,6 +41,7 @@ from asc_prepare import Asc, BUNDLE_ID, error_text, make_jwt
 GROUP_NAME = os.environ.get("GROUP_NAME", "Upwork Testers")
 PUBLIC_LINK_LIMIT = int(os.environ.get("PUBLIC_LINK_LIMIT", "25"))
 WAIT_MINUTES = int(os.environ.get("WAIT_MINUTES", "25"))
+EXPECTED_BUILD = os.environ.get("EXPECTED_BUILD", "").strip()
 FEEDBACK_EMAIL = os.environ.get(
     "FEEDBACK_EMAIL", "blackwaterdigitalsolutions@gmail.com")
 CONTACT_FIRST = os.environ.get("CONTACT_FIRST", "Trevor")
@@ -156,13 +157,16 @@ def newest_build(asc, app_id):
 
 def wait_for_valid(asc, app_id, build):
     deadline = time.time() + WAIT_MINUTES * 60
-    while attrs(build).get("processingState") not in ("VALID", "FAILED",
-                                                       "INVALID"):
+    while (EXPECTED_BUILD
+           and str(attrs(build).get("version")) != EXPECTED_BUILD) or \
+            attrs(build).get("processingState") not in ("VALID", "FAILED",
+                                                        "INVALID"):
         if time.time() > deadline:
-            problem("Build %s still processingState=%s after %d "
-                    "minutes; continuing anyway, re-run this workflow "
-                    "once it is VALID."
-                    % (attrs(build).get("version"),
+            problem("Build %s (expected %s) still processingState=%s "
+                    "after %d minutes; re-run this workflow once the "
+                    "expected build is VALID. Not submitting the "
+                    "wrong build for review."
+                    % (attrs(build).get("version"), EXPECTED_BUILD or "?",
                        attrs(build).get("processingState"), WAIT_MINUTES))
             return build
         log("Waiting for build processing (state=%s)..."
@@ -354,29 +358,52 @@ def ensure_review_detail(asc, app_id):
 
 def ensure_whats_new(asc, build):
     status, payload = asc.call(
-        "GET", "/builds/%s/buildBetaDetail" % build["id"])
-    log("GET /builds/%s/buildBetaDetail -> %s" % (build["id"], status))
-    if status != 200 or not payload.get("data"):
-        problem("Build beta detail lookup failed: "
-                + error_text(status, payload))
-        return False
-    detail = payload["data"]
-    a = attrs(detail)
-    log("Build beta detail id=%s internalBuildState=%s "
-        "externalBuildState=%s"
-        % (detail.get("id"), a.get("internalBuildState"),
-           a.get("externalBuildState")))
-    status, payload = asc.call(
-        "PATCH", "/buildBetaDetails/%s" % detail["id"],
-        {"data": {"type": "buildBetaDetails", "id": detail["id"],
-                  "attributes": {"whatsNew": WHATS_NEW,
-                                 "autoNotifyEnabled": True}}})
-    log("PATCH /buildBetaDetails/%s (whatsNew) -> %s"
-        % (detail["id"], status))
-    if status != 200:
+        "GET", "/builds/%s/betaBuildLocalizations?limit=200" % build["id"])
+    log("GET /builds/%s/betaBuildLocalizations -> %s"
+        % (build["id"], status))
+    existing = None
+    if status == 200:
+        for loc in payload.get("data") or []:
+            if attrs(loc).get("locale") == "en-US":
+                existing = loc
+    if existing is not None:
+        status, payload = asc.call(
+            "PATCH", "/betaBuildLocalizations/%s" % existing["id"],
+            {"data": {"type": "betaBuildLocalizations",
+                      "id": existing["id"],
+                      "attributes": {"whatsNew": WHATS_NEW}}})
+        log("PATCH /betaBuildLocalizations/%s (whatsNew) -> %s"
+            % (existing["id"], status))
+    else:
+        status, payload = asc.call("POST", "/betaBuildLocalizations", {
+            "data": {
+                "type": "betaBuildLocalizations",
+                "attributes": {"locale": "en-US", "whatsNew": WHATS_NEW},
+                "relationships": {
+                    "build": {"data": {"type": "builds", "id": build["id"]}}
+                },
+            }
+        })
+        log("POST /betaBuildLocalizations (en-US whatsNew) -> %s" % status)
+    if status not in (200, 201):
         problem("Setting 'What to Test' was refused: "
                 + error_text(status, payload))
         return False
+    # autoNotify lives on buildBetaDetails.
+    status, payload = asc.call(
+        "GET", "/builds/%s/buildBetaDetail" % build["id"])
+    if status == 200 and payload.get("data"):
+        detail = payload["data"]
+        a = attrs(detail)
+        log("Build beta detail internalBuildState=%s "
+            "externalBuildState=%s"
+            % (a.get("internalBuildState"), a.get("externalBuildState")))
+        status, payload = asc.call(
+            "PATCH", "/buildBetaDetails/%s" % detail["id"],
+            {"data": {"type": "buildBetaDetails", "id": detail["id"],
+                      "attributes": {"autoNotifyEnabled": True}}})
+        log("PATCH /buildBetaDetails/%s (autoNotify) -> %s"
+            % (detail["id"], status))
     return True
 
 
@@ -451,7 +478,13 @@ def main():
     ensure_review_detail(asc, app["id"])
     ensure_whats_new(asc, build)
     ensure_export_compliance(asc, build)
-    submitted = submit_for_review(asc, build)
+    if EXPECTED_BUILD and str(attrs(build).get("version")) != EXPECTED_BUILD:
+        problem("Newest visible build is %s, expected %s; not "
+                "submitting the wrong build for Beta App Review."
+                % (attrs(build).get("version"), EXPECTED_BUILD))
+        submitted = False
+    else:
+        submitted = submit_for_review(asc, build)
 
     link = attrs(group).get("publicLink")
     log("RESULT: external group '%s' id=%s, public link %s "
