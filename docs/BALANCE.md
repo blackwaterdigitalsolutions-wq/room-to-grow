@@ -702,3 +702,37 @@ at 6d61a48 against main with this change:
 Is chasing five stars worth it? In 20 games each (steady and full, year 3), against three stars the middle
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
+
+## Buying up companies, and being bought (#204)
+
+Nothing here happens to a player who never buys a big stake: 24 games with 4 bots end the same as main, to the dollar.
+
+A company with about five hotels gets $80M in cash and four years. How much of the $80M it gained or lost, 40 games each:
+
+| Plan | Average | Middle | Worst | Best |
+|---|---|---|---|---|
+| Keep the cash | +1% | 0% | -13% | +25% |
+| Put 70% in the Main Street Fund | +14% | +13% | -9% | +44% |
+| Own 9% of one company | +3% | +1% | -12% | +29% |
+| Own 30% and hold | -4% | -6% | -27% | +37% |
+| Try to take over, sell after two defenses | -5% | -4% | -21% | +16% |
+| Take over and run it | -4% | -6% | -30% | +35% |
+| Take over and buy the rest | -1% | -6% | -48% | +70% |
+| Do the same to a rival group | -1% | -6% | -61% | +97% |
+
+So a takeover costs a few points against sitting on cash, because a big order pushes the price up and the boss wants more.
+What you get for it is the lasting perk, which grows with your chain, a rival that stops fighting, or its hotels.
+No order of buying, selling, taking a rescuer's offer or merging makes you richer on the spot: a test tries every company.
+
+**Your own company as a target.** Only if it is public and you own less than half. 24 games for each share, about five years
+each, by an owner who never lifts a finger:
+
+| You own | Somebody tried | You lost the company |
+|---|---|---|
+| 20% | 24 times | 8 |
+| 35% | 28 times | 4 |
+| 45% | 29 times | 0 |
+| 60% | never | never |
+
+The undecided shareholders go by investor trust, so an owner who meets the forecasts keeps the company without doing
+anything. Losing pays your part at the market price: one hotel and the rest in cash.

@@ -3,7 +3,7 @@
 // s.bk.cur adds up the quarter so far. s.bk.q holds finished quarters, ten years of them.
 // Big cash moves say what they are with book(). Whatever is left over is one-off costs and rewards, so the three statements always agree.
 const LINES = ['rev', 'staff', 'supplies', 'amen', 'ads', 'mgr', 'building', 'town', 'fee', 'inv', 'rent', 'firm', 'hq', 'int'], MOVES = ['hotels', 'work', 'biz', 'office', 'prop', 'notes', 'own'], KEEP_Q = 40;
-const sheet = s => ({ cash: s.co.you.cash, hotels: port(s), brand: feeValue(s), biz: bizValue(s) + firmValue(s), office: hqValue(s), prop: fundValue(s), debt: s.co.you.debt, notes: owed(s) });
+const sheet = s => ({ cash: s.co.you.cash, hotels: port(s), brand: feeValue(s), biz: bizValue(s) + firmValue(s) + raidValue(s), office: hqValue(s), prop: fundValue(s), debt: s.co.you.debt, notes: owed(s) });
 const equity = b => b.cash + b.hotels + b.brand + b.biz + b.office + b.prop - b.debt - b.notes;
 const newBook = s => ({ w: s.week, ...Object.fromEntries([...LINES, ...MOVES, 'taken'].map(k => [k, 0])), start: sheet(s) });
 const book = (s, k, x) => { if (s.bk) s.bk.cur[k] += x; };
