@@ -418,7 +418,7 @@ function step(s) {
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }
 }
-function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0) {
+function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0, funds = 'usual') {
   const L = LEVEL[level], s = { v: 2, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null };
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);
@@ -437,7 +437,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); museumStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); museumStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }

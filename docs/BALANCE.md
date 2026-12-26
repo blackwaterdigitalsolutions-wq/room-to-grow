@@ -1038,3 +1038,22 @@ Twelve new executive jobs, and everyday calls answered by whoever runs that side
 | Snow, 12 | 9, then 9 | 0, then 0 | $13.0M, then $13.1M |
 
 Over the 70 Starlite games that is 50 wins, then 46, and one bust. The medians move both ways, so most of this looks like luck, but 70 games are too few to rule out a small cost to a company that hires early.
+
+## Starting cash in Tycoon (#276)
+
+The player picks tight, usual, comfortable or rich: 0.5, 1, 3 or 10 times the cash their level gives (`FUNDS` in modes.js). The loan stays the same. Story has no choice.
+
+100 Tycoon games each over five years, starting in Port Avalon. Busts, and the middle net worth at the end of year 4:
+
+| Player | Tight | Usual | Comfortable | Rich |
+|---|---|---|---|---|
+| Person, Relaxed | 3%, $8.6M | 0%, $12.2M | 0%, $16.9M | 2%, $26.9M |
+| Person, Standard | 26%, $3.5M | 2%, $9.5M | 1%, $12.2M | 0%, $20.4M |
+| Person, Tough | 55%, $0.1M | 35%, $3.4M | 1%, $9.4M | 7%, $14.1M |
+| Steady, Standard | 14%, $7.8M | 1%, $15.3M | 0%, $22.0M | 1%, $27.6M |
+| Person, The mess, Standard | 5%, $7.2M | 3%, $11.6M | 0%, $16.8M | 2%, $27.6M |
+
+- Tight on Standard plays a little easier than usual on Tough. Tight on Tough is for experts: more than half go bust.
+- More cash forgives early mistakes but does not finish the game: a rich start is worth about twice as much after four years, not ten times.
+- The badges for reaching a sum of money do not count on rich.
+- Usual is the game as it was: 24 games of three strategies in Story, Tycoon and classic, 160 weeks each, end on the same net worth, cash and seed as before.
