@@ -529,6 +529,47 @@ that pace without restoring inflated collateral. Earlier chapters do not
 change. The appraisal cap stays at 2%. This calibrates Story's finish, not
 the general difficulty targets or the first-deal wait in chapter 1.
 
+## Marketing (#144)
+
+New and optional. A game that never runs a campaign plays out the same to the
+dollar: 13 strategies, seed 77, 150 weeks, with the same week, worth and dice
+as before. Nothing that existed was changed. The old ad deals (Local $700 for
+14%, Citywide $2,200 for 32%) keep their exact cost and effect in a save that
+has one, until the player ends it. They are no longer sold.
+
+The price grows with what a full house takes in a week. Medium costs twice
+Small and reaches 1.6 times as far. Large costs 3.2 times and reaches 2 times.
+Everything a hotel runs is added up, x, and then pulls x / (1 + x / 0.7).
+
+What a dollar brings back at one hotel, worked out by the rules with and
+without, at full reach (steady, seed 7922, week 120):
+
+| Hotel | Best pair, Medium | Worst pair, Medium | All five, Large | All four company, Large | Everything, Large |
+|---|---|---|---|---|---|
+| Starlite, 40 rooms, 69% full | 1.53 | 0.70 | 0.57 | 0.73 | 0.44 |
+| Corner Rooms, 34 rooms, 42% full | 1.57 | 1.08 | 0.64 | 0.75 | 0.46 |
+| Bakers Rest, 28 rooms, 56% full | 1.76 | 1.57 | 0.76 | 0.84 | 0.52 |
+
+A hotel that is already full gets nothing back. A writer at a hotel with
+condition 15 and reputation 62 loses it money. Weddings without a garden,
+kitchen, meeting room or ballroom bring back under 0.2.
+
+The same saves played on for 78 weeks, 16 games each, against the same game
+with no marketing. This counts the weeks before a campaign is known, managers
+raising the rate, and extra wear:
+
+| Plan | From steady, week 100 | From everything, week 150 |
+|---|---|---|
+| Two best at every hotel, Medium | 1.09 | 0.96 |
+| Picked only where the card shows 1.5 or more, dropped when behind | 1.06 | 1.16 |
+| Two worst at every hotel, Medium | 0.60 | 0.28 |
+| Brand and loyalty, Medium | 0.78 | 0.85 |
+| Everything, Large | 0.24 | 0.20 |
+
+So a careful player gains a little and a careless one loses a lot. The brand
+campaign also lifts brand strength, which brings franchise fees that are not
+counted here.
+
 ## Amenities and extras (#163)
 
 Eight things a hotel can sell on top of the room (`extras.js`). Nothing is on the list until the player
