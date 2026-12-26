@@ -331,6 +331,10 @@ All of this is bought with personal money (world.js). A player who never touches
 
 - Renovations put 85% of their cost into the home's value. Rent is 6% of the price a year, before upkeep, and moves with the economy. Renting halves the home's fame.
 - Gifts are money gone. In return, fame never fades and hotels in that city drift up 1 to 5 points in reputation.
+- The whole ball club is worth $1.00B in week 1 and grows 4% a year. You buy 5% at a time, about $50M for the first share, and the first share puts you in charge. Selling pays 94% of what your part is worth. All the club's money, stands and prizes are split by your share.
+- A club bought at the old $32M price counts as 3.2%, so its owner keeps the same weekly money and at least the same value.
+- The table is for that 3.2%. A 5% owner gets 1.56 times as much.
+- The rich list runs from $2M to $184B. Each step near the bottom is about four times the one below. Simulated ten-year empires are worth $208M to $273M, which is eighth place. The goal is the top 8, which takes about as much money as the top 3 did on the old list. The badge for number one is now for being worth $1B, because nobody can pass real fortunes. A 16-year game reached $445M to $520M, so that badge is a very long goal.
 - The Gulls, four years, 80 runs for each row. Steady, Regulars and Fair is how the club always worked:
 
 | Coach, players, tickets | Money a year | Titles in 4 years | Fans |
