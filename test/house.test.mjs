@@ -1,0 +1,29 @@
+// The investment house: shares in any amount, one list of buyouts, and no way to make money by moving it in circles.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
+const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), grown = run('steady', 7922, 'normal', 'starlite', 160).s; Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
+const firm = (own = .7, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; if (own < 1) { s.pub = { on: true, own, sent: 1.1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; G.boardSeat(s); } s.house.on = 1; delete s.bk; G.moneyStart(s); return s; };
+const agrees = s => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); };
+test('the house opens when the company could go public, stays open, and older public companies find it open', () => {
+  const t = G.newGame(5); assert.equal(t.house.on, 0); assert.equal(G.OPEN.public(t), false); assert.equal(G.OPEN.buyouts(t), false); G.houseWeek(t); assert.equal(t.house.on, 0);
+  const s = firm(1, 5e7); s.house.on = 0; for (const h of s.hotels.filter(h => h.o === 'ind').slice(0, 3)) h.o = 'you'; assert.ok(G.canList(s)); G.houseWeek(s); assert.equal(s.house.on, s.week); G.mine(s).slice(1).forEach(h => { h.o = 'ind'; }); assert.ok(G.OPEN.public(s), 'it stays open');
+  const o = firm(.6); delete o.house; assert.ok(G.migrate(o).house.on > 0); const p = copy(grown); p.house = { on: 'x' }; assert.equal(G.migrate(p).house.on, 0);
+});
+test('selling: the money, the fee and your share are what the sheet said', () => {
+  for (const f of [.01, .1, .3]) { const s = firm(), p = G.saleOfShares(s, f), m = G.mcap(s), c = s.co.you.cash; assert.ok(G.sellShares(s, f)); near(s.co.you.cash - c, p.get); near(p.gross - p.fee, p.get); near(s.pub.own, .7 * (1 - f), 1e-9); assert.equal(s.pub.cool, p.wait); assert.ok(G.mcap(s) < m + p.get); near(s.pub.own * G.shares(s), .7 * 1e7, 1); agrees(s); }
+});
+test('buying back: the same, and never more than is out there', () => {
+  for (const f of [.01, .05, .2]) { const s = firm(), p = G.buyOfShares(s, f), c = s.co.you.cash; assert.ok(G.buyShares(s, f), G.backShareWhy(s, f)); near(c - s.co.you.cash, p.cost); near(s.pub.own, .7 / (1 - f), 1e-9); agrees(s); }
+  const s = firm(.97); near(G.backMost(s), .03, 1e-9); assert.equal(G.buyShares(s, .05), false); assert.ok(G.buyShares(s, G.backMost(s))); assert.equal(s.pub.own, 1); assert.equal(G.backShareWhy(s, .01), 'all'); const t = firm(.996); assert.ok(G.buyback(t)); assert.equal(t.pub.own, 1);
+});
+test('the size, the wait and the cash are all checked', () => { const s = firm(); for (const f of [0, -1, .31, NaN, 'x']) assert.equal(G.sellShares(s, f), false, `${f}`); for (const f of [0, .21, NaN]) assert.equal(G.buyShares(s, f), false); assert.ok(G.sellShares(s, .02)); assert.equal(G.sellShares(s, .02), false); assert.equal(G.buyShares(s, .02), false); const p = firm(.7, 1e4); assert.equal(G.backShareWhy(p, .1), 'cash'); assert.equal(G.sellShares(firm(1), .1), false); });
+test('more at once means a worse price and a longer wait', () => { const s = firm(), a = G.saleOfShares(s, .1), b = G.saleOfShares(s, .3), c = G.buyOfShares(s, .05), d = G.buyOfShares(s, .2); assert.ok(b.gross / (.3 / .7) < a.gross / (.1 / .9)); assert.ok(d.price / .2 > c.price / .05); assert.deepEqual([a.wait, b.wait, c.wait, d.wait], [13, 39, 13, 52]); });
+test('no trade in your own shares makes you richer on the spot, in any mood', () => {
+  for (const sent of [.5, .52, .6, .8, 1.1, 1.5, 1.8]) for (const own of [.2, .7, .95]) for (const f of [.01, .05, .1, .2, .3]) for (const k of ['sellShares', 'buyShares']) { const s = firm(own, 9e7); s.pub.sent = sent; s.board.ok = { sell: 1e9, buy: 1e9 }; const w = G.stake(s); if (G[k](s, f)) assert.ok(G.stake(s) <= w + 2, `${k} ${f} at ${sent}, owning ${own}: ${G.stake(s) - w}`); }
+});
+test('selling and buying back in circles loses money', () => { for (const first of ['sellShares', 'buyShares']) { const s = firm(.7, 9e7), w = G.stake(s); for (let i = 0; i < 10; i++) { s.pub.cool = 0; assert.ok(G[i % 2 ? first === 'sellShares' ? 'buyShares' : 'sellShares' : first](s, .1)); } assert.ok(G.stake(s) < w * .99); } });
+test('the board still has its say', () => { const s = firm(.4, 9e7); assert.equal(G.sellWhy(s, .1), 'board'); assert.equal(G.sellShares(s, .1), false); s.board.ok.sell = s.week + 9; assert.ok(G.sellShares(s, .1)); assert.equal(G.boardOk(s, 'sell'), false, 'one sale per approval'); const t = firm(.4, 9e7); assert.ok(G.buyOfShares(t, .2).cost > G.bigDeal(t)); assert.equal(G.backShareWhy(t, .2), 'board'); assert.ok(G.buyShares(t, .05), 'small ones are yours to decide'); t.pub.cool = 0; t.board.ok.buy = t.week + 9; assert.equal(G.backShareWhy(t, .2), ''); });
+test('the list holds every rival and company, with your own shares off the price', () => {
+  const s = firm(1, 5e7); s.me.cash = 1e7; const a = G.buyouts(s); assert.deepEqual(a.map(x => x.id).sort(), ['build', 'cro', 'linen', 'mer', 'site', 'tours']); assert.ok(a.every(x => x.pay > 0 && x.pay <= x.full)); assert.ok(a.every((x, i) => !i || x.pay >= a[i - 1].pay));
+  G.trade(s, 'CRWN', 2e6); const c = G.buyouts(s).find(x => x.id === 'cro'); assert.ok(c.have > 0); near(c.pay, c.full * (1 - c.have), 3); assert.equal(G.takePlan(s, 'cro', G.OFFER0).price, c.pay); G.buyFirm(s, 'linen'); s.co.mer.gone = 'closed'; const b = G.buyouts(s).map(x => x.id); assert.ok(!b.includes('linen') && !b.includes('mer'));
+});
+test('a saved game plays on the same', () => { const a = firm(); G.sellShares(a, .17); const b = G.migrate(copy(a)); for (let i = 0; i < 12; i++) { a.ev = b.ev = null; G.step(a); G.step(b); } assert.equal(JSON.stringify(a), JSON.stringify(b)); });
