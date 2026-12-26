@@ -80,6 +80,13 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
 }
 // ---------- demand ----------
 const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0));
+// Every lot has a size, and the size says how big the hotel on it can get: the most rooms, the best type, and how much of the
+// street's land price a new build pays. LANDS has one letter for each of a street's five lots, street by street. A hotel that is
+// already too big for its lot stays as it is. It just cannot grow there
+const LAND = { S: { n: 'small', r: 60, t: 2, x: .7 }, M: { n: 'medium', r: 120, t: 2, x: 1 }, L: { n: 'large', r: 400, t: 3, x: 1.4 } };
+const LANDS = ('SLMML SLSSM LSLSM MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
+  + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
+const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landOf(h.d, h.slot).t : k !== 'wing' || h.rooms + addN(a) <= landOf(h.d, h.slot).r;
 const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);
 const rt = (s, h) => h.surge && s.boost[h.d] > 1 ? h.rate * (1 + h.surge / 100) : h.rate;
 const full = h => shut(h) ? 0 : h.rooms * 7 * (h.work ? h.work.k === 'refresh' ? .5 : .85 : 1);
@@ -216,9 +223,9 @@ const off = (s, h) => h.o === 'you' ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s
 function workCost(s, h, k, a) { return Math.round(off(s, h) * townX(s, cityOf(h), 'build') * (k === 'refresh' ? h.rooms * T[h.t].ref * clamp((105 - h.cond) / 60, .3, 1) : k === 'upgrade' ? h.rooms * T[h.t + 1].up : k === 'amen' ? h.rooms * AM[a].c * T[h.t].m : k === 'better' ? h.rooms * AM[a].c * T[h.t].m : addN(a) * T[h.t].repl * ADD[addN(a)].c)); }
 const workWeeks = (k, a) => k === 'wing' ? ADD[addN(a)].w : WEEKS[k];
 const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, better: 2, build: 14 };
-function doWork(s, h, k, a) { const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; if (h.o === 'you') book(s, 'work', -c); h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
-const buildCost = (s, t, d, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land) * (you ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) : 1) * townX(s, Math.floor(d / 3), 'build'));
-function build(s, o, d, slot, t, name) { if (s.hotels.some(h => h.d === d && h.slot === slot)) return null; const c = buildCost(s, t, d, o === 'you'); if (s.co[o].cash < c || o === 'you' && !buyOk(s, c)) return null; s.co[o].cash -= c; if (o === 'you') book(s, 'hotels', -c); const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
+function doWork(s, h, k, a) { if (!fits(h, k, a)) return false; const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; if (h.o === 'you') book(s, 'work', -c); h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
+const buildCost = (s, t, d, slot, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land * landOf(d, slot).x) * (you ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) : 1) * townX(s, Math.floor(d / 3), 'build'));
+function build(s, o, d, slot, t, name) { if (s.hotels.some(h => h.d === d && h.slot === slot) || t > landOf(d, slot).t) return null; const c = buildCost(s, t, d, slot, o === 'you'); if (s.co[o].cash < c || o === 'you' && !buyOk(s, c)) return null; s.co[o].cash -= c; if (o === 'you') book(s, 'hotels', -c); const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
 // ---------- team ----------
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round((250 + k * 330) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
@@ -264,7 +271,7 @@ const onStreet = (s, d) => mine(s).filter(h => h.d === d).reduce((a, h) => a + h
 const PLAN = {
   war: { w: 3, t: (s, p, h) => `cut rates at ${h.name} for 6 weeks`, stop: { n: 'Promise to match any price', c: (s, p, h) => onStreet(s, h.d) * 250, p: 1, win: 'They saw your signs and backed off.' } },
   buy: { w: 3, t: (s, p, h) => `buy ${h.name}` },
-  build: { w: 6, t: (s, p) => `build a hotel ${onSt(p.d)}`, stop: { n: 'Fight the building permit', c: (s, p) => Math.round(buildCost(s, 2, p.d, false) * .012), p: .55, win: 'The city turned their permit down.', lose: 'The city approved their permit anyway.' } },
+  build: { w: 6, t: (s, p) => `build a hotel ${onSt(p.d)}`, stop: { n: 'Fight the building permit', c: (s, p) => Math.round(buildCost(s, 2, p.d, p.i, false) * .012), p: .55, win: 'The city turned their permit down.', lose: 'The city approved their permit anyway.' } },
   woo: { w: 4, t: (s, p, h) => `win over the regulars at ${h.name}`, stop: { n: 'Treat your regulars', c: (s, p, h) => h.rooms * 200, p: 1, win: 'Your regulars are staying put.' } },
   sell: { w: 6, t: (s, p, h) => `sell ${h.name}` },
   lift: { w: 4, t: (s, p, h) => `turn ${h.name} into a ${T[h.t + 1] ? T[h.t + 1].n.toLowerCase() : 'grand hotel'}` } };
@@ -273,7 +280,7 @@ const planH = (s, p) => s.hotels.find(h => h.id === p.h);
 function planOk(s, o, p) {
   const h = planH(s, p), c = s.co[o]; if (p.k !== 'build' && !h) return false;
   return p.k === 'war' ? h.o === o && !h.work && heldPct(s, o) < .25 && onStreet(s, h.d) > 0 : p.k === 'buy' ? h.o === 'ind' && !h.work && !h.flag && c.cash > planPrice(h) * .2 : p.k === 'build' ? !s.hotels.some(x => x.d === p.d && x.slot === p.i)
-    : p.k === 'woo' ? h.o === 'you' && !shut(h) && heldPct(s, o) < .25 : h.o === o && !h.work && (p.k !== 'lift' || h.t < 3);
+    : p.k === 'woo' ? h.o === 'you' && !shut(h) && heldPct(s, o) < .25 : h.o === o && !h.work && (p.k !== 'lift' || fits(h, 'upgrade'));
 }
 const planPrice = h => value(h) * (h.ask || 1.1);
 const planText = (s, o) => { const p = s.co[o].plan; return p && planOk(s, o, p) ? PLAN[p.k].t(s, p, planH(s, p)) : ''; };
@@ -288,7 +295,7 @@ function carryOut(s, o, p) {
   const c = s.co[o], h = planH(s, p);
   if (p.k === 'war') { h.war = 6; say(s, `Price war: ${h.name} slashed its rates ${onSt(h.d)} for 6 weeks.`, 'bad'); }
   if (p.k === 'buy') { const x = planPrice(h); c.debt += x * .8; c.cash -= x * .2; h.o = o; h.ask = 0; h.mgr = true; h.had = s.week; say(s, `${CO[o]} bought ${h.name}.`, 'rival'); }
-  if (p.k === 'build') { const n = buildCost(s, 2, p.d, false); c.debt += n; c.cash += n; const b = build(s, o, p.d, p.i, 2, newHotelName(s, o)); if (b) say(s, `${CO[o]} is building ${b.name} ${onSt(p.d)}.`, 'rival'); }
+  if (p.k === 'build') { const n = buildCost(s, 2, p.d, p.i, false); c.debt += n; c.cash += n; const b = build(s, o, p.d, p.i, 2, newHotelName(s, o)); if (b) say(s, `${CO[o]} is building ${b.name} ${onSt(p.d)}.`, 'rival'); }
   if (p.k === 'woo') { if (h.rep > 84) say(s, `${CO[o]} went after the regulars at ${h.name}. They like it too much to leave.`, 'good'); else { h.rep -= 9; say(s, `${CO[o]} won over some of your regulars at ${h.name}.`, 'bad'); } }
   if (p.k === 'sell') { const x = value(h); c.cash += x; const pay = Math.min(c.debt, x * .7); c.debt -= pay; c.cash -= pay; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `${CO[o]} sold ${h.name} to a private buyer.`, 'rival'); }
   if (p.k === 'lift') { const n = workCost(s, h, 'upgrade'); c.debt += n; c.cash += n; doWork(s, h, 'upgrade'); say(s, `${CO[o]} closed ${h.name} to turn it into a ${T[h.t + 1].n.toLowerCase()}.`, 'rival'); }
@@ -305,7 +312,7 @@ function think(s, o, hs, dare) { // look for the next big move
   }
   if (o === 'mar' && s.week > 16) {
     const top = mine(s).filter(h => !shut(h) && h.rep > 55).sort((a, b) => b.rep - a.rep)[0]; if (top && heldPct(s, o) < .25 && rnd(s) < .022 * dare) return { k: 'woo', h: top.id };
-    const up = idle.filter(h => h.t < 3); if (up.length && r < v.max - .1 && rnd(s) < .012 * dare) return { k: 'lift', h: any(up).id };
+    const up = idle.filter(h => fits(h, 'upgrade')); if (up.length && r < v.max - .1 && rnd(s) < .012 * dare) return { k: 'lift', h: any(up).id };
   }
   if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < 5; i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push(...Array(s.cities.includes(Math.floor(d / 3)) ? NEAR : 1).fill([d, i])); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
   return null;
