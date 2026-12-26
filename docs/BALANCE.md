@@ -953,3 +953,9 @@ As first built, nothing could raise a rival's mood, so Friendly was out of reach
 A street is yours while you own every open hotel on it and at least 3 of them (`YOURS_MIN`). It draws 3% more guests (`YOURS_DEM = 0.03`) and nothing else. For scale, neighborhoods move a street between `0.928x` and `1.084x`.
 
 `npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.
+
+## Upgrades, and the builders you own (2026-12-26)
+
+An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.
+
+Harker and Daughters could be switched to "Only yours" for one bill and back again the same week, which gave the 20% discount and the profit of "Mostly others" together. They now keep to a choice for 13 weeks (HOLD in firms.js). The simulated players do not buy them, so the tables above do not move.

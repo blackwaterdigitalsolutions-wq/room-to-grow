@@ -70,8 +70,10 @@ export async function saveSync(req, env) {
   if (!slots || typeof slots !== 'object' || !Object.keys(slots).every(k => /^[123]$/.test(k) && game(slots[k]))) return new Response('Bad request', { status: 400 });
   const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
   if (row && row.updated !== b.base) return Response.json({ updated: row.updated }, { status: 409 });
-  const updated = Date.now();
-  await env.DB.prepare('INSERT INTO saves (code_hash, data, updated) VALUES (?,?,?) ON CONFLICT(code_hash) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(hash, JSON.stringify(b.data), updated).run();
+  // the write checks again, in one step: of two devices that save at the same moment, one wins and the other hears about it
+  const updated = Math.max(Date.now(), row ? row.updated + 1 : 0);
+  const done = await env.DB.prepare('INSERT INTO saves (code_hash, data, updated) VALUES (?,?,?) ON CONFLICT(code_hash) DO UPDATE SET data = excluded.data, updated = excluded.updated WHERE saves.updated = ?').bind(hash, JSON.stringify(b.data), updated, b.base).run();
+  if (!done.meta.changes) { const now = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first(); return Response.json({ updated: now ? now.updated : 0 }, { status: 409 }); }
   return Response.json({ updated });
 }
 

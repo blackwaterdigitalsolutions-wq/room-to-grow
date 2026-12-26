@@ -1,22 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import worker from './index.js';
+import worker from './index.js'; import { fakeDb } from './fake-db.mjs';
 
-function fakeDb() {
-  const rows = new Map();
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        bind(...a) { this.a = a; return this; },
-        async first() { const r = rows.get(this.a[0]); return r ? { data: r.data, updated: r.updated } : null; },
-        async run() {
-          if (sql.startsWith('DELETE')) rows.delete(this.a[0]);
-          else rows.set(this.a[0], { data: this.a[1], updated: this.a[2] });
-        },
-      };
-    },
-  };
-}
 const env = () => ({ DB: fakeDb(), ASSETS: { fetch: async () => new Response('game') } });
 const call = (e, method, code, body) => worker.fetch(new Request('https://game.example/api/save', {
   method, headers: { 'x-sync-code': code, 'content-type': 'application/json', ...(body ? { 'content-length': String(JSON.stringify(body).length) } : {}) },
@@ -51,4 +35,11 @@ test('bad codes and bad bodies are refused, code itself is never stored', async 
 test('three ten-year games in fifteen cities fit, and a silly size does not', async () => {
   const e = env(), put = n => call(e, 'PUT', CODE, { base: 0, data: { slots: { 1: { week: 9, pad: 'x'.repeat(n) } } } });
   assert.equal((await put(16e5)).status, 413); assert.equal((await put(6e5)).status, 200);
+});
+
+test('two devices that save at the same moment: one wins, the other is told', async () => {
+  const e = env(), save = (base, week) => call(e, 'PUT', CODE, { base, data: { slots: { 1: { week } } } }), pair = async base => { e.DB.meet = 2; return (await Promise.all([save(base, 10), save(base, 20)])); };
+  const first = await pair(0); assert.deepEqual(first.map(r => r.status).sort(), [200, 409]);
+  const base = (await first.find(r => r.status === 200).json()).updated, next = await pair(base); assert.deepEqual(next.map(r => r.status).sort(), [200, 409]);
+  const [won, lost] = [next.find(r => r.status === 200), next.find(r => r.status === 409)].map(r => r.json()); assert.equal((await won).updated, (await lost).updated); assert.ok((await won).updated > base);
 });
