@@ -1,6 +1,6 @@
 // Four banks: the first one is the bank every older game had, each lends on its own terms, and moving a loan is a choice with a price.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = s => JSON.parse(JSON.stringify(s)), fresh = (w = 110, i = 1) => { const s = run('steady', i * 7919 + 3, 'normal', 'starlite', w).s; Object.assign(s, { ev: null, report: null, over: null, talk: null }); return s; };
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = s => JSON.parse(JSON.stringify(s)), fresh = (w = 110, i = 1) => { const s = ready({ seed: i * 7919 + 3, week: w, hotels: w >= 150 ? 3 : 1, city: 0, cash: 2e6, debt: 5e5, cond: 80, rep: 65 }); s.bank = { k: 'vale', since: 1, good: {} }; return s; };
 test('a new game banks at Vale Savings, and only Vale is open', () => { const s = G.newGame(5, 'normal'); assert.equal(s.bank.k, 'vale'); assert.deepEqual(Object.keys(G.BANKS).filter(k => G.BANKS[k].open(s)), ['vale']); });
 test('an older save keeps its balance, rate and lock', () => {
   const s = fresh(); s.lock = { rate: .055, until: s.week + 40 }; s.sur = .01; const old = copy(s); delete old.bank; const was = { debt: s.co.you.debt, lock: copy(s.lock) }; s.bank.good = {}; const rate = G.rateOf(s), most = G.line(s), l = G.migrate(copy(old));
