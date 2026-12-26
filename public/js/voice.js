@@ -34,6 +34,7 @@ function because(s, h, k) {
   if (k === 'bars') { const l = h.am.filter(k => AM[k].inc && !(k === 'park' && garage(h))).map(k => `${AM[k].n} ${usd(AM[k].inc * amUp(h, k) * t.m * b.nights)}`); if (l.length) out.push(l.join(', ') + '.'); if (crewFood(h)) out.push(`The head chef adds ${usd(crewFood(h) * b.nights)}.`); }
   if (k === 'app') out.push(`Your booking app earns about ${dol(b.nights ? b.app / b.nights : 0)} for each night sold.`);
   if (k === 'sold') out.push(`Guests spent ${dol(b.nights ? b.sold / b.nights : 0)} a night on extras.`, ...menu_(h).filter(x => x[1]).map(([k, i]) => `${EXTRA[k].n} at $${extraPrice(h, k, i)}: ${usd(b.nights * extraTake(h, k, i) * extraPrice(h, k, i))}.`));
+  if (['bars', 'app', 'sold'].includes(k) && o && b.nights !== o.nights) moved.push(`${Math.abs(b.nights - o.nights)} ${b.nights > o.nights ? 'more' : 'fewer'} nights sold.`);
   if (k === 'staff') {
     out.push(`${STAFF[a.staff].n} staffing for ${a.size} rooms.`); if (off(a.wage)) out.push(`Wages are ${off(a.wage)}% ${a.wage > 1 ? 'above' : 'below'} where you started, after raises across the company.`);
     if (h.gm) out.push(`${h.gm.name} saves ${Math.round(h.gm.k + (has(h, 'thrifty') ? 5 : 0))}% of it.`); if (dept(s, 'hr') || skill(s, 'ops')) out.push(`Your head office saves ${Math.round(2 * dept(s, 'hr') + 2 * skill(s, 'ops'))}% of it.`); if (empStaff(s) < 1) out.push('Running every hotel the same way saves 4% of it.');
