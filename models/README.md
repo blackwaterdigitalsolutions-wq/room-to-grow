@@ -149,6 +149,22 @@ Still things go in `town`, moving things in a `group` it adds to `scene`.
 `mood({ season, night, snow, calm })` sets the look, season 0 is winter. `rides` swaps the
 shape of the five vehicles, `walker` the people.
 
+### A street plan of its own
+
+Every city needs a plan (#150). The view and the two lines everything stands on never change. What
+makes a city its own is the size of its blocks, where streets stop, and what cuts through. `plan.js`
+has the parts, `cities/avalon.js` is the worked example.
+
+- `BLOCKS` are `[x0, z0, x1, z1]`. `STREETS` are `[x0, z0, x1, z1, width, which street it counts for]`.
+- `lots[street][slot]` is made with `south(x, z)` or `east(x, z)`, the way the hotel faces. Give a
+  hotel facing +z a block 94 x 44, and one facing +x 44 x 88. Both can share a bigger block.
+- Lots show the neighbors from `doors.js`: three shops on a small lot, two on a medium, one on a large.
+- `islands()` lays land with a quay, `blocksOf()` the blocks, `paint()` the lines and crossings,
+  `homes()` rows of ordinary buildings in the city's own style, `dressed()` lamps and trees.
+- `rezone()` and `carry()` take scenery that was drawn around the old shared grid to its new place.
+- The tests check that lots stand on blocks, that nothing overlaps, that no two plans match, and that
+  nothing in front hides more than the first floors of a hotel.
+
 Look at it without starting the game, and see what it costs:
 
     node test/tools/look.mjs mesa --out=/tmp/look --w=360,1280 --s=0,1,2,3 --night=0,1

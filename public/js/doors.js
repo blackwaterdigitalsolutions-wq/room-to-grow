@@ -16,6 +16,8 @@ function doorOf(s, h) {
   const ask = Math.round(DOORC * D[h.d].land * DOORX[at] * (.85 + rnd(o) * .35) * townX(s, cityOf(h), 'build') / 1e3) * 1e3;
   return { name: `${pick(FIRST)} ${pick(LAST)}`, face: rnd(o) * 1e6 | 0, kind, mood: m, ask, low: m.low + rnd(o) * m.up - (econ(s) < .93 ? .05 : 0), to: LAND[STEPS[at + 1]] };
 }
+// everyone still next door to a lot, in the order you would buy them out. For the street, which draws their shops
+function nextDoors(s, d, slot) { const h = s.hotels.find(h => h.d === d && h.slot === slot), at = { d, slot, wide: h && h.wide || 0 }, out = []; for (let p; out.length < 3 && (p = doorOf(s, at)); at.wide++) out.push(p.kind); return out; }
 const canShop = (h, p) => !!p.mood.in && p.kind !== 'parking lot' && !h.shop, shopRun = p => Math.round(p.ask * SHOPCUT / SHOPW / 10) * 10;
 const doorWait = (s, h) => Math.max(0, (h.dcool || 0) - s.week);
 // k: 1 to pay what they ask, a smaller part of it to bid low, or 'shop' to move their shop into your lobby

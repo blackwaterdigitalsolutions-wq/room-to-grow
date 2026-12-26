@@ -1,6 +1,6 @@
 // The cities in 3D. Draws what ui.js tells it, and holds no rules. Each city is one file in models/cities, loaded the first time it is visited. "npm run street" packs it all.
 import * as T from 'three';
-import { make, plot, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
+import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, mergeGeometries } from './tools.js';
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
@@ -13,7 +13,9 @@ const defs = [avalon];
 // Every city has three streets from back to front, two rows each: three plots, then two plots and a city block. order says which street sits where
 let at = 0, def = avalon; // the city on screen
 const back = d => def.order[d % 3];
-const cell = (d, slot) => slot < 3 ? [COL[slot], ROW(back(d) * 2)] : [COL.filter((_, i) => i !== CITY_COL[d % 3])[slot - 3], ROW(back(d) * 2 + 1)];
+// A city with a plan of its own says where each lot is and which way it faces: lots[street][slot] = [x, z, turn]
+const cell = (d, slot) => def.plan ? def.plan.lots[d % 3][slot] : slot < 3 ? [COL[slot], ROW(back(d) * 2)] : [COL.filter((_, i) => i !== CITY_COL[d % 3])[slot - 3], ROW(back(d) * 2 + 1)];
+const aside = (x, z, ry = 0, n = PLOT.x) => [x - n * Math.cos(ry), z + n * Math.sin(ry)]; // the hotel stands left of the middle of its plot
 const block = d => [COL[CITY_COL[d]], ROW(back(d) * 2 + 1)];
 // A hotel keeps its style as it grows, whoever owns it: the one its owner picked (h.look), or the one the city gave it
 const STYLE = { starter: ['motelWorn', 'inn', 'business'], old: ['gatehouse', 'manor', 'grand'], modern: ['designMotel', 'stacked', 'skybridge'], city: ['walkUp', 'corner', 'deco'], resort: ['bungalows', 'palazzo', 'resort'], alpine: ['skiInn', 'lodge', 'summitLodge'] };
@@ -51,9 +53,10 @@ export async function create({ calm, onReady, onSlow }) {
   function enter(c) {
     if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];
     if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; quiet(town); }
+    sunAt = null;
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
     const now = cities[c]; town = now.town; town.visible = now.group.visible = true;
-    for (const r of rides) { [r.lo, r.hi] = def.main && def.main[r.r] || [r.r === 4 ? -138 : -244, 142]; /* the big block in the southwest has no road through it */ r.d = def.order.indexOf(clamp(Math.floor(r.r / 2), 0, 2)); } for (const p of walk) p.d = def.order.indexOf(Math.floor(p.r / 2));
+    if (def.plan) { const { roads, walks } = def.plan; rides.forEach((r, i) => { const q = r.road = roads[i % roads.length], w = q.len; r.lo = 0; r.hi = w; r.x = ((r.x % w) + w) % w; r.d = def.order.indexOf(q.d); }); walk.forEach((p, i) => { const q = p.road = walks[i % walks.length]; p.d = def.order.indexOf(q.d); p.x = ((p.x % q.len) + q.len) % q.len; }); } else { for (const r of rides) { r.road = null;[r.lo, r.hi] = def.main && def.main[r.r] || [r.r === 4 ? -138 : -244, 142]; /* the big block in the southwest has no road through it */ r.d = def.order.indexOf(clamp(Math.floor(r.r / 2), 0, 2)); } for (const p of walk) { p.road = null; p.d = def.order.indexOf(Math.floor(p.r / 2)); } }
     cars.forEach((c, i) => { c.own = c.own || c.m.geometry; c.m.geometry = now.rides && now.rides[i] || c.own; }); folk.geometry = now.walker || (def.cold ? walkers.cold : walkers.warm); move(0);
   }
 
@@ -65,8 +68,8 @@ export async function create({ calm, onReady, onSlow }) {
   let busy = [1, 1, 1], clock = 0;
   function move(dt) {
     clock += dt;
-    for (const c of rides) { c.x += c.v * c.way * dt; const wide = c.hi - c.lo; if (c.x > c.hi) c.x -= wide; if (c.x < c.lo) c.x += wide; const s = c.on < .62 * busy[c.d] * (def.cars ?? 1) ? clamp(Math.min(c.hi - c.x, c.x - c.lo) / 6, .01, 1) : 0; O.position.set(c.x, .05, c.z); O.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0); O.scale.setScalar(s * 1.15); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); }
-    walk.forEach((p, i) => { p.x += p.v * dt; const lo = p.r === 4 ? -138 : -222, wide = 122 - lo; if (p.x > 122) p.x -= wide; if (p.x < lo) p.x += wide; O.position.set(p.x, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, p.z); O.rotation.set(0, p.v > 0 ? Math.PI / 2 : -Math.PI / 2, 0); O.scale.setScalar(p.on < .7 * busy[p.d] * (def.folk ?? 1) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
+    for (const c of rides) { c.x += c.v * c.way * dt; const wide = c.hi - c.lo; if (c.x > c.hi) c.x -= wide; if (c.x < c.lo) c.x += wide; const s = c.on < .62 * busy[c.d] * (def.cars ?? 1) ? clamp(Math.min(c.hi - c.x, c.x - c.lo) / 6, .01, 1) : 0; if (c.road) { const [x, z, ry] = c.road.at(c.x, c.way * 2.6); O.position.set(x, .05, z); O.rotation.set(0, ry + (c.way > 0 ? 0 : Math.PI), 0); } else { O.position.set(c.x, .05, c.z); O.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0); } O.scale.setScalar(s * 1.15); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); }
+    walk.forEach((p, i) => { p.x += p.v * dt; const hi = p.road ? p.road.len : 122, lo = p.road ? 0 : p.r === 4 ? -138 : -222, wide = hi - lo; if (p.x > hi) p.x -= wide; if (p.x < lo) p.x += wide; const [px, pz, pr] = p.road ? p.road.at(p.x, i % 3 * .7 - .7) : [p.x, p.z, 0]; O.position.set(px, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, pz); O.rotation.set(0, pr + (p.v > 0 ? Math.PI / 2 : -Math.PI / 2), 0); O.scale.setScalar(p.on < .7 * busy[p.d] * (def.folk ?? 1) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
     for (const c of cars) c.m.instanceMatrix.needsUpdate = true; folk.instanceMatrix.needsUpdate = true;
     if (cities[at]) cities[at].move(clock, dt, tx, tz, busy);
   }
@@ -85,12 +88,12 @@ export async function create({ calm, onReady, onSlow }) {
   const makers = {
     hotel(h, G) {
       if (h.work === 'build') { G.add(again('site', 0, 0, 0, G, 0)); const c = again('crane', -14, -11, 0, G, 0); c.scale.setScalar(.9); const p = plate(h.who); p.position.set(-19.2, .14, 17); G.add(p); return; }
-      const id = modelOf(h), p = plot(id, h.am, h.plus, { ...h.who, name: h.name, flag: h.flag }), base = p.getObjectByName('hotel'); if (h.paint) repaint(base, id, h.paint); if (h.cond < 45 && id !== 'motelWorn') weather(base); G.add(p);
+      const id = modelOf(h), p = plot(id, h.am, h.plus, { ...h.who, name: h.name, flag: h.flag }, h.next), base = p.getObjectByName('hotel'); if (h.paint) repaint(base, id, h.paint); if (h.cond < 45 && id !== 'motelWorn') weather(base); G.add(p);
       if (h.work === 'shut') { const c = again('crane', 24, -13, 0, G, 0); c.scale.setScalar(.95); } else if (h.work) again('truck', -12, 21.6, 0, G, 0);
       if (h.sale) { const g = again('forsale', 12.5, 19, Math.PI / 4, G, .1); g.name = 'forsale'; }
       if (h.show) h.show === 'ribbon' ? moment(h, G, 0, 17.4, 1.2) : moment(h, G, -1, 20.6);
     },
-    lot(h, G) { const g = (kept['lot' + def.lot] = kept['lot' + def.lot] || lotModel(def.lot)).clone(); g.position.x = PLOT.x; G.add(g); },
+    lot(h, G) { const g = (kept['lot' + def.lot] = kept['lot' + def.lot] || lotModel(def.lot)).clone(); g.position.x = PLOT.x; G.add(g); if (h.next) neighbors(G, h.next); },
     hq(h, G) { const g = make(['', 'officeShop', 'officeFloor', h.own ? 'towerOwn' : 'towerRent'][h.lv]); dress(g, h.who); G.add(g); if (h.show) moment(h, G, 20, 20.6, 1.15); },
     gift(h, G) { const g = h.k === 'school' ? schoolModel() : make(h.k === 'wing' ? 'hospital' : 'library'); dress(g, h.who); G.add(g); },
     green(h, G) { if (def.green) { const k = new Kit(); def.green(k); G.add(k.done('green')); return; } const k = new Kit(); k.box(34, .1, 32, 0, 0, 0, '#79bd58').box(34, .06, 2.4, 0, .1, 4, '#e4d6b5').box(2.4, .06, 32, 0, .1, 0, '#e4d6b5').cyl(4, 4, .08, 0, .1, 4, '#e4d6b5', 20); G.add(k.done('green')); for (const [x, z] of [[-12, -9], [-7, -4], [9, -10], [13, -3], [-13, 11], [12, 11]]) again(x === 9 ? 'pine' : 'tree', x, z, 0, G, .1); again('bench', -6, 7.4, Math.PI, G, .1); again('bench', 6, 7.4, Math.PI, G, .1); },
@@ -98,7 +101,7 @@ export async function create({ calm, onReady, onSlow }) {
   };
   const box = new T.Box3(), wideOf = { exchange: 12, auction: 17, deals: 15, home: 15 }; // half the width of each building that is not a full block
   function build(t) { // one at a time, so the game never freezes
-    const G = new T.Group(); makers[t.kind](t.want, G); G.position.set(t.x, .14, t.z); if (t.kind === 'hotel') ownLit(G); quiet(G);
+    const G = new T.Group(); makers[t.kind](t.want, G); G.position.set(t.x, .14, t.z); G.rotation.y = t.ry || 0; if (t.kind === 'hotel') ownLit(G); quiet(G);
     if (t.G) { scene.remove(t.G); drop(t.G); t.G.traverse(m => { if (m.userData.own) m.geometry.dispose(); }); } t.G = G; t.built = t.look; t.occ = -1; scene.add(G);
     const b = G.getObjectByName('hotel') || G; box.setFromObject(b); t.top = Math.min(box.max.y, 110); t.tall = box.clone(); box.setFromObject(G); t.all = box.clone(); t.all.max.y = Math.min(t.all.max.y, 7); lamps(G); dirty = shade = true;
   }
@@ -106,15 +109,15 @@ export async function create({ calm, onReady, onSlow }) {
   function data(d) {
     here = d.city; if (!defs[here]) { load(here); return; }
     const moved = d.city !== at || !cities[at]; if (moved) { for (const t of things.values()) { if (t.G) t.G.visible = false; if (t.btn) { t.btn.remove(); t.btn = null; } } queue = []; things = sets[d.city] = sets[d.city] || new Map(); enter(d.city); mood = ''; for (const t of things.values()) if (t.G) t.G.visible = true; fly = null; vel = [0, 0]; shade = true; }
-    const live = new Set(), add = (key, kind, x, z, want, look, tag) => { live.add(key); let t = things.get(key); if (!t) things.set(key, t = { key, kind }); if (t.kind !== kind) { t.kind = kind; t.built = null; } Object.assign(t, { x, z, want, look, tag }); if (t.built !== look && !queue.includes(t)) queue.push(t); return t; };
-    const off = new Set(d.hide || []); for (const h of d.hotels) { const [x, z] = cell(h.d, h.slot), who = [h.who.color, h.who.mark.d, h.who.plate, h.flag && h.flag.color + h.flag.mark.d]; add(`${h.d},${h.slot}`, 'hotel', x - PLOT.x, z, h, JSON.stringify([h.id, h.name, h.t, h.am, h.plus, h.work, h.paint, h.work === 'build' ? 0 : modelOf(h), h.cond < 45, who, h.show, h.sale]), !h.on && off.has(h.mine ? 'you' : h.sale ? 'sale' : 'foe') ? null : { a: 'sel', v: '' + h.id, name: h.name, sub: h.sub, say: h.say, icon: h.icon, color: h.who.color, cls: h.mine ? 'mine' : h.sale ? 'sale' : '', on: h.on, pop: h.pop, rank: h.on ? 0 : h.mine || h.sale ? 1 : 2 }); }
-    for (const l of d.lots) { const [x, z] = cell(...l); add(l.join(), 'lot', x - PLOT.x, z, l, 'lot', off.has('sale') && d.lotOn !== l.join() ? null : { a: 'lot', v: l.join(), name: 'Lot', say: d.lotSay[l[0] % 3], cls: 'lot', on: d.lotOn === l.join(), rank: 4 }); }
-    if (d.hq) add('hq', d.hq.lv ? 'hq' : 'park', WEST + (d.hq.lv ? 0 : 2), ROW(3), d.hq, JSON.stringify([d.hq.lv, d.hq.own, d.hq.who.color, d.hq.who.company, d.hq.who.mark.d, d.hq.show]), d.hq.lv && !off.has('you') ? { a: 'go', v: 'money', name: d.hq.name, say: d.hq.name + ', your office', cls: 'place', rank: 3 } : null);
-    const spots = def.gifts(block); for (const k in spots) if (!d.gifts.some(g => g.k === k)) add('gift' + k, 'green', ...spots[k], 0, 'green', null); for (const g of d.gifts) add('gift' + g.k, 'gift', ...spots[g.k], g, JSON.stringify([g.k, g.who.company]), { name: g.name, cls: 'plain', rank: 5 });
+    const live = new Set(), add = (key, kind, x, z, want, look, tag) => { live.add(key); let t = things.get(key); if (!t) things.set(key, t = { key, kind }); if (t.kind !== kind) { t.kind = kind; t.built = null; } Object.assign(t, { x, z, want, look, tag, ry: 0, cx: x + PLOT.x, cz: z }); if (t.built !== look && !queue.includes(t)) queue.push(t); return t; };
+    const off = new Set(d.hide || []); const nextTo = (d_, i) => def.plan && d.doors ? d.doors[d_ + ',' + i] || [] : null, turn = (t, x, z, ry = 0) => Object.assign(t, { ry, cx: x, cz: z }); for (const g of d.hotels) { const h = { ...g, next: nextTo(g.d, g.slot) }, [cx, cz, ry] = cell(h.d, h.slot), [x, z] = aside(cx, cz, ry), who = [h.who.color, h.who.mark.d, h.who.plate, h.flag && h.flag.color + h.flag.mark.d]; turn(add(`${h.d},${h.slot}`, 'hotel', x, z, h, JSON.stringify([h.next, h.id, h.name, h.t, h.am, h.plus, h.work, h.paint, h.work === 'build' ? 0 : modelOf(h), h.cond < 45, who, h.show, h.sale]), !h.on && off.has(h.mine ? 'you' : h.sale ? 'sale' : 'foe') ? null : { a: 'sel', v: '' + h.id, name: h.name, sub: h.sub, say: h.say, icon: h.icon, color: h.who.color, cls: h.mine ? 'mine' : h.sale ? 'sale' : '', on: h.on, pop: h.pop, rank: h.on ? 0 : h.mine || h.sale ? 1 : 2 }), cx, cz, ry); }
+    for (const l of d.lots) { const [cx, cz, ry] = cell(...l), [x, z] = aside(cx, cz, ry), next = nextTo(...l); turn(add(l.join(), 'lot', x, z, { l, next }, 'lot' + next, off.has('sale') && d.lotOn !== l.join() ? null : { a: 'lot', v: l.join(), name: 'Lot', say: d.lotSay[l[0] % 3], cls: 'lot', on: d.lotOn === l.join(), rank: 4 }), cx, cz, ry); }
+    if (d.hq) { const [hx, hz, hr] = def.plan ? def.plan.hq : [WEST + (d.hq.lv ? 0 : 2), ROW(3), 0]; turn(add('hq', d.hq.lv ? 'hq' : 'park', hx, hz, d.hq, JSON.stringify([d.hq.lv, d.hq.own, d.hq.who.color, d.hq.who.company, d.hq.who.mark.d, d.hq.show]), d.hq.lv && !off.has('you') ? { a: 'go', v: 'money', name: d.hq.name, say: d.hq.name + ', your office', cls: 'place', rank: 3 } : null), hx, hz, hr); }
+    const spots = def.gifts(block); for (const k in spots) if (!d.gifts.some(g => g.k === k)) turn(add('gift' + k, 'green', spots[k][0], spots[k][1], 0, 'green', null), ...spots[k]); for (const g of d.gifts) turn(add('gift' + g.k, 'gift', spots[g.k][0], spots[g.k][1], g, JSON.stringify([g.k, g.who.company]), { name: g.name, cls: 'plain', rank: 5 }), ...spots[g.k]);
     const places = def.spots(block); for (const p of d.places) { const spot = places[p.k]; if (!spot) continue; live.add(p.k); if (!things.has(p.k)) things.set(p.k, {}); Object.assign(things.get(p.k), { key: p.k, kind: 'place', built: 1, look: 1, x: spot[0], z: spot[1], top: spot[2], tag: off.has('place') ? null : { a: p.a, v: p.v, name: p.name, say: p.say, cls: 'place', rank: 3 }, all: new T.Box3(new T.Vector3(spot[0] - (wideOf[p.k] || 20), 0, spot[1] - 13), new T.Vector3(spot[0] + (wideOf[p.k] || 20), 14, spot[1] + 13)) }); }
     for (const [key, t] of things) if (!live.has(key)) { if (t.G) { scene.remove(t.G); drop(t.G); shade = true; } if (t.btn) t.btn.remove(); things.delete(key); }
     queue = queue.filter(t => things.get(t.key) === t);
-    for (const t of things.values()) if (t.kind === 'hotel' && t.want.on) { ring.position.set(t.x + PLOT.x, 0, t.z); } ring.visible = d.hotels.some(h => h.on) || !!d.lotOn; if (d.lotOn) { const [x, z] = cell(...d.lotOn.split(',').map(Number)); ring.position.set(x, 0, z); }
+    for (const t of things.values()) if (t.kind === 'hotel' && t.want.on) { ring.position.set(t.cx, 0, t.cz); ring.rotation.y = t.ry; } ring.visible = d.hotels.some(h => h.on) || !!d.lotOn; if (d.lotOn) { const [x, z, ry = 0] = cell(...d.lotOn.split(',').map(Number)); ring.position.set(x, 0, z); ring.rotation.y = ry; }
     if (pad !== d.pad) { pad = d.pad; if (W) aim(); }
     busy = d.busy.map(b => clamp(b, .5, 1.7));
     const look2 = [at, d.night, d.season].join(); if (mood !== look2) {
@@ -137,13 +140,15 @@ export async function create({ calm, onReady, onSlow }) {
   // ---------- camera: slides and zooms, never turns ----------
   let W = 0, Hh = 0, s = 2.4, tx = 0, tz = 0, fly = null, vel = [0, 0], home = 0, pad = 0; // pad: how much of the top the goal card covers
   const lim = () => [Math.max(W / 360, Hh / 330, .9), Math.max(W, 380) / 42], across = (dx, dy) => { const a = dx / s, b = dy / s / SIN; return [(a + b) * HALF, (b - a) * HALF]; };
-  function aim() { const [lo, hi] = lim(), lims = { x: [-200, 118], z: [-138, 190], ...def.lim }; s = clamp(s, lo, hi); tx = clamp(tx, ...lims.x); tz = clamp(tz, ...lims.z); Object.assign(cam, { left: -W / 2 / s, right: W / 2 / s, top: (Hh + pad) / 2 / s, bottom: -(Hh - pad) / 2 / s }); cam.position.set(tx, 0, tz).addScaledVector(DIR, 700); cam.lookAt(tx, 0, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); dirty = true; }
+  // the sun follows the view in steps, so shadows are as sharp in a big town as in a small one
+  let sunAt = null; const chase = () => { const q = def.plan ? 262 : 230, x = def.plan ? Math.round(tx / 50) * 50 : -40, z = def.plan ? Math.round(tz / 50) * 50 : 0, k = [x, z, q].join(); if (k === sunAt) return; sunAt = k; sun.position.set(x - 120, 240, z + 176); sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld(); Object.assign(sun.shadow.camera, { left: -q, right: q, top: q, bottom: -q }); sun.shadow.camera.updateProjectionMatrix(); shade = true; };
+  function aim() { const [lo, hi] = lim(), lims = { x: [-200, 118], z: [-138, 190], ...def.lim }; s = clamp(s, lo, hi); tx = clamp(tx, ...lims.x); tz = clamp(tz, ...lims.z); Object.assign(cam, { left: -W / 2 / s, right: W / 2 / s, top: (Hh + pad) / 2 / s, bottom: -(Hh - pad) / 2 / s }); cam.position.set(tx, 0, tz).addScaledVector(DIR, 700); cam.lookAt(tx, 0, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); chase(); dirty = true; }
   const slide = (dx, dy) => { const [x, z] = across(dx, dy); tx -= x; tz -= z; aim(); };
   function zoom(k, px = W / 2, py = (Hh + pad) / 2) { fly = null; const [lo, hi] = lim(), n = clamp(s * k, lo, hi), [x, z] = across(px - W / 2, py - (Hh + pad) / 2), f = 1 - s / n; tx += x * f; tz += z * f; s = n; home = s; aim(); wake(); }
   function go(x, z, n = s) { const [lo, hi] = lim(); n = clamp(n, lo, hi); if (calm || !mounted) { tx = x; tz = z; s = n; aim(); return wake(); } fly = { x, z, n, x0: tx, z0: tz, n0: s, k: 0 }; wake(); }
-  function look(id, fit) { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (!t) return; const h = (t.top || 14) * .82, lift = h / 2 / SIN * HALF, need = Math.min(W / 88, (Hh - pad) / (h + 52)); go(t.x + PLOT.x * .7 - lift, t.z - lift, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
+  function look(id, fit) { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (!t) return; const h = (t.top || 14) * .82, lift = h / 2 / SIN * HALF, need = Math.min(W / 88, (Hh - pad) / (h + 52)); const [mx, mz] = aside(t.cx, t.cz, t.ry, PLOT.x * .3); go(mx - lift, mz - lift, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
   const calmly = f => { const was = mounted; mounted = false; f(); mounted = was; }; // jump, do not slide
-  const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
+  const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); if (def.plan) return go(...def.plan.view[i], Math.max(n, 1.2)); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
   const open = () => { const o = def.open || 0; if (!Array.isArray(o)) return dist(o); const [lo, hi] = lim(), n = clamp(Math.min(W / o[2], (Hh - pad) / o[2] / 1.25), lo, hi), k = pad && W < 700 ? (def.rise || 0) / n / SIN * HALF : 0; go(o[0] - k, o[1] - k, n); }; // rise: on a phone, how many pixels to lower the picture so the landmark clears the cards
   function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }

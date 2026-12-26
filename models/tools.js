@@ -47,7 +47,7 @@ export function spread(town, shape, list, { cell = 220, material = mats.body, sh
 // Copies that move. set(i, x, y, z, turn, scale, lean) every frame, then call flush()
 export function crowd(group, shape, n, { material = mats.body, colors } = {}) {
   const m = new T.InstancedMesh(shape, material, n), O = new T.Object3D(); m.frustumCulled = false; O.rotation.order = 'YXZ'; group.add(m); if (colors) { const c = new T.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, c.set(colors[i % colors.length])); }
-  m.set = (i, x, y, z, ry = 0, s = 1, rz = 0, rx = 0) => { O.position.set(x, y, z); O.rotation.set(rx, ry, rz); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }; m.flush = () => { m.instanceMatrix.needsUpdate = true; }; for (let i = 0; i < n; i++) m.set(i, 0, -500, 0, 0, 0); return m;
+  m.set = (i, x, y, z, ry = 0, s = 1, rz = 0, rx = 0) => { const to = group.userData.move; if (to && y > -400) { const d = to(x, z); if (d) { x += d[0]; z += d[1]; } else y = -900; } O.position.set(x, y, z); O.rotation.set(rx, ry, rz); if (Array.isArray(s)) O.scale.set(...s); else O.scale.setScalar(s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); }; m.flush = () => { m.instanceMatrix.needsUpdate = true; }; for (let i = 0; i < n; i++) m.set(i, 0, -500, 0, 0, 0); return m;
 }
 // Rain, petals, leaves or snow around the spot the camera looks at. fall(dt, x, z) every frame
 export function drift(group, { n = 220, color = '#ffffff', size = 3, speed = 8, wind = 0, opacity = .9, high = 130 } = {}) {
@@ -72,3 +72,6 @@ export function pools(to, list, strength = .5) {
   for (const [x, z, r, color, y = .35] of list) { c.set(color); for (let i = 0; i < 18; i++) for (let j = 0; j < 3; j++) { const a = i * Math.PI / 9, b = a + Math.PI / 9, p = RING[j], q = RING[j + 1]; for (const [w, k] of [[b, p], [b, q], [a, q], ...j ? [[b, p], [a, q], [a, p]] : []]) put(x, z, y, r, w, k); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); m.visible = false; to.add(m); return m;
 }
+
+// a city's own street plan
+export * from './plan.js';
