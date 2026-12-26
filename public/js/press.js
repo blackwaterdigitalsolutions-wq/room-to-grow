@@ -5,6 +5,7 @@ const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name)
 const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2]}.` : `The price was ${m[2]}.`; };
 // pattern in the feed, how big the news is, the headline, the line under it, and the hotel in the picture.
 // Lines with no pattern are private business. They stay in the news list and never make the paper.
+const sportOf = n => { const k = Object.keys(CLUBS).find(k => CLUBS[k].s === n); return k && CLUBS[k].sp !== 'base' ? CLUBS[k].sp : 'gulls'; };
 const STORY = [
   [/^You bought out (.+?)\./, 100, (m, me) => `${me} takes over ${m[1]}`, () => 'The whole group changes hands.'],
   [/^Your company is public\. The listing raised (.+)\.$/, 96, (m, me) => `${me} goes public`, m => `The listing raised ${m[1]}.`],
@@ -18,7 +19,7 @@ const STORY = [
   [/^The storm hit (.+?)\./, 92, m => `Storm hits ${m[1]}`, (m, me) => `${me} has repairs to make.`],
   [/^Your staff in (.+) are on strike/, 91, m => `Hotel staff strike in ${m[1]}`, (m, me) => `Beds go unmade at ${me}.`],
   [/^The papers found out about the oysters/, 90, (m, me) => `${me} kept quiet about bad oysters`, () => 'Forty guests fell ill. Nobody was told.'],
-  [/^The Gulls finished (\d+) and (\d+)\. They are champions/, 89, () => 'Gulls win the title', m => `They finished ${m[1]} and ${m[2]}.`, 'gulls'],
+  [/^The ([A-Z][A-Za-z ]+) finished (\d+) and (\d+)\. They are champions/, 89, m => `${m[1]} win the title`, m => `They finished ${m[2]} and ${m[3]}.`, m => sportOf(m[1])],
   [/^You are overdrawn/, 87, (m, me) => `${me} runs out of cash`, () => 'The bank is watching closely.'],
   [/^Bedbugs at (.+) made the local news/, 86, m => `Bedbugs at ${m[1]}`, () => 'Guests are checking their mattresses.', 1],
   [/^(.+) won hotel of the year in (.+)\.$/, 85, m => `${m[1]} is hotel of the year`, m => `It took this year's ${m[2]} award.`, 1],
@@ -36,7 +37,7 @@ const STORY = [
   [/^(Meridian) now owns (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
   [/^(.+) is building (.+?) (downtown|(?:on|in|at|by) .+)\.$/, 72, m => `${m[1]} breaks ground ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],
   [/^The economy has settled down/, 71, () => 'The economy settles down', () => 'Travel is back to normal.'],
-  [/^The Gulls finished (\d+) and (\d+)/, 70, m => `Gulls finish ${m[1]} and ${m[2]}`, m => +m[1] > +m[2] + 2 ? 'The city is in a good mood.' : 'There is always next season.', 'gulls'],
+  [/^The ([A-Z][A-Za-z ]+) finished (\d+) and (\d+)/, 70, m => `${m[1]} finish ${m[2]} and ${m[3]}`, m => +m[2] > +m[3] + 2 ? 'The city is in a good mood.' : 'There is always next season.', m => sportOf(m[1])],
   [/^(.+) is open for business/, 68, m => `${m[1]} opens its doors`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is now a (hotel|grand hotel)\./, 67, m => `${m[1]} reopens as a ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is now a brand\.$/, 66, (m, me) => `${me} launches a brand`, m => `Look for ${m[1]} on a sign near you.`],
@@ -53,7 +54,7 @@ const STORY = [
   [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, () => 'Bidding is open.'],
   [/^(.+) on (.+) is for sale\.$/, 35, m => `For sale: ${m[1]}`, (m, me, s) => `${where_(s, m[1])}.`, 1]];
 function story(s, f) {
-  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
+  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : typeof pic === 'function' ? pic(m) : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
   return null;
 }
 // a week with no big news still has a town in it

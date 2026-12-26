@@ -77,7 +77,7 @@ const THING = {
   sail: { n: 'Sailboat', c: 25e4, up: 300, f: 3, cat: 'craft', g: -.04, d: 'Sellers in Port Avalon like a sailor. Asking prices there soften a little.' }, yacht: { n: 'Yacht', c: 68e5, up: 11000, f: 14, cat: 'craft', g: -.05, d: 'Bankers come aboard. Your loan rate drops by a quarter point.' }, jet: { n: 'Private jet', c: 15e6, up: 24000, f: 18, cat: 'craft', g: -.05, d: 'You are everywhere at once. General managers stay happier.' },
   team: { n: 'The Avalon Gulls', c: 5e7, up: 0, f: 24, cat: 'team', g: .04, d: 'The city ball club. A small share puts you in charge, and other owners hold the rest. Wins fill hotels in Port Avalon.' } };
 const owns = (s, k) => !!(s.me && s.me.things[k]);
-const thingVal = (s, k) => { if (k === 'team') return Math.round(clubOwn(s) * clubWorth(s) * .94); const t = THING[k], y = (s.week - s.me.things[k].w) / 52; return Math.round((t.c * Math.max(.25, Math.pow(1 + t.g, y)) + (s.me.things[k].add || 0)) * .94); };
+const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Math.round(clubOwn(s, k) * clubWorth(s, k) * .94); const y = (s.week - s.me.things[k].w) / 52; return Math.round((t.c * Math.max(.25, Math.pow(1 + t.g, y)) + (s.me.things[k].add || 0)) * .94); };
 const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
@@ -92,8 +92,8 @@ function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the bo
   reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
 const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
-function buyThing(s, k) { if (k === 'team') return buyClub(s); const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
-function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') { s.me.rec = [0, 0]; s.me.club = freshClub(); } return true; }
+function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
+function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
 function meWeek(s) {
   const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
   m.glow *= .97; m.fame = fameOf(s);
