@@ -21,7 +21,7 @@ TABS.num = U => {
     return `${sec('street', `Your part of ${CITY[c].n}`, `${pc(me.guests)} of guests`)}<div class="splits"><span>Guests</span>${bar('guests')}<span>Rooms</span>${bar('rooms')}</div><table class="city"><thead><tr><th scope="col">Group</th><th scope="col">Guests</th><th scope="col">Rooms</th></tr></thead><tbody>${a.map(x => `<tr class="${x.o === 'you' ? 'me' : ''}"><th scope="row">${mark(x.o)}<span>${name(x.o)}<small>${x.hotels} hotel${x.hotels === 1 ? '' : 's'}</small></span></th><td>${pc(x.guests)}</td><td>${pc(x.rooms)}</td></tr>`).join('')}</tbody></table><p class="soft">${me.guests >= me.rooms + .005 ? 'You fill your rooms better than the city does.' : me.guests < me.rooms - .005 ? 'You have more of the rooms than of the guests. Rate, reputation and marketing win guests.' : 'You get your fair share of the guests.'}</p>`;
   };
   return { html: h => {
-    const g = segs(h, h.rate), t = g.reduce((a, x) => a + x, 0), p = h.past || { r: [], p: h.hist };
+    const g = segs(h, h.rate), t = g.reduce((a, x) => a + x, 0), p = pastNow(h);
     return `${sec('money', 'Profit and loss', h.name)}${sheet(h)}
       ${sec('money', 'Profit each week', `Last ${wks(Math.max(1, p.p.length))}`)}${weeksHtml(p.p)}<p class="soft">${yearly(h)}</p>
       ${sec('money', 'Money in each week')}${bars(p.r)}${part(h)}

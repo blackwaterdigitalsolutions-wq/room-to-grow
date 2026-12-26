@@ -2,9 +2,10 @@
 // Nothing here changes how a game plays out, except a pay cut, which only the player can choose.
 const TREND = 26;
 // h.past: revenue and profit for the last weeks, closed ones too. Older saves only know profit
-// The same start for a loaded save and for a hotel you just got, so a game plays on the same after loading
+// It starts with a hotel's first weekly bill, never when a game is loaded, so saving and loading changes nothing. pastNow is for looking before then
 const newPast = h => ({ r: (h.hist || []).map(() => null), p: [...h.hist || []] });
-const voiceStart = s => { for (const h of s.hotels || []) if (h.o === 'you' && !h.past) h.past = newPast(h); };
+const pastNow = h => h.past || newPast(h);
+const voiceStart = s => { };
 // h.bill: where last week's money came from and went, line by line. h.bill0 is the week before. The lines add up to h.last exactly: building takes the cents
 const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'building', 'supplies', 'amen', 'extras', 'ads', 'mgr', 'town'];
 // extras.js puts a price on the garage in place of its old income, so both parts of that belong with the extras. Works with or without extras.js
