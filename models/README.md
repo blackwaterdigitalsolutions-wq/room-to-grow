@@ -151,7 +151,7 @@ shape of the five vehicles, `walker` the people.
 
 ### A street plan of its own
 
-Every city needs a plan (#150). The view and the two lines everything stands on never change. What
+Every city has a plan (#150). The view and the two lines everything stands on never change. What
 makes a city its own is the size of its blocks, where streets stop, and what cuts through. `plan.js`
 has the parts, `cities/avalon.js` is the worked example.
 
@@ -161,7 +161,12 @@ has the parts, `cities/avalon.js` is the worked example.
 - Lots show the neighbors from `doors.js`: three shops on a small lot, two on a medium, one on a large.
 - `islands()` lays land with a quay, `blocksOf()` the blocks, `paint()` the lines and crossings,
   `homes()` rows of ordinary buildings in the city's own style, `dressed()` lamps and trees.
-- `rezone()` and `carry()` take scenery that was drawn around the old shared grid to its new place.
+- `replan(oldBuild, SPEC)` carries scenery that was drawn around the old shared grid to its new
+  place, then calls `SPEC.draw()` for the new ground. `to` is where each old block goes, `out` how
+  far the surroundings move, `gap` where old ground is cut away, `extra` one-off areas to keep or drop.
+  `draw()` may return `tint`, the color of its ground in each season.
+- `winding()` makes a lane that curves, for a city with no straight streets. See `cities/merrin.js`.
+- When old land is moved sideways its hills must move too: see the first line of `ground()` in `mesa.js`.
 - The tests check that lots stand on blocks, that nothing overlaps, that no two plans match, and that
   nothing in front hides more than the first floors of a hotel.
 

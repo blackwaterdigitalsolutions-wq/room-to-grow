@@ -1,5 +1,6 @@
 // Frosthaven's scenery: black cliffs, a dark fjord, painted houses on stilts, dog sleds, a whale, and the northern lights.
 import { T, Kit, ROW, COL, WEST, ease, rough, random, solid, terrain, spread, crowd, drift, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const SNOW = '#e6edf3', SHADE = '#c3d4e4', ROCK = '#2f363d', FJORD = '#1f3e52', RED = '#b23a2e', YELLOW = '#e6b23c', BLUE = '#2f6390', WHITE = '#f2f0ea', TAR = '#43372f', PLANK = '#8a735c', SLATE = '#3c444d', STONE = '#8d949a', TURF = '#74864a';
 
@@ -54,21 +55,47 @@ function boathall(k) {
 }
 const nordic = [{ id: 'nordicHouse', name: 'Red longhouse', wall: RED, draw: longhouse }, { id: 'nordicGables', name: 'Three gables', wall: RED, draw: gables }, { id: 'nordicHall', name: 'Boat hall', wall: HULL, draw: boathall }];
 
+// ---------- the street plan: the fjord sends a long arm between two shores, and the town looks at itself across the water. Two bridges join it ----------
+const LOTS = [[P.south(-306, -156), P.south(-202, -156), P.south(-216, -104), P.south(-112, -104), P.south(-404, 98)], [P.south(-98, -156), P.south(94, -156), P.south(-8, -104), P.south(96, -104), P.south(118, 46)], [P.south(-173, 46), P.south(-69, 46), P.south(-173, 98), P.south(18, 98), P.south(121, 98)]];
+const COTTAGES = [[-396, -40, -316, -6], [-306, -40, -246, -6], [-396, 4, -316, 30], [-306, 4, -246, 30]], ARM_ = [-230, -36, 226, 24];
+const BLOCKS = [[-306, -156, -212, -112], [-202, -156, -108, -112], [-98, -156, -4, -112], [6, -156, 84, -114], [94, -156, 188, -112], [-216, -104, -122, -60], [-112, -104, -18, -60], [-8, -104, 86, -60], [96, -104, 190, -60], [-396, -156, -316, -114], [-396, -104, -316, -62], [-306, -104, -226, -62],
+  [-396, 46, -316, 88], [-300, 46, -183, 150], [-173, 46, -79, 90], [-69, 46, 25, 90], [34, 46, 112, 88], [118, 46, 212, 90], [-404, 98, -310, 142], [-173, 98, -79, 142], [-69, 98, 9, 140], [18, 98, 112, 142], [121, 98, 215, 142], ...COTTAGES];
+const STREETS = [[-400, -50, 214, -50, 12, 0], [-400, -108, 214, -108, 7, 0], [-240, 36, 218, 36, 12, 2], [-173, 94, 218, 94, 7, 2], [-404, 155, 218, 155, 10, 2], [-238, -44, -238, 42, 10, 0], [-311, -156, -311, 42, 8, 0], [-207, -156, -207, -112, 8, 0], [-221, -104, -221, -56, 8, 0], [-103, -156, -103, -112, 8, 1], [-117, -104, -117, -56, 8, 1], [1, -156, 1, -112, 8, 1], [-13, -104, -13, -56, 8, 1], [89, -156, 89, -112, 8, 1], [91, -104, 91, -56, 8, 1],
+  [-178, 42, -178, 146, 8, 2], [-74, 42, -74, 146, 8, 2], [29.5, 42, 29.5, 90, 7, 2], [13.5, 98, 13.5, 146, 7, 2], [-306, 92, -306, 146, 6, 2]];
+const WOODEN = { kind: 'nordic', walls: [RED, YELLOW, BLUE, WHITE, '#8c3b2e', '#d9dcd4', '#5f7f6b'], trims: [WHITE], roofs: ['#3a4148', '#4b4038', '#2f363c'], awn: [RED, BLUE], pitch: 1, shop: .2 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[-200, -80], [40, -80], [0, 70]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 29, order: [0, 2, 1], gap: [-425, -166, 340, 162], out: { w: 172 }, extra: [{ from: [145, -165, 280, 166], to: null }], to: { w0: [-356, -135], w1: [-356, -83], w2: [-266, -83], w3: [-356, 67], big: [-241, 98], b0: [45, -135], b1: [73, 67], b2: [-30, 119] },
+  draw({ town, B, put, rnd, road, group }) {
+    const [a, b, c, d] = ARM_, land = [[-440, -178], [226, -178], [226, b], [a + 12, b], [a, b + 12], [a, d - 12], [a + 12, d], [226, d], [226, 172], [-440, 172]], heath = P.lay(town, land, .0, '#8d9878'); P.wall(town, land, -4, .02, '#6b7074');
+    for (const r of [[-402, -160, 222, -112], [-402, -114, 222, -42], [-402, -50, -231, 46], [-402, 27, 222, 161]]) P.lay(town, P.rect(r), .04, '#4b5560'); const curb = P.blocksOf(town, BLOCKS, '#a9aca6', 4); P.paint(town, BLOCKS, STREETS, { color: '#dfe6ea' });
+    // stone quays, red huts on stilts at the head of the arm, and small boats
+    B.kit(k => { for (const z of [b, d]) k.box(442, .6, 1.6, 5, -.1, z, '#9aa09f'); k.box(1.6, .6, 38, a, -.1, (b + d) / 2, '#9aa09f'); for (const [z, s] of [[b + .8, 1], [d - .8, -1]]) for (let i = 0; i < 11; i++) { const x = -196 + i * 40; if (Math.abs(x + 74) < 14 || Math.abs(x - 104) < 14) continue; k.box(2, .35, 8, x, -.6, z + s * 4, PLANK); for (const e of [-1, 1]) k.box(.3, 3.4, .3, x + e * .8, -3.2, z + s * 7.6, TAR); } for (const [x, z] of [[-60, 40], [-90, -44], [118, -44], [90, 28.6]]) k.box(.24, 5, .24, x, 0, z, TAR); }, 0, 0, 0, 0);
+    for (let i = 0; i < 4; i++) B.kit(k => { k.box(11, .5, 10, 0, -.4, 0, PLANK); for (const e of [-4.6, 4.6]) for (const z of [-4, 4]) k.box(.4, 4, .4, e, -4.2, z, TAR); P.house(k, rnd, 9.4, 8, 1.6, { ...WOODEN, walls: [[RED, YELLOW, BLUE, RED][i]], shop: 0 }); }, a + 7.4, b + 12 + i * 12.6, 0, 0);
+    for (const x of [-74, 104]) B.kit(P.bridge(62, 12, { stone: '#8a9094', post: '#b9c0c2', road: '#4b5560', arches: 3 }), x, (b + d) / 2, Math.PI / 2, .1);
+    COTTAGES.forEach(q => P.homes(B, rnd, [q[0] + 2, q[1] + 1, q[2] - 2, q[3] - 1], 1.9, WOODEN, { wide: 11, deep: 10, gap: 3, yard: 6 })); P.dressed(put, BLOCKS, { step: 30 });
+    B.kit(k => { for (let i = 0; i < 60; i++) { const x = -430 + rnd() * 20, z = -170 + rnd() * 330, s = 1 + rnd() * 2; k.ball(s, x, s * .3, z, '#33393e', 0); } }, 0, 0, 0, 0);
+    const COL = [RED, BLUE, YELLOW, WHITE, RED, '#2f6b5a', BLUE], boats = Array.from({ length: 13 }, (_, i) => { const n = i % 2, m = new T.Mesh(P.solid(k => { k.slab([[-4.4, 1.6], [-3.8, -.6], [3.2, -.6], [5.4, 2.4], [3, 1.7]], 3, 0, 0, 0, COL[i % 7], .3).box(7, .16, 2.4, -.4, 1.45, 0, PLANK).box(2.4, 2.4, 2, -1.8, 1.5, 0, WHITE).box(2.8, .3, 2.4, -1.8, 3.9, 0, COL[i % 7]).box(.16, 5, .16, 1, 1.5, 0, TAR); }), P.mats.body); m.castShadow = true; m.position.set([-196, -170, -140, -112, -48, -22, 6, 34, 62, 78, 140, 170, 200][i], -1, n ? b + 11 : d - 11); m.rotation.y = n ? .1 : Math.PI - .1; group.add(m); return m; });
+    return { curb, tint: [[heath, ['#dfe7ec', '#a7a98a', '#8d9878', '#a58f62']]], move: t => { boats.forEach((m, i) => { m.position.y = -1 + Math.sin(t * 1.1 + i * 1.7) * .12; m.rotation.x = Math.sin(t * .8 + i) * .03; }); const u = ((t * 5) % 760); boats[12].position.set(300 - u + (u > 480 ? 1e4 : 0), -1, (b + d) / 2); boats[12].rotation.y = Math.PI; } };
+  } };
 export const city = {
   rise: 30, order: [0, 2, 1], styles: [['nordic', 'modern', 'nordic'], ['nordic', 'nordic', 'starter'], ['starter', 'nordic', 'starter']], hotels: { nordic },
-  road: '#4b5560', curb: '#a9aca6', dash: '#dfe6ea', lot: '#8d9878', cars: .5, folk: .8, cold: true, lim: { x: [-260, 118], z: [-230, 200] }, open: [-95, -135, 160],
+  road: '#4b5560', curb: '#a9aca6', dash: '#dfe6ea', lot: '#8d9878', cars: .5, folk: .8, cold: true, 
   snow: q => q !== 2, // in summer only the high ground stays white
   sky: (q, night) => night ? { bg: '#12283a', hemi: ['#5c8fc0', '#22304c', 1.05], sun: ['#86b4e6', .5] } : [{ bg: '#c6cbdc', hemi: ['#d3e2fa', '#a3a0b6', 1.8], sun: ['#ffd0c4', 1.6] }, { bg: '#dbe6ee', hemi: ['#e6f0ff', '#a9b0b8', 2], sun: ['#fff6ea', 2.8] }, { bg: '#9fb0a0', hemi: ['#eaf2ff', '#a09a80', 1.9], sun: ['#ffe0ac', 3.2] }, { bg: '#c4cdd4', hemi: ['#dfe8f6', '#a29a98', 1.9], sun: ['#ffe2c6', 2.3] }][q],
-  spots: () => ({ bank: [WEST + 20, ROW(1), 15], hall: [WEST - 16, ROW(2), 27], deals: [WEST + 21, ROW(2), 14] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#83905c').box(34, .06, 2.4, 0, .1, 4, '#b9b3a4').box(2.4, .06, 32, 0, .1, 0, '#b9b3a4'); for (const [x, z, r] of [[-12, -9, 1.8], [-9.6, -10.6, 1.1], [11, -8, 1.5], [13, 11, 1.2], [-13, 11, .9]]) stone(k, x, z, r); stool(k, -6, 7.6); stool(k, 6, 7.6); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [-60, -30, 290] : [-60, -20, 200],
+  lim: { x: [-380, 200], z: [-230, 200] },
+  spots: () => ({ bank: [-336, -83, 15], hall: [-282, -83, 27], deals: [-245, -83, 14] }),
+  gifts: () => ({ school: [63, -135, 0], library: [91, 67, 0], wing: [-12, 119, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- land ----------
 const SHORE = x => x < -250 ? 171 + 26 * ease(-250, -330, x) + 9 * Math.sin(x * .05) * ease(-250, -290, x) : x > 150 ? 171 - 30 * ease(150, 220, x) : 171, EAST = z => 204 + 15 * Math.sin(z * .031) + 8 * Math.sin(z * .083 + 1);
-export function ground(x, z) {
-  const far = Math.max(-262 - x, -172 - z, x - 152, 0), h = (rough(x * .8, z * .8) * 1.8 + 1.5) * ease(0, 60, far), out = Math.max(z - SHORE(x), z > -230 ? x - EAST(z) : 0); return out > 0 ? h * ease(8, 0, out) - Math.min(7, out * .42) : h;
+export function ground(x, z) { if (x < -249) x = Math.min(-249, x + 172);  const far = Math.max(-262 - x, -172 - z, x - 152, 0), h = (rough(x * .8, z * .8) * 1.8 + 1.5) * ease(0, 60, far), out = Math.max(z - SHORE(x), z > -230 ? x - EAST(z) : 0); return out > 0 ? h * ease(8, 0, out) - Math.min(7, out * .42) : h;
 }
 // A sheer black wall with a flat top. pts: the outline seen from above, front from left to right and then around the back
 // Two ledges and the lip carry snow, and some of it hangs down the rock in streaks

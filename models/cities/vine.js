@@ -1,5 +1,6 @@
 // Vinehurst's scenery: round hills combed with vines, the estate at the end of its cypress drive, the roofless abbey, and a very long lunch table.
 import { T, ROW, COL, WEST, clamp, mix, ease, rough, random, solid, terrain, spread, crowd, drift, pools, mats } from '../tools.js';
+import * as P from '../tools.js';
 
 const HONEY = '#e2c48c', PALE = '#f1e2bf', DEEP = '#c9a468', TILE = '#bb6b4b', TILE2 = '#a65a3e', BLUE = '#6f93a6', GRAPE = '#5d3557', LAV = '#8f7fc0', WOOD = '#8a6238', DARK = '#5b4430', GRAVEL = '#efe4cb', CYP = '#35533b', IRON = '#3a3f42', CREAM = '#fff6e2';
 
@@ -7,8 +8,7 @@ const HONEY = '#e2c48c', PALE = '#f1e2bf', DEEP = '#c9a468', TILE = '#bb6b4b', T
 const HOUSE = [-186, -260], TOP = 11, DRIVE = [-236, -161], ROAD = ROW(5) + 25.5, POND = [-158, 214, 31, 17];
 // round hills: x, z, how wide, how high. The first two frame the estate in the opening view
 const HILLS = [[-300, -236, 50, 36], [-244, -344, 54, 38], [-108, -324, 58, 36], [-14, -268, 48, 24], [66, -332, 62, 40], [146, -262, 50, 24], [236, -346, 78, 40], [-40, -440, 78, 42], [-356, -352, 76, 44], [-170, -484, 90, 48], [-332, -96, 44, 26], [-408, -160, 60, 38], [-324, 38, 44, 20], [-424, 24, 66, 38], [-398, 210, 80, 26], [-520, -110, 80, 44], [100, -480, 90, 44], [360, -290, 90, 34]];
-export function ground(x, z) {
-  const far = Math.max(-258 - x, -168 - z, x - 152, z - 174, 0); if (!far) return 0; let h = 2.7 + 2 * rough(x * .55 + 40, z * .55); for (const [a, b, r, t] of HILLS) h += t * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)); h = 52 * Math.tanh(h / 52) * ease(0, 62, far);
+export function ground(x, z) { if (x > 100) x = Math.max(100, x - 262);  const far = Math.max(-258 - x, -168 - z, x - 152, z - 174, 0); if (!far) return 0; let h = 2.7 + 2 * rough(x * .55 + 40, z * .55); for (const [a, b, r, t] of HILLS) h += t * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)); h = 52 * Math.tanh(h / 52) * ease(0, 62, far);
   h = mix(h, TOP, ease(74, 34, Math.hypot(x - HOUSE[0], (z - HOUSE[1]) * 1.15))); // the estate stands on a level top
   h = mix(h, TOP * ease(-166, -238, z), ease(26, 9, Math.abs(x - HOUSE[0])) * ease(-250, -238, z)); // and the drive climbs to it evenly
   return h * ease(9, 70, Math.abs(z - ROAD)) * ease(1.25, 2.4, Math.hypot((x - POND[0]) / POND[2], (z - POND[1]) / POND[3]));
@@ -48,15 +48,42 @@ const SUMMER = ['#6e8f3c', '#5f8437', '#7c9a43', '#688a3a', '#577c36', '#82993f'
 
 const FIRE = [-232, -186]; // the heap of cut vines that smokes in winter
 const PHONE = [-80, -112, 160], WIDE = [-140, -184, 160];
+// ---------- the street plan: a stone village packed around its piazza, and vineyards between it and the houses further out ----------
+const LOTS = [[P.south(-92, -130), P.south(12, -130), P.east(-92, -76), P.south(56, -78), P.south(56, -26)], [P.south(-50, 28), P.south(56, 28), P.south(4, 84), P.south(-236, -150), P.south(-236, -24)], [P.south(172, -76), P.south(172, -22), P.south(172, 30), P.south(276, 30), P.south(310, -150)]];
+const VINES = [[-236, -98, -112, -34], [172, -150, 300, -86], [276, -46, 392, 20], [286, 84, 392, 126], [198, 136, 392, 168], [-120, 134, -8, 168], [4, 138, 98, 168]], OLIVES = [-134, -24, -110, 20], ROW1 = [-92, 26, -60, 72], ROW2 = [116, -130, 152, -88];
+const BLOCKS = [[-92, -130, 2, -86], [12, -130, 106, -86], [-92, -77, -48, 14], [56, -78, 150, -34], [56, -26, 150, 18], [-50, 28, 44, 72], [56, 28, 150, 72], [4, 84, 98, 128], [-236, -150, -142, -106], [-236, -24, -142, 20], [172, -76, 266, -32], [172, -22, 266, 22], [172, 30, 266, 74], [276, 30, 370, 74], [310, -150, 404, -106],
+  [-36, -78, 44, -36], [-36, -24, 44, 17], [310, -98, 390, -56], [-246, 50, -134, 150], [108, 84, 188, 126], [108, 134, 188, 172], [-120, 84, -42, 124], [198, 84, 276, 126], ROW1, ROW2, OLIVES, ...VINES];
+const STREETS = [[-102, -156, -102, 79, 10, 0], [-42, -82, -42, 23, 10, 0], [50, -82, 50, 79, 10, 0], [-102, -82, 155, -82, 7, 0], [-36, -30, 155, -30, 8, 0], [-102, 22.5, 160, 22.5, 8, 1], [-126, 79, 392, 79, 9, 1], [160.5, -156, 160.5, 79, 10, 2], [102.5, 79, 102.5, 170, 8, 1], [193, 79, 193, 170, 8, 2], [-240, -102, -102, -102, 7, 1], [-240, -29, -102, -29, 8, 1], [-240, 26, -110, 26, 8, 1], [165, -81, 305, -81, 8, 2], [165, -27, 266, -27, 8, 2], [165, 26, 392, 26, 7, 2], [271, -76, 271, 79, 8, 2], [305, -156, 305, -50, 8, 2]];
+const STONEWORK = { kind: 'villa', walls: [HONEY, '#ecd6a6', '#dcb988', '#f0dfb8', '#d9b07a'], trims: [PALE], roofs: [TILE, '#b9603a', '#c97046', '#a8553a'], awn: ['#8d9a3c', GRAPE, '#d8a531'], pitch: 1, shop: .3 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[10, -50], [-30, 50], [230, 0]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 67, gap: [-249, -160, 420, 170], out: { e: 262 }, extra: [{ from: [145, -164, 700, 172], to: null, small: 1 }], to: { w0: [350, -77], w1: [148, 105], w2: [4, -57], w3: [148, 153], big: [-190, 101.5], b0: [-81, 104], b1: [4, -3.5], b2: [237, 105] },
+  draw({ town, B, put, rnd, road }) {
+    const field = P.lay(town, P.rect([-262, -172, 430, 176]), -.03, '#cfba70'), lane = P.matte('#a4937a'); B.kit(k => { for (const [a, b, c, d, w] of STREETS) k.box(c - a + (b === d ? 0 : w), .05, d - b + (b === d ? w : 0), (a + c) / 2, 0, (b + d) / 2, '#ab9a80'); }, 0, 0, 0, .02);
+    P.lay(town, P.rect([-106, -82, 156, 77]), .05, lane); const curb = P.blocksOf(town, BLOCKS, '#ead7ac', 5);
+    // vines in rows, each vineyard running its own way
+    const rows = new P.Kit(), soil = []; VINES.forEach(([a, b, c, d], i) => { soil.push(P.lay(town, P.round(P.rect([a + 1.5, b + 1.5, c - 1.5, d - 1.5]), 5), .2, '#c9ac6c')); const down = i % 2 === 0 && d - b > 40; if (down) for (let x = a + 6; x < c - 4; x += 5) rows.slab([[-1, 0], [1, 0], [.8, 1.7], [-.8, 1.7]], d - b - 9, x, .2, (b + d) / 2, '#ffffff'); else for (let z = b + 5.4; z < d - 3; z += 5) rows.at((a + c) / 2, .2, z, Math.PI / 2, q => q.slab([[-1, 0], [1, 0], [.8, 1.7], [-.8, 1.7]], c - a - 9, 0, 0, 0, '#ffffff')); });
+    const leaves = new T.Mesh(P.solid(k => { for (const g of rows.b) k.b.push(g); }), P.matte('#6f9a35')); leaves.castShadow = leaves.receiveShadow = true; town.add(leaves);
+    const cypress = (x, z, s = 1) => B.kit(k => k.cyl(.25, .3, 1, 0, 0, 0, '#6b4f38', 5).cone(1.5, 5, 0, .8, 0, '#35533b', 7).cone(1.25, 5, 0, 4, 0, '#2f4a35', 7), x, z, 0, .1, s), olive = (x, z, s) => B.kit(k => k.cyl(.4, .6, 1.8, 0, 0, 0, '#8a7458', 5).ball(2, 0, 3.2, 0, '#9aa37a', 1).ball(1.4, 1.5, 3, .7, '#a8b088', 1), x, z, rnd() * 6, .15, s);
+    for (let z = -150; z < 76; z += 13) for (const x of [167.4]) if (Math.min(Math.abs(z + 81), Math.abs(z + 27), Math.abs(z - 26)) > 7) cypress(x, z, .9 + rnd() * .3); for (let x = -118; x > -240; x -= 14) cypress(x, -38 + 6.2, .9 + rnd() * .3); for (let x = 202; x < 392; x += 15) if (Math.abs(x - 271) > 8) cypress(x, 131, .9 + rnd() * .3); for (let z = 90; z < 165; z += 14) cypress(-2, z, 1);
+    for (let x = -130; x < -112; x += 7) for (let z = -19; z < 18; z += 7.5) olive(x, z, .9 + rnd() * .3);
+    P.homes(B, rnd, [-91, 28, -61, 71], 2.2, STONEWORK, { wide: 10, deep: 11, gap: .3, yard: 3 }); P.homes(B, rnd, [117, -129, 151, -89], 2.2, STONEWORK, { wide: 11, deep: 11, gap: .3, yard: 2 }); P.homes(B, rnd, [-92, 0, -49, 13], 2.4, STONEWORK, { wide: 10, deep: 11, gap: .2, yard: 1 });
+    P.dressed(put, BLOCKS.slice(0, 23), { step: 30 });
+    return { curb, tint: [[field, ['#bdb285', '#adc067', '#cfba70', '#c9b06a']], [leaves, ['#8a7350', '#9dbb50', '#6f9a35', '#c9812f']], ...soil.map(m => [m, ['#b9a47c', '#b5b066', '#c9ac6c', '#bf9a5c']])] };
+  } };
 export const city = {
   rise: 60, order: [0, 1, 2], styles: [['old', 'villa', 'villa'], ['villa', 'city', 'old'], ['villa', 'starter', 'old']], hotels: { get villa() { return villa; } },
   road: '#a4937a', curb: '#ead7ac', dash: null, lot: '#c6b46c', cars: .8, folk: 1.1, main: { 5: [-520, 440] },
-  lim: { x: [-230, 118], z: [-230, 200] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the estate needs a view from further back
+ // a wide screen is short, so the estate needs a view from further back
   sky: (q, night) => night ? { bg: '#35395a', hemi: ['#7f8cc8', '#5a4a50', 1.65], sun: ['#9aa6ee', .7] } : { bg: '#cdb873', hemi: [q ? '#eaf2ff' : '#e6eefc', '#cdb894', q ? 2.05 : 2], sun: [['#fff0d8', '#fff6e4', '#fff3d6', '#ffe6ba'][q], [2.6, 3.1, 3.3, 3.1][q]] },
-  spots: () => ({ bank: [WEST + 20, ROW(3) - 3, 15], hall: [WEST - 15, ROW(2), 27], deals: [WEST + 22, ROW(2), 12] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#cdbb74').box(34, .05, 2.4, 0, .1, 2, GRAVEL).box(2.4, .05, 32, 0, .1, 0, GRAVEL); for (const x of [-12.6, -8.8, -5]) k.box(1.5, .9, 10, x, .1, -7, LAV).box(1.5, .9, 8, x, .1, 10, LAV); for (const [x, z] of [[7, -9], [13, -9], [7, -3.4], [13, -3.4], [7, 9], [13, 9]]) k.cyl(.2, .34, 1.6, x, .1, z, '#8a7560', 5).ball(1.7, x, 2.9, z, '#94a178', 1); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [40, -20, 290] : [10, -20, 190],
+  lim: { x: [-230, 385], z: [-230, 200] },
+  spots: () => ({ bank: [168, 150, 15], hall: [-11, -57, 27], deals: [26, -57, 12] }),
+  gifts: () => ({ school: [-63, 104, 0], library: [22, -3.5, 0], wing: [255, 105, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- parts ----------
@@ -143,7 +170,7 @@ function herds(town) { const list = [], O = new T.Object3D(), M = new T.Matrix4(
   return { list, see(m) { m.onBeforeRender = (r, s, c) => { cam = c; }; }, look(q) { list.season = q; for (const h of list) { if (h.shapes.length > 1) h.m.geometry = h.shapes[q]; if (h.tint && !cam) h.m.instanceColor.array.set(h.dress[Math.min(q, h.dress.length - 1)]), h.m.instanceColor.needsUpdate = true; } },
     // items: [x, y, z, scale, turn, color] as in spread(), or a ready matrix. dress: colors for each season
     add(shape, items, { material = mats.body, dress, shadow = true } = {}) { const shapes = Array.isArray(shape) ? shape : [shape], n = items.length, all = new Float32Array(n * 16), m = new T.InstancedMesh(shapes[0], material, n); items.forEach((a, i) => { if (a.isMatrix4) return a.toArray(all, i * 16); const [x, y, z, s = 1, ry = 0, c] = a; O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.setScalar(s); O.updateMatrix(); O.matrix.toArray(all, i * 16); if (c) { dress = dress || [new Float32Array(n * 3)]; new T.Color(c).toArray(dress[0], i * 3); } });
-      m.instanceMatrix.array.set(all); if (dress) { m.setColorAt(0, new T.Color()); m.instanceColor.array.set(dress[0]); } m.computeBoundingSphere(); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; let few = n; m.onBeforeShadow = () => { few = m.count; m.count = n; }; m.onAfterShadow = () => { m.count = few; }; group.add(m); list.push({ m, all, tint: !!dress, dress, shapes }); return m; } };
+      m.instanceMatrix.array.set(all); if (dress) { m.setColorAt(0, new T.Color()); m.instanceColor.array.set(dress[0]); } m.computeBoundingSphere(); m.frustumCulled = false; m.userData.list = all; m.castShadow = shadow; m.receiveShadow = true; let few = n; m.onBeforeShadow = () => { few = m.count; m.count = n; }; m.onAfterShadow = () => { m.count = few; }; group.add(m); list.push({ m, all, tint: !!dress, dress, shapes }); return m; } };
 }
 
 // ---------- the villa hotel style ----------

@@ -1,5 +1,6 @@
 // Coral Key's scenery: an island in clear water, the reef, the marina, the shell stage, the fire tower, and a full moon on the sea.
 import { T, Kit, ROW, COL, WEST, ease, random, draw, solid, terrain, spread, crowd, figure, palm, neon, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const STONE = '#f0cdb0', SHELL = '#ffe9d2', CORAL = '#f2705a', SAND = '#f3deb0', WET = '#dcc290', THATCH = '#b8935f', THATCH2 = '#9d7a4a', THATCH3 = '#c9a873', TEAL = '#1f9c98', WOOD = '#94683f', BAMBOO = '#c9a45c', HIB = '#e23e6b', GOLD = '#f0b23a', WHITE = '#fffaf0', LEAF = '#2f8a55';
 const PI = Math.PI, v2 = p => new T.Vector2(...p);
@@ -70,22 +71,54 @@ const COAST = new T.CatmullRomCurve3(SHORE.map(([x, z]) => new T.Vector3(x, 0, z
 function rings(list, y, material) { const pos = [], col = [], a = new T.Color(), b = new T.Color(); for (const [P, Q, c, d] of list) { a.set(c); b.set(d); P.forEach((p, i) => { const j = (i + 1) % P.length, q = P[j], r = Q[i], s = Q[j]; pos.push(p[0], y, p[1], s[0], y, s[1], r[0], y, r[1], p[0], y, p[1], q[0], y, q[1], s[0], y, s[1]); for (const k of [a, b, b, a, a, b]) col.push(k.r, k.g, k.b); }); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); const m = new T.Mesh(g, material); m.receiveShadow = true; return m; }
 
 // Palm Strand at the front by the reef, Marina Walk in the middle, Lighthouse End at the back
+// ---------- the street plan: six small islands in the lagoon, each with a few streets of its own, and bridges from one to the next ----------
+const LOTS = [[P.south(-112, -144), P.south(-112, -44), P.east(-8, -144), P.south(86, -144), P.south(86, -92)], [P.south(-112, 50), P.east(-8, 50), P.south(86, 50), P.south(86, 102), P.east(190, 0)], [P.east(284, -124), P.south(336, -124), P.south(284, -24), P.south(322, 88), P.south(322, 140)]];
+const ISLES = [[-120, -152, 44, 8], [78, -152, 214, -40], [276, -132, 438, 30], [78, -8, 276, 154], [-120, 42, 44, 152], [314, 80, 424, 192]];
+const HUTS = [[-8, -46, 36, 0], [192, -144, 206, -48], [388, -24, 430, 20], [-112, 102, -34, 144], [-240, -98, -156, -8]];
+const BLOCKS = [[-112, -144, -18, -100], [-112, -92, -30, -52], [-112, -44, -18, 0], [-8, -144, 36, -54], [86, -144, 180, -100], [86, -92, 180, -48], [-112, 50, -18, 94], [-8, 50, 36, 144], [86, 0, 168, 42], [86, 50, 180, 94], [86, 102, 180, 146], [190, 0, 234, 94], [190, 102, 268, 144],
+  [284, -124, 328, -34], [336, -124, 430, -80], [336, -72, 414, -32], [284, -24, 378, 20], [322, 88, 416, 132], [322, 140, 416, 184], [-240, 4, -156, 47], ...HUTS];
+const STREETS = [[-240, -103, -152, -103, 8, 0], [-152, -103, -152, 52, 8, 0], [-152, -96, -8, -96, 8, 0], [-112, -48, -8, -48, 8, 0], [-13, -144, -13, 0, 9, 0], [-13, 50, -13, 144, 9, 1], [-112, 98, -8, 98, 8, 1], [86, -96, 186, -96, 8, 0], [186, -144, 186, -48, 9, 0], [185, 0, 185, 146, 9, 1], [86, 46, 190, 46, 8, 1], [86, 98, 268, 98, 8, 1],
+  [332, -124, 332, -24, 8, 2], [332, -76, 430, -76, 8, 2], [284, -28, 430, -28, 8, 2], [383, -24, 383, 20, 9, 2], [322, 136, 416, 136, 8, 2]];
+const SPANS = [[-136, -96, 34, 0], [61, -96, 44, 0], [245, -96, 72, 0], [-13, 25, 44, 1], [185, -24, 42, 1], [61, 98, 44, 0], [295, 98, 48, 0], [383, 55, 60, 1], [185, 164, 26, 1]]; // middle, length, and which way
+const TOWNLET = { kind: 'island', walls: ['#ffffff', '#ffd9c6', '#cfeee6', '#ffe7b0', '#bfe0ea'], trims: [WHITE], roofs: [THATCH, THATCH3, TEAL, CORAL], awn: [CORAL, TEAL, GOLD], pitch: 1, shop: .3 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[0, -70], [100, 60], [340, 20]], ...P.traffic(BLOCKS, STREETS.filter(s => s[0] > -150)) };
+const SPEC = { seed: 9, order: [2, 1, 0], out: {}, extra: [{ from: [-290, -150, -142, -107], to: [0, 0] }, { from: [-290, 57, -140, 146], to: [0, 0] }, { from: [118, -166, 230, 169], to: null }], to: { w1: [-71, -72], w2: [127, 21], w3: [-198, 25.5], b0: [375, -52], b1: [-73, 123], b2: [229, 123] },
+  draw({ town, B, put, rnd, group, was }) {
+    const sea = (pts, y, c) => { const m = new T.Mesh(P.flat(pts, y), was.sheet), n = m.geometry.attributes.position.count, a = new Float32Array(n * 3), q = new T.Color(c); for (let i = 0; i < n; i++) q.toArray(a, i * 3); m.geometry.setAttribute('color', new T.BufferAttribute(a, 3)); town.add(m); };
+    const edge = (o, y, c) => sea(P.round([[-146 - o, -166 - o * .2], [430 + o, -168 - o], [474 + o, -60], [462 + o, 120], [440 + o, 214 + o], [300, 226 + o], [262, 172 + o * .2], [-146 - o * .2, 170 + o * .2]], 30), y, c); edge(14, .015, '#5fd3c8'); edge(0, .03, '#7be0d4');
+    const shores = ISLES.map(r => P.round(P.rect(r), 15)); for (const [d, y, c] of [[13, .045, '#a4ecdf'], [3.2, .06, '#f2fffb']]) for (const s of shores) sea(P.grow(s, d), y, c);
+    const sand = P.matte(was.sand); for (const s of shores) P.lay(town, s, .075, sand);
+    B.kit(k => { for (const [a, b, c, d, w] of STREETS) k.box(c - a + (b === d ? 0 : w), .06, d - b + (b === d ? w : 0), (a + c) / 2, 0, (b + d) / 2, '#a39c94'); }, 0, 0, 0, .05); const curb = P.blocksOf(town, BLOCKS, SHELL, 6); P.paint(town, BLOCKS, STREETS, { color: '#fff3da' });
+    for (const [x, z, l, turn] of SPANS) B.kit(P.bridge(l, 10, { stone: WHITE, post: SHELL, road: '#d3b287' }), x, z, turn ? Math.PI / 2 : 0, 0);
+    P.homes(B, rnd, [-7, -44, 35, -1], 1.6, TOWNLET, { wide: 11, deep: 11, gap: 2.4, yard: 5 }); P.homes(B, rnd, [193, -142, 206, -50], 1.4, TOWNLET, { wide: 13, deep: 11, gap: 2, yard: 6 }); P.homes(B, rnd, [390, -22, 429, 18], 1.6, TOWNLET, { wide: 11, deep: 11, gap: 2.4, yard: 5 }); P.homes(B, rnd, [-238, -94, -158, -12], 1.4, TOWNLET, { wide: 13, deep: 11, gap: 4, yard: 9 });
+    // palms along every shore, and boats riding at anchor between the islands
+    for (const [a, b, c, d] of ISLES) { P.along(put, a + 3, b + 8, a + 3, d - 8, 'palm', 17, .05, 1, (x, z) => SPANS.some(s => Math.hypot(s[0] - x, s[1] - z) < 30 && Math.abs(s[3] ? s[0] - x : s[1] - z) < 8)); P.along(put, a + 10, d - 3, c - 8, d - 3, 'palm', 19, .05, 1.1, (x, z) => SPANS.some(s => Math.hypot(s[0] - x, s[1] - z) < 34 && Math.abs(s[3] ? s[0] - x : s[1] - z) < 8)); }
+    P.along(put, 254, 84, 254, 96, 'palm', 8); P.along(put, 242, 8, 242, 88, 'palm', 13, .05, 1.1); for (const [x, z] of [[252, 20], [262, 52], [258, 84], [398, -48], [420, -50], [428, 100]]) put('palm', x, z, x, .1, 1.2); P.dressed(put, BLOCKS, { step: 30 });
+    const HULL = [[62, -128, 1.4, 1], [58, -60, .4, 0], [246, -30, 2, 1], [62, -20, 1.2, 0], [250, -128, .3, 1], [-50, 26, .1, 1], [116, -24, .2, 0], [64, 40, 1.5, 1], [66, 132, 1.7, 0], [300, 60, .9, 1], [340, 52, .2, 0], [290, 170, 1.1, 1], [250, -66, .1, 0], [450, -10, 1.4, 1], [444, 60, 1.8, 0], [-60, 162, .1, 0], [120, 162, .15, 1]];
+    const sails = HULL.map(([x, z, r, s], i) => { const g = P.solid(k => boat(k, s ? 13 : 9, s ? { sail: [CORAL, WHITE, GOLD, TEAL][i % 4] } : {})), m = new T.Mesh(g, was.paint); m.castShadow = true; m.position.set(x, .12, z); m.rotation.y = r; group.add(m); return m; });
+    return { curb, move: t => sails.forEach((m, i) => { m.rotation.x = Math.sin(t * .9 + i) * .04; m.rotation.y = HULL[i][2] + Math.sin(t * .11 + i * 2) * .25; m.position.x = HULL[i][0] + Math.sin(t * .07 + i) * 3; }) };
+  } };
 export const city = {
   order: [2, 1, 0], styles: [['island', 'island', 'resort'], ['resort', 'island', 'modern'], ['island', 'old', 'island']], hotels: { island },
-  road: '#918a84', curb: SHELL, dash: '#fff3da', lot: '#e6cf98', lim: { x: [-225, 140], z: [-190, 215] }, open: [-66, 126, 160],
+  road: '#918a84', curb: SHELL, dash: '#fff3da', lot: '#e6cf98', 
   sky: (q, night) => night ? { bg: '#0b3a5c', hemi: ['#7f9be0', '#3a4468', 1.6], sun: ['#a9bcff', .9] } : { bg: '#0f6f95', hemi: ['#eaf2ff', '#cdbb9a', q === 3 ? 2 : 2.2], sun: [q === 3 ? '#ffe6c4' : '#fff6e6', q === 3 ? 2.6 : 3.1] },
-  spots: () => ({ bank: [WEST + 21, ROW(1), 14], hall: [WEST - 14, ROW(2), 26], deals: [WEST + 23, ROW(2), 12] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86bd62'); lay(k, blob(0, 1, 9, 7, 4), .16, SAND); k.box(2.4, .05, 12, 0, .1, 11, SAND); for (const [x, z, w] of [[-10, -10, 11], [9, -11, 9], [-11, 9, 7], [11, 10, 8]]) hibiscus(k, w, x, z); for (const [x, z, s] of [[-4, -3, .9], [5, 2, 1]]) k.palm(x, z, s, .1); k.slab([[-4, 1.7], [-2, .9], [2, .9], [4, 1.7], [2, 1.15], [-2, 1.15]], 1.2, .4, .1, -.6, CORAL); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [90, 0, 300] : [30, -30, 200],
+  lim: { x: [-225, 410], z: [-190, 215] },
+  spots: () => ({ bank: [-50, -72, 14], hall: [113, 21, 26], deals: [150, 21, 12] }),
+  gifts: () => ({ school: [393, -52, 0], library: [-55, 123, 0], wing: [247, 123, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 function build({ town, scene, streets, bag, seeded, block, calm }) {
-  const curb = streets(), B = bag(200), still = m => { town.add(m); return m; };
+  const curb = streets(), B = bag(200), still = m => { town.add(m); return m; }, base = m => { m.userData.fixed = 1; return m; };
   // ---------- water in clear bands, then the island ----------
   const at = [0, 1.6, 9, 24, 24, 52, 60, 62.6, 62.6, 78, 78].map(d => d ? grow(COAST, d) : COAST), rim = Array.from({ length: 190 }, (_, i) => { const [x, z] = at[10][i], a = Math.atan2(z - 3, x + 52); return [-52 + Math.cos(a) * 840, 3 + Math.sin(a) * 840]; }), far = at[10].map(([x, z], i) => [x + (rim[i][0] - x) * .09, z + (rim[i][1] - z) * .09]), sheet = new T.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
-  const sea = still(rings([[at[0], at[1], '#ffffff', '#ffffff'], [at[1], at[2], '#c8f6e6', '#8debdc'], [at[2], at[3], '#8debdc', '#72ddd0'], [at[4], at[5], '#3fc4ba', '#2cb0ab'], [at[5], at[6], '#2cb0ab', '#39bdb5'], [at[6], at[7], '#f2fffb', '#f2fffb'], [at[8], at[9], '#1c93a6', '#1784a0'], [at[10], far, '#0f6f95', '#0d668d'], [far, rim, '#0d668d', '#0a5480']], -.3, sheet)); sea.receiveShadow = false;
-  still(rings([[grow(COAST, 5, -1), COAST, SAND, WET]], -.26, sheet)); const flat = (pts, y, c) => { const m = still(solid2(k => lay(k, pts, y, '#ffffff'))); m.material = new T.MeshStandardMaterial({ color: c, roughness: .95 }); m.receiveShadow = true; return m; };
+  const sea = base(still(rings([[at[0], at[1], '#ffffff', '#ffffff'], [at[1], at[2], '#c8f6e6', '#8debdc'], [at[2], at[3], '#8debdc', '#72ddd0'], [at[4], at[5], '#3fc4ba', '#2cb0ab'], [at[5], at[6], '#2cb0ab', '#39bdb5'], [at[6], at[7], '#f2fffb', '#f2fffb'], [at[8], at[9], '#1c93a6', '#1784a0'], [at[10], far, '#0f6f95', '#0d668d'], [far, rim, '#0d668d', '#0a5480']], -.3, sheet))); sea.receiveShadow = false;
+  base(still(rings([[grow(COAST, 5, -1), COAST, SAND, WET]], -.26, sheet))); const flat = (pts, y, c) => { const m = base(still(solid2(k => lay(k, pts, y, '#ffffff')))); m.material = new T.MeshStandardMaterial({ color: c, roughness: .95 }); m.receiveShadow = true; return m; };
   function solid2(f) { return new T.Mesh(solid(f)); }
   flat(grow(COAST, 4.6, -1), -.18, SAND);
   // jungle and lawn behind the beach. None at the front, where the sand runs up to the road
@@ -201,6 +234,6 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
     const a = Math.sin(t * .8); const l = dark ? .5 : 1; lace[0].material.opacity = (.62 + a * .3) * l; lace[1].material.opacity = (.34 - a * .26) * l; spark[0].material.opacity = .65 + a * .3; spark[1].material.opacity = .7 - Math.sin(t * 1.7) * .3; moon.material.opacity = .84 + Math.sin(t * 1.3) * .08; moon.scale.set(1 + Math.sin(t * .7) * .015, 1, 1); fire.scale.y = 1 + (t ? Math.sin(t * 7) * .014 : 0);
     if (rain.visible) { for (let i = 0; i < 180; i++) { const j = i * 3; rain.set(i, x + (drops[j] - .5) * 330, 100 - (drops[j + 1] * 100 + t * 62) % 100, z + (drops[j + 2] - .5) * 330); } rain.flush(); } const party = dark && !hush && dt > 0 && busy && Math.max(busy[0], busy[1], busy[2]) > 1.12; for (let i = 0; i < 3; i++) { const p = burst[i], c = t / 5 + i / 3, k = c % 1, s = SHOTS[(Math.floor(c) * 2 + i) % 5]; p.visible = !!party; if (!party) continue; const e = 1 - (1 - k) ** 3; p.position.set(s[0], s[1] - k * k * 12, s[2]); p.scale.setScalar(4 + e * 24); p.material.color.set(s[3]); p.material.opacity = k < .5 ? 1 : 2 - 2 * k; }
   }
-  return { group, curb, move, mood({ season: q, night, calm: c }) { season = q; dark = night; hush = c; hill.look(q); jungle.look(q); flame.show(q === 1); meadow.show(q === 1); lawn.material.color.set(['#62ab55', '#6ab859', '#3f9350', '#86a052'][q]); sheet.color.set(night ? q === 3 ? '#8fa3b8' : '#a9bcd0' : q === 3 ? '#c9d2d2' : '#ffffff'); guests.visible = q < 2; flags.visible = q < 2; quietly.visible = q === 3; rain.visible = q === 2 && !c; lantern.visible = q !== 3; lantern.material.color.setScalar(night ? 1.3 : .85); fire.power(night ? 1.4 : .95); warm.visible = moon.visible = night; for (const s of spark) s.visible = night; for (const l of lace) l.material.color.set(night ? '#2f9fe8' : '#ffffff'); move(0, 0, 0, 0); } };
+  return { group, curb, move, sheet, sand: SAND, paint: guests.material, mood({ season: q, night, calm: c }) { season = q; dark = night; hush = c; hill.look(q); jungle.look(q); flame.show(q === 1); meadow.show(q === 1); lawn.material.color.set(['#62ab55', '#6ab859', '#3f9350', '#86a052'][q]); sheet.color.set(night ? q === 3 ? '#8fa3b8' : '#a9bcd0' : q === 3 ? '#c9d2d2' : '#ffffff'); guests.visible = q < 2; flags.visible = q < 2; quietly.visible = q === 3; rain.visible = q === 2 && !c; lantern.visible = q !== 3; lantern.material.color.setScalar(night ? 1.3 : .85); fire.power(night ? 1.4 : .95); warm.visible = moon.visible = night; for (const s of spark) s.visible = night; for (const l of lace) l.material.color.set(night ? '#2f9fe8' : '#ffffff'); move(0, 0, 0, 0); } };
 }
 const POLES = [[-84, 211], [-72, 223], [-50, 227], [-28, 219], [-22, 201], [-34, 183]], O2 = grow(COAST, 7), O3 = grow(COAST, 50);

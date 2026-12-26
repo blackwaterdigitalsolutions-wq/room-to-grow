@@ -1,21 +1,48 @@
 // Kingsbridge's scenery: the King's Bridge over the river, the clock tower and its palace, trams on a viaduct, the station, glass towers, the palm house and the royal walk.
 import { T, Kit, ROW, WEST, clamp, solid, terrain, spread, crowd, neon, pools, tree, figure } from '../tools.js';
+import * as P from '../tools.js';
 
 const STONE = '#e4dcc9', PALE = '#f5efe0', SHADE = '#c9bfa9', COPPER = '#5fa08c', DEEP = '#3f7a6b', BRICK = '#9a4a3c', IRON = '#24584f', RED = '#c8372d', NAVY = '#24364f', GOLD = '#e3b04b', DARK = '#2b3238', SLATE = '#56616b', PAVE = '#cdc6b8', GLASS = '#35505f', LAWN = '#78ab56', GRAVEL = '#dccba4', TIMBER = '#8a6446';
 const BANK = -168, FAR = -210, WATER = -2.6, MID = -189; // the river: near wall, far wall, water level, middle
 const BX = -135, TX = -110, TZ = -235, TRAM = -164, HIGH = 8.4, RAIL = -254; // the bridge, the clock tower, the viaduct and its height, the railway
 
 const PHONE = [-122, -190, 160], WIDE = [-146, -214, 160];
+// ---------- the street plan: the river splits and runs all the way around a royal island, so every way into the middle of town is a bridge ----------
+const LOTS = [[P.south(-80, -158), P.south(-80, -106), P.south(-80, -48), P.south(24, -48), P.east(24, -158)], [P.south(-236, -106), P.east(-112, 52), P.south(-58, 52), P.south(-236, 2), P.south(-58, 104)], [P.south(46, 52), P.east(198, -158), P.east(198, -48), P.south(46, 104), P.south(150, 52)]];
+const FLATS = [[250, -158, 332, -114], [250, -106, 332, -62], [250, -48, 332, -8], [250, 2, 332, 40], [254, 52, 332, 96], [128, -48, 156, -4]];
+const BLOCKS = [[-236, -158, -142, -114], [-236, -106, -142, -62], [-236, -48, -142, -8], [-236, 2, -142, 46], [-236, 56, -142, 148], [-80, -158, 14, -114], [-80, -106, 14, -62], [-80, -48, 14, -4], [24, -158, 68, -62], [78, -158, 156, -114], [78, -106, 156, -62], [24, -48, 118, -4],
+  [-112, 52, -68, 148], [-58, 52, 36, 96], [-58, 104, 36, 148], [46, 52, 140, 96], [46, 104, 140, 148], [150, 52, 244, 96], [150, 104, 244, 148], [254, 104, 332, 148], [198, -158, 242, -62], [198, -48, 242, 40], ...FLATS];
+const STREETS = [[-135, -158, -135, 148, 12, 1], [-236, -110, 14, -110, 8, 0], [-236, -55, 332, -55, 13, 0], [-236, -3, -142, -3, 9, 1], [-236, 51, -142, 51, 9, 1], [-128, 46, 332, 46, 12, 1], [19, -158, 19, 46, 10, 0], [73, -158, 73, -62, 10, 0], [78, -110, 156, -110, 8, 2], [250, -110, 332, -110, 8, 2], [123, -48, 123, 46, 10, 0], [246, -158, 246, 40, 8, 2],
+  [-63, 52, -63, 148, 10, 1], [41, 52, 41, 148, 10, 1], [145, 52, 145, 148, 10, 2], [249, 52, 249, 148, 10, 2], [-58, 100, 332, 100, 8, 2], [-236, 154, 332, 154, 12, 1]];
+const CAPITAL = { walls: ['#e9e0cb', '#f1ead9', '#a65a48', '#dccfb4', '#8f4a3d', '#e4d6bd'], trims: ['#f7f1e2', '#ffffff'], roofs: ['#56616b', '#5fa08c', '#4a545d', '#6a7078'], awn: ['#c8372d', '#24364f', '#24584f', '#e3b04b'], pitch: .4, shop: .5 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[0, -80], [-120, 60], [150, 60]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 23, order: [1, 0, 2], gap: [-249, -160, 345, 170], out: { e: 190 }, extra: [{ from: [-249, -60, -236, 60], to: [0, 0] }], to: { w0: [-189, -136], w2: [-189, -28], w1: [289, 125], w3: [197, 125], big: [-195, 101.5], b0: [117, -136], b1: [117, -84] },
+  draw({ town, B, put, rnd, road, was }) {
+    const G = '#c6bfae', isle = [[-84, -168], [162, -168], [162, 2], [-84, 2]], land = [[-290, -168], [-112, -168], [-112, 30], [190, 30], [190, -168], [372, -168], [372, 200], [-290, 200]];
+    const river = P.lay(town, P.rect([-290, -170, 372, 40]), WATER, was.water.material); river.receiveShadow = true;
+    const quay = P.matte(G); for (const s of [isle, land]) { P.wall(town, s, WATER - 1.6, .1, SHADE); P.lay(town, s, .02, quay); }
+    const park = P.lay(town, P.rect([-290, 161, 372, 200]), .03, '#78ab50'); for (const r of [[-241, -160, -127, 160], [-116, 40, 340, 160], [193, -160, 338, 40], [-83, -160, 159, 0]]) P.lay(town, P.rect(r), .045, road);
+    const curb = P.blocksOf(town, BLOCKS, '#cfc8ba'); P.paint(town, BLOCKS, STREETS, { color: '#ece5d2' });
+    for (const [x, z, l, ry, w] of [[-98, -110, 30, 0, 11], [-98, -55, 30, 0, 16], [176, -55, 30, 0, 16], [19, 16, 30, Math.PI / 2, 13], [123, 16, 30, Math.PI / 2, 13]]) B.kit(P.bridge(l, w, { stone: PALE, post: SHADE }), x, z, ry, 0);
+    B.kit(k => { const r = (...a) => P.rail(k, ...a, PALE); for (const [a, b] of [[-160, -117], [-103, -65], [-45, 0]]) { r(-83, a, -83, b); r(-113, a, -113, b); } for (const [a, b] of [[-160, -65], [-45, 0]]) { r(161, a, 161, b); r(191, a, 191, b); } r(-113, 0, -113, 30); r(191, 0, 191, 30); for (const [a, b] of [[-83, 11], [27, 115], [131, 161]]) r(a, 1, b, 1); for (const [a, b] of [[-112, 11], [27, 115], [131, 190]]) r(a, 31, b, 31); }, 0, 0, 0, 0);
+    P.along(put, -122, -150, -122, 34, 'tree', 13, .05, .85); P.along(put, 194.6, -150, 194.6, 34, 'tree', 15, .05, .6); P.along(put, -108, 35, 186, 35, 'tree', 14, .05, .8, (x) => Math.abs(x - 19) < 9 || Math.abs(x - 123) < 9); P.along(put, -80, -1.6, 158, -1.6, 'lamp', 22, .05, 1, x => Math.abs(x - 19) < 9 || Math.abs(x - 123) < 9);
+    for (const [a, b, c, d] of FLATS) P.homes(B, rnd, [a + 1, b + 1, c - 1, d], 4, CAPITAL, { wide: 14, deep: 14 }); P.homes(B, rnd, [-111, 142, -69, 147], 1, CAPITAL); P.dressed(put, BLOCKS, { step: 27 }); return { curb, tint: [[park, ['#9fae86', '#80b558', '#78ab50', '#93a457']]] };
+  } };
 export const city = {
   order: [1, 0, 2], styles: [['city', 'starter', 'old'], ['modern', 'modern', 'city'], ['old', 'old', 'modern']], rise: 34,
-  road: '#5b6067', curb: '#cfc8ba', dash: '#ece5d2', lot: '#9fb46f', cars: 1.35, folk: 1.4, main: { 5: [-520, 420] }, lim: { x: [-200, 118], z: [-224, 190] },
-  get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; },
+  road: '#5b6067', curb: '#cfc8ba', dash: '#ece5d2', lot: '#9fb46f', cars: 1.35, folk: 1.4, main: { 5: [-520, 420] }, 
+ 
   sky: (q, night) => night ? { bg: '#22304a', hemi: ['#7f97cc', '#45465e', 1.75], sun: ['#93a9ea', .7] } : [{ bg: '#a9b39f', hemi: ['#e2ebf6', '#aaa79f', 2.05], sun: ['#ffeedd', 2.4] }, { bg: '#86ab68', hemi: ['#e4f1ff', '#b9b092', 2.2], sun: ['#fff5e2', 3] }, { bg: '#83ad60', hemi: ['#e2f1ff', '#bdb08e', 2.25], sun: ['#fff1d4', 3.3] }, { bg: '#8b9468', hemi: ['#d6e2ee', '#9b978c', 2.25], sun: ['#ffe2bd', 1.7] }][q],
   snow: q => q === 0 ? .28 : 0,
-  spots: () => ({ bank: [WEST - 16, ROW(0), 21], hall: [WEST, ROW(3) - 3, 33], deals: [WEST + 23, ROW(1), 13] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).box(34, .06, 3, 0, .1, 0, GRAVEL).box(3, .06, 32, 0, .1, 0, GRAVEL).cyl(5, 5, .08, 0, .1, 0, GRAVEL, 18).cyl(1.7, 2, 1.2, 0, .1, 0, STONE, 12).ball(1.3, 0, 2, 0, '#c8506a', 1); for (const x of [-9.4, 9.4]) for (const z of [-9, 9]) k.box(11, .3, 4, x, .1, z, x * z > 0 ? '#d8483c' : '#ecb53c').box(11.6, .2, 4.6, x, .1, z, '#4c8a48').cyl(.16, .3, 3, x, .1, z + (z > 0 ? 4.6 : -4.6), '#75583c', 5).ball(1.9, x, 4.2, z + (z > 0 ? 4.6 : -4.6), '#5f9a4c', 1); for (const x of [-16.6, 16.6]) k.box(.2, 1, 32, x, .1, 0, DARK); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [-30, -90, 210] : [-20, -80, 170],
+  lim: { x: [-215, 310], z: [-224, 190] },
+  spots: () => ({ bank: [-205, -136, 21], hall: [197, 122, 33], deals: [312, 125, 13] }),
+  gifts: () => ({ school: [135, -136, 0], library: [135, -84, 0], wing: [-90, 60, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 export const ground = (x, z) => z < BANK && z > FAR ? WATER : 0;
 
@@ -101,9 +128,9 @@ function build({ town, scene, slab, streets, bag, seeded, block, calm }) {
   const towerMat = new T.MeshBasicMaterial({ color: GLASS, vertexColors: true }), curb = streets(), road = town.children[0], B = bag(420), W = B, shineMat = new T.MeshBasicMaterial({ color: GLASS });
   const PARK = z => z > 154, land = terrain({ step: 28, height: () => 0, skip: (x, z) => z < -154 && z > -238, tint: (q, x, z) => PARK(z) ? ['#9fae86', '#80b558', '#78ab50', '#93a457'][q] : ['#b3b3aa', '#b3b7a0', '#b1b39b', '#a19f8f'][q] }); town.add(land);
   // both banks end exactly at their walls, which the big triangles cannot do
-  const near = slab(1100, 16, -40, -160, '#c6bfae', -.03, 4);
+  const near = slab(500, 16, -532, -160, '#c6bfae', -.03, 4), near2 = slab(500, 16, 614, -160, '#c6bfae', -.03, 4);
   const quay = slab(1100, 34, -40, FAR - 17, '#c6bfae', .02, 4), water = slab(1100, 44, -40, MID, '#4a8296', WATER, .3); water.material.roughness = .35;
-  B.kit(k => { for (let i = 0; i < 4; i++) { const x = -450 + i * 270; k.box(270, 5, 1.6, x, -4.4, BANK - .2, SHADE).box(270, .7, 2.2, x, .5, BANK - .2, PALE).box(270, 5, 1.2, x, -4.4, FAR, SHADE).box(270, .9, 1.4, x, .1, FAR, PALE); } }, 0, 0, 0, 0);
+  B.kit(k => { for (let i = 0; i < 4; i++) { const x = -450 + i * 270, e = [-417, -651, 499, 729][i]; k.box(234, 5, 1.6, e, -4.4, BANK - .2, SHADE).box(234, .7, 2.2, e, .5, BANK - .2, PALE).box(270, 5, 1.2, x, -4.4, FAR, SHADE).box(270, .9, 1.4, x, .1, FAR, PALE); } }, 0, 0, 0, 0);
   B.kit(k => { for (let i = 0; i < 19; i++) { const x = -330 + i * 30; if (Math.abs(x - BX) > 14 && Math.abs(x - RAIL) > 10) lampPost(k, x, FAR - 2.6, 0); } k.box(1000, .06, 7, 0, 0, FAR - 9.5, '#666b70'); }, 0, 0, 0, .03);
 
   // ---------- river, bridge, palace, tower ----------
@@ -165,7 +192,7 @@ function build({ town, scene, slab, streets, bag, seeded, block, calm }) {
     for (let i = 0; i < 6; i++) { const way = i % 2 ? 1 : -1, z = -201 + (((t * 8 + i * 29) % 88) - 44) * way, slope = Math.atan2(deck(z + .5) - deck(z - .5), 1); over.set(i, BX + way * 2.8, deck(z) + .35, z, way > 0 ? -Math.PI / 2 : Math.PI / 2, clamp((44 - Math.abs(z + 201)) / 5, .01, 1), way * slope); } over.flush();
     if (folk.visible) { walk.forEach((p, i) => { const lo = p[3] === 4 ? -138 : -222; p[0] += p[2] * dt; if (p[0] > 122) p[0] = lo; if (p[0] < lo) p[0] = 122; folk.set(i, p[0], .15 + Math.abs(Math.sin(t * 6 + i)) * .08, p[1], 0, 1.3); }); folk.flush(); } rain.fall(dt, tx, tz);
   }
-  return { group, curb, move, walker: figure('#5c6f86', '#2a3038'), mood({ season: q, night }) {
+  return { group, curb, move, water, walker: figure('#5c6f86', '#2a3038'), mood({ season: q, night }) {
     land.look(q); trees.look(q); beds.show(q > 0 && q < 3); chairs.show(q === 2); folk.visible = q === 3; rain.visible = q === 3 && !calm; faces.power(night ? 1.5 : .0); glows.visible = streaks.visible = !!night; shineMat.color.set(night ? '#ffd59a' : GLASS); towerMat.color.set(night ? '#e6bd84' : '#5d808f'); pane.material.emissiveIntensity = night ? .55 : 0; pane.material.opacity = night ? .5 : .34;
-    road.material.color.set(q === 3 ? '#474d57' : '#5b6067'); road.material.roughness = q === 3 ? .45 : .95; for (const m of [quay, near]) m.material.color.set(q === 3 ? '#aaa597' : '#c6bfae'); water.material.color.set(night ? '#1c3a56' : ['#6d8c9a', '#4f8a96', '#4a8ba0', '#54747f'][q]); wakes.visible = !night; } };
+    road.material.color.set(q === 3 ? '#474d57' : '#5b6067'); road.material.roughness = q === 3 ? .45 : .95; for (const m of [quay, near, near2]) m.material.color.set(q === 3 ? '#aaa597' : '#c6bfae'); water.material.color.set(night ? '#1c3a56' : ['#6d8c9a', '#4f8a96', '#4a8ba0', '#54747f'][q]); wakes.visible = !night; } };
 }

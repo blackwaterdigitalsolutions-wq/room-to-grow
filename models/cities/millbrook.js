@@ -1,5 +1,6 @@
 // Millbrook's scenery: a small brick college under its bell tower, maples in every color, a mill with a water wheel, and rowing crews on the river that bends around the town.
 import { T, ROW, COL, WEST, clamp, mix, ease, rough, random, solid, terrain, spread, crowd, drift, neon, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const BRICK = '#a5563f', BRICK2 = '#92493a', SLATE = '#56626f', SLATE2 = '#4a5562', CREAM = '#f4ead2', WHITE = '#fbf7ec', NAVY = '#26405e', GOLD = '#e0a83a', STONE = '#b9b1a0', PATH = '#e2d5b6', WOOD = '#9a7048', DARK = '#3b3f45', PANE = '#7d9cab', GLOW = '#ffc66a', RED = '#b8402f', BLUE = '#7f9db0', BUTTER = '#ecd590', SAGE = '#8ea58a';
 const PI = Math.PI, QX = -90, QZ = -222; // the bell tower. It stands up and to the left of the opening view, so a phone shows it
@@ -10,8 +11,7 @@ const MX = -195, MZ = 100, HIGH = -.35, LOW = -1.75, WEIR = -150, BX = 40; // th
 const RIVER = (() => { const c = new T.CatmullRomCurve3([[-660, 214], [-500, 194], [-360, 208], [-240, 199], [-150, 204], [-40, 202], [60, 204], [116, 200], [153, 181], [170, 142], [171, 60], [173, -30], [170, -120], [181, -220], [226, -320], [292, -430], [326, -640]].map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal'), n = Math.round(c.getLength() / 7); c.arcLengthDivisions = 900; c.updateArcLengths(); return Array.from({ length: n + 1 }, (_, i) => { const p = c.getPointAt(i / n), t = c.getTangentAt(i / n), l = Math.hypot(t.x, t.z); return { x: p.x, z: p.z, tx: t.x / l, tz: t.z / l, s: c.getLength() * i / n }; }); })(), RSTEP = RIVER[1].s;
 const off = (x, z) => { let d = 1e9; for (const p of RIVER) { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) d = q; } return Math.sqrt(d); };
 const reach = f => RIVER.find(f).s, SW = reach(p => p.x > WEIR); // meters along the river
-export function ground(x, z) {
-  const far = Math.max(-262 - x, -172 - z, x - 152, z - 174, 0); if (!far) return 0; const d = off(x, z); if (d < 17) return -9; // the bed. Banks and water cover the step
+export function ground(x, z) { if (x < -249) x = Math.min(-249, x + 160);  const far = Math.max(-262 - x, -172 - z, x - 152, z - 174, 0); if (!far) return 0; const d = off(x, z); if (d < 17) return -9; // the bed. Banks and water cover the step
   return (5 + 5 * rough(x * .42 + 60, z * .42 + 20) + 13 * ease(-300, -430, z) + 9 * ease(-330, -470, x)) * ease(0, 90, far) * ease(46, 104, d) * ease(70, 130, Math.hypot(x - QX, (z + 214) * 1.3));
 }
 const X0 = -594, Z0 = -612, STEP = 18, seen = new Map(), knot = (i, j) => { const k = i * 1000 + j; if (!seen.has(k)) seen.set(k, ground(X0 + i * STEP, Z0 + j * STEP) - .12); return seen.get(k); };
@@ -19,16 +19,44 @@ const X0 = -594, Z0 = -612, STEP = 18, seen = new Map(), knot = (i, j) => { cons
 const land = (x, z) => { const a = (x - X0) / STEP, b = (z - Z0) / STEP, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, p = knot(i, j), r = knot(i + 1, j + 1); return Math.max(-.05, v >= u ? p + v * (knot(i, j + 1) - p) + u * (r - knot(i, j + 1)) : p + u * (knot(i + 1, j) - p) + v * (r - knot(i + 1, j))); };
 
 const PHONE = [38, -58, 160], WIDE = [-14, -150, 160];
+// ---------- the street plan: an old town common in the middle, a walk of trees from the college gate down to it, and a mill canal running along its foot ----------
+const LOTS = [[P.south(-124, -150), P.south(-124, -98), P.south(30, -150), P.south(30, -98), P.east(90, -42)], [P.east(-134, -42), P.south(-242, -152), P.south(-242, -101), P.south(-242, -50), P.south(-124, 82)], [P.south(-346, -152), P.south(-346, -101), P.south(-346, -50), P.south(-346, 1), P.south(-242, 1)]];
+const COMMON = [-76, -41, 76, 41], MALL = [-20, -152, 20, -54], CUT = [57, 70];
+const BLOCKS = [[-124, -150, -30, -106], [-124, -98, -30, -54], [30, -150, 124, -106], [30, -98, 124, -54], [90, -42, 134, 46], [-134, -42, -90, 46], ...[-152, -101, -50].flatMap(z => [[-242, z, -148, z + 44], [-346, z, -252, z + 44]]), [-242, 1, -148, 45], [-346, 1, -252, 45], COMMON, MALL,
+  [-245, 56, -133, 156], [-124, 82, -30, 126], [-22, 82, 56, 124], [64, 82, 142, 124], [-336, 60, -258, 102], [-336, 111, -258, 151], [-124, 134, -46, 172], [-36, 134, 42, 172], [52, 134, 130, 172]];
+const STREETS = [[-141, -152, -141, 46, 12, 1], [-83, -48, -83, 48, 12, 0], [83, -48, 83, 48, 12, 0], [-25, -150, -25, -54, 8, 0], [25, -150, 25, -54, 8, 0], [-134, -48, 134, -48, 11, 0], [-134, 50.5, 142, 50.5, 9, 1], [-128, 76, 142, 76, 10, 1], [-247, -152, -247, 52, 8, 2], [-346, -104.5, -148, -104.5, 6, 2], [-346, -53.5, -148, -53.5, 6, 2], [-346, -2.5, -148, -2.5, 6, 2],
+  [-350, 51, -141, 51, 9, 2], [-128, 76, -128, 174, 7, 1], [-26, 76, -26, 130, 7, 1], [60, 76, 60, 130, 7, 1], [-124, 130, 142, 130, 7, 1], [-124, -102, -30, -102, 7, 0], [30, -102, 124, -102, 7, 0]];
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[0, -50], [-150, 0], [-270, -40]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 12, gap: [-405, -170, 145, 176], out: { w: 160 }, to: { w0: [103, 103], w1: [-297, 81], w2: [17, 103], w3: [-298, 131], big: [-195, 101.5], b0: [-85, 153], b1: [3, 153], b2: [91, 153] },
+  draw({ town, B, put, rnd, road, was }) {
+    const field = P.lay(town, P.rect([-420, -172, 150, 178]), -.03, '#7fae50'); for (const r of [[-352, -158, -143, 56], [-148, -157, 142, 55.5], [-133, 71.5, 145, 134], [-132, 120, 134, 176]]) P.lay(town, P.rect(r), .03, road.color.getHex() === 0xffffff ? '#8b8c8a' : road);
+    const curb = P.blocksOf(town, BLOCKS, '#ddd2b8'), lawn = '#8bb35c'; P.paint(town, BLOCKS, STREETS, { color: '#f4ead2' }); const greens = [COMMON, MALL].map(([a, b, c, d]) => P.lay(town, P.round(P.rect([a + 3, b + 3, c - 3, d - 3]), 6), .2, lawn));
+    // the canal, its stone edges, three little bridges and a lock
+    P.lay(town, P.rect([-133, CUT[0], 160, CUT[1]]), .05, '#4f8d90'); B.kit(k => { for (const z of CUT) k.box(292, .8, 1.3, 14, 0, z, STONE).box(292, .16, 1.7, 14, .8, z, CREAM); for (const x of [-60, -30]) for (const s of [-1, 1]) k.at(x, .2, 63.5 + s * 2.9, s * .32, q => q.box(.7, 1.5, 6.4, 0, 0, 0, WOOD).box(.4, .4, 9, 0, 1.6, s * 2, '#ffffff')); }, 0, 0, 0, 0);
+    for (const x of [-83, 0, 83]) B.kit(P.bridge(20, x ? 13 : 8, { stone: STONE, post: CREAM, road: x ? '#8b8c8a' : PATH, arches: 1 }), x, 63.5, Math.PI / 2, 0);
+    // the common: paths that cross, a white bandstand, and the walk up to the college
+    B.kit(k => { for (const [a, b, c, d] of [[-73, -38, 73, 38], [73, -38, -73, 38], [0, -39, 0, 39], [-73, 0, 73, 0]]) { const l = Math.hypot(c - a, d - b); k.at((a + c) / 2, .2, (b + d) / 2, -Math.atan2(d - b, c - a), q => q.box(l, .06, 2.6, 0, 0, 0, PATH)); } k.cyl(13, 13, .08, 0, .2, 0, PATH, 26); k.box(7, .07, 94, 0, .2, -103, PATH);
+      k.cyl(6.6, 7, 1.2, 0, .2, 0, '#ffffff', 8); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + .39; k.cyl(.2, .2, 4.4, Math.cos(t) * 5.8, 1.4, Math.sin(t) * 5.8, '#ffffff', 6); } k.cyl(7.4, 7.4, .4, 0, 5.8, 0, '#ffffff', 8).cone(7.4, 4, 0, 6.2, 0, SLATE, 8).ball(.6, 0, 10.4, 0, GOLD, 0); }, 0, 0, 0, 0);
+    const T0 = [], tr = (x, z, s = 1.3, pink = 0) => T0.push([x, .15, z, s, rnd() * 6, Math.floor(rnd() * 8), pink]); for (let z = -146; z < -56; z += 13) for (const s of [-1, 1]) { tr(s * 8, z, 1.35, z % 2 ? 1 : 0); tr(s * 16, z + 5, 1.2); } for (let i = 0; i < 13; i++) for (const s of [-1, 1]) if (Math.abs(i - 6)) tr(-72 + i * 12, s * 35, 1.4, i % 4 === 1); for (const s of [-1, 1]) for (const z of [-24, -12, 12, 24]) tr(s * 70, z, 1.4);
+    for (let i = 0; i < 26; i++) { const x = (rnd() - .5) * 124, z = (rnd() - .5) * 60, y = Math.abs(Math.abs(z) - Math.abs(x) * 38 / 73); if (y > 7 && Math.abs(x) > 6 && Math.abs(z) > 6 && Math.hypot(x, z) > 17) tr(x, z, 1.2 + rnd() * .5); } for (let x = -120; x < 140; x += 15) if (Math.min(Math.abs(x + 83), Math.abs(x), Math.abs(x - 83)) > 10) tr(x, 72.4 - 17.4, .95);
+    for (const [a, , c, d] of BLOCKS.slice(0, 14)) for (let x = a + 8; x < c - 4; x += 21) tr(x, d - 2.2, .85); was.grove(T0, 330);
+    P.dressed(put, BLOCKS.filter(b => b !== COMMON && b !== MALL), { step: 28 }); return { curb, tint: [field, ...greens].map((m, i) => [m, i ? ['#b9c4a4', '#9bc665', lawn, '#94a957'] : ['#adba94', '#8cb959', '#76a44b', '#909e4a']]) };
+  } };
 export const city = {
   rise: 95, order: [0, 1, 2], styles: [['starter', 'old', 'city'], ['city', 'city', 'starter'], ['old', 'starter', 'old']],
   road: '#8b8c8a', curb: '#ddd2b8', dash: '#f4ead2', lot: '#8fb35a', cars: .7, folk: 1, main: { 5: [-520, 142] },
-  lim: { x: [-230, 150], z: [-230, 205] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the tower needs a view from further back
+ // a wide screen is short, so the tower needs a view from further back
   snow: q => q ? 0 : .34, // frost, never deep
   sky: (q, night) => night ? { bg: '#27334a', hemi: ['#8599c8', '#4c5160', 2], sun: ['#97abe6', .65] } : [{ bg: '#a8b0a4', hemi: ['#e2ecf8', '#a8a698', 2.05], sun: ['#ffeedd', 2.2] }, { bg: '#93b06a', hemi: ['#eaf2ff', '#b7b89a', 2.1], sun: ['#fff6e6', 3] }, { bg: '#6d8f4c', hemi: ['#eaf2ff', '#b0b490', 2.05], sun: ['#fff3d8', 3.3] }, { bg: '#a59a58', hemi: ['#eaf0fb', '#c0ab88', 2.05], sun: ['#ffe6c0', 3] }][q],
-  spots: () => ({ bank: [WEST + 21, ROW(2), 14], hall: [WEST - 14, ROW(2), 27], deals: [WEST + 26, ROW(1), 13] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8bb35c').box(34, .06, 2.2, 0, .1, 3, PATH).box(2.2, .06, 32, -4, .1, 0, PATH); for (const [x, z, h] of [[-12, -8, 1.2], [6, -8, 1], [11, -9, 1.3], [-12, 11, 1]]) { k.cyl(.25, .3, 1.2, x, .1, z, '#6f5140', 5); for (let i = 0; i < 3; i++) k.cone((2.2 - i * .55) * h, 2.7 * h, x, .9 + i * 1.6 * h, z, i % 2 ? '#3f7a4c' : '#356b43', 7); } /* evergreens, right in every season */ for (const x of [2, 10]) k.box(2.6, .16, .8, x, .6, 6, WOOD).box(2.6, .7, .12, x, .8, 6.4, WOOD); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [-40, -40, 260] : [0, -50, 190],
+  lim: { x: [-330, 150], z: [-230, 205] },
+  spots: () => ({ bank: [38, 103, 14], hall: [3, 103, 27], deals: [-271, 81, 13] }),
+  gifts: () => ({ school: [-67, 153, 0], library: [21, 153, 0], wing: [109, 153, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- parts ----------
@@ -238,7 +266,7 @@ diffuseColor.rgb *= .84 + .3 * a; diffuseColor.rgb = mix(diffuseColor.rgb, leaf,
     if (dt) { petals.fall(dt, x, z); leaves.fall(dt, x, z); } else for (const p of [petals, leaves]) p.position.set(x || 0, 0, z || 0);
     if (puff.visible) { for (let i = 0; i < 16; i++) { const p = PUFF[i % 2], w = ((i >> 1) / 8 + t * .05) % 1; puff.set(i, p[0] + w * 7 + Math.sin(w * 6 + i) * .7, p[1] + w * 17, p[2] - w * 2, i, p[3] * (.6 + w * 1.8) * Math.min(1, (1 - w) * 3, w * 12)); } puff.flush(); }
   }
-  return { group, curb, move, rides: [car('#7c8f6a', 1), car(RED), car(NAVY, 1, WOOD), van, bus], walker: solid(k => k.box(.4, .8, .28, 0, 0, 0, '#3a4654').taper(.62, .44, .85, .42, .3, 0, .75, 0, '#a8483a').ball(.26, 0, 1.8, 0, '#d9a882', 0).box(.7, .16, .5, 0, 1.5, 0, GOLD)),
+  return { group, curb, move, grove, rides: [car('#7c8f6a', 1), car(RED), car(NAVY, 1, WOOD), van, bus], walker: solid(k => k.box(.4, .8, .28, 0, 0, 0, '#3a4654').taper(.62, .44, .85, .42, .3, 0, .75, 0, '#a8483a').ball(.26, 0, 1.8, 0, '#d9a882', 0).box(.7, .16, .5, 0, 1.5, 0, GOLD)),
     mood({ season: q, night: on, calm: c }) { season = q; night = on; hills.look(q); turf.color.set(LAWN[q]); weep.look(q); for (const m of woods) { m.geometry = q ? tree : bare; m.instanceColor = m.userData.dress[q]; m.instanceColor.needsUpdate = true; } seasons.forEach((m, i) => { m.visible = i === q; }); petals.visible = q === 1 && !c; leaves.visible = q === 3 && !c; puff.visible = q === 0;
       water.color.set(on ? '#4d8a9c' : ['#7f9ca2', '#64a09c', '#548f88', '#5d9594'][q]); flow.leaf.value.set(['#7f8a80', '#7fae5c', '#3f6f3c', '#d9772b'][q]).multiplyScalar(on ? .4 : 1); flow.much.value = [.2, .35, .4, .7][q] * (on ? .5 : 1); flow.dark.value = on ? 1 : 0; for (const p of [petals, leaves]) p.material.opacity = on ? .35 : .95; lateGlass.power(on ? 1.15 : 0); clock.power(on ? 1.25 : .92); wash.visible = strings.visible = on; move(0, 0, 0, 0); } };
 }

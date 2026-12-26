@@ -1,5 +1,6 @@
 // Halden Junction's scenery: a great glass train shed, a limestone station front, trains all day, a roundhouse, and brick streets to the edge of the map.
 import { T, Kit, mats, ROW, WEST, clamp, random, draw, solid, terrain, spread, crowd, drift, neon, pools, tree, fir } from '../tools.js';
+import * as P from '../tools.js';
 
 const IRON = '#2f4f45', IRON2 = '#47705f', SOOT = '#7d4a3a', BRICK = '#94594a', STONE = '#d8cbb0', PALE = '#e9dfc9', SLATE = '#565f68', RED = '#d63d2a', AMBER = '#efb02e', BALLAST = '#8a8279', CREAM = '#f3ead6', WINE = '#7c2636', DARK = '#33393e', PAVE = '#b5aa9b', GLASS = '#34505c', YARD = '#a2978a', TIMBER = '#8a6446';
 const SX = -95, LONG = 150, X0 = SX - LONG / 2, X1 = SX + LONG / 2; // the station: its middle, its length, its two ends
@@ -7,14 +8,44 @@ const TRACK = [-184.2, -188.8, -203.2, -207.8, -216.2, -220.8, -235.2, -239.8], 
 const BAYS = [{ c: -187, a: 9, y: 9, b: 12 }, { c: -212, a: 16, y: 13, b: 21 }, { c: -237, a: 9, y: 9, b: 12 }]; // the three roofs: middle, half the span, where the curve starts, its rise
 const CUT = 188, DEEP = -6.2; // the freight line in its cutting
 
+// ---------- the street plan: a sunken rail yard cuts the town in two. The streets north and south of it do not line up, and three overpasses join them ----------
+const LOTS = [[P.south(-138, -148), P.south(-138, -96), P.east(-32, -148), P.south(24, -96), P.south(130, -148)], [P.south(130, -96), P.east(232, -148), P.south(176, 22), P.south(140, 128), P.south(36, 76)], [P.south(-122, 22), P.south(-16, 22), P.south(-122, 76), P.east(-18, 76), P.south(36, 128)]];
+const TERRACES = [[284, -148, 340, -104], [284, -96, 340, -52], [280, 22, 340, 66], [216, 76, 340, 118], [243, 128, 340, 170]], YARD0 = -38, YARD1 = 6, PIT = -5.6, OVER = [-130, 18, 171];
+const BLOCKS = [[-236, -148, -148, -106], [-236, -96, -148, -53], [-138, -148, -44, -104], [-138, -96, -44, -52], [-32, -148, 12, -54], [24, -148, 104, -106], [24, -96, 118, -52], [130, -148, 224, -104], [130, -96, 224, -52], [232, -148, 276, -54],
+  [-238, 22, -136, 104], [-238, 114, -148, 156], [-122, 22, -28, 66], [-16, 22, 78, 66], [90, 22, 166, 64], [176, 22, 270, 66], [-122, 76, -28, 120], [-122, 128, -28, 170], [-18, 76, 26, 170], [36, 76, 130, 120], [140, 128, 234, 172], [36, 128, 130, 172], [140, 76, 208, 118], ...TERRACES];
+const STREETS = [[-236, -101, -138, -101, 8, 0], [-138, -100, -38, -100, 7, 0], [24, -101, 224, -101, 8, 1], [-245, -45.5, 340, -45.5, 13, 0], [-245, 14, 340, 14, 13, 2], [-143, -148, -143, -52, 9, 0], [-38, -148, -38, -52, 10, 0], [18, -148, 18, -52, 10, 0], [124, -148, 124, -52, 10, 1], [280, -148, 280, -52, 7, 1],
+  [-129, 22, -129, 175, 12, 2], [-22, 22, -22, 66, 10, 2], [84, 22, 84, 66, 10, 2], [171, 22, 171, 70, 8, 1], [-122, 71, 340, 71, 9, 2], [-23, 76, -23, 175, 9, 2], [31, 76, 31, 175, 9, 2], [-245, 109, -136, 109, 9, 2], [-122, 124, -28, 124, 7, 2], [36, 124, 340, 124, 7, 1], [-245, 176.5, 340, 176.5, 8, 2]];
+const BRICKS = { walls: ['#8f4f3f', '#a3604a', '#7d4538', '#b98b68', '#cdbb9a'], trims: ['#d8c8ac', '#e9dfc8'], roofs: ['#5a6068', '#4e545c', '#6d5a50'], awn: ['#7c2636', '#2f4f45', '#d9a441'], pitch: .8, shop: .4 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[-40, -100], [170, -40], [-30, 90]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 17, gap: [-249, -152, 800, 176], out: { e: 196 }, extra: [{ from: [145, -40, 800, 20], to: null }], to: { w0: [-190, -127], w1: [-190, -74], w2: [-191, 135], w3: [128, 43], big: [-189, 62], b0: [64, -127], b1: [-80, 98], b2: [174, 97] },
+  draw({ town, B, put, rnd, road, group }) {
+    const dirt = [[-290, -160, 820, YARD0], [-290, YARD1, 820, 182]].map(r => P.lay(town, P.rect(r), -.02, '#8f8475')); for (const r of [[-248, -156, 346, YARD0], [-248, YARD1, 346, 181]]) P.lay(town, P.rect(r), .03, road);
+    const curb = P.blocksOf(town, BLOCKS, '#c3b9a8'); P.paint(town, BLOCKS, STREETS, { color: '#e8dfc8' });
+    // the yard: five tracks in a brick cutting, wagons waiting, and the mouths of two tunnels
+    P.lay(town, P.rect([-250, YARD0, 820, YARD1]), PIT, '#78716a'); const lines = [-31.5, -24.5, -17, -9.5, -2], nap = [];
+    B.kit(k => { for (let i = 0; i < 7; i++) { const x = -170 + i * 160; k.box(160, -PIT, 1.2, x, PIT, YARD0 - .5, BRICK).box(160, .6, 1.8, x, -.1, YARD0 - .5, STONE); for (let j = 0; j < 10; j++) k.box(1.6, -PIT, .7, x - 72 + j * 16, PIT, YARD0 + .3, SOOT); k.box(160, .6, 1.8, x, -.1, YARD1 + .6, STONE); for (const z of lines) for (const s of [-.95, .95]) k.box(160, .22, .2, x, PIT + .15, z + s, '#5e5a57'); }
+      k.box(1.4, -PIT, 44, -250, PIT, -16, BRICK).box(2, .7, 45, -250, -.1, -16, STONE); for (const z of [-28, -6]) k.at(-249.2, PIT, z, Math.PI / 2, q => q.add(new T.PlaneGeometry(12, 2.6), 0, 1.3, .1, '#23282c').add(new T.CircleGeometry(6, 14, 0, Math.PI).scale(1, .42, 1), 0, 2.6, .1, '#23282c').add(new T.RingGeometry(6, 7, 14, 1, 0, Math.PI).scale(1, .46, 1), 0, 2.6, .14, STONE));
+      const C = ['#8c4636', '#6b6a60', '#4f6a60', '#a2784a', '#5d5b66', '#c9a24a']; for (const [z, x0, n] of [[lines[1], -226, 6], [lines[1], -60, 5], [lines[1], 64, 7], [lines[2], -196, 4], [lines[2], 30, 9], [lines[4], -110, 8], [lines[4], 186, 8], [lines[2], 200, 6]]) for (let i = 0; i < n; i++) { const x = x0 + i * 12.6, c = C[Math.floor(rnd() * 6)], t = rnd(); k.box(11.4, .5, 2.6, x, PIT + .8, z, DARK); if (t < .6) k.box(11, 2.7, 2.7, x, PIT + 1.3, z, c).box(11.2, .3, 2.9, x, PIT + 4, z, '#4a4f55'); else if (t < .8) k.at(x, PIT + 2.7, z, Math.PI / 2, q => q.add(new T.CylinderGeometry(1.35, 1.35, 10.6, 12).rotateX(Math.PI / 2), 0, 0, 0, CREAM)); else k.box(11, 1.2, 2.7, x, PIT + 1.3, z, TIMBER).box(9.6, .7, 2, x, PIT + 2.2, z, '#3b3835'); }
+      for (const x of [-196, -76, 78, 236]) { for (const z of [YARD0 + 2, YARD1 - 3.5]) k.box(.5, -PIT + 7, .5, x, PIT, z, IRON); k.box(.4, .5, 40, x, 6.6, -16, IRON); for (const z of lines) k.box(.3, 1, .3, x, 5.6, z, IRON2); } for (const z of [YARD0 - 1, YARD1 + 1]) { let a = -249; for (const o of [...OVER, 346]) { const b = o === 346 ? 346 : o - 8; P.rail(k, a, z, b, z, IRON, 1.2); a = o + 8; } } }, 0, 0, 0, 0);
+    for (let x = -248; x < 420; x += 2.4) for (const z of lines) nap.push([x, PIT + .06, z]); spread(town, solid(q => q.add(plane(.9, 3).rotateX(-Math.PI / 2), 0, 0, 0, '#5b5049')), nap, { cell: 420, shadow: false });
+    for (const x of OVER) B.kit(k => { k.box(14, 1, 47, 0, -.92, 0, '#55534f').box(12, .05, 47, 0, .1, 0, '#66645f'); for (const s of [-1, 1]) { k.box(.8, 3, 46, s * 7, -.9, 0, IRON).box(1.1, .3, 46.6, s * 7, 2.1, 0, STONE); for (let i = 0; i < 9; i++) k.box(1, 3, .4, s * 7, -.9, -22 + i * 5.5, IRON2); } for (const z of [-20.5, -4.5]) for (const s of [-5, 0, 5]) k.box(1.2, -PIT - .9, 1.2, s, PIT, z + 4, STONE); for (let i = 0; i < 6; i++) k.box(.25, .04, 3, 0, .16, -20 + i * 8, '#e8dfc8'); }, x, -16, 0, 0);
+    TERRACES.forEach(([a, b, c, d]) => P.homes(B, rnd, [a + 1, b + 1, c - 1, d], 2.4, BRICKS, { wide: 9, deep: 10, gap: .2, yard: 4 })); P.homes(B, rnd, [-121, 129, -29, 169], 3, BRICKS, { wide: 12, deep: 13 });
+    P.dressed(put, BLOCKS, { step: 27 }); const run = new T.Group(), a = new T.Mesh(goods(), P.mats.body), b = new T.Mesh(goods(), P.mats.body); group.add(run); run.add(a, b); b.rotation.y = Math.PI; a.castShadow = b.castShadow = true;
+    return { curb, tint: dirt.map(m => [m, ['#858079', '#91887b', '#9b8f7f', '#8b8073']]), move: t => { a.position.set(620 - (t * 12) % 1300, PIT + .3, lines[0]); b.position.set(-640 + (t * 15 + 500) % 1300, PIT + .3, lines[3]); a.visible = b.visible = true; } };
+  } };
 export const city = {
   order: [0, 1, 2], styles: [['city', 'old', 'old'], ['modern', 'city', 'modern'], ['starter', 'city', 'starter']], // each hotel's style follows its number. The low brick manor stands in front of the station, so the shed shows
-  road: '#66645f', curb: '#c3b9a8', dash: '#e8dfc8', lot: '#a69a86', folk: 1.7, cars: 1.1, main: { 5: [-520, 420] }, lim: { x: [-200, 118], z: [-160, 180] }, open: [-14, -150, 160],
+  road: '#66645f', curb: '#c3b9a8', dash: '#e8dfc8', lot: '#a69a86', folk: 1.7, cars: 1.1, main: { 5: [-520, 420] }, 
   sky: (q, night) => night ? { bg: '#2b3140', hemi: ['#7186b4', '#40405a', 1.7], sun: ['#93a7e0', .6] } : [{ bg: '#8f8f8e', hemi: ['#dfe8f4', '#a39c96', 2], sun: ['#ffe3c8', 2.1] }, { bg: '#988d7f', hemi: ['#eaf2ff', '#b9ac98', 2.1], sun: ['#fff4e2', 3] }, { bg: '#a39683', hemi: ['#eaf2ff', '#c4b298', 2.15], sun: ['#fff0d2', 3.4] }, { bg: '#8c8377', hemi: ['#e2e9f2', '#a3968a', 2], sun: ['#ffd9ac', 2.3] }][q],
-  spots: () => ({ bank: [WEST + 21, ROW(0), 15], hall: [WEST - 14, ROW(2), 24], deals: [WEST + 23, ROW(2), 12] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, PAVE).box(30, .06, 28, 0, .1, 0, '#c6bba9').cyl(6.4, 6.4, .3, 0, .1, 0, STONE, 20).cyl(5.8, 5.8, .1, 0, .36, 0, '#7f9a5e', 20).cyl(.2, .34, 3, 0, .4, 0, '#a8977f', 6).ball(2, 0, 4.6, 0, '#5f8a4c', 1).ball(1.5, 1.2, 5.8, -.4, '#6d9853', 1).ball(1.4, -1, 6, .5, '#578247', 1); for (const [x, z] of [[-11, -10], [11, -10], [-11, 10], [11, 10]]) k.box(2.6, .9, 2.6, x, .16, z, STONE).ball(1.3, x, 1.5, z, '#66854f', 1); for (const s of [-1, 1]) k.box(4, .4, .9, s * 10, .5, 0, TIMBER).box(3, .4, .6, s * 10, .16, 0, DARK); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [0, -70, 240] : [-10, -60, 190],
+  lim: { x: [-215, 320], z: [-170, 185] },
+  spots: () => ({ bank: [-169, -127, 15], hall: [-205, 135, 24], deals: [-168, 135, 12] }),
+  gifts: () => ({ school: [82, -127, 0], library: [-62, 98, 0], wing: [192, 97, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 export const ground = () => 0; // a railway town: flat to the edge of the map
 
