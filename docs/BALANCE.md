@@ -528,3 +528,118 @@ The old pre-cap chapter-5 median was week 203. The new week 199 restores
 that pace without restoring inflated collateral. Earlier chapters do not
 change. The appraisal cap stays at 2%. This calibrates Story's finish, not
 the general difficulty targets or the first-deal wait in chapter 1.
+
+## Rooms and Rates (#163)
+
+New rules in `rooms.js`: five kinds of room, floors that change kind, and a price
+for each guest group. A hotel nobody touches plays exactly as before: 13 bots,
+150 weeks each, end on the same dollar and the same dice.
+
+What keeps it honest:
+
+- Each guest group looks for only so many rooms of one kind (`want`). Past that,
+  another floor of it draws 40% as well.
+- A suite takes the space of 1.67 rooms, so 10 rooms become 6 suites.
+- A floor closes for 3 to 5 weeks and costs cash.
+- A gap of up to 10 points between groups is nearly free. Every point past it
+  costs .4 reputation.
+
+One hotel, everything else held still. 84 hotels from two saved games at week
+120, adding a floor only when it pays back within two years. The rate is set well
+before and after. Medians:
+
+| Hotel | Best mix of floors | Floors | Payback, weeks | One kind in the whole house |
+|---|---|---|---|---|
+| Motel, business street | 0% | 0 | none | -51% |
+| Motel, leisure street | +3% | 1 | 71 | -41% |
+| Hotel, business | +7% | 1 | 68 | -152% |
+| Hotel, leisure | +12% | 1 | 74 | -71% |
+| Hotel, groups | +6% | 1 | 82 | -76% |
+| Grand hotel, business | +21% | 2 | 79 | -126% |
+| Grand hotel, leisure | +15% | 2 | 82 | -164% |
+| All | +8% | 1 | | |
+
+The two grand hotel rows are over the 5 to 12% aim, because their profit is thin
+next to their sales. Prices by group add 1.3% at best on a business street and
+nothing on a leisure one.
+
+Whole games, `node test/tools/rooms-balance.mjs 24`, Normal, Classic goals:
+
+| Player | Wins | Median worth | Busts |
+|---|---|---|---|
+| steady | 100% | $21.3M | 0 of 24 |
+| steady, floors that pay, once cash is over $600k | 100% | $22.2M | 0 of 24 |
+| steady, every floor suites | 88% | $17.3M | 1 of 24 |
+| steady, every floor queens | 29% | $8.4M | 1 of 24 |
+| steady, widest prices | 46% | $11.9M | 0 of 24 |
+
+Rebuilding early, with cash that could have bought a hotel, came out slightly
+behind steady ($20.8M). Medians of 24 games move by about $1M from luck alone.
+
+## Marketing (#144)
+
+New and optional. A game that never runs a campaign plays out the same to the
+dollar: 13 strategies, seed 77, 150 weeks, with the same week, worth and dice
+as before. Nothing that existed was changed. The old ad deals (Local $700 for
+14%, Citywide $2,200 for 32%) keep their exact cost and effect in a save that
+has one, until the player ends it. They are no longer sold.
+
+The price grows with what a full house takes in a week. Medium costs twice
+Small and reaches 1.6 times as far. Large costs 3.2 times and reaches 2 times.
+Everything a hotel runs is added up, x, and then pulls x / (1 + x / 0.7).
+
+What a dollar brings back at one hotel, worked out by the rules with and
+without, at full reach (steady, seed 7922, week 120):
+
+| Hotel | Best pair, Medium | Worst pair, Medium | All five, Large | All four company, Large | Everything, Large |
+|---|---|---|---|---|---|
+| Starlite, 40 rooms, 69% full | 1.53 | 0.70 | 0.57 | 0.73 | 0.44 |
+| Corner Rooms, 34 rooms, 42% full | 1.57 | 1.08 | 0.64 | 0.75 | 0.46 |
+| Bakers Rest, 28 rooms, 56% full | 1.76 | 1.57 | 0.76 | 0.84 | 0.52 |
+
+A hotel that is already full gets nothing back. A writer at a hotel with
+condition 15 and reputation 62 loses it money. Weddings without a garden,
+kitchen, meeting room or ballroom bring back under 0.2.
+
+The same saves played on for 78 weeks, 16 games each, against the same game
+with no marketing. This counts the weeks before a campaign is known, managers
+raising the rate, and extra wear:
+
+| Plan | From steady, week 100 | From everything, week 150 |
+|---|---|---|
+| Two best at every hotel, Medium | 1.09 | 0.96 |
+| Picked only where the card shows 1.5 or more, dropped when behind | 1.06 | 1.16 |
+| Two worst at every hotel, Medium | 0.60 | 0.28 |
+| Brand and loyalty, Medium | 0.78 | 0.85 |
+| Everything, Large | 0.24 | 0.20 |
+
+So a careful player gains a little and a careless one loses a lot. The brand
+campaign also lifts brand strength, which brings franchise fees that are not
+counted here.
+
+## Amenities and extras (#163)
+
+Eight things a hotel can sell on top of the room (`extras.js`). Nothing is on the list until the player
+prices it, and a game that never does plays out to the dollar as before.
+
+How it works: each extra has "included" and three prices. Fewer rooms take it as the price rises. Including
+it lifts reputation and costs money. A price costs a little reputation, and the top one costs four times as much
+as the middle one. Past three prices guests feel nickel and dimed, .8 points for each one more. All of it grows
+with how much that street's guests care, so leisure streets reward free pools and dog beds.
+
+No income is counted twice. The breakfast room, pool, gym and spa have no income of their own in `AM`, only
+guests, and they keep bringing those. The garage does (`AM.park.inc`), so a parking price replaces it.
+
+Ten games (8 steady, 2 roam, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's healthy hotels against no price list:
+
+| Price list | First quarter | Year 1 | Year 2 |
+|---|---|---|---|
+| Chosen for each hotel | +4.0% | +4.4% | +5.0% |
+| Everything included | -0.3% | +1.3% | +1.2% |
+| Middle price for everything | +2.6% | +0.8% | -0.3% |
+| Top price for everything | -1.4% | -5.1% | -7.5% |
+
+Hotel by hotel, a chosen list adds 1.3% to 11.5%, half of them over 4.5%. The biggest gains are at
+motels that barely made money. A full motel on a business street can get away with high prices longest.
+The bots do not use extras, so the tables above still hold.

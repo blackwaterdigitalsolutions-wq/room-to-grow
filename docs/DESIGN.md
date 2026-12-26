@@ -78,3 +78,23 @@ answer, and it covers every screen. Use it for new screens too.
   compares at a glance is stars that fill, with the number for screen readers.
 - **Corners are 8px or less.** Things in this game are signs, boards, bills and
   tickets. They are not pills.
+
+## Each hotel tab is a world
+
+The owner asked for the tabs of a hotel to be places of their own, not one card
+in five colors. Each has its own ground, its own way to frame a section and its
+own objects. The rules above still hold in all of them: yellow spends, red is
+the main button, choices show what they do, and numbers come from the rules.
+
+| Tab | World | Style file |
+|---|---|---|
+| Run | the street front: boards under awnings | style.css |
+| Rooms | wallpaper, room keys, a drawing of each room | world-rooms.css |
+| Extras | a chalkboard price list over a ticket counter | world-extras.css |
+| Improve | the architect's blueprint: numbered sheets, dimension lines | world-improve.css |
+| Staff | the staff room noticeboard, with name badges | world-staff.css |
+| Numbers | accounting paper | world-numbers.css |
+
+Marketing has posters (world-promo.css) wherever it appears. Places in town
+(bank, city hall and the rest) keep the boards and awnings, so a hotel feels
+like a building you step into.
