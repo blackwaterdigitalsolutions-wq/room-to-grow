@@ -890,3 +890,25 @@ each, by an owner who never lifts a finger:
 
 The undecided shareholders go by investor trust, so an owner who meets the forecasts keeps the company without doing
 anything. Losing pays your part at the market price: one hotel and the rest in cash.
+
+## Neighborhoods that change (#207)
+
+Each street starts at score 50 (`steady`, 1.0x demand and 1.0x price) and drifts slowly toward the weighted average upkeep (`0.55 * cond + 0.45 * rep`) of open hotels on that street (`HOOD_STEP = 0.008`), bounded strictly within `[20, 85]`. Demand spans `0.928x` to `1.084x` (`HOOD_DEM = 0.0024`).
+
+`npm run balance -- 12 normal,starlite` with neighborhoods active:
+
+| Strategy | Win | Win wk | Bust | Worth |
+|---|---|---|---|---|
+| idle | 0% | - | 17% | $1.4M |
+| tidy | 0% | - | 0% | $3.8M |
+| steady | 92% | 170 | 0% | $18.8M |
+| full | 75% | 176 | 0% | $12.9M |
+| roam | 100% | 169 | 0% | $23.7M |
+| chief | 67% | 179 | 0% | $12.6M |
+| person | 33% | 192 | 8% | $7.8M |
+| reader | 75% | 187 | 0% | $11.8M |
+| reckless | 17% | 208 | 42% | $6.1M |
+| maxed | 17% | 207 | 58% | $7.2M |
+| credit | 92% | 162 | 8% | $25.7M |
+| builder | 83% | 187 | 0% | $13.0M |
+| everything | 83% | 155 | 25% | $27.2M |
