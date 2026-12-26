@@ -13,5 +13,5 @@ await p.click('#next'); await fresh('mess'); assert.equal(await stored(3), 1); a
 await p.click('#next'); await clear(); await pick('snow'); await p.click('dialog [data-a=reset][data-v=normal]'); await p.locator('dialog h2').filter({ hasText: 'Which game goes' }).waitFor(); await p.click('dialog [data-a=x]'); assert.equal(await stored(1), 61);
 await p.click('#body [data-a=slot][data-v="1"]'); await clear(); assert.equal(await week(), 61);
 await p.click('#menu'); await p.click('#body [data-a=wipe][data-v="2"]'); await p.click('dialog [data-a=wipeyes]'); assert.equal(await stored(2), null);
-await p.reload(); await p.locator('#title [data-a=slot][data-v="3"]').click(); await clear(); assert.equal(await stored(1), 61); assert.equal(await week(), 2);
+await p.reload(); await p.click('#title [data-v=saves]'); await p.click('#body [data-a=slot][data-v="3"]'); await clear(); assert.equal(await stored(1), 61); assert.equal(await week(), 2);
 await b.close(); assert.deepEqual(errs, []); console.log('Save slots keep three games apart.');

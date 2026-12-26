@@ -424,6 +424,34 @@ What each choice adds or costs a week, middle of 24 games (ventures.js). Reputat
 
 Two points of reputation are worth about $450, $1,200 and $7,800 a week to the same three companies, so the finest sheets roughly pay for themselves and thin ones only help for a while.
 
+## The farm store (#279)
+
+Nothing here starts until the player opens the store or starts a variety. 16 full games (full, chief, everything and
+steady, four seeds each) ended the same to the dollar as main.
+
+The harvest goes in as 13 weeks of supply times its size. Hotels eat one week each week, and the rest is spare. A mixed
+crop leaves none, so opening the store with it changes nothing. Before, a level 3 farm wasted most of a big harvest,
+because the savings stop at 90% of food costs. The store turns that into something to sell.
+
+- Price against what the food saves at your own hotels: about 1.2 in winter, 1.05 in spring, .85 in summer, .9 in fall.
+  It averages 1. Spare food spoils 3% a week, and the store holds 26 weeks.
+- A variety takes a year and costs $30k, $60k, then $90k. Three steps for each trait, one at a time.
+- A farm manager costs $60 a week plus 5% of what the farm can feed.
+
+`node test/tools/supply-balance.mjs 20`: the same companies played on for four years. What the farm brings in a week
+after seed and the manager's pay, medians:
+
+| Farm | Small, 17 companies | Medium, 20 | Large, 8 |
+|---|---|---|---|
+| Never opened | $588 | $1,862 | $43,998 |
+| Best crop each season, no store | $708 | $2,326 | $52,168 |
+| Store, spare sold every week | $700 | $2,336 | $59,447 |
+| Store and manager, after paying for varieties | $532 | $2,047 | $61,823 |
+| Sales against hotel profit, with the manager | 1.3% | 2.3% | 5.1% |
+
+So selling stays a side income, a small company gains nothing from a manager, and a large one gains the most. The
+large group is only 8 companies, so read it as a rough size.
+
 ## Team leads
 
 A game that never hires a lead plays out exactly as before, week for week, so every table above still holds. Leads use their own dice (`rnd(s.crew)`).

@@ -3,13 +3,13 @@
 // Every job keeps to the same limits: what they may spend in a year, and the cash they must leave. What does not fit comes to the player, as before.
 // What stays with the player on purpose: buying, building and selling, upgrades and wings, cities, city hall, the board, rivals, loans and bonds, benefits, who the executives are, and their own life.
 const DUTY = {
-  coo: { calls: ['Everyday calls', 'Burst pipes, inspectors, school trips and questions from your people.'], level: ['Staffing levels', 'Sets each hotel to what earns the most, and never cuts to lean.'], side: ['Farm, laundry and app', 'Plants for the season, fixes the app and stops outside washing when your own hotels wait.'] },
+  coo: { calls: ['Everyday calls', 'Burst pipes, inspectors, school trips and questions from your people.'], level: ['Staffing levels', 'Sets each hotel to what earns the most, and never cuts to lean.'], side: ['Farm, laundry and app', 'Runs the farm store, fixes the app and stops outside washing when your own hotels wait.'] },
   cfo: { cover: ['Insurance and lawsuits', 'Buys cover where you have none, and settles when somebody sues.'] },
   cmo: { promo: ['Marketing', 'Runs the campaigns that earn more than they cost, and stops the others.'], desk: ['Event offers', 'Takes the weddings and conferences that pay, and turns down the rest.'], regs: ['Regulars', 'Leaves them an upgrade before they come back.'] },
   cto: { extra: ['Prices for extras', 'Breakfast, parking, passes and the rest, wherever you have no company price.'], beds: ['Room types', 'Rebuilds a floor when it pays for itself within three years.'] },
   chro: { heads: ['Department heads', 'Fills an empty department when the person would pay for themselves.'], school: ['Academy places', 'Once you open the academy. Picks who goes, and moves them up. New executives stay your choice.'] } };
 for (const r in DUTY) for (const j in DUTY[r]) EXEC[r].jobs[j] = DUTY[r][j];
-const PAYBACK = 156, SETTLED = 12; // weeks a job may take to pay for itself, and weeks a campaign runs before anyone judges it
+const DUTYPAY = 156, SETTLED = 12; // weeks a job may take to pay for itself, and weeks a campaign runs before anyone judges it
 const turnOf = (s, w = s.week) => { const hs = mine(s); return hs[w % Math.max(1, hs.length)]; }, half = s => s.week >> 1; // one hotel gets a proper look each week. Prices and room types take turns, so a week stays quick to work out
 const canWork = h => !!h && !shut(h) && !h.work;
 // ---------- calls that somebody else can answer ----------
@@ -47,10 +47,9 @@ const DO = {
   coo: {
     level(s, x) { const h = turnOf(s); if (!canWork(h)) return; const v = staffView(s, h), b = v[1].profit >= v[2].profit ? 1 : 2; if (b === h.staff || v[b].profit < v[h.staff].profit + 100) return; h.staff = b; note_(s, x, `moved ${h.name} to ${STAFF[b].n.toLowerCase()} staffing`); },
     side(s, x) {
-      const f = cfg(s, 'farm'), l = cfg(s, 'laundry'), a = cfg(s, 'app'), left = 13 - (s.week - 1) % 13;
-      if (f && !f.next && left < 7) { // the crop for the next season, if the better harvest pays for the seed
-        const q = quarterOf(s.week + left), at = c => ventureGain(s, z => { z.farm.hv = CROP[c].y[q]; }) * 13 - (c === 'mix' ? 0 : SEED * f.lv), b = Object.keys(CROP).sort((p, c) => at(c) - at(p))[0]; if (b !== 'mix' && may(s, x, SEED * f.lv) && at(b) > at('mix') && plant(s, b)) { spend(s, x, SEED * f.lv); note_(s, x, `planned ${CROP[b].n.toLowerCase()} for the ${SEASON[q]}`, SEED * f.lv); }
-      }
+      const f = cfg(s, 'farm'), l = cfg(s, 'laundry'), a = cfg(s, 'app');
+      // the farm store (#279) is theirs too, unless a farm manager already runs it
+      if (f && !f.boss) farmRun(s, c => may(s, x, c), (t, c) => { if (c) spend(s, x, c); note_(s, x, t, c); });
       if (a && a.down) { const c = fixCost(s); if (may(s, x, c) && fixGain(s) * a.down > c && fixApp(s)) { spend(s, x, c); note_(s, x, 'had the booking app fixed', c); } }
       if (a && CREW[a.crew].risk && optGain(s, 'app', 'crew', 1) > 0 && setVenture(s, 'app', 'crew', 1)) note_(s, x, 'gave the booking app a full crew');
       if (l && l.out && l.tight && setVenture(s, 'laundry', 'out', 0)) note_(s, x, 'stopped washing for other hotels');
@@ -79,10 +78,10 @@ const DO = {
     extra(s, x) {
       const h = turnOf(s, half(s)); if (s.week % 2 || !canWork(h)) return; const v = extrasView(s, h).list.filter(e => stdOn(s, e.k) === undefined);
       const b = v.flatMap(e => [...e.steps, ...e.off ? [e.off] : []].map(o => ({ e, o }))).sort((p, q) => q.o.gain - p.o.gain)[0]; if (b && b.o.gain > 100 && setExtra(s, h, b.e.k, b.o.i)) { note_(s, x, `${b.o.i < 0 ? 'took a price off the list' : 'changed the price list'} at ${h.name}: ${b.e.n.toLowerCase()}`); return; }
-      const u = v.find(e => e.need === 'setup' && e.would > 100 && e.would * PAYBACK > e.setup); if (u && may(s, x, u.setup) && setupExtra(s, h, u.k)) { spend(s, x, u.setup); note_(s, x, `put in ${u.n.toLowerCase()} at ${h.name}`, u.setup); }
+      const u = v.find(e => e.need === 'setup' && e.would > 100 && e.would * DUTYPAY > e.setup); if (u && may(s, x, u.setup) && setupExtra(s, h, u.k)) { spend(s, x, u.setup); note_(s, x, `put in ${u.n.toLowerCase()} at ${h.name}`, u.setup); }
     },
     beds(s, x) { // floors of standard rooms only. A floor the player chose stays as it is
-      const h = turnOf(s, half(s)); if (s.week % 2 === 0 || !canWork(h) || h.cond < 55) return; const n = floorSize(h, 'king'), o = BEDKEYS.filter(k => k !== 'king' && !floorWhy(s, h, k, 'king')).map(k => ({ k, c: kindCost(s, h, k, n) })).filter(o => may(s, x, o.c)).map(o => ({ ...o, g: floorGain(s, h, o.k, 'king').x })).filter(o => o.g > 0 && o.c / o.g < PAYBACK).sort((p, q) => p.c / p.g - q.c / q.g)[0];
+      const h = turnOf(s, half(s)); if (s.week % 2 === 0 || !canWork(h) || h.cond < 55) return; const n = floorSize(h, 'king'), o = BEDKEYS.filter(k => k !== 'king' && !floorWhy(s, h, k, 'king')).map(k => ({ k, c: kindCost(s, h, k, n) })).filter(o => may(s, x, o.c)).map(o => ({ ...o, g: floorGain(s, h, o.k, 'king').x })).filter(o => o.g > 0 && o.c / o.g < DUTYPAY).sort((p, q) => p.c / p.g - q.c / q.g)[0];
       if (o && redoFloor(s, h, o.k, 'king')) { spend(s, x, o.c); note_(s, x, `is turning a floor at ${h.name} into ${BEDS[o.k].n.toLowerCase()} rooms`, o.c); }
     } },
   chro: {
