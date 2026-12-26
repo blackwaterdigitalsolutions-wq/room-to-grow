@@ -107,7 +107,7 @@ const RUN = {
     if (x.on.deals) for (const b of [...s.bids]) { const h = s.hotels.find(h => h.id === b.h); if (h && (b.rate > fair(h) * (.6 + x.k * .012) || h.occ < .68) && takeBid(s, b.id)) note_(s, x, `signed ${b.n} at ${h.name}`); }
     if (x.on.brand && s.brand) {
       const c = campCost(s); if (!s.brand.camp && s.brand.str < 68 && may(s, x, c) && campaign(s)) { spend(s, x, c); note_(s, x, 'ran a brand campaign', c); }
-      if (flags(s).length < flagMax(s)) { const h = s.hotels.find(h => h.o === 'ind' && !h.flag && !(h.fcool > s.week) && s.cities.includes(cityOf(h)) && s.brand.str >= flagNeed(h)); if (h && askFlag(s, h).ok) note_(s, x, `signed ${h.name} as a franchise`); }
+      if (flags(s).length < flagMax(s)) { const h = s.hotels.find(h => h.o === 'ind' && !h.flag && !(h.fcool > s.week) && s.cities.includes(cityOf(h)) && bestFlagFor(s, h)); if (h && askFlag(s, h).ok) note_(s, x, `signed ${h.name} as a franchise`); }
     }
   },
   cto(s, x) {

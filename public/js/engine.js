@@ -95,7 +95,7 @@ const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 
 const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
 function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * roomPull(h, r, i, f) * (1 + amSum(h, m => m.s[i]))); }
-const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b + promoPull(s, h)) * extraPull(h) * regPull(s, h) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? clubDraw(s) : 0)) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
+const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b + promoPull(s, h)) * extraPull(h) * regPull(s, h) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + brandPull(s, h) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? clubDraw(s) : 0)) : h.flag ? 1.06 + flagBrand(s, h).str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
   let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d) * yoursDem(s, d);
@@ -191,8 +191,8 @@ const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager or leads, no contract, no interior, no promises
-function release(h) { h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
-function give(s, h, to, price) { if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
+function release(h) { delete h.brandK; h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
+function give(s, h, to, price) { if (to === 'you') moodDeal(s, h); delete h.brandK; if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * Math.min(fin, 1 - downOf(s, h))), room(s, [h])), c = s.co.you;
@@ -204,7 +204,7 @@ function offer(s, h, pct, fin) {
   return { ok: 0, msg: pct < need - .2 ? 'They laughed it off. No talks for 6 weeks.' : `They said no, but hinted at around ${Math.round(need * 100 + (rnd(s) - .5) * 6)}% of value. No talks for 6 weeks.` };
 }
 const group = (s, o) => ({ eq: Math.max(worth(s, o), port(s, o) * .1), hs: mine(s, o) });
-const groupNeed = (s, o) => runs_(s, symOf(o)) ? 1 : s.co[o].want - (heldPct(s, o) >= .25 ? .1 : 0) - moodCut(s, symOf(o)) - (s.co[o].cash < 2e5 ? .12 : 0);
+const groupNeed = (s, o) => runs_(s, symOf(o)) ? 1 : s.co[o].want * moodTakeX(s, o) - (heldPct(s, o) >= .25 ? .1 : 0) - moodCut(s, symOf(o)) - (s.co[o].cash < 2e5 ? .12 : 0);
 function takePlan(s, o, pct) { const g = group(s, o), price = Math.round(g.eq * pct * (1 - heldPct(s, o))), loan = Math.min(Math.round(price * (1 - bankOf(s).down)), room(s, g.hs, s.co[o].debt)); return { price, loan, cash: price - loan + Math.max(0, -Math.round(s.co[o].cash)), debt: s.co[o].debt }; }
 function takeover(s, o, pct) {
   const g = group(s, o), { price, loan, cash } = takePlan(s, o, pct), c = s.co.you, r = s.co[o];
@@ -227,7 +227,7 @@ function workCost(s, h, k, a) { return Math.round(off(s, h) * townX(s, cityOf(h)
 const workWeeks = (k, a) => k === 'wing' ? ADD[addN(a)].w : WEEKS[k];
 const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, better: 2, build: 14 };
 function doWork(s, h, k, a) { if (!fits(h, k, a)) return false; const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; if (h.o === 'you') book(s, 'work', -c); h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
-const buildCost = (s, t, d, slot, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land * landOf(d, slot).x) * (you ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) * (1 - perk(s, 'build')) : 1) * townX(s, Math.floor(d / 3), 'build'));
+const buildCost = (s, t, d, slot, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land * landOf(d, slot).x * hoodPrice(s, d)) * (you ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) * (1 - perk(s, 'build')) : 1) * townX(s, Math.floor(d / 3), 'build'));
 function build(s, o, d, slot, t, name) { if (s.hotels.some(h => h.d === d && h.slot === slot) || t > landOf(d, slot).t) return null; const c = buildCost(s, t, d, slot, o === 'you'); if (s.co[o].cash < c || o === 'you' && !buyOk(s, c)) return null; s.co[o].cash -= c; if (o === 'you') book(s, 'hotels', -c); const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.work = { k: 'build', w: WEEKS.build, paid: c }; return h; }
 const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
 // ---------- team ----------
@@ -307,13 +307,13 @@ function think(s, o, hs, dare) { // look for the next big move
   const c = s.co[o], v = WAYS[o], r = ltv(s, o), any = a => a[rnd(s) * a.length | 0], idle = hs.filter(h => !h.work && !h.war);
   const l = s.hotels.find(h => h.o === 'ind' && h.ask && !h.work && !h.flag && s.week - h.listed > 3 && h !== starter(s));
   if (l && r < v.max - .1 && c.cash > planPrice(l) * .2 && rnd(s) < .07 * dare) return { k: 'buy', h: l.id };
-  if (o === 'cro' && s.week > 10 && heldPct(s, o) < .25) { const near = idle.filter(h => mine(s).some(y => y.d === h.d && y.occ > .75)); if (near.length && rnd(s) < .025 * dare) return { k: 'war', h: any(near).id }; }
+  if (o === 'cro' && s.week > 10 && heldPct(s, o) < .25 && !moodFriendly(s, o)) { const near = idle.filter(h => mine(s).some(y => y.d === h.d && y.occ > .75)); if (near.length && rnd(s) < .025 * dare) return { k: 'war', h: any(near).id }; }
   if (o === 'pik' && s.week > 16) {
     const fix = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.ask && h.cond < 58 && c.cash > planPrice(h) * .2); if (fix.length && hs.length < 7 && r < v.max - .08 && rnd(s) < .025 * dare) return { k: 'buy', h: any(fix.flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h))).id };
     const done = idle.filter(h => h.cond > 78 && s.week - (h.had || 0) > 26); if (done.length && hs.length > 3 && rnd(s) < .03 * dare) { const h = any(done); h.ask = 1.06; h.cool = 0; h.listed = s.week; return { k: 'sell', h: h.id }; }
   }
   if (o === 'mar' && s.week > 16) {
-    const top = mine(s).filter(h => !shut(h) && h.rep > 55).sort((a, b) => b.rep - a.rep)[0]; if (top && heldPct(s, o) < .25 && rnd(s) < .022 * dare) return { k: 'woo', h: top.id };
+    const top = mine(s).filter(h => !shut(h) && h.rep > 55).sort((a, b) => b.rep - a.rep)[0]; if (top && heldPct(s, o) < .25 && !moodFriendly(s, o) && rnd(s) < .022 * dare) return { k: 'woo', h: top.id };
     const up = idle.filter(h => fits(h, 'upgrade')); if (up.length && r < v.max - .1 && rnd(s) < .012 * dare) return { k: 'lift', h: any(up).id };
   }
   if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < 5; i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push(...Array(s.cities.includes(Math.floor(d / 3)) ? NEAR : 1).fill([d, i])); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
@@ -332,7 +332,7 @@ function rivals(s) {
     } else if (c.cash > 2e6 && rnd(s) < .3) { const p = clamp(c.debt - port(s, o) * .4, 0, c.cash - 15e5); c.debt -= p; c.cash = Math.min(c.cash - p, 3e6); }
     if (rnd(s) < .02 * dare && c.cash > 4e5) { const h = hs[rnd(s) * hs.length | 0], a = Object.keys(AM).find(k => AM[k].t <= h.t && !h.am.includes(k)); if (a) doWork(s, h, 'amen', a); }
     if (c.plan && !planOk(s, o, c.plan)) c.plan = null;
-    if (!c.plan) { const p = !runs_(s, symOf(o)) && !moodFriendly(s, o) && think(s, o, hs, dare); if (p) setPlan(s, o, p); }
+    if (!c.plan) { const p = !runs_(s, symOf(o)) && think(s, o, hs, dare); if (p) setPlan(s, o, p); }
     else if (s.week >= c.plan.at && !(s.talk && s.talk.id === c.plan.h)) { const p = c.plan; c.plan = null; carryOut(s, o, p); }
   }
 }
