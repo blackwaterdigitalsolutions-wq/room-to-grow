@@ -1,0 +1,16 @@
+// The ball club's lineup: who picks the players, a swap, a raise, and the season that locks it. Needs Chrome and a running "npm run dev".
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const game = week => { const s = ready({ seed: 7, week, mgrs: true }); s.me.cash = 2e8; G.buyClub(s); Object.assign(s, { fresh: [], ev: null, report: null }); return s; };
+for (const [width, height, colorScheme] of [[360, 740, 'light'], [740, 360, 'dark'], [820, 1180, 'dark']]) {
+  const open = async s => { const p = await (await b.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(s => { if (!localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', s); localStorage.setItem('rtg-3d', 'off'); } }, JSON.stringify(s)); await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=club]'); return p; };
+  const club = p => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).me), fits = async p => assert.ok(await p.evaluate(() => { const y = document.querySelector('#body'), bs = [...document.querySelectorAll('.lineup button')].map(e => e.getBoundingClientRect()); return y.scrollWidth <= y.clientWidth + 1 && bs.every(r => r.height >= 44 && r.right <= innerWidth); }), 'fits, with room to tap');
+  // the general manager has it by default, and you only say what kind of team you want
+  let p = await open(game(150)); assert.equal(await p.locator('.lineup ol>li').count(), 6); assert.equal(await p.locator('[data-a=plopen]').count(), 0); assert.equal(await p.locator('[data-a=club][data-v^=squad]').count(), 3);
+  // take over, look at the pitcher, and swap for the star
+  await p.click('[data-a=plgm][data-v="0"]'); assert.equal(await p.locator('[data-a=club][data-v^=squad]').count(), 0); await p.click('[data-a=plopen][data-v="0"]'); assert.equal(await p.locator('.plswaps li').count(), 3); await fits(p);
+  const was = await club(p); await p.click('[data-a=plraise]'); let now = await club(p); assert.ok(now.club.pl[0].pay > was.club.pl[0].pay); const want = was.club.mk[0][2].name; await p.click('[data-a=plswap][data-v="0,2"]'); now = await club(p); assert.equal(now.club.pl[0].name, want); assert.ok(now.cash < was.cash); assert.match(await p.locator('.lineup').innerText(), new RegExp(`Last swap: ${want}`)); await fits(p); await p.close();
+  // in the season you can look and pay, not swap
+  p = await open(game(128)); assert.match(await p.locator('#body').innerText(), /Swaps open in 16 weeks/); await p.click('[data-a=plgm][data-v="0"]'); await p.click('[data-a=plopen][data-v="5"]'); assert.equal(await p.locator('[data-a=plswap]').count(), 0); assert.equal(await p.locator('[data-a=plraise]').count(), 1); await fits(p); await p.close();
+}
+await b.close(); assert.deepEqual(errs, []); console.log('The lineup can be left to the general manager, or picked by hand.');
