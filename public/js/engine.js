@@ -111,7 +111,8 @@ const forecast = (s, h, rate) => { const r = alloc(s, h.d, 1, { id: h.id, rate }
 // ---------- costs ----------
 function costs(s, h, n) {
   const t = T[h.t], you = h.o === 'you', c = shut(h);
-  if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
+  // Building work suspends running costs, not an existing property lease.
+  if (h.work && h.work.k === 'build') return { building: trustRent(h), staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) * (you ? 1 - perk(s, 'building') : 1) + (you && h.shop ? h.shop.c : 0) + trustRent(h),
     staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
@@ -139,7 +140,7 @@ function market(s, sd = .07) {
   for (const h of s.hotels) {
     if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
     if (h.work) {
-      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') billWeek(s, h, 0, 0, 0, cs); }
+      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') { if (trustRent(h)) book(s, 'building', trustRent(h)); billWeek(s, h, 0, 0, 0, cs); } }
       if (--h.work.w <= 0) finish(s, h);
     }
     if (h.work && h.work.k === 'build') h.val = target(h);
