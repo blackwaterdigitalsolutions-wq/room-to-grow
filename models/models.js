@@ -48,6 +48,7 @@ export function faceCamera(m) { // for a mesh that will not move again
 export const lightUp = (g, share) => { const q = g.userData.quads, n = g.index.count / 6; g.setDrawRange(0, (q ? q[Math.round(n * share)] : Math.round(n * share)) * 6); };
 export const setOccupancy = (m, share) => m.traverse(o => { if (o.name === 'lit') lightUp(o.geometry, share); });
 export const setSnow = k => { snow.value = k; }; // roofs, lawns and trees turn white. Pools stay blue
+export const nightNow = () => night.value;
 export const setNight = k => { night.value = k; mats.lamps.emissiveIntensity = k * 1.2; signMats.forEach(m => m.emissiveIntensity = .3 + k * .5); };
 
 // ---------- signs ----------
