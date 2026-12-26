@@ -1,0 +1,33 @@
+// Room to Grow: four banks. Each one lends on its own terms, and has its own temper when money is short. Rules only, no drawing.
+// s.bank = { k: your bank, since: week you came, good: { bank: weeks you borrowed there and kept your word } }. There is one main loan, and it sits at one bank.
+// Vale Savings is the bank every game had before this file, with the very same numbers. An older save starts there, so its loan, rate and lock do not move
+// spread: on top of the base rate. steep: how fast the rate climbs once you owe more than 40% of what your hotels are worth. down: the part of a purchase that must be your own cash. ltv and cover: how far it lends. hold: weeks it waits when you run dry, 0 if it does not. slump: extra rate in a recession. cut: what is left of a credit line when one starts
+// weak: when it loses patience (profit covers payments less than cover times, or debt over ltv of your hotels, for w weeks), what it then adds, and what takes that off again
+const BANKS = {
+  vale: { n: 'Vale Savings', boss: 'Marguerite Vale', face: 109, bg: '#17695c', open: () => true, need: '', spread: 0, steep: .2, down: DOWN, ltv: .7, cover: 1.2, hold: 13, slump: 0, cut: .5, weak: { cover: 1, ltv: .85, w: 8, sur: .01, back: [1.15, .78] }, d: 'Fair in good times and firm in bad ones. The bank you started with.' },
+  moss: { n: 'Mossgate Mutual', boss: 'Hattie Mossgate', face: 233, bg: '#4a5d23', open: s => mine(s).length > 1 || s.bank.k === 'moss', need: 'Opens when you own two hotels.', spread: .005, steep: .2, down: .25, ltv: .7, cover: 1.15, hold: 26, slump: -.015, cut: 1, weak: { cover: .8, ltv: .95, w: 26, sur: .005, back: [1, .85] }, d: 'Costs a little more, and stays with you. In a recession it lowers your rate and leaves your credit line alone.' },
+  thim: { n: 'Thimblewick Brothers', boss: 'Silas Thimblewick', face: 407, bg: '#3a3f58', open: s => worth(s) >= 2e6 || s.bank.k === 'thim', need: 'Opens when the company is worth $2M.', spread: -.0125, steep: .35, down: .35, ltv: .5, cover: 1.6, hold: 0, slump: 0, cut: .25, weak: { cover: 1.3, ltv: .6, w: 4, sur: .025, back: [1.5, .55] }, d: 'The cheapest money in town, for people who hardly need it. It counts every dollar and waits for nobody.' },
+  quik: { n: 'Quickmoor Capital', boss: 'Rex Quickmoor', face: 351, bg: '#7a3b1d', open: s => worth(s) >= 3e6 || s.bank.k === 'quik', need: 'Opens when the company is worth $3M.', spread: .012, steep: .1, down: .12, ltv: .8, cover: 1.05, hold: 13, slump: .025, cut: .5, weak: { cover: .95, ltv: .92, w: 8, sur: .015, back: [1.1, .85] }, d: 'Lends the most, asks for the least down, and does not mind when you owe a lot. It is dear for everyone else, and in a recession it is dear for you too.' } };
+const GOODYEAR = .001, GOODMAX = .003, MOVEFEE = .01, MOVELOW = 2500, MOVEWAIT = 26;
+const bankOf = s => BANKS[s.bank && s.bank.k] || BANKS.vale, goodAt = (s, k) => s.bank && s.bank.good[k] || 0;
+// a year of borrowing and paying on time is worth a tenth of a point, up to three
+const loyalOff = (s, k = s.bank ? s.bank.k : 'vale') => Math.min(GOODMAX, Math.floor(goodAt(s, k) / 52) * GOODYEAR), bankRate = s => { const b = bankOf(s); return b.spread + (slump(s) ? b.slump : 0) - loyalOff(s); };
+const pts_ = x => ({ .005: 'half a point', .01: 'a point', .015: 'a point and a half', .02: 'two points', .025: 'two and a half points' })[x] || `${+(x * 100).toFixed(1)} points`;
+// ---------- comparing and moving ----------
+// what your company looks like to another bank. Tried on and put back, so nothing changes
+function atBank(s, k, f) { const was = { bank: s.bank, sur: s.sur, lock: s.lock }; if (k !== s.bank.k) { s.bank = { ...s.bank, k }; s.sur = 0; s.lock = null; } const x = f(); Object.assign(s, was); return x; }
+const bankTerms = (s, k) => atBank(s, k, () => ({ rate: rateOf(s), most: line(s), more: room(s), takes: line(s) >= s.co.you.debt + owed(s) }));
+const bankFee = s => s.co.you.debt < 1 ? 0 : Math.max(MOVELOW, Math.round(s.co.you.debt * MOVEFEE / 100) * 100);
+const bankWhy = (s, k) => !BANKS[k] ? 'gone' : k === s.bank.k ? 'here' : !BANKS[k].open(s) ? 'shut' : s.hold ? 'hold' : s.cl && s.cl.used > 0 ? 'line' : s.co.you.debt >= 1 && s.bank.since && s.week - s.bank.since < MOVEWAIT ? 'soon' : !bankTerms(s, k).takes ? 'much' : s.co.you.cash < bankFee(s) ? 'cash' : '';
+// the whole loan goes, on the new bank's terms. A rate lock, an extra charge and an unused credit line belong to the old bank and stay behind
+function moveBank(s, k) {
+  if (bankWhy(s, k)) return false; const f = bankFee(s), had = s.co.you.debt >= 1; s.co.you.cash -= f; s.lock = null; s.sur = 0; s.weak = 0; s.cl = null;
+  s.bank.k = k; s.bank.since = s.week; say(s, had ? `${BANKS[k].n} took over your loan of ${usd(s.co.you.debt)}.` : `${BANKS[k].n} is your bank now.`, 'good'); return true;
+}
+// a good week: you owe something, you are not overdrawn, and the bank has nothing to complain about. Losing its patience, or asking it to wait, costs half your history there
+function bankWeek(s) { const b = s.bank; if (s.co.you.debt < 1) return; if (!s.sur && !s.hold && !s.late && s.co.you.cash >= 0) b.good[b.k] = goodAt(s, b.k) + 1; }
+const bankSour = s => { const b = s.bank; if (b) b.good[b.k] = Math.floor(goodAt(s, b.k) / 2); };
+// the person who calls you
+const bankerOf = s => { const b = bankOf(s); return { name: b.boss, face: b.face, bg: b.bg }; };
+// ---------- older and imported saves ----------
+function bankStart(s) { const b = s.bank && typeof s.bank === 'object' ? s.bank : {}, g = {}; for (const k in BANKS) if (b.good && Number.isInteger(b.good[k]) && b.good[k] > 0) g[k] = Math.min(b.good[k], 1e5); s.bank = { k: Object.hasOwn(BANKS, b.k) ? b.k : 'vale', since: Number.isInteger(b.since) && b.since >= 0 && b.since <= s.week ? b.since : 0, good: g }; }

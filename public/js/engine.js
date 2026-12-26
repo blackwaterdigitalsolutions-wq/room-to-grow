@@ -111,19 +111,19 @@ const forecast = (s, h, rate) => { const r = alloc(s, h.d, 1, { id: h.id, rate }
 // ---------- costs ----------
 function costs(s, h, n) {
   const t = T[h.t], you = h.o === 'you', c = shut(h);
-  if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, town: 0 };
+  if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) + (you && h.shop ? h.shop.c : 0),
     staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
     supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? (1 - firmX(s, 'linen')) * crewSupply(h) * roomWare(h) : 1), extras: you && !c ? extraCost(s, h, n) : 0, amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n),
-    ads: c ? 0 : ADS[h.ads].c + promoCost(s, h), mgr: you ? (h.gm ? h.gm.pay : h.mgr ? 350 : 0) + crewPay(h) : 0 };
+    ads: c ? 0 : ADS[h.ads].c + promoCost(s, h), mgr: you ? (h.gm ? h.gm.pay : h.mgr ? 350 : 0) + crewPay(h) : 0, ben: benCost(s, h) };
 }
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) + crewFood(h) + extraNight(s, h) : 0); // bars, parking, and what the booking app earns
 const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
 const profitAt = (s, h, rate) => { const q = conN(h), n = forecast(s, h, rate) * full(h); return (n - q) * roomRate(s, h, rate, n - q) + (q ? q * h.con.rate : 0) + n * perNight(s, h) - sum(costs(s, h, n)); };
 // where a hotel's reputation is heading. It covers 8% of the way each week
-const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) + roomRep(h) + extraRep(h) + regRep(s, h) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
+const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) + roomRep(h) + extraRep(h) + regRep(s, h) + benRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
 function market(s, sd = .07) {
   for (let d = 0; d < s.towns * 3; d++) {
     const noise = 1 + (rnd(s) - .5) * 2 * sd;
@@ -182,11 +182,11 @@ const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : s.bond && s.bond.
 const stake = s => firm(s) + meWorth(s); // everything you own
 // what you still owe sellers is debt too: it counts in loan to value, coverage and how much more you can borrow
 const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0) + bondOwed(s);
-const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one, and in Story on the first one out of town
-const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : DOWN;
+const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash at Vale Savings. Other banks have their own, see banks.js. Every bank asks for less on the first one, and in Story on the first one out of town
+const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : bankOf(s).down;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * .2 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + gradeRate(s);
-const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
+const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s);
+const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv, n / (bankOf(s).cover * (rateOf(s) + .026))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
@@ -205,7 +205,7 @@ function offer(s, h, pct, fin) {
 }
 const group = (s, o) => ({ eq: Math.max(worth(s, o), port(s, o) * .1), hs: mine(s, o) });
 const groupNeed = (s, o) => s.co[o].want - (heldPct(s, o) >= .25 ? .1 : 0) - (s.co[o].cash < 2e5 ? .12 : 0);
-function takePlan(s, o, pct) { const g = group(s, o), price = Math.round(g.eq * pct * (1 - heldPct(s, o))), loan = Math.min(Math.round(price * (1 - DOWN)), room(s, g.hs, s.co[o].debt)); return { price, loan, cash: price - loan + Math.max(0, -Math.round(s.co[o].cash)), debt: s.co[o].debt }; }
+function takePlan(s, o, pct) { const g = group(s, o), price = Math.round(g.eq * pct * (1 - heldPct(s, o))), loan = Math.min(Math.round(price * (1 - bankOf(s).down)), room(s, g.hs, s.co[o].debt)); return { price, loan, cash: price - loan + Math.max(0, -Math.round(s.co[o].cash)), debt: s.co[o].debt }; }
 function takeover(s, o, pct) {
   const g = group(s, o), { price, loan, cash } = takePlan(s, o, pct), c = s.co.you, r = s.co[o];
   if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };

@@ -1,0 +1,4 @@
+/* The four banks: each lender's colour is its front door. See docs/DESIGN.md */
+.lender{margin:0 0 18px;border:2px solid var(--line);border-radius:4px;overflow:hidden}.lender.here{border-color:#17695c}.lender.shut .lender-top{filter:grayscale(.8)}
+.lender-top{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;color:#fff}.lender-top b{display:block;font-size:19px;line-height:1.2}.lender-top span{display:block;font-size:15px}.lender-top em{font-style:normal;font-weight:700;font-size:15px}
+.lender>p,.lender>.row{margin:10px 14px 12px}.lender dl{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:0 12px;margin:0 14px}.lender dt,.lender dd{margin:0;padding:7px 0;border-top:1px dashed var(--line);font-size:16px}.lender dd{font-weight:700;text-align:right}

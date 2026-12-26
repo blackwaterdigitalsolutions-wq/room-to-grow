@@ -703,6 +703,67 @@ Is chasing five stars worth it? In 20 games each (steady and full, year 3), agai
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
 
+## Staff benefits (#196)
+
+Six benefits for everyone who works for the company (`perks.js`), each in three steps. They need the People
+team. Every step costs part of the payroll, of the profit, or some laundry. Every step lifts mood, keeps rivals
+from hiring people away, and adds a little reputation. With everything off a game plays out to the dollar as before.
+
+60 games (steady and full, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's hotels after the cost, against no benefits, and how many managers and
+team leads left in all 60:
+
+| Benefits | Year 1 | Year 2 | People who left |
+|---|---|---|---|
+| None | | | 12 |
+| Step 1 of everything | +0.6% | +1.8% | 4 |
+| Step 2 of everything | -0.1% | +2.1% | 0 |
+| Step 3 of everything | -3.1% | 0.0% | 0 |
+| Health cover, step 1 | +0.3% | +0.6% | 9 |
+| Retirement match, step 1 | 0.0% | +0.5% | 10 |
+| Paid leave, step 1 | +0.1% | +0.3% | 10 |
+| Training days, step 1 | +0.3% | +0.6% | 9 |
+| Profit sharing, step 1 | +0.3% | +0.8% | 7 |
+| Free staff stays, step 1 | 0.0% | +0.4% | 7 |
+
+So benefits are a small, slow gain for a patient company, and the top step is a matter of taste. A company
+that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
+above still hold.
+
+## Four banks (#201)
+
+Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
+before, except that good years now take a tenth of a point off the rate, up to three tenths. With that switched off,
+24 games of four bots match to the dollar. With it on, 100 games each, Standard Starlite:
+
+| Bot | Win before | Win after | Net worth before | after |
+|---|---|---|---|---|
+| steady | 91% | 92% | $18.0M | $18.6M |
+| full | 87% | 90% | $14.0M | $13.1M |
+| person | 47% | 42% | $9.3M | $8.6M |
+| reckless | 22% (36% bust) | 18% (35% bust) | $6.0M | $5.0M |
+| credit | 99% (7% bust) | 95% (7% bust) | $24.7M | $24.3M |
+
+Terms, on top of the rate everybody pays:
+
+| Bank | Rate | Above 40% debt | Cash down | Lends to | Cover | Recession | Runs dry | Credit line in a recession |
+|---|---|---|---|---|---|---|---|---|
+| Vale Savings | none | 0.20 | 25% | 70% | 1.2 | same | waits 13 weeks | half |
+| Mossgate Mutual | +0.5 | 0.20 | 25% | 70% | 1.15 | 1.5 points less | waits 26 weeks | kept |
+| Thimblewick Brothers | -1.25 | 0.35 | 35% | 50% | 1.6 | same | does not wait | a quarter |
+| Quickmoor Capital | +1.2 | 0.10 | 12% | 80% | 1.05 | 2.5 points more | waits 13 weeks | half |
+
+Who each bank is for. The same 100 companies of each kind, copied to each bank and played on for two to three years.
+Change in net worth against staying at Vale, average and median, and how often that bank came first:
+
+| Company | Vale | Mossgate | Thimblewick | Quickmoor |
+|---|---|---|---|---|
+| Careful: owes 30%, buys nothing | 0 / 0 (10%) | +$20k / -$14k (5%) | **+$86k / +$70k (79%)** | -$117k / -$83k (6%) |
+| Ordinary: owes 58%, buys now and then | **0 / 0 (43%)** | -$64k / -$21k (12%) | -$1,890k / -$1,170k (22%) | -$177k / -$55k (23%) |
+| In a hurry: buys whenever the down payment is there | 0 / 0 (26%) | +$129k / -$30k (19%) | -$798k / -$741k (22%) | **+$124k / +$164k (33%)** |
+| Caught by a recession with $60k, owing 66% | 0 / 0 (25%) | **+$595k / 0 (29%)** | -$3,257k / -$2,924k (5%) | +$431k / +$60k (44%) |
+
+Mossgate wins on average because it saves the companies that would have lost hotels. Most of the time you do not need it.
 
 ## Credit rating and bonds (#202)
 
