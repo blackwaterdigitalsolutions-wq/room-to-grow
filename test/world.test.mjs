@@ -32,3 +32,7 @@ test('a club bought at the old price stays yours, worth at least as much, with t
   const o = copy(own(rich(9), 'team')); o.week = 110; o.me.things.team = { w: 60, add: 2e6 }; o.me.club.park = 1; const s = G.migrate(o), old = (32e6 * 1.04 ** (50 / 52) + 2e6) * .94; assert.equal(G.clubOwn(s), .032); assert.ok(G.thingVal(s, 'team') >= old); assert.equal(G.parkCost(s), 6e6); assert.equal(G.migrate(copy(s)).me.things.team.own, .032);
   for (const bad of [-1, 'x', null, 0]) { const b = copy(s); b.me.things.team.own = bad; assert.equal(G.clubOwn(G.migrate(b)), .032); } const b = copy(s); b.me.things.team.own = 7; assert.equal(G.clubOwn(G.migrate(b)), 1);
 });
+test('looking at a coach, a squad or a ticket price changes nothing, and shows what the rules would do', () => {
+  const s = own(rich(5, 2e9), 'team'); const was = JSON.stringify(s); for (const k of ['coach', 'squad', 'tix']) { const v = G.clubView(s, k); assert.equal(v.length, 3); assert.ok(v.every(x => Number.isFinite(x.year) && x.fans >= 5 && x.fans <= 100 && x.wins > 0)); } assert.equal(JSON.stringify(s), was);
+  assert.ok(G.clubView(s, 'squad')[2].wins > G.clubView(s, 'squad')[0].wins); assert.ok(G.clubView(s, 'tix')[2].fans < G.clubView(s, 'tix')[0].fans);
+});
