@@ -1,7 +1,7 @@
 // Marketing: pick a poster, size it, see what it did, stop it. For one hotel and for the company. Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs';
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', SHOT = process.env.SHOT, b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
-const s = run('steady', 7922, 'normal', 'starlite', 120).s; Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 }; const mine = s.hotels.find(h => h.o === 'you' && h.d < 3 && !h.work); mine.ads = 1;
+const s = ready({ seed: 7922, week: 121, hotels: 4, away: 2, cash: 1e6, debt: 5e6 }); Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 }; const mine = s.hotels.find(h => h.o === 'you' && h.d < 3 && !h.work); mine.ads = 1; mine.rep = 75; assert.ok(G.launch(s, 'Blackwater'), 'has a brand to advertise');
 for (const [width, colorScheme] of [[360, 'light'], [360, 'dark'], [1280, 'dark']]) {
   const p = await (await b.newContext({ viewport: { width, height: 800 }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(s => { if (!localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', s); localStorage.setItem('rtg-3d', 'off'); } }, JSON.stringify(s)); await p.goto(URL_); await p.click('[data-a=play]');
