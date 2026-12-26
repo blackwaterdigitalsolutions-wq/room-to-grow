@@ -365,7 +365,7 @@
     office: () => S.led ? `${S.led.net >= 0 ? 'Made' : 'Lost'} ${usd(Math.abs(S.led.net))} last week` : 'Your money and your people', bank: () => `You can borrow ${usd(room(S))}`, invest: () => S.pub.on ? `Your company is worth ${usd(mcap(S))}` : 'Shares and buyouts',
     deals: () => { const n = S.hotels.filter(h => h.ask && h.o !== 'you' && S.cities.includes(cityOf(h))).length; return n ? `${n} hotel${n === 1 ? '' : 's'} for sale` : 'Nothing listed this week'; },
     exchange: () => { const v = stockVal(S); return v ? `You hold ${usd(v)} in shares` : `The economy: ${ECON[S.econ.k].n.toLowerCase()}`; }, home: () => `${usd(S.me.cash)} of your own cash`,
-    auction: () => S.auc ? S.auc.over ? 'Your lot is ready' : `${S.auc.n}, ${wks(Math.max(0, S.auc.until - S.week))} left` : `Next lot in ${wks(9 - S.week % 9)}`,
+    auction: () => S.auc ? S.auc.over ? 'Your lot is ready' : `${S.auc.n}, ${wks(Math.max(0, S.auc.until - S.week))} left` : `Next lot in ${wks(nextLot(S))}`,
     club: () => TAB.clubs.say(S), hall: () => S.mode === 'tycoon' ? 'Votes, gifts and badges' : S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1} of ${PARTS.length}` : `${S.done.length} of ${GO.length} goals done` };
   let moreNeeds = false;
   const partSay = () => S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1}: ${PARTS[partOf(S)].n}` : '';
@@ -473,7 +473,7 @@
     vc: 'Founders ask you to back their idea. Most fail. One good one can pay for all the rest.',
     you: 'Your own life and money. Pay yourself a salary, then spend it or invest it.',
     shop: 'Homes, cars and bigger dreams. Most cost money to keep, but fame brings in guests.',
-    auction: 'Bid on art against other collectors. Ask an expert first if you are not sure what it is worth.',
+    auction: 'Bid on art and rare cars against other collectors. Ask an expert first if you are not sure what it is worth.',
     hq: 'Get out of the back room. A bigger office opens new departments, and seats for executives who take jobs off your hands.',
     rich: 'The wealthiest people around, and where you stand among them.',
     mark: 'Every city has a ruin with a story. Bring one back, and people will travel to see it.'
@@ -634,10 +634,10 @@
   }
   const CAT = { home: 'Homes', car: 'Cars', craft: 'On water and in the air' };
   const shopItem = k => { const t = THING[k], o = owns(S, k), c = k === 'team' ? clubPrice(S) : t.c; return `<div class="${o ? 'own' : ''}">${thingPic(k, o ? S.me.things[k] : {})}<div><b>${t.n}</b>${o ? `<span class="good">${k === 'team' ? `You own ${sharePc(S)}` : 'You own this'}</span>` : ''}<span class="soft">${t.d}</span></div><div class="buy"><span class="soft">${t.up ? `${usd(t.up)} a week to keep` : 'No upkeep'}</span>${o ? btn('Sell for ' + usd(thingVal(S, k)), 'unbuy', k) : btn((k === 'team' ? '5% for ' : '') + usd(c), 'buything', k, S.me.cash < c)}</div></div>`; };
-  const pShop = () => ['Buy', `${figs([['Your cash', usd(S.me.cash)], ['Fame', Math.round(S.me.fame)], ['Weekly upkeep', usd(Object.keys(S.me.things).reduce((a, k) => a + THING[k].up, 0))]])}${Object.keys(CAT).map(c => `<h3>${CAT[c]}</h3><div class="shop">${Object.keys(THING).filter(k => THING[k].cat === c).map(shopItem).join('')}</div>`).join('')}`];
+  const pShop = () => ['Buy', `${figs([['Your cash', usd(S.me.cash)], ['Fame', Math.round(S.me.fame)], ['Weekly upkeep', usd(Object.keys(S.me.things).reduce((a, k) => a + THING[k].up, 0))]])}${Object.keys(CAT).map(c => `<h3>${CAT[c]}</h3>${c === 'car' ? TAB.cars.html() : `<div class="shop">${Object.keys(THING).filter(k => THING[k].cat === c).map(shopItem).join('')}</div>`}`).join('')}`];
   function pAuction() {
-    const a = S.auc; if (!a) return ['Auction house', `${empty(`The room is quiet. The next lot arrives in ${wks(9 - S.week % 9)}.`)}${figs([['Your cash', usd(S.me.cash)], ['Lots won', S.wins || 0], ['Collection', usd(artVal(S))]])}`];
-    return ['Auction house', `<div class="stand"><svg viewBox="0 0 120 100" role="img" aria-label="${a.n}">${piece(a)}</svg></div><h3 style="margin-top:12px">${a.n}</h3>${figs([['Estimate', usd(a.est)], [a.over ? 'Sold for' : 'Bid', usd(a.price)], ['Leading', a.over ? 'You' : a.lead ? a.lead === 'you' ? 'You' : BIDDER[a.lead].split(' ').pop() : 'Nobody']])}${a.over ? '<p class="good">It is yours. It hangs in your home now.</p>' : `${aucMsg ? `<p>${aucMsg}</p>` : ''}${a.looked ? `<p class="good">Your expert says it is really worth about ${usd(a.val)}.</p>` : item('Ask an expert', 'Estimates can be well off, either way.', btn(usd(lookCost(a)), 'lookat', '', S.me.cash < lookCost(a)))}<div class="row">${btn(`Bid ${usd(a.price + aucStep(a))}`, 'bidup', 1, S.me.cash < a.price + aucStep(a), 'go')}${btn(`Jump to ${usd(a.price + aucStep(a) * 3)}`, 'bidup', 3, S.me.cash < a.price + aucStep(a) * 3)}</div><p class="soft" style="margin-top:8px">A big jump sometimes scares people off. The hammer falls in ${wks(a.until - S.week)}. You have ${usd(S.me.cash)}.</p>`}`];
+    const a = S.auc; if (!a) return ['Auction house', `${empty(`The room is quiet. The next lot arrives in ${wks(nextLot(S))}.`)}${figs([['Your cash', usd(S.me.cash)], ['Lots won', S.wins || 0], ['Collection', usd(artVal(S))]])}`];
+    return ['Auction house', `<div class="stand"><svg viewBox="0 0 120 100" role="img" aria-label="${a.n}">${piece(a)}</svg></div><h3 style="margin-top:12px">${a.n}</h3>${figs([['Estimate', usd(a.est)], [a.over ? 'Sold for' : 'Bid', usd(a.price)], ['Leading', a.over ? 'You' : a.lead ? a.lead === 'you' ? 'You' : BIDDER[a.lead].split(' ').pop() : 'Nobody']])}${a.over ? `<p class="good">It is yours. ${a.car ? 'It is parked at your home now.' : 'It hangs in your home now.'}</p>` : `${aucMsg ? `<p>${aucMsg}</p>` : ''}${a.looked ? `<p class="good">Your expert says it is really worth about ${usd(a.val)}.</p>` : item('Ask an expert', 'Estimates can be well off, either way.', btn(usd(lookCost(a)), 'lookat', '', S.me.cash < lookCost(a)))}<div class="row">${btn(`Bid ${usd(a.price + aucStep(a))}`, 'bidup', 1, S.me.cash < a.price + aucStep(a), 'go')}${btn(`Jump to ${usd(a.price + aucStep(a) * 3)}`, 'bidup', 3, S.me.cash < a.price + aucStep(a) * 3)}</div><p class="soft" style="margin-top:8px">A big jump sometimes scares people off. The hammer falls in ${wks(a.until - S.week)}. You have ${usd(S.me.cash)}.</p>`}`];
   }
   const pRich = () => {
     const L = richList(S), i = L.findIndex(x => x.you), up = L[i - 1];
@@ -778,7 +778,7 @@
       const full = (tipOn === tab && tipFits ? `<div class="first-time"><p>${TIP[tab]}</p>${btn('Got it', 'tipoff')}</div>` : '') + (first ? `<div class="hero">${picOf(pl)}</div>` : '') + b + (tipOn !== tab && tipFits ? `<button class="whyb" data-a="why">What is this for?</button>` : '');
       if (!same && last) spots[last] = y; el.classList.remove('in');
       el.innerHTML = full; if (tab !== 'news') boards(el);
-      if (!same) { void el.offsetWidth; el.classList.add('in'); } split(); el.scrollTop = same ? y : goBack ? spots[k] || 0 : 0; goBack = false; last = k;
+      if (!same) { void el.offsetWidth; el.classList.add('in'); } split(); el.scrollTop = same ? y : goBack ? spots[k] || 0 : 0; goBack = false; last = k; TAB.cars.ready();
       if (old.length) { const ms = [...el.querySelectorAll('.meter i')]; if (ms.length === old.length) { const to = ms.map(e => e.style.width); if (to.some((w, i) => w !== old[i])) { ms.forEach((e, i) => { e.style.width = old[i]; }); void el.offsetWidth; ms.forEach((e, i) => { e.style.width = to[i]; }); } } }
     }
     street(pops); looks(); still(); rooms(); charts(); if (at && lost()) refocus(at); const was = $('dlg').open; dialog(); if (was && !$('dlg').open && lost()) back ? refocus(back) : $(nextBtn()).focus({ preventScroll: true }); save();
