@@ -1,0 +1,28 @@
+// Room to Grow: one page for each executive, opened from People at your office. Drawing only: the rules are in execs.js and hq.js, and U is what ui.js lends it
+TABS.execs = U => {
+  const { btn, usd, meter, stars, face, moodWord, hint, about, pc } = U;
+  const date = w => `Year ${Math.ceil(w / 52)}, week ${(w - 1) % 52 + 1}`, served = n => n < 9 ? `${n || 'less than one'} week${n > 1 || !n ? 's' : ''}`.replace('less than one weeks', 'less than a week') : n < 52 ? `${Math.round(n / 4.35)} months` : `${+(n / 52).toFixed(1)} years`;
+  const word = (x, a) => a[Math.min(a.length - 1, Math.floor(clamp(x, 0, 99.9) / 100 * a.length))], pts = n => `${+Math.abs(n).toFixed(1)} point${Math.abs(n) === 1 ? '' : 's'}`;
+  // a bar, a word for it, and what it does for you today
+  const bar = (n, at, w, fx) => `<div class="xbar"><div class="lab"><span>${n}</span><b>${w}</b></div>${meter(at)}<p>${fx}</p></div>`;
+  const HELP = { coo: k => `Staff cost ${(k * .2).toFixed(1)}% less.`, cfo: () => 'The bank gives you a better rate.', cmo: () => 'More guests hear about you.', cto: () => 'Rooms and amenities work harder for you.', chro: k => `Works like a People team ${(k * .1).toFixed(1)} sizes bigger, so staff cost ${(k * .2).toFixed(1)}% less.` };
+  const bars = (r, x) => {
+    const often = Math.min(10, Math.round((.4 + x.k * .06) * 10)), lift = (x.lead - LEADMID) * LEADLIFT, q = Math.round(quitAt(x)), up = Math.round((matchPay(x) - 1) * 100);
+    return bar('Leadership', x.lead * 10, word(x.lead * 10, ['Weak', 'Shaky', 'Steady', 'Strong', 'Inspiring']), Math.abs(lift) < .25 ? 'Managers and team leads feel about the same as without them.' : `Managers and team leads feel ${pts(lift)} ${lift > 0 ? 'better' : 'worse'} at every hotel.`)
+      + bar('Expertise', x.k * 10, word(x.k * 10, ['New to it', 'Learning', 'Solid', 'Expert', 'Among the best']), `Gets to their jobs about ${often} weeks in 10. ${HELP[r](x.k)}`)
+      + bar('Loyalty', x.loy, word(x.loy, ['Keeps a packed bag', 'Watching the door', 'Settled', 'Loyal', 'Yours for good']), `Quits only if their mood drops under ${q} of 100. If a rival calls, about ${up}% more pay keeps them.`);
+  };
+  const pay = (r, x) => { const f = execPay(x.k), aim = execAim(U.S, x), d = x.pay / f - 1; return `<h3>Salary</h3><div class="step"><button data-a="expay" data-v="${r},-1" aria-label="Pay 10% less" ${canPay(U.S, r, -1) ? '' : 'disabled'}>&minus;</button><p><b>${usd(x.pay)}</b> a week</p><button data-a="expay" data-v="${r},1" aria-label="Pay 10% more" ${canPay(U.S, r, 1) ? '' : 'disabled'}>+</button></div>
+    <div class="lab"><span>Mood</span><b class="${x.mood < 36 ? 'bad' : ''}">${moodWord(x.mood)}</b></div>${meter(x.mood)}<p class="soft hint">People this good earn about ${usd(about(f))}, so this is ${Math.abs(d) < .03 ? 'a fair wage' : `${pc(Math.abs(d))} ${d > 0 ? 'over' : 'under'}`}. Mood is ${Math.abs(aim - x.mood) < 4 ? 'steady' : `heading ${aim > x.mood ? 'up' : 'down'}, to ${moodWord(aim).toLowerCase()}`}. A cut hurts more than a raise pleases.</p>`; };
+  const jobs = (r, x) => { const js = EXEC[r].jobs; return `<h3>Jobs they run<em>${jobsOn(x)} of ${Object.keys(js).length}</em></h3>${Object.keys(js).map(j => `<button class="switch" role="switch" data-a="exjob" data-v="${r},${j}" aria-checked="${!!x.on[j]}"><span>${js[j][0]}<small>${js[j][1]}</small></span><b aria-hidden="true">${x.on[j] ? 'Theirs' : 'Yours'}</b><i aria-hidden="true"></i></button>`).join('')}${r === 'cfo' ? '' : `<h4>Most they may spend in a year</h4>${U.chips('exlim', LIM.map(l => l.n), x.lim, `Yearly limit for ${x.name}`, r + ',')}${hint(`${usd(execSpent(U.S, x))} spent this year.`)}`}`; };
+  return {
+    html: r => {
+      const s = U.S, x = s.hq.exec[r], e = EXEC[r], opt = U.optHtml(r, x);
+      return `<button class="back" data-a="exshow" data-v="">People</button><div class="xdoor"><div class="xface">${face(x, 132)}</div><div class="xname"><b>${x.name}</b><span>${e.n}</span></div><p>${stars(x.k)}<span>Joined ${date(x.since).toLowerCase()}.</span><span>With you for ${served(s.week - x.since)}.</span></p></div>
+        <div class="xbars">${bars(r, x)}</div>${pay(r, x)}${jobs(r, x)}
+        <h3>Stock options</h3>${opt.replace('<h4>Stock options</h4>', '') || hint('They can take part of their pay in shares once the company is public.')}
+        <h3>Lately</h3>${x.log.length ? x.log.map(l => `<p class="say"><span class="soft">Week ${l.w}.</span> ${l.t.replace(/^./, c => c.toUpperCase())}${l.c ? `, ${usd(l.c)}` : ''}.</p>`).join('') : hint('Nothing done yet. Give them a week or two.')}
+        <div class="row">${btn('Let go', 'exoff', r)}</div>`;
+    },
+    act: { expay: v => { const [r, d] = v.split(','); if (payStep(U.S, r, +d)) (+d > 0 ? U.sfx.up : U.sfx.down)(); } } };
+};

@@ -20,7 +20,7 @@ function gmWeek(s) {
   for (const h of mine(s)) {
     const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
-    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + dept(s, 'hr') * 5 - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
+    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
     if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
     else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
@@ -193,6 +193,7 @@ BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine
 function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
+  execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];

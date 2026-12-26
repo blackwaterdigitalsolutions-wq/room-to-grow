@@ -9,7 +9,7 @@ const weeks = (s, n = 8) => { for (let i = 0; i < n; i++) { s.week++; G.hqWeek(s
 
 test('an office needs hotels and cash, takes six weeks, and keeps part of its cost as value', () => {
   const s = G.newGame(5); s.co.you.cash = 1e7; assert.equal(G.hqNext(s).why, 'hotels'); assert.equal(G.moveHq(s), false);
-  const b = firm(0), w = G.worth(b), c = G.hqNext(b).price; assert.ok(G.moveHq(b)); near(G.worth(b), w - c * .05); assert.equal(G.moveHq(b), false); for (let i = 0; i < 6; i++) G.hqWeek(b); assert.equal(b.hq.lv, 1); assert.equal(b.hq.pool.length, 4);
+  const b = firm(0), w = G.worth(b), c = G.hqNext(b).price; assert.ok(G.moveHq(b)); near(G.worth(b), w - c * .05); assert.equal(G.moveHq(b), false); for (let i = 0; i < 6; i++) G.hqWeek(b); assert.equal(b.hq.lv, 1); assert.equal(b.hq.pool.length, Object.keys(G.EXEC).length);
   const p = firm(0, 1000); assert.deepEqual(G.hqNext(p).can, { rent: false, own: false, loan: false });
 });
 test('the tower is the last office', () => { const s = firm(3); assert.equal(G.hqNext(s), null); assert.equal(G.moveHq(s), false); });

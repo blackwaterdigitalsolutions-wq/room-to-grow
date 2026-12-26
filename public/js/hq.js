@@ -4,7 +4,7 @@ const HQ = [
   { n: 'The back room', c: 0, up: 0, need: 1, seats: 0, spare: 0, d: 'A desk, a kettle and a view of the ice machine.' },
   { n: 'Rooms above a shop', c: 12e4, up: 500, need: 3, seats: 2, spare: 0, d: 'Two rooms, a real door and a sign with your name on it.' },
   { n: 'An office building downtown', c: 5e5, up: 1800, need: 6, seats: 3, spare: 3, yld: .03, d: 'A lobby, meeting rooms and people you have not met yet.' },
-  { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 4, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
+  { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 5, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
 const MOVE = 6;
 // ---------- departments ----------
 const DEPT = {
@@ -62,11 +62,12 @@ const EXEC = {
   coo: { n: 'Chief operating officer', s: 'COO', r: 'ops', d: 'Runs the hotels day to day.', jobs: { care: ['Repairs and refreshes', 'Even where there is no manager.'], staff: ['Hiring managers', 'Fills empty desks, trains people and keeps them happy.'], rates: ['Room rates', 'Turns on managed rates everywhere.'] } },
   cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'Whenever you owe more than 45% of what your hotels are worth.'], lock: ['Locking good rates', 'When bank rates are low.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
   cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
-  cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Keeps trying new ideas until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } } };
+  cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Keeps trying new ideas until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } },
+  chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before a manager, a lead or an executive walks out.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
 const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }], KEEP = [1e5, 5e5, 2e6];
 const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
-function execPerson(s, r) { const k = +clamp(1.5 + rnd(s) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(s) * .25) / 10) * 10, mood: 68 }; }
-const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r))); };
+function execPerson(s, r, d = s) { const k = +clamp(1.5 + rnd(d) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); const p = { r, k, name: FIRST[rnd(d) * FIRST.length | 0] + ' ' + LAST[rnd(d) * LAST.length | 0], face: rnd(d) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(d) * .25) / 10) * 10, mood: 68 }; return { ...p, ...barsOf(p) }; }
+const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r, EXEC[r].own ? s.hq.die : s))); };
 const hireFee = p => p.pay * 8;
 function execCheck(s, i) { const p = s.hq.pool[i]; if (!p) return { ok: false, why: 'gone' }; const old = s.hq.exec[p.r] || null, full = !old && execs(s).length >= seats(s), cost = hireFee(p); return { ok: !full && s.co.you.cash >= cost, why: full ? 'seats' : s.co.you.cash < cost ? 'cash' : '', cost, replaces: old }; }
 function hireExec(s, i) { const c = execCheck(s, i), p = s.hq.pool[i]; if (!c.ok) return false; s.co.you.cash -= c.cost; s.hq.exec[p.r] = { ...p, since: s.week, on: Object.fromEntries(Object.keys(EXEC[p.r].jobs).map(j => [j, 1])), lim: 1, used: { w: s.week, x: 0 }, log: [] }; s.hq.pool.splice(i, 1); say(s, `${p.name} is your new ${EXEC[p.r].n.toLowerCase()}.`, 'good'); return true; }
@@ -123,9 +124,9 @@ function hqWeek(s) {
   const q = s.hq; if (q.w && !--q.w) { arrive(s); newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
   if (!q.lv) return; floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
   for (const r in EXEC) {
-    const x = q.exec[r]; if (!x) continue; const on = Object.values(x.on).filter(Boolean).length; x.k = Math.min(10, x.k + .008);
-    const want = clamp(50 + (x.pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + on * 4 + optMood(s, x), 0, 100); x.mood += (want - x.mood) * .05; // people like being trusted
-    if (x.mood < 20) { say(s, `${x.name}, your ${EXEC[r].s}, quit.`, 'bad'); q.exec[r] = null; continue; }
+    const x = q.exec[r]; if (!x) continue; const on = jobsOn(x); x.k = Math.min(10, x.k + .008);
+    x.mood += (execAim(s, x) - x.mood) * .05; execGrow(s, x, on);
+    if (x.mood < quitAt(x)) { say(s, `${x.name}, your ${EXEC[r].s}, quit.`, 'bad'); q.exec[r] = null; continue; }
     if (s.co.you.cash > 0 && rnd(s) < .4 + x.k * .06) RUN[r](s, x);
   }
   if (q.now.length) say(s, `${q.now.length > 3 ? `Your executives handled ${q.now.length} things. ${q.now.slice(0, 2).join('. ')}` : q.now.join('. ')}.`, 'good'); q.now = [];
