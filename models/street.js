@@ -183,6 +183,13 @@ export async function create({ calm, onReady, onSlow }) {
     for (const k of keys) { const x = view(t.want, k), key = keyOf(x), on = x.id === now, url = shots.get(key); show(k, url || '', on); if (!url) film.push(() => { const url = shoot(x); shots.set(key, url); if (shots.size > 40) shots.delete(shots.keys().next().value); show(k, url, on); }); } wake(); return true;
   }
 
+  // ---------- a clean picture of the view, for the postcard: the same camera on a bigger canvas, with no ring around anything ----------
+  function shot(w, h) {
+    if (!ready || here !== at || !W) return null; const was = ring.visible, c = document.createElement('canvas'); c.width = w; c.height = h; fly = null; vel = [0, 0];
+    while (queue.length) build(queue.shift()); ring.visible = false; R.setPixelRatio(1); R.setSize(w, h, false); aim(); paint(0); c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+    ring.visible = was; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); paint(0); return c;
+  }
+
   // ---------- drawing ----------
   let then = 0, slow = 0, frames = 0, still = false, guard = true;
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if (t.kind === 'hotel' && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
@@ -197,5 +204,5 @@ export async function create({ calm, onReady, onSlow }) {
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onSlow(); });
   el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
-  return { el, data, look, pics, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
+  return { el, data, look, pics, shot, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }
