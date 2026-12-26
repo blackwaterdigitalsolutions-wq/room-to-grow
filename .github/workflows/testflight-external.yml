@@ -1,0 +1,31 @@
+name: TestFlight external testers
+# External TestFlight setup for hired testers (issue #10): creates the
+# "Upwork Testers" external group with a public link (limit 25),
+# assigns the newest build, sets beta app info and the review
+# contact, and submits the build for Beta App Review. Manual only,
+# idempotent: safe to re-run. Run after the iOS release workflow has
+# uploaded a build; it waits for processing to finish.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testflight-external
+  cancel-in-progress: false
+jobs:
+  external:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the App Store Connect key to a temp file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 scripts/asc_write_key.py
+
+      - name: External group, public link, beta info, review submission
+        run: python3 scripts/asc_external_testflight.py
