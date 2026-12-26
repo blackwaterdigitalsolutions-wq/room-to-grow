@@ -87,7 +87,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#83905c').box(34, .06, 2.4, 0, .1, 4, '#b9b3a4').box(2.4, .06, 32, 0, .1, 0, '#b9b3a4'); for (const [x, z, r] of [[-12, -9, 1.8], [-9.6, -10.6, 1.1], [11, -8, 1.5], [13, 11, 1.2], [-13, 11, .9]]) stone(k, x, z, r); stool(k, -6, 7.6); stool(k, 6, 7.6); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [-60, -30, 290] : [-60, -20, 200],
-  lim: { x: [-380, 200], z: [-230, 200] },
+  lim: { x: [-380, 272], z: [-230, 200] },
   spots: () => ({ bank: [-336, -83, 15], hall: [-282, -83, 27], deals: [-245, -83, 14] }),
   gifts: () => ({ school: [63, -135, 0], library: [91, 67, 0], wing: [-12, 119, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)

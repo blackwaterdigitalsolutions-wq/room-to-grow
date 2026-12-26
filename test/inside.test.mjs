@@ -1,7 +1,7 @@
 // The inside of a hotel shows what the numbers say: every size, every style, every amenity, and nothing it was not told.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true }); globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
-const { Box3, Vector3 } = await import('three'), { DECOR, plan, build, doors, lineOf, clerksOf, WIDE } = await import('../models/inside.js'), { spanOf, stack } = await import('../models/indoors.js'), { SPACE, OPEN } = await import('../models/inside-extras.js'), { lookOf } = await import('../models/street.js'), { game: G } = await import('./load.mjs');
+const { Box3, Vector3 } = await import('three'), { DECOR, plan, build, doors, lineOf, clerksOf, WIDE } = await import('../models/inside.js'), { spanOf, stack } = await import('../models/indoors.js'), { SPACE, OPEN } = await import('../models/inside-extras.js'), { COATS } = await import('../models/pets.js'), { lookOf } = await import('../models/street.js'), { game: G } = await import('./load.mjs');
 const src = f => readFileSync(new URL('../models/' + f, import.meta.url), 'utf8'), base = { look: 'old', t: 2, occ: .8, cond: 85, staff: 1, am: [], plus: [], rooms: null, deco: '', work: '', name: 'The Long Example Hotel', color: '#2f7a80', mark: null, seed: 5, night: false, snow: false };
 const all = v => plan(v).map((F, i) => build(v, F, i)), tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return n; }, people = v => all(v).reduce((a, g) => a + g.userData.people, 0);
 const sound = (g, say) => g.traverse(o => { if (o.geometry) { const p = o.geometry.attributes.position; for (let i = 0; i < p.array.length; i += 7) assert.ok(Number.isFinite(p.array[i]), say); } });
@@ -45,4 +45,10 @@ test('floors never cover each other, and the whole building stays light enough f
 });
 test('the same hotel in the same week draws the same picture, and never uses the game\'s luck or the page\'s', () => {
   const at = () => all({ ...base, t: 1 }).map(g => [...g.getObjectByName('body').geometry.attributes.position.array].reduce((a, x, i) => a + x * (i % 97), 0)); assert.deepEqual(at(), at()); for (const f of ['inside.js', 'inside-extras.js', 'indoor.js', 'indoors.js', 'office.js']) { assert.ok(!/Math\.random|rnd\(|localStorage/.test(src(f)), f); assert.ok(!/[^\x00-\x7F]/.test(src(f)), f + ' is plain ASCII'); }
+});
+test('every pet the game offers has a drawing, sits in the lobby at every size and style, and is away while the hotel is closed', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(COATS).map(([k, c]) => [k, Object.keys(c)])), Object.fromEntries(Object.entries(G.PETS).map(([k, p]) => [k, Object.keys(p.coats)])));
+  const ground = v => { const L = plan(v), i = L.findIndex(F => F.k === 'lobby' || F.k === 'office'), g = build(v, L[i], i); sound(g, JSON.stringify(v.pet)); return tris(g); };
+  for (const t of [1, 2, 3]) { const none = ground({ ...base, t }), seen = new Set(); for (const k in COATS) for (const c in COATS[k]) { const n = ground({ ...base, t, pet: { k, c, n: 'Mo' } }); assert.ok(n > none + 1000, `${k} ${c} ${t}`); seen.add(n); } assert.ok(seen.size > 2); assert.equal(ground({ ...base, t, work: 'shut', pet: { k: 'cat', c: 'gray' } }), ground({ ...base, t, work: 'shut' })); }
+  const now = v => people(v); assert.equal(now({ ...base, pet: { k: 'dog', c: 'gold' } }), now(base), 'a pet is not a guest'); for (const pet of [{}, { k: 'nope' }, { k: 'cat', c: 'nope' }, { k: 'constructor' }]) ground({ ...base, pet });
 });

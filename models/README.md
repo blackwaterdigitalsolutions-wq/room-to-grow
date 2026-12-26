@@ -115,6 +115,21 @@ hotels (#208). `data()` takes `own: [{ d, name, who, slots }]`, one for each str
 where each arch stands. A new city needs a row there, and the tests fail if a foot or a lamp is in a road, on a
 crossing, on a lot or in a tree. To see it: `node test/tools/look.mjs mesa --own=1`.
 
+## Landmarks
+
+`landmarks.js` holds one landmark for each city (#210), each in four stages: a ruin, two stages of work, and open.
+`SITES` says where it stands, how high the land is and what ground it brings along. `clearSite()` takes away the
+scenery on that spot; a mesh with `userData.fixed` stays, such as a sea. `data()` takes `mark: { stage, busy, name, say }`, and
+the crane stands there only while a crew is at work. A new city needs a row in `SITES` and a building in `HOUSE`. The
+tests fail if a site touches a block, a street or a lot, hides a hotel, is out of the camera's reach, or if a boat or
+cart passes through it. To see one: `node test/tools/look.mjs avalon --mark=0,1,2,3`.
+
+## The lobby pet
+
+`pets.js` draws the cat or dog that sits by the front desk (#192). `inside.js` places it when `v.pet` is
+`{ k, c }`. What a pet can be is in `public/js/pets.js`, and a test checks the two lists match. The pictures
+on the Run tab are made from the same models: `node test/tools/pets.mjs`.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay

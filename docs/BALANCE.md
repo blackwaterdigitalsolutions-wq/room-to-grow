@@ -963,6 +963,16 @@ A grand hotel of 80 rooms or more, on a street with land at 1.4 or higher, can s
 - Owners pay 1.2% of the price a year. Under condition 75 or reputation 70 they pay half and reputation drops 5.
 - 41 grown companies, each with one hotel turned into a busy grand hotel of 80 or 100 rooms, played on with and without a sale, cash left idle. The middle result after four years was $4.6M lower with a sale (24 full players) and $6.2M lower (17 chief players). Single games vary a lot, so selling pays when the cash is put to work.
 - Players who ignore it are not touched: 96 games of six strategies over four stories and levels end the same as before, byte for byte.
+
+## Landmark restorations (#210)
+
+Each city has one landmark. It can be restored once you own two hotels there: three paid steps of 26 weeks, one landmark at a time. Once open, all your hotels in that city draw 10% more guests (`MARKPULL = 0.1`) and it earns ticket money (`MARKTAKE`). Numbers are in landmarks.js.
+
+- `MARKCOST = 2` sets the price. A bigger or richer city costs more and earns more, so the wait is alike: a landmark pays for itself in about 2 to 4.5 years after it opens, counting tickets and the extra guests of two or three hotels.
+- Advertising its secret brings 30% more tickets and 8% more vacationers but 10% fewer business guests. It pays in vacation cities, costs money in business cities (Kingsbridge, Fort Calder), and is about even in Port Avalon.
+- A new simulated player, `keeper`, plays like `full` and also restores landmarks. Over 40 pairs of games on the same seeds, its worth against `full` was 0.91 after 6 years, 0.96 after 8 and 1.04 (give or take 0.08) after 10. It wins less often inside the goal's time (75% against 85% on Standard, The Starlite), because the money is tied up early. So a landmark is a long investment, and ignoring it is never a mistake. Prices 30% lower or higher gave about the same.
+- Players who ignore it are not touched: five strategies on three seeds, 230 weeks, end the same as before.
+
 ## Upgrades, and the builders you own (2026-12-26)
 
 An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.

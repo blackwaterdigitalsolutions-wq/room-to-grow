@@ -1,8 +1,9 @@
 // The inside of a hotel, cut open like a dollhouse, one floor for each kind of space. Looks only, no rules: it draws what it is told.
-// v: { look, t, occ, cond, staff, am, plus, rooms, deco, work, name, color, mark, seed, night, snow }. occ, cond, staff, am and rooms are the numbers of the game
+// v: { look, t, occ, cond, staff, am, plus, rooms, deco, work, pet, name, color, mark, seed, night, snow }. occ, cond, staff, am and rooms are the numbers of the game
 import { T, Kit, random, clamp, dress, mats, make } from './tools.js';
 import { SIZE, floorOf, Q, BRASS, INK, WHITE, LINEN, shade, man, soft, sofa, lampshade, floorLamp, fern, rug, picture, window_, rod, tiles, shell, ground, lift, patch, crack, drip, spill, age, sheet, ladder, flames, plant } from './indoor.js';
 import { SPACE, OPEN, laundry } from './inside-extras.js';
+import { pet } from './pets.js';
 
 // ---------- one palette for each building style ----------
 // wall and the band below it, woodwork, floor, rug and border, seats, bed, and what hangs on the wall. sit: how the lobby is laid out. side: what stands on the left wall. mid: what you walk around on the way in
@@ -111,11 +112,12 @@ function lobby(k, f, v, p, r, worn, x) {
   // a brass cart, loaded when people are coming and going
   f.at(big ? 8.6 : 7, 0, big ? -2.2 : -2.6, .5, q => { q.box(1.9, .12, 1, 0, .24, 0, p.cloth[0]); for (const s of [-.85, .85]) q.cyl(.05, .05, 1.7, s, .3, 0, BRASS, 8).cyl(.14, .14, .1, s, 0, .36, INK, 10).cyl(.14, .14, .1, s, 0, -.36, INK, 10); rod(q, 1.7, 0, 2, 0, BRASS); for (let i = 0; i < Math.round(v.occ * 5); i++) soft(q, .55, .42, .7, -.55 + i % 3 * .56, .37 + (i > 2 ? .43 : 0), 0, ['#8e2f36', '#3f7f8c', '#c9a05a', '#4d5a62', '#6a4596'][i], .05); });
   const c = v.color; for (let i = 0; i < clerksOf(v); i++) man(k, r, -6.9 + L + i * 1.75, 0, back + 2.25, 0, { coat: c, arm: i === 0 }); if (v.staff && !v.work) man(k, r, W / 2 - 2.6, 0, -1.2, -2.5, { coat: c, hat: c, legs: INK }); if (v.staff > 1 && !v.work) man(k, r, W / 2 - 1.4, 0, .2, -.7, { coat: c, hat: c, legs: INK, arm: true });
+  if (v.pet && !shut) f.at(-.7 + L, 0, back + 1.4, .6, q => pet(q, v, p.cloth[1])); // by the desk, against the wall, out of the way
   queue(k, r, v, -5 + L, back + 4.5); if (shut) closed(f, -4.3 + L, 1.9, m, 2.3);
   const here = [...seats.map(s => ['sit', ...s]), ['stand', .6, 3.8, 1.1, {}], ['stand', 2.2, 5.6, -2.4, { cup: true }], ['stand', big ? 1.4 : 1, -2.2, .4, { bag: '#6a4596' }], ...big ? [['stand', -1.6, 6.4, 2.6, { book: false }], ['stand', 8, 5.8, -2, { bag: '#5a7a4c' }]] : []]; for (const [pose, a, b, ry, o] of here.slice(0, Math.round(v.occ * here.length))) man(k, r, a, pose === 'sit' ? .1 : 0, b, ry, { pose, ...o });
   if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.4, 3.3], [m + 2, 4.1], [m - .9, 4], [m - 1.8, 2.5], [2.2, back + 1.2]], 1.3); if (v.occ > .55) x.walk({ bag: '#c9573f' }, [[4.6, back + 1.2], [5.6, -.6], [W / 2 - 3.6, 1.1], [W / 2 - 1.3, 1.6]], 1.1);
   if (worn > .1) { f.at(big ? 1.2 : 7.6, 2.9 + big, back, 0, q => patch(q, r, 1.2, .7)); f.at(-.6, SIZE.H - .2, back, 0, q => crack(q, 1.9)); f.at(-W / 2, SIZE.H - .3, 2.2, Q, q => crack(q, 1.6)); drip(f, .4, .4); spill(f, 5.6, 3.6, .5); spill(f, -3, -.2, .42); for (const [a, b] of [[2, 5], [8, 5], [-1, -1]]) f.box(.96, .02, .96, a + .5, 0, b + .5, '#5d5347'); }
-  if (!v.staff) f.box(.8, .5, .6, -1.2 + L, 0, back + 2.8, '#b98a5c').box(.6, .4, .5, -1.3 + L, .5, back + 2.8, '#c99a62');
+  if (!v.staff) f.box(.8, .5, .6, (v.pet ? -3 : -1.2) + L, 0, back + (v.pet ? 1.3 : 2.8), '#b98a5c').box(.6, .4, .5, (v.pet ? -3.1 : -1.3) + L, .5, back + (v.pet ? 1.3 : 2.8), '#c99a62');
 }
 // a motel has an office with a counter instead
 function office(k, f, v, p, r, worn, x) {
@@ -125,6 +127,7 @@ function office(k, f, v, p, r, worn, x) {
   f.at(-W / 2, 0, -.2, Q, q => SIDE[p.side](q, x, v, p, r)); f.at(-W / 2, 1.5, 3.9, Q, q => q.at(0, .1, .06, 0, u => picture(u, p.art, 1.3, 1, r)));
   if (v.work !== 'shut') { rug(f, 4.4, 3.2, -2.4, 2.6, p.cloth); f.at(-2.6, 0, 4, Math.PI, q => sofa(q, 2.6, p.seat[1], p.cloth[1])); f.at(-4.5, 0, 2.7, 1.9, q => sofa(q, 1.45, p.seat[0])); f.cyl(.62, .62, .08, -2.3, .46, 2.3, p.wood, 18).cyl(.1, .3, .46, -2.3, 0, 2.3, p.wood, 8).box(.4, .05, .3, -2.4, .54, 2.3, '#3f7f8c'); f.at(3.1, 0, 1.4, 0, q => MID[p.mid](q, x, v, p, r, worn)); } glassDoor(f, 1.4); fern(f, r, W / 2 - .9, back + 1, 1.1, p.pot); fern(f, r, W / 2 - .9, D / 2 - .9, 1.1, p.pot);
   const c = v.color; for (let i = 0; i < Math.min(2, clerksOf(v)); i++) man(k, r, -3.2 + i * 1.6, 0, back + 1.75, 0, { coat: c, arm: !i }); if (v.staff > 1 && !v.work) man(k, r, .9, 0, -.6, .9, { coat: c, arm: true });
+  if (v.pet && v.work !== 'shut') f.at(.65, 0, back + 1.35, .6, q => pet(q, v, p.cloth[1]));
   const n = Math.min(4, lineOf(v)), C = ['#c9573f', '#31526e', '#e2a93b', '#5a7a4c']; for (let i = 0; i < n; i++) man(k, r, -2.4 + i * 1.2, 0, -1.5 + (i % 2) * .16, i ? -1.9 : Math.PI, { bag: C[i], arm: !i }); if (!n && v.occ > .3) man(k, r, -2.2, 0, -1.5, Math.PI, { bag: C[0], arm: true }); if (v.work === 'shut') closed(f, -2.8, 2, 3.1, 1.4);
   const here = [['sit', -3.2, 3.86, Math.PI, { book: true }], ['sit', -4.35, 2.62, 1.9, { cup: true }], ['sit', -1.9, 3.86, Math.PI, {}], ['stand', .8, 3.6, 1, { cup: true }]]; for (const [pose, a, b, ry, o] of here.slice(0, Math.round(v.occ * here.length))) man(k, r, a, pose === 'sit' ? .1 : 0, b, ry, { pose, ...o });
   if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.3, 2.4], [2.6, 3.4], [.6, 1.2], [.2, -1.6]], 1.1);
