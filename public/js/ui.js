@@ -523,6 +523,7 @@
     const dep = k => { const l = dept(S, k); return { id: k, n: DEPT[k].n, fact: k === 'hr' && up ? `${up} ready to move up` : l ? `${l > 2 ? 'Full size' : `Size ${l}`}${k === 'hr' && S.aca.on ? ', with the academy' : ''}` : 'Not started', scene: l ? { k: ROOM[k], n: l, academy: k === 'hr' && S.aca.on ? 1 : 0 } : { k: 'bare', name: DEPT[k].n.toUpperCase() } }; };
     return [{ id: 'top', n: 'Executives', fact: low ? `${q.exec[low].name} may quit` : `${here.length} of ${seats(S)} seats`, scene: { k: 'top', seats: Array.from({ length: Math.max(seats(S), here.length) }, (_, i) => here[i] ? { r: here[i], name: q.exec[here[i]].name } : { r: '', name: '' }) } },
       ...['inv', 'eng', 'prod', 'hr'].filter(k => deptOpen(S, k)).map(dep), ...fl.length ? [{ id: 'let', n: 'Tenants', fact: `${let_.length} of ${fl.length} floors rented`, scene: let_.length ? { k: 'let', who: let_[0].n } : { k: 'bare' } }] : [],
+      { id: 'mus', n: 'Museum', fact: `${S.mus.a.length} piece${S.mus.a.length === 1 ? '' : 's'} on show`, scene: musRoom(S) },
       { id: 'lobby', n: 'Lobby', fact: q.w ? `Moving in ${wks(q.w)}` : own ? n ? 'Sell or move up' : 'Sell the building' : n ? 'Buy it or move up' : 'Buy the building', scene: { k: ['back', 'shop', 'lobby', 'grand'][q.lv] } }];
   };
   const canRoom = () => !hurt && !inOff && pref3() !== 'off', showRooms = () => canRoom() && (want3() || roomsOn);
@@ -542,7 +543,7 @@
     if (!q.lv) return ['Office', `${pics ? `<div class="floors one">${shot({ k: 'back' })}</div>` : drawn}${ask_}${about_}${all}${going}${hqMove(n)}<h3>What changes</h3><p>With an office you can hire executives. Each one takes over jobs you do by hand today, inside limits you set. You can take any job back.</p>`];
     const L = hqFloors(), F = L.find(f => f.id === hqOn); if (!F) hqOn = '';
     if (!F) return ['Office', `${pics ? '' : drawn}${all}${going}${ask_}<div class="floors${pics ? '' : ' plain'}">${L.map(f => `<button data-a="hqin" data-v="${f.id}">${pics ? shot(f.scene) : ''}<span class="look"><b>${f.n}</b><small>${f.fact}</small></span></button>`).join('')}</div>`];
-    const page = { top: hqExecs, let: hqLet, lobby: () => about_ + going + hqDeal() + hqMove(n) }[F.id] || (() => `<h3>${F.n}</h3><p class="soft">A bigger department does more and costs more to run.</p>${deptHtml(F.id)}${F.id === 'hr' ? TAB.aca.html() + TAB.perks.html() : ''}`);
+    const page = { top: hqExecs, let: hqLet, mus: TAB.museum.html, lobby: () => about_ + going + hqDeal() + hqMove(n) }[F.id] || (() => `<h3>${F.n}</h3><p class="soft">A bigger department does more and costs more to run.</p>${deptHtml(F.id)}${F.id === 'hr' ? TAB.aca.html() + TAB.perks.html() : ''}`);
     return [F.n, `${pics ? `<div class="floors one">${shot(F.scene)}</div>` : ''}<button class="back" data-a="hqin" data-v="">Your building</button>${page()}`];
   }
   const hqLine = (l, a, c) => `<tr><th scope="row">${l}</th><td>${a}</td><td>${c}</td></tr>`;

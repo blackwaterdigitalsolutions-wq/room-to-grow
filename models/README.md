@@ -213,7 +213,7 @@ the interior that was paid for, and the building's style.
 | `indoor.js` | The parts: people, furniture, floors, walls, wear, dust sheets. Call `floorOf(wide, deep, tall)`, then `shell()` and `ground()`. |
 | `inside.js` | `DECOR`, one palette for each style with its own hearth, centerpiece and seating. The lobby, the motel office, guest rooms. `plan(v)` says which floors a hotel has, `build(v, floor, i)` draws one |
 | `inside-extras.js` | The 13 amenities, basic and improved. `SPACE` is half a floor each, `OPEN` a floor of its own |
-| `office.js` | Your head office (#194): `room(v, F)` draws one floor, `span(F)` says how big it is. Lobbies for each size of office, the four departments at sizes 1 to 3, executives with one office per seat, tenants, and an empty floor |
+| `office.js` | Your head office (#194): `room(v, F)` draws one floor, `span(F)` says how big it is. Lobbies for each size of office, the four departments at sizes 1 to 3, executives with one office per seat, tenants, the museum hallway (#199, its pieces come from `musRoom`), and an empty floor |
 | `indoors.js` | The viewer: slides, zooms, one floor built at a time with the lobby first. `picture(v)` is the still on the hotel page, `office(v, F)` a still of one head office floor |
 
 A new style needs a line in `DECOR`. A new amenity needs a place in `SPACE` or `OPEN`, its name in `SAY`
