@@ -3,7 +3,7 @@ import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.m
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 120).s; if (G.mine(grown).length > 1 && G.mine(grown).some(h => h.gm) && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
 const firm = () => { const s = copy(grown); s.hq.lv = 1; s.hq.dept.hr = 1; s.co.you.cash = 5e6; return s; }, every = (s, i) => { for (const k in G.BEN) assert.ok(G.setBen(s, k, i), k); };
-const weeks = (s, n) => { for (let i = 0; i < n && !s.over; i++) { s.ev = null; s.report = null; G.step(s); } };
+const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.over = null; s.ev = null; s.report = null; G.step(s); } };
 
 test('with everything off a game plays out to the dollar as it would without benefits', () => {
   const a = firm(), b = copy(a); every(b, 2); every(b, 0); assert.deepEqual(b.ben, { on: {} }); weeks(a, 20); weeks(b, 20); assert.deepEqual(a, b); assert.equal(G.benRep(a), 0); assert.equal(G.benKeep(a), 1); assert.equal(G.benMood(a, G.mine(a)[0]), 0); for (const h of G.mine(a)) assert.equal(G.costs(a, h, 50).ben, 0);
