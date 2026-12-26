@@ -807,3 +807,21 @@ Selling and buying back in circles never pays. 24 companies each, for five years
 
 Rivals' debt: buying a third of what a rival owes under 72 cents, selling over 90, and swapping it for a hotel in a
 default. 32 games to week 300: 1.2 buys and 0.8 defaults a game, and about 15% a year on the money in it.
+## Shares in any amount (#203)
+
+Selling and buying back used to be 10% and 5% at the price on the day, with the mood moving a little afterward.
+Now any amount goes (up to 30% sold or 20% bought at once), the price moves against you as you trade, and the house
+keeps 4% of a sale and 2% of a purchase. A dollar in or out of the company moves its price by a dollar, as dividends
+and your own money already did. The wait grows with the size: 13 weeks for a tenth sold or a twentieth bought, as before.
+
+40 public companies for five years, with the mood of investors moving as it does in the game. What your stake is
+worth against never trading, average, best and worst game:
+
+| Plan | Before | Now |
+|---|---|---|
+| Sell 10%, buy it back, again and again | +0.3%, +4.6%, -3.8% | -5.1%, -0.9%, -9.0% |
+| Buy back 5% whenever allowed | -5.9%, -0.2%, -13.3% | -4.8%, +1.0%, -11.5% |
+| Sell only when investors are very keen, buy only when they are gloomy | | +3.8%, +11.9%, 0% |
+
+So circles lose money and good timing earns a little, as it should. No single trade ever makes you richer on the spot.
+A test checks that over every mood, share and size. The bots do not trade their own shares, so the tables above hold.

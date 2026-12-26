@@ -1,0 +1,37 @@
+// Room to Grow: the investment house. Selling shares and buying them back in any amount, and when the place opens. Rules only, no drawing.
+// s.house = { on: week it opened, or 0 }. Buyouts are engine.js (rivals) and firms.js (companies), and the board is board.js. This file adds no way around any of them
+// fee: what the house keeps. drop and lift: how far the price moves against you for each part of the company that changes hands. sag: what new shares do to the mood of investors
+// most: the largest part in one go. pace: weeks to wait for each part, never under 13. A tenth sold or a twentieth bought is the 13 weeks it always was
+const HOUSE = { sell: { fee: .04, drop: .3, sag: .45, most: .3, pace: 130 }, buy: { fee: .02, lift: .4, most: .2, pace: 260 }, step: .01, wait: 13 };
+const ipoGet = (s, f) => Math.round(worth(s) * listMult(s) * f / (1 - f) * .94);
+const saleWeeks = (k, f) => Math.max(HOUSE.wait, Math.round(HOUSE[k].pace * f));
+// f is the part of the company the new shares will be
+function saleOfShares(s, f) { const H = HOUSE.sell, gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, own: s.pub.own * (1 - f), wait: saleWeeks('sell', f) }; }
+// f is the part of the company bought. The last line of the price keeps a purchase from lifting every other share when the mood is already as low as it goes
+function buyOfShares(s, f) { const H = HOUSE.buy, m = mcap(s), price = Math.round(Math.max(m * f * (1 + H.lift * f), worth(s) - m * (1 - f) / .5)), fee = Math.round(price * H.fee); return { f, price, fee, cost: price + fee, own: Math.min(1, s.pub.own / (1 - f)), wait: saleWeeks('buy', f) }; }
+const sellMost = s => HOUSE.sell.most, backMost = s => Math.min(HOUSE.buy.most, Math.floor((1 - s.pub.own) * 100 + 1e-6) / 100 || 1 - s.pub.own);
+const partOk = (f, most) => Number.isFinite(f) && f > 0 && f <= most + 1e-9;
+const sellWhy = (s, f) => !s.pub.on ? 'private' : s.pub.cool ? 'soon' : !partOk(f, sellMost(s)) ? 'size' : !boardOk(s, 'sell') ? 'board' : '';
+const backShareWhy = (s, f) => !s.pub.on ? 'private' : s.pub.own >= 1 ? 'all' : s.pub.cool ? 'soon' : !partOk(f, backMost(s)) ? 'size' : s.co.you.cash < buyOfShares(s, f).cost ? 'cash' : !buyOk(s, buyOfShares(s, f).cost) ? 'board' : '';
+// a dollar in or out moves the price by a dollar (reprice, in life.js), so moving money in circles only ever loses the fee and the price it moves
+function sellShares(s, f) {
+  if (sellWhy(s, f)) return false; const p = saleOfShares(s, f); s.board.ok.sell = 0; reprice(s, p.get); s.co.you.cash += p.get; book(s, 'own', p.get); s.pub.own = p.own; reshare(s, 1 / (1 - f)); s.pub.sent = clamp(s.pub.sent - HOUSE.sell.sag * f, .5, 1.8); s.pub.cool = p.wait; say(s, `You sold new shares and raised ${usd(p.get)}.`); return true;
+}
+function buyShares(s, f) {
+  if (backShareWhy(s, f)) return false; const p = buyOfShares(s, f); reprice(s, -p.cost); s.co.you.cash -= p.cost; book(s, 'own', -p.cost); reshare(s, 1 - f); s.pub.own = p.own > .9999 ? 1 : p.own; s.pub.cool = p.wait; say(s, `You bought back shares for ${usd(p.cost)}.`); return true;
+}
+// the two old sizes, for anything that still asks for them
+const issue = s => sellShares(s, .1), buyback = s => buyShares(s, Math.min(.05, 1 - s.pub.own));
+// ---------- everything you could buy whole, in one list ----------
+// a rival's price is what you offer, and only its board knows what it would take, so the list starts from a usual offer. Your own shares in a rival come off the price
+const OFFER0 = 1.15;
+function buyouts(s) {
+  const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0), have: heldPct(s, o), pay: p.price, cool: s.co[o].cool || 0 }; });
+  const f = Object.keys(OUTFIT).filter(k => !firmOf(s, k)).map(k => ({ k: 'firm', id: k, n: OUTFIT[k].n, full: firmPrice(s, k), have: 0, pay: firmPrice(s, k), cool: 0 })); return [...r, ...f].sort((a, b) => a.pay - b.pay);
+}
+// ---------- when it opens ----------
+const houseReady = s => s.pub.on || canList(s) || typeof bondWhy === 'function' && !['unrated', 'small'].includes(bondWhy(s));
+function houseWeek(s) { if (s.house.on || !houseReady(s)) return; s.house.on = s.week; if (!s.pub.on) say(s, 'The investment house will see you now. It handles share sales and buyouts.', 'good'); }
+function houseStart(s) { const h = s.house && typeof s.house === 'object' ? s.house : {}; s.house = { on: Number.isInteger(h.on) && h.on > 0 ? Math.min(h.on, s.week) : s.pub && s.pub.on ? s.week : 0 }; }
+Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0 });
+Object.assign(LOCK, { public: 'The investment house opens when you own four hotels and are worth $8M.', buyouts: 'The investment house opens when you own four hotels and are worth $8M.' });
