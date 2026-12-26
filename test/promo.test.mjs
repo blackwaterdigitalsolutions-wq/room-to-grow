@@ -13,6 +13,10 @@ test('campaigns build, fade when stopped and then go, and never fade slower than
   assert.ok(G.setPromo(s, h, 'board', 2)); assert.equal(G.setPromo(s, h, 'board', 2), false); const seen = []; for (let i = 0; i < 30; i++) { G.promoWeek(s); seen.push(h.promo.board.r); } assert.ok(seen.every((x, i) => !i || x >= seen[i - 1]) && Math.abs(seen.at(-1) - .8) < .03);
   G.setPromo(s, h, 'board', 0); assert.equal(G.promoCost(s, h), 0); assert.ok(G.promoPull(s, h) > 0, 'people still remember it'); for (let i = 0; i < 40; i++) G.promoWeek(s); assert.equal(h.promo.board, undefined);
 });
+test('a bad story is forgotten as fast as a good one', () => {
+  const weeks = r => { const s = copy(mid), h = G.mine(s)[0]; h.promo = { writer: { l: 0, r, w: s.week, n: 0 } }; let n = 0; while (h.promo.writer && n < 200) { G.promoWeek(s); n++; } return n; };
+  assert.equal(weeks(-.8), weeks(.8)); assert.ok(weeks(-.8) < 60);
+});
 test('each campaign has its own rule: weddings need a venue, a worn hotel gets a bad story, deals and platforms take a cut', () => {
   const s = copy(mid), h = G.mine(s)[0]; h.am = []; const none = G.promoFit(s, h, 'wedding'); h.am = ['garden']; assert.ok(G.promoFit(s, h, 'wedding') > none * 5);
   h.cond = 30; h.rep = 40; assert.ok(G.promoPlan(s, h, 'writer', 2).gross < 0); h.cond = 92; h.rep = 88; assert.ok(G.promoPlan(s, h, 'writer', 2).gross > 0);
