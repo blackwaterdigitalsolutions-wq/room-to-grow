@@ -11,11 +11,7 @@ const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'bui
 const menu_ = h => typeof extraMenu === 'function' && h.xt ? extraMenu(h) : [], garage = h => h.am.includes('park') && menu_(h).some(x => x[0] === 'park') ? AM.park.inc * amUp(h, 'park') * T[h.t].m : 0;
 function billWeek(s, h, free, q, n, cs) {
   h.past = h.past || newPast(h); // before this week is added to h.hist
-<<<<<<< HEAD
   const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
-=======
-  const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h))), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
->>>>>>> sweep-promo
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
   b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), shut: shut(h) ? 1 : 0 };
   h.bill0 = h.bill && h.bill.w === s.week - 1 ? h.bill : null; h.bill = b;
