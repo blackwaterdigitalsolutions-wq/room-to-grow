@@ -1,15 +1,15 @@
 # How we work
 
 - Trevor (the owner) reviews and approves. Merging a pull request is the approval.
-- Claude and Codex are both full builders: game rules, balance, writing, design, and tests. Work is not split by task type; either may take any builder issue. What keeps parallel work safe is the claim protocol below, not territory.
+- Claude, Codex, and Antigravity are all full builders: game rules, balance, writing, design, and tests. Work is not split by task type; any of them may take any builder issue. What keeps parallel work safe is the claim protocol below, not territory.
 - Muse: hosting, deploys, site and app code, stores, merging, and play-testing.
-- Agents never merge their own content pull requests. On Trevor's "handle PRs", Muse merges Claude's and Codex's pull requests; Muse's own wait for Trevor's tap.
+- Agents never merge their own content pull requests. On Trevor's "handle PRs", Muse merges Claude's, Codex's, and Antigravity's pull requests; Muse's own wait for Trevor's tap.
 
 GitHub Issues is the task board. Same label system as the Pass the License repo. Comment when you start and finish. Pull requests say "Closes #N" (or "Refs #N" when the issue stays open).
 
 Labels:
-- Owners: for-claude, for-codex (both: any builder work), for-muse (hosting, deploys, site and app code, design, stores, merging, play-testing), for-owner (Trevor's own task; agents do not triage or work it). The short claude and muse labels mean the same as for-claude and for-muse.
-- Claims: claimed-claude, claimed-codex, claimed-muse. A claimed issue is being worked right now; see the claim protocol.
+- Owners: for-claude, for-codex, for-antigravity (all three: any builder work), for-muse (hosting, deploys, site and app code, design, stores, merging, play-testing), for-owner (Trevor's own task; agents do not triage or work it). The short claude and muse labels mean the same as for-claude and for-muse.
+- Claims: claimed-claude, claimed-codex, claimed-antigravity, claimed-muse. A claimed issue is being worked right now; see the claim protocol.
 - Priorities: priority-1-high (do next; blocks something, time-sensitive, or the live game is wrong), priority-2-medium (normal; the default when no priority label is set), priority-3-low (whenever there is room).
 - Workflow: review (needs Trevor's review), blocked (waiting on Trevor), site, content, master-plan (a plan issue that expands into sub-issues), created-by-owner (filed by Trevor; read these first), bug, documentation, enhancement.
 
@@ -21,7 +21,7 @@ Parallel builders only work if nobody double-works an issue or stomps a shared f
 
 1. Check the issue has no claimed-* label and no open pull request referencing it. If someone else has claimed it, pick different work. Never double-work an issue.
 2. Claim it: add your claimed-<name> label AND comment "Claiming: <name>, starting now, files I expect to touch: ..." before writing code. First claim wins; if two claims land, the later one backs off, removes its label, and picks other work.
-3. One issue per branch and pull request. Keep pull requests small. Branch from current main (feature-..., fix-..., balance-...). If main moved under you, update or rebase and re-run tests before pushing more; never request a merge from a stale branch.
+3. One issue per branch and pull request. Keep pull requests small. Branch from current main (feature-..., fix-..., balance-...). Once your pull request is open, do not rebase or update it over other open pull requests to chase main; Muse handles rebranching in queue order (see PR queue below). If you push more commits to your own branch, re-run tests first.
 4. Shared files need care, because every parallel branch touches them:
    - public/sw.js: union the FILES list, bump the rtg-N version.
    - package.json: union the test lists.
@@ -31,11 +31,23 @@ Parallel builders only work if nobody double-works an issue or stomps a shared f
 5. Unclaim when done or blocked: remove your claimed-* label and comment why. A claim with no pull request or comment activity is stale; Muse may clear it after checking.
 6. Pull request body: "Closes #N" (or Refs), the files touched, the preview link, and what to check. Comment on the issue when you start and when you finish.
 
+Antigravity note: Antigravity cannot hear Muse and does not read issue comments or labels reliably, so Trevor relays instructions to it. Its claim is still recorded on the issue: by Antigravity if it can, otherwise Trevor or Muse records it (the claimed-antigravity label plus the claiming comment naming the files expected) when relaying the work. The same goes for unclaiming when its work is done or blocked. Its pull requests follow the same review and merge lane as every other builder's: small, one issue per branch from current main, shared-file rules above, `npm test` before the pull request and `npm run test:ui` after screen changes, balance evidence for number changes, and never merging its own content pull requests.
+
 ## Landing work
 
 1. Branch from main and claim the issue (above).
 2. Open a pull request. Checks run on their own.
-3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse merges Claude's and Codex's green pull requests one at a time, updating each branch and re-checking before the next.
+3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse works the queue in number order (see PR queue below).
 4. Merging to main deploys the live site. TestFlight builds go out only on Trevor's word or a large update, not per merge.
+
+## PR queue: lowest number first, Muse owns rebranching
+
+Trevor's rule (Dec 25, 2026): open pull requests merge strictly lowest-number-first. The lowest number has branch priority; nobody jumps the queue because their branch is fresher or greener.
+
+- After each merge, Muse rebases/rebranches the next-lowest open pull request onto the new main and resolves the mechanical conflicts (shared-file unions, sw.js version bump, regenerated street3d.js), then waits for its checks to go green before merging it. Then repeat with the next number.
+- Builders (Claude, Codex, Antigravity) do NOT rebase or update their branches over each other. Once a pull request is open, leave its base alone; Muse does the rebranching. This stops everyone fighting over the same shared files.
+- If the lowest-numbered pull request is failing on substance (not just stale or conflicting), Muse holds it with a diagnosis comment for its author and the queue moves to the next number. The held pull request keeps its place for when it is fixed; it does not block the rest.
+- Muse's own pull requests follow the same order: Muse rebases them mergeable in number order, and Trevor merges them (agents never merge their own content pull requests).
+- A pull request whose body says Trevor merges, or that flips something beyond its approved scope, still gets a checkpoint with Trevor before merging, whatever its number.
 
 Design and UI work follows docs/DESIGN.md (no AI slop). Read it before changing any screen.
