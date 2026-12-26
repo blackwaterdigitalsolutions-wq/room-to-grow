@@ -81,8 +81,8 @@ const thingVal = (s, k) => { if (k === 'team') return Math.round(clubOwn(s) * cl
 const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
-const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
-const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
+const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s) + estateWorth(s)) : 0;
+const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
 function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
 const divMax = s => s.hold || broken(s) ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
@@ -95,9 +95,9 @@ function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.
 function buyThing(s, k) { if (k === 'team') return buyClub(s); const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') { s.me.rec = [0, 0]; s.me.club = freshClub(); } return true; }
 function meWeek(s) {
-  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; m.cash -= estateUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
   m.glow *= .97; m.fame = fameOf(s);
-  homesWeek(s); clubWeek(s);
+  homesWeek(s); clubWeek(s); estateWeek(s);
   if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
   if (m.cash < 0 && Object.keys(m.port).length) { for (const y of Object.keys(m.port)) if (m.cash < 0) trade(s, y, -1e12); say(s, 'You were short on personal cash, so your broker sold some shares.', 'bad'); }
   while (m.cash < 0 && m.art.length) sellArt(s, 0);

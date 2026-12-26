@@ -1,0 +1,199 @@
+// Room to Grow: Your estate cutaway view (#215). Drawing only: rules live in estate.js.
+// Echoes the hotel interior cutaway style with warm walls, timber floors, rugs, frames, and your real cars, craft and art.
+TABS.estate = U => {
+  const { sec, btn, usd, wks, figs } = U;
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/[<>"']/g, '');
+
+  const box = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
+  const roomShell = (x, y, w, h, wall, floor, title, lv, wLeft) => {
+    const label = lv > 0 ? `${title} Lv ${lv}` : title;
+    const badge = wLeft > 0 ? `<rect x="${x + w - 62}" y="${y + 4}" width="58" height="12" rx="3" fill="#b86b24"/><text x="${x + w - 33}" y="${y + 13}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">BUILDING</text>` : '';
+    return `<g>${box(x, y, w, h, wall)}${box(x, y + h - 18, w, 18, floor)}<path d="M${x} ${y + h - 18}h${w}" stroke="#6b4a33" stroke-width="1.5"/>` +
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#3b2f26" stroke-width="2.5"/>` +
+      `<text x="${x + 6}" y="${y + 13}" font-size="8.5" font-weight="800" fill="#2d2620">${esc(label)}</text>${badge}</g>`;
+  };
+
+  const drawHall = (x, y, w, h, r, S) => {
+    let g = roomShell(x, y, w, h, '#f0dfc4', '#a87b4c', 'Main hall', r.doneLv || 1, r.w);
+    // Warm tall window, chandelier, rug, portrait
+    g += box(x + 10, y + 20, 32, 42, '#fff') + box(x + 13, y + 23, 26, 36, 'var(--s2)');
+    g += `<path d="M${x + 26} ${y + 23}v36M${x + 13} ${y + 41}h26" stroke="#fff" stroke-width="2"/>`;
+    // Staircase
+    g += `<path d="M${x + w - 42} ${y + h - 18}v-12h10v-10h10v-10h10v-10h12v42z" fill="#8b6240" opacity=".8"/>`;
+    // Rug
+    g += `<rect x="${x + 36}" y="${y + h - 15}" width="${w - 80}" height="10" rx="2" fill="#9c3528" opacity=".8"/>`;
+    // Chandelier
+    g += `<path d="M${x + w / 2} ${y}v14" stroke="#6b4a33" stroke-width="1.5"/><path d="M${x + w / 2 - 14} ${y + 18}q14 7 28 0" fill="none" stroke="#d9a441" stroke-width="2"/>`;
+    g += `<circle cx="${x + w / 2 - 11}" cy="${y + 16}" r="2.2" fill="#ffe28a"/><circle cx="${x + w / 2}" cy="${y + 19}" r="2.2" fill="#ffe28a"/><circle cx="${x + w / 2 + 11}" cy="${y + 16}" r="2.2" fill="#ffe28a"/>`;
+    // Owner portrait in gold frame
+    const px = x + Math.round(w / 2 - 18), py = y + 28;
+    g += box(px - 3, py - 3, 42, 42, '#b98f3c', 'rx="2"') + box(px, py, 36, 36, '#f7f0df');
+    g += `<svg x="${px}" y="${py}" width="36" height="36" viewBox="0 0 60 60">${youFace(S.founder, 60).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>`;
+    return g;
+  };
+
+  const drawWing = (x, y, w, h, r) => {
+    let g = roomShell(x, y, w, h, '#e8d7c5', '#9e7348', 'Living wing', r.doneLv, r.w);
+    // Bookshelf
+    g += box(x + 12, y + 22, 34, 52, '#6b4a33');
+    for (let row = 0; row < 3; row++) {
+      const by = y + 28 + row * 15;
+      g += `<path d="M${x + 14} ${by + 11}h30" stroke="#4a3120" stroke-width="2"/>`;
+      g += box(x + 16, by, 5, 10, '#c93a26') + box(x + 22, by + 2, 5, 8, '#2f7f86') + box(x + 28, by, 6, 10, '#d9a441') + box(x + 35, by + 1, 6, 9, '#5f8a62');
+    }
+    // Hearth / fireplace
+    const fx = x + w - 52;
+    g += box(fx, y + 36, 40, 38, '#7a726a', 'rx="2"') + box(fx + 9, y + 48, 22, 26, '#2b221e', 'rx="8"');
+    g += `<path d="M${fx + 14} ${y + 72}q6-18 12 0z" fill="#e8742c"/><path d="M${fx + 17} ${y + 72}q3-10 6 0z" fill="#ffd34d"/>`;
+    // Sofa & lamp
+    const sx = x + 56, sy = y + h - 34;
+    g += box(sx, sy, 58, 16, '#2f7f86', 'rx="4"') + box(sx + 4, sy - 9, 50, 11, '#3b959e', 'rx="3"');
+    g += box(sx + 10, sy - 11, 12, 8, '#f0dfc4', 'rx="2"') + box(sx + 36, sy - 11, 12, 8, '#f0dfc4', 'rx="2"');
+    g += `<rect x="${x + 64}" y="${y + h - 13}" width="46" height="8" rx="2" fill="#b86b42" opacity=".7"/>`;
+    return g;
+  };
+
+  const drawGarage = (x, y, w, h, r) => {
+    let g = roomShell(x, y, w, h, '#d7dde0', '#737d82', 'Garage', r.doneLv, r.w);
+    const bays = Math.max(2, r.cap || 2), show = Math.min(bays, 4);
+    const gap = Math.floor((w - 16) / show);
+    for (let i = 0; i < show; i++) {
+      const bx = x + 8 + i * gap, k = r.items[i];
+      g += `<rect x="${bx + 2}" y="${y + 22}" width="${gap - 6}" height="${h - 42}" fill="none" stroke="#9aa5aa" stroke-width="1" stroke-dasharray="3 2" rx="2"/>`;
+      if (k && AUTO[k]) {
+        g += `<g transform="translate(${bx + Math.max(2, (gap - 66) / 2)} ${y + h - 42}) scale(.72)">${AUTO[k]()}</g>`;
+      } else {
+        g += `<text x="${bx + gap / 2 - 1}" y="${y + h - 32}" text-anchor="middle" font-size="7" fill="#5e686d">Empty bay</text>`;
+      }
+    }
+    if (r.items.length > show) {
+      g += `<text x="${x + w - 8}" y="${y + 13}" text-anchor="end" font-size="7.5" font-weight="700" fill="#2d2620">+${r.items.length - show} more</text>`;
+    }
+    return g;
+  };
+
+  const drawGallery = (x, y, w, h, r) => {
+    let g = roomShell(x, y, w, h, '#f4efe6', '#8d6642', 'Gallery', r.doneLv, r.w);
+    const slots = Math.min(4, Math.max(2, r.cap || 4));
+    const sw = Math.floor((w - 20) / slots);
+    for (let i = 0; i < slots; i++) {
+      const fx = x + 10 + i * sw, fy = y + 24, fw = sw - 8, fh = 42, a = r.items[i];
+      if (a) {
+        g += box(fx, fy, fw, fh, '#b98f3c', 'rx="1"') + box(fx + 3, fy + 3, fw - 6, fh - 6, '#fff');
+        g += `<svg x="${fx + 3}" y="${fy + 3}" width="${fw - 6}" height="${fh - 6}" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid slice">${piece(a)}</svg>`;
+      } else {
+        g += `<rect x="${fx + 2}" y="${fy + 2}" width="${fw - 4}" height="${fh - 4}" fill="none" stroke="#c7b89c" stroke-width="1" stroke-dasharray="3 2" rx="2"/>`;
+        g += `<text x="${fx + fw / 2}" y="${fy + fh / 2 + 3}" text-anchor="middle" font-size="7" fill="#8b7d65">Open wall</text>`;
+      }
+    }
+    if (r.items.length > slots) {
+      g += `<text x="${x + w - 8}" y="${y + 13}" text-anchor="end" font-size="7.5" font-weight="700" fill="#2d2620">+${r.items.length - slots} more</text>`;
+    }
+    return g;
+  };
+
+  const drawDeck = (x, y, w, h, r) => {
+    let g = roomShell(x, y, w, h, 'var(--s2)', '#4898a6', 'Boathouse and pad', r.doneLv, r.w);
+    // Pier strip
+    g += box(x, y + h - 22, w, 5, '#8a5d38');
+    const slots = Math.min(3, Math.max(1, r.cap || 1));
+    const sw = Math.floor((w - 16) / slots);
+    for (let i = 0; i < slots; i++) {
+      const bx = x + 8 + i * sw, k = r.items[i];
+      if (k && CRAFT[k]) {
+        const sc = k === 'jet' ? .36 : k === 'yacht' ? .38 : .52;
+        const dy = k === 'jet' ? y + 26 : y + 32;
+        g += `<g transform="translate(${bx + 4} ${dy}) scale(${sc})">${CRAFT[k]()}</g>`;
+      } else {
+        g += `<text x="${bx + sw / 2}" y="${y + h - 30}" text-anchor="middle" font-size="7" fill="#1d444d">Open berth</text>`;
+      }
+    }
+    return g;
+  };
+
+  const drawGarden = (x, y, w, h, r) => {
+    let g = roomShell(x, y, w, h, 'var(--s1)', '#5e9664', 'Grounds and garden', r.doneLv, r.w);
+    // Clipped hedges, fountain, stone path, lamps
+    g += `<ellipse cx="${x + w / 2}" cy="${y + h - 22}" rx="28" ry="8" fill="#dfe6e6" stroke="#8a9ba0" stroke-width="1.5"/>`;
+    g += `<ellipse cx="${x + w / 2}" cy="${y + h - 23}" rx="21" ry="5" fill="#5fb3bd"/>`;
+    g += `<path d="M${x + w / 2} ${y + h - 23}v-14M${x + w / 2 - 7} ${y + h - 33}q7-9 14 0" fill="none" stroke="#eef8fa" stroke-width="1.8" stroke-linecap="round"/>`;
+    g += `<circle cx="${x + 26}" cy="${y + h - 26}" r="14" fill="#467a4e"/><circle cx="${x + 48}" cy="${y + h - 22}" r="10" fill="#538f5b"/>`;
+    g += `<circle cx="${x + w - 26}" cy="${y + h - 26}" r="14" fill="#467a4e"/><circle cx="${x + w - 48}" cy="${y + h - 22}" r="10" fill="#538f5b"/>`;
+    g += `<path d="M${x + 80} ${y + h - 18}v-18M${x + w - 80} ${y + h - 18}v-18" stroke="#3b2f26" stroke-width="2"/>`;
+    g += `<circle cx="${x + 80}" cy="${y + h - 38}" r="4" fill="#ffe28a"/><circle cx="${x + w - 80}" cy="${y + h - 38}" r="4" fill="#ffe28a"/>`;
+    return g;
+  };
+
+  const mansionSvg = (v, S) => {
+    const built = v.rooms.filter(r => r.lv > 0);
+    const byKey = Object.fromEntries(built.map(r => [r.k, r]));
+    const W = 380;
+    const rows = [];
+    if (byKey.wing || byKey.gallery) rows.push([byKey.wing, byKey.gallery].filter(Boolean));
+    rows.push([byKey.hall, byKey.garage].filter(Boolean));
+    if (byKey.deck || byKey.garden) rows.push([byKey.deck, byKey.garden].filter(Boolean));
+    const rh = 94, roof = 28, H = roof + rows.length * rh + 12;
+    let body = `<defs><linearGradient id="est-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient></defs>`;
+    body += `<rect width="${W}" height="${H}" fill="url(#est-sky)" rx="8"/>`;
+    // Roofline
+    body += `<path d="M12 ${roof}L${W / 2} 6L${W - 12} ${roof}z" fill="#6b3e2e" stroke="#3b2f26" stroke-width="2"/>`;
+    body += `<rect x="12" y="${roof}" width="${W - 24}" height="4" fill="#3b2f26"/>`;
+    const drawers = { hall: drawHall, wing: drawWing, garage: drawGarage, gallery: drawGallery, deck: drawDeck, garden: drawGarden };
+    rows.forEach((row, ri) => {
+      const y = roof + 4 + ri * rh;
+      const cw = Math.floor((W - 36) / row.length);
+      row.forEach((r, ci) => {
+        const x = 18 + ci * cw;
+        body += drawers[r.k](x, y, cw, rh, r, S);
+      });
+    });
+    return `<svg class="est-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(v.name)} cutaway">${body}</svg>`;
+  };
+
+  const roomRow = r => {
+    const status = r.w > 0
+      ? `<span class="soft">Builders in (${wks(r.w)})</span>`
+      : r.lv >= 3
+        ? '<span class="good">Max level</span>'
+        : btn(r.lv === 0 ? `Build, ${usd(r.cost)}` : `Level ${r.next}, ${usd(r.cost)}`, 'estbuild', r.k, !!r.why);
+    const detail = r.cap && r.doneLv > 0
+      ? ` Shows ${r.items.length} of ${r.cap}.`
+      : '';
+    const stats = r.doneLv > 0
+      ? ` Level ${r.doneLv}, +${r.fame} fame, ${usd(r.up)}/wk upkeep.`
+      : '';
+    return `<div class="est-row"><div><b>${esc(r.n)}</b><span class="soft">${esc(r.d)}${detail}${stats}</span></div><div class="est-act">${status}</div></div>`;
+  };
+
+  const html = () => {
+    const S = U.S, v = estateView(S);
+    if (!v.on) {
+      return `${sec('home', 'Your estate', usd(v.land))}<p class="soft">Buy hillside land with your personal cash and build a mansion room by room. Shows your cars, art, boats and jet.</p>${btn(`Buy estate land, ${usd(v.land)}`, 'estbuy', '', !v.canBuy)}`;
+    }
+    const showFigs = figs([
+      ['Estate value', usd(v.worth)],
+      ['Fame', '+' + v.fame],
+      ['Upkeep', usd(v.upkeep) + '/wk'],
+    ]);
+    return `${sec('home', v.name, `${usd(v.worth)}`)}${mansionSvg(v, S)}${showFigs}<p class="soft hint">Cars park in the garage, art hangs in the gallery, and boats and the jet rest at the boathouse. Selling an item removes it from the house.</p><div class="est-list">${v.rooms.map(roomRow).join('')}</div>`;
+  };
+
+  return {
+    html,
+    act: {
+      estbuy: () => {
+        if (buyEstate(U.S)) {
+          U.S.fresh = [];
+          U.sfx.deal();
+          U.banner('Your estate', 'The main hall is ready. Build more rooms whenever you like.');
+        }
+      },
+      estbuild: k => {
+        if (buildEstateRoom(U.S, k)) {
+          U.S.fresh = [];
+          U.sfx.up();
+        }
+      },
+    },
+  };
+};
