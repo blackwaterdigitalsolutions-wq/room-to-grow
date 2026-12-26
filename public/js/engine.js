@@ -98,7 +98,7 @@ function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.
 const weight = (s, h, r) => cap(h) ? segs(h, r).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b + promoPull(s, h)) * extraPull(h) * regPull(s, h) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + (owns(s, 'team') && h.d < 3 ? clubDraw(s) : 0)) : h.flag ? 1.06 + s.brand.str * .001 : 1) : 0;
 function alloc(s, d, noise, sub) {
   const hs = s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7;
-  let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d);
+  let left = D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d) * yoursDem(s, d);
   const w = hs.map(h => weight(s, h, sub && sub.id === h.id ? sub.rate : rt(s, h))), n = hs.map(() => 0);
   for (let p = 0; p < 3; p++) {
     const tot = w.reduce((a, x, i) => a + (n[i] < cap(hs[i]) ? x : 0), out); if (tot === out) break;
@@ -390,7 +390,7 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
-  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); brandsWeek(s);
+  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); yoursWeek(s); brandsWeek(s);
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
@@ -437,7 +437,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); brandsStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }

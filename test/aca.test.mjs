@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
+import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s));
-let grown; for (let i = 0; i < 60; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 110).s; if (G.mine(grown).length > 2 && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
+const grown = ready({ seed: 3, week: 110, hotels: 3, city: 0, cash: 5e6, cond: 80, rep: 65 });
 const firm = (hr = 2) => { const s = copy(grown); s.hq.lv = 2; s.hq.floors = []; s.hq.dept.hr = hr; s.co.you.cash = 5e6; s.crew.run = 0; return s; }, open = hr => { const s = firm(hr); assert.ok(G.openAca(s)); return s; };
 const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.week++; G.acaWeek(s); } }, lead = (s, h, r, k = 4) => { h.crew = { ...h.crew, [r]: { r, name: 'Ada Lovelorn', face: 5, k, pay: 300, mood: 70, since: 1, weeks: 20 } }; return h.crew[r]; };
 

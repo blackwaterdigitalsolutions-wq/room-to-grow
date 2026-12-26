@@ -1,7 +1,8 @@
 // The cities in 3D. Draws what ui.js tells it, and holds no rules. Each city is one file in models/cities, loaded the first time it is visited. "npm run street" packs it all.
 import * as T from 'three';
 import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
-import { COL, ROW, WEST, CITY_COL, clamp, random, bag, mergeGeometries } from './tools.js';
+import { COL, ROW, WEST, CITY_COL, clamp, random, bag, pools, mergeGeometries } from './tools.js';
+import { gate } from './gates.js';
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
 
@@ -96,6 +97,7 @@ export async function create({ calm, onReady, onSlow }) {
     lot(h, G) { const g = (kept['lot' + def.lot] = kept['lot' + def.lot] || lotModel(def.lot)).clone(); g.position.x = PLOT.x; G.add(g); if (h.next) neighbors(G, h.next); },
     hq(h, G) { const g = make(['', 'officeShop', 'officeFloor', h.own ? 'towerOwn' : 'towerRent'][h.lv]); dress(g, h.who); G.add(g); if (h.show) moment(h, G, 20, 20.6, 1.15); },
     gift(h, G) { const g = h.k === 'school' ? schoolModel() : make(h.k === 'wing' ? 'hospital' : 'library'); dress(g, h.who); G.add(g); },
+    gate(h, G) { const { group, lit } = gate(FILES[at] || 'avalon', def.plan.lots, h); G.add(group); const p = pools(G, lit, .5); p.name = 'pool'; p.userData.own = 1; },
     green(h, G) { if (def.green) { const k = new Kit(); def.green(k); G.add(k.done('green')); return; } const k = new Kit(); k.box(34, .1, 32, 0, 0, 0, '#79bd58').box(34, .06, 2.4, 0, .1, 4, '#e4d6b5').box(2.4, .06, 32, 0, .1, 0, '#e4d6b5').cyl(4, 4, .08, 0, .1, 4, '#e4d6b5', 20); G.add(k.done('green')); for (const [x, z] of [[-12, -9], [-7, -4], [9, -10], [13, -3], [-13, 11], [12, 11]]) again(x === 9 ? 'pine' : 'tree', x, z, 0, G, .1); again('bench', -6, 7.4, Math.PI, G, .1); again('bench', 6, 7.4, Math.PI, G, .1); },
     park(h, G) { again('fountain', 0, 0, 0, G, 0); for (const [x, z] of [[-14, -8], [14, -8], [-14, 9], [14, 9], [0, -13]]) again('tree', x, z, 0, G, 0); again('bench', -6, 9, 0, G, 0); again('bench', 8, 9, 0, G, 0); }
   };
@@ -105,7 +107,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (t.G) { scene.remove(t.G); drop(t.G); t.G.traverse(m => { if (m.userData.own) m.geometry.dispose(); }); } t.G = G; t.built = t.look; t.occ = -1; scene.add(G);
     const b = G.getObjectByName('hotel') || G; box.setFromObject(b); t.top = Math.min(box.max.y, 110); t.tall = box.clone(); box.setFromObject(G); t.all = box.clone(); t.all.max.y = Math.min(t.all.max.y, 7); lamps(G); dirty = shade = true;
   }
-  const lamps = (G, on = !!night) => G.traverse(m => { if (m.name === 'lit') m.visible = on; });
+  const lamps = (G, on = !!night) => G.traverse(m => { if (m.name === 'lit' || m.name === 'pool') m.visible = on; });
   function data(d) {
     here = d.city; if (!defs[here]) { load(here); return; }
     const moved = d.city !== at || !cities[at]; if (moved) { for (const t of things.values()) { if (t.G) t.G.visible = false; if (t.btn) { t.btn.remove(); t.btn = null; } } queue = []; things = sets[d.city] = sets[d.city] || new Map(); enter(d.city); mood = ''; for (const t of things.values()) if (t.G) t.G.visible = true; fly = null; vel = [0, 0]; shade = true; }
@@ -114,6 +116,7 @@ export async function create({ calm, onReady, onSlow }) {
     for (const l of d.lots) { const [cx, cz, ry] = cell(...l), [x, z] = aside(cx, cz, ry), next = nextTo(...l); turn(add(l.join(), 'lot', x, z, { l, next }, 'lot' + next, off.has('sale') && d.lotOn !== l.join() ? null : { a: 'lot', v: l.join(), name: 'Lot', say: d.lotSay[l[0] % 3], cls: 'lot', on: d.lotOn === l.join(), rank: 4 }), cx, cz, ry); }
     if (d.hq) { const [hx, hz, hr] = def.plan ? def.plan.hq : [WEST + (d.hq.lv ? 0 : 2), ROW(3), 0]; turn(add('hq', d.hq.lv ? 'hq' : 'park', hx, hz, d.hq, JSON.stringify([d.hq.lv, d.hq.own, d.hq.who.color, d.hq.who.company, d.hq.who.mark.d, d.hq.show]), d.hq.lv && !off.has('you') ? { a: 'go', v: 'money', name: d.hq.name, say: d.hq.name + ', your office', cls: 'place', rank: 3 } : null), hx, hz, hr); }
     const spots = def.gifts(block); for (const k in spots) if (!d.gifts.some(g => g.k === k)) turn(add('gift' + k, 'green', spots[k][0], spots[k][1], 0, 'green', null), ...spots[k]); for (const g of d.gifts) turn(add('gift' + g.k, 'gift', spots[g.k][0], spots[g.k][1], g, JSON.stringify([g.k, g.who.company]), { name: g.name, cls: 'plain', rank: 5 }), ...spots[g.k]);
+    for (const g of d.own || []) add('gate' + g.d, 'gate', 0, 0, g, JSON.stringify(g), null);
     const places = def.spots(block); for (const p of d.places) { const spot = places[p.k]; if (!spot) continue; live.add(p.k); if (!things.has(p.k)) things.set(p.k, {}); Object.assign(things.get(p.k), { key: p.k, kind: 'place', built: 1, look: 1, x: spot[0], z: spot[1], top: spot[2], tag: off.has('place') ? null : { a: p.a, v: p.v, name: p.name, say: p.say, cls: 'place', rank: 3 }, all: new T.Box3(new T.Vector3(spot[0] - (wideOf[p.k] || 20), 0, spot[1] - 13), new T.Vector3(spot[0] + (wideOf[p.k] || 20), 14, spot[1] + 13)) }); }
     for (const [key, t] of things) if (!live.has(key)) { if (t.G) { scene.remove(t.G); drop(t.G); shade = true; } if (t.btn) t.btn.remove(); things.delete(key); }
     queue = queue.filter(t => things.get(t.key) === t);
@@ -183,6 +186,13 @@ export async function create({ calm, onReady, onSlow }) {
     for (const k of keys) { const x = view(t.want, k), key = keyOf(x), on = x.id === now, url = shots.get(key); show(k, url || '', on); if (!url) film.push(() => { const url = shoot(x); shots.set(key, url); if (shots.size > 40) shots.delete(shots.keys().next().value); show(k, url, on); }); } wake(); return true;
   }
 
+  // ---------- a clean picture of the view, for the postcard: the same camera on a bigger canvas, with no ring around anything ----------
+  function shot(w, h) {
+    if (!ready || here !== at || !W) return null; const was = ring.visible, c = document.createElement('canvas'); c.width = w; c.height = h; fly = null; vel = [0, 0];
+    while (queue.length) build(queue.shift()); ring.visible = false; R.setPixelRatio(1); R.setSize(w, h, false); aim(); paint(0); c.getContext('2d').drawImage(canvas, 0, 0, w, h);
+    ring.visible = was; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); paint(0); return c;
+  }
+
   // ---------- drawing ----------
   let then = 0, slow = 0, frames = 0, still = false, guard = true;
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if (t.kind === 'hotel' && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
@@ -197,5 +207,5 @@ export async function create({ calm, onReady, onSlow }) {
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onSlow(); });
   el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
-  return { el, data, look, pics, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
+  return { el, data, look, pics, shot, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }
