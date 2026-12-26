@@ -1,3 +1,6 @@
+// how to say that something is on a street: downtown, on Airport Road, in the Old Village
+const SAY_ST = { Downtown: 'downtown', Waterfront: 'on the waterfront', 'Highway Exit': 'by the highway exit', 'Old Village': 'in the Old Village', Slopeside: 'at Slopeside', 'Station Quarter': 'in the Station Quarter', 'Financial District': 'in the Financial District', 'Embassy Park': 'at Embassy Park', Lakeshore: 'on the lakeshore', 'Ferry Landing': 'at Ferry Landing', Pinewood: 'in Pinewood', 'Aurora Point': 'at Aurora Point', 'Harbor Steps': 'by the Harbor Steps', 'Weather Station': 'by the Weather Station', 'Market Cross': 'at Market Cross', Boardwalk: 'on the Boardwalk', 'Lagoon Side': 'by the lagoon', 'Cathedral Close': 'in Cathedral Close', Bayfront: 'on the bayfront', 'Lighthouse End': 'at Lighthouse End', 'Exchange Place': 'at Exchange Place', 'Theater Quarter': 'in the Theater Quarter' };
+const onSt = d => SAY_ST[D[d].name] || `on ${D[d].name}`;
 // Room to Grow: the cities after the first three. Data only. Every one is open from the first week.
 // Saves store cities and streets by position, so add new ones at the end and never move or remove one.
 // fee: what an office costs. look: the drawn street it borrows until it has its own, 0 sea, 1 snow, 2 city. fest: festivals on each street.

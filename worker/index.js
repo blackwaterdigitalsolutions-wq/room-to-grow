@@ -65,6 +65,9 @@ export async function saveSync(req, env) {
   if (!(Number(req.headers.get('content-length')) <= SAVE_MAX) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
   let b = null; try { b = await req.json(); } catch { /* bad JSON */ }
   if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isFinite(b.base)) return new Response('Bad request', { status: 400 });
+  // only games go in here: up to three slots, each empty or a game with a week
+  const slots = b.data.slots, game = s => s === null || s && typeof s === 'object' && Number.isFinite(s.week);
+  if (!slots || typeof slots !== 'object' || !Object.keys(slots).every(k => /^[123]$/.test(k) && game(slots[k]))) return new Response('Bad request', { status: 400 });
   const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
   if (row && row.updated !== b.base) return Response.json({ updated: row.updated }, { status: 409 });
   const updated = Date.now();

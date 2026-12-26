@@ -58,3 +58,7 @@ test('Story wealth milestones use capped appraisals while classic keeps its orig
     assert.equal(G.GO[29].t, "Put your brand on another owner's hotel");
   }
 });
+test('the goal card says when the work it asked for is under way', () => {
+  const s = G.newGame(4), h = G.mine(s)[0]; assert.match(G.goalHint(s, 0), /Improve/); assert.ok(G.doWork(s, h, 'refresh')); assert.match(G.goalHint(s, 0), /under way at Starlite, with 4 weeks left/); h.work.w = 1; assert.match(G.goalHint(s, 0), /1 week left/);
+  h.work = null; s.co.you.cash = 1e6; assert.ok(G.doWork(s, h, 'amen', 'bfast')); assert.match(G.goalHint(s, 2), /under way/); assert.doesNotMatch(G.goalHint(s, 0), /under way/);
+});

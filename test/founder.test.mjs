@@ -14,3 +14,12 @@ test('your name and company show on the rich list and survive a reload, and noth
   const a = G.newGame(9), b = G.newGame(9); G.setFounder(a, { n: 'Nora Marsh', co: 'Harborline', p: 3, logo: 'key', c: 'teal' }); const you = G.richList(a).find(x => x.you); assert.equal(you.n, 'Nora Marsh'); assert.match(you.w, /Harborline/);
   for (let i = 0; i < 30; i++) for (const s of [a, b]) { if (s.ev) G.resolve(s, 0); G.step(s); } assert.equal(G.stake(a), G.stake(b)); assert.equal(a.seed, b.seed); assert.deepEqual(G.migrate(copy(a)).founder, a.founder);
 });
+test('every logo and color on offer can be drawn, reads on a sign, and matches no rival', async () => {
+  const { readFileSync } = await import('node:fs'), { runInNewContext } = await import('node:vm'), read = f => readFileSync(new URL('../public/js/' + f, import.meta.url), 'utf8');
+  const { LOGOS, COLORS, LOGO, TINT, OWN, MARKS } = runInNewContext(read('founder.js') + read('art.js').split('const coMark')[0] + ';({ LOGOS, COLORS, LOGO, TINT, OWN, MARKS })', { performance });
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((a, c, i) => a + c * [.2126, .7152, .0722][i], 0), ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  assert.equal(Object.keys(LOGOS).join(), Object.keys(LOGO).join()); assert.equal(Object.keys(COLORS).join(), Object.keys(TINT).join()); assert.equal(new Set(Object.values(LOGO)).size, Object.keys(LOGO).length);
+  for (const k in TINT) { assert.ok(ratio(TINT[k][0], '#ffffff') >= 4.5, k + ' under white'); assert.ok(ratio(TINT[k][1], '#ffd34d') >= 4.5, k + ' on gold'); for (const o in OWN) if (o !== 'you') assert.notEqual(TINT[k][0], OWN[o]); }
+  for (const k in LOGO) { assert.match(LOGO[k], /^M[-\d.\sMLHVCQSATZmlhvcqsatz]+z$/, k); for (const o in MARKS) if (o !== 'you') assert.notEqual(LOGO[k], MARKS[o]); }
+  for (const logo of Object.keys(LOGOS)) for (const c of Object.keys(COLORS)) { const s = G.newGame(5); G.setFounder(s, { logo, c }); const f = G.migrate(copy(s)).founder; assert.deepEqual([f.logo, f.c], [logo, c]); }
+});
