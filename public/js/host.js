@@ -51,6 +51,28 @@ const HOST = (() => {
   // the player took the synced games. Only now does this device count as up to date
   const took = (updated, code) => { if (code) setSyncCode(code); set('rtg-sync-base', updated); };
   const syncDelete = () => syncCall('DELETE', syncCode());
+  // ---------- iCloud: the player's own storage, only in the iPhone and iPad app (ios/App/App/CloudSave.swift) ----------
+  // Every save gets a new rev. If iCloud holds one this device does not know, another device saved since, and the player chooses
+  const CK = APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CloudSave;
+  // revs sent since the last answer. One of them may have arrived even though the answer got lost
+  const sent = () => { try { return JSON.parse(get('rtg-cloud-sent')) || []; } catch (e) { return []; } };
+  let turn = 0; // goes up when saving is turned off, so a save still on its way does not turn it back on
+  const cloud = CK ? {
+    on: () => get('rtg-cloud') === 'on',
+    at: () => +get('rtg-cloud-at') || 0,
+    async load() { const r = await CK.load(); if (r.none) return null; let data = null; try { data = JSON.parse(r.data); } catch (e) { } return { rev: r.rev, at: r.at, data }; },
+    // over: the rev the player chose to replace, or 'new' when iCloud is empty
+    async push(data, over) {
+      const rev = newCode().slice(4), was = turn, mine = get('rtg-cloud-rev') || '', out = over ? [] : sent(); set('rtg-cloud-sent', JSON.stringify([...out, rev].slice(-200)));
+      const r = await CK.save({ data: JSON.stringify(data), rev, known: [over || mine, ...out].filter(Boolean), create: !!over || !mine });
+      if (was !== turn) return r;
+      if (r.clash || r.gone) set('rtg-cloud-sent', JSON.stringify(out)); else cloud.took(rev, r.at);
+      return r;
+    },
+    took(rev, at) { set('rtg-cloud-rev', rev); set('rtg-cloud-sent', '[]'); set('rtg-cloud-at', at); set('rtg-cloud', 'on'); },
+    off() { turn++; set('rtg-cloud', 'off'); set('rtg-cloud-rev', ''); set('rtg-cloud-sent', '[]'); },
+    remove: () => CK.remove(),
+  } : null;
   // ---------- pictures: the device's own share sheet, or a plain download. Nothing is uploaded ----------
   // only the file goes to the sheet, because a title or text beside it makes iPhones drop Save Image
   const canShare = f => { try { return !!navigator.canShare && navigator.canShare({ files: [f] }); } catch (e) { return false; } };
@@ -62,5 +84,5 @@ const HOST = (() => {
   let kept = false;
   function keep() { if (kept || APP) return; kept = true; const at = +get('rtg-keep') || 0; if (at && visit - at < 5 || !navigator.storage || !navigator.storage.persist) return; set('rtg-keep', visit); navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
   if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-  return { app: APP, canShare, sharePic, canSave, savePic, keep, event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
+  return { app: APP, canShare, sharePic, canSave, savePic, keep, event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, cloud, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();

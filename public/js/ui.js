@@ -40,9 +40,11 @@
   const syncData = () => ({ slots: Object.fromEntries(SLOTS.map(n => [n, n === slot ? S : read(n)])), slot });
   let syncBusy = false, incoming = null, syncAt = 0, syncT = 0;
   // a big game is hundreds of kilobytes, so playing on sends it at most every 20 seconds, and once more when you leave
-  const syncSoon = () => { if (!HOST.syncCode() || syncT) return; const wait = syncAt + 2e4 - Date.now(); if (wait <= 0) return syncNow(); syncT = setTimeout(() => { syncT = 0; syncNow(); }, wait); };
+  const cloudOn = () => !!HOST.cloud && HOST.cloud.on();
+  const syncSoon = () => { if (!(HOST.syncCode() || cloudOn()) || syncT) return; const wait = syncAt + 2e4 - Date.now(); if (wait <= 0) return syncNow(); syncT = setTimeout(() => { syncT = 0; syncNow(); }, wait); };
   const syncFail = e => e && e.status === 413 ? 'Your saved games are too big to sync. Delete a slot you have finished with, or use save codes.' : e && e.status === 429 ? 'Too many tries. Wait a minute and try again.' : 'Sync did not work. Check your connection and try again.';
   async function syncNow(manual) {
+    if (cloudOn()) return cloudNow();
     if (!HOST.syncCode() || syncBusy) return;
     if (raw('rtg-sync-hold')) { await 0; if (manual) tell('A game here would not open, so sync is waiting. Tap Get latest to bring back your last synced games. To sync what is here instead, delete the game that would not open.'); return; }
     syncBusy = true; syncAt = Date.now(); clearTimeout(syncT); syncT = 0;
@@ -90,11 +92,49 @@
     const n = SLOTS.includes(data.slot) && got[data.slot] ? data.slot : SLOTS.find(x => got[x]);
     enter(got[n], n); return true;
   }
+  const took_ = r => { if (r !== true) toast(r === 'storage' ? 'Sync could not restore all local saves. Keep this game open and copy its save code.' : 'Those games did not load. Nothing on this device changed.'); return r === true; };
   // the synced games replace the ones here, so ask first and say what is on each side
   const swap_ = (r, code) => {
     const at = o => Object.values(o).filter(Boolean).map(s => `week ${+s.week || 1}`).join(', '), there = at(r.data && r.data.slots || {}), here = at(syncData().slots); if (!there) return tell('Those games did not load.');
     incoming = { ...r, code }; ask('Replace the games on this device?', `Synced games: ${there}. On this device: ${here}. All three slots are replaced.`, [['Keep these games', 'x', ''], ['Use the synced games', 'syncyes', '']]);
   };
+  // ---------- iCloud, in the iPhone and iPad app: saves as you play. It never writes over another device's games without asking ----------
+  const CLOUD = {
+    account: 'iCloud is not signed in on this device. Sign in under Settings, then try again.',
+    full: 'Your iCloud storage is full, so your games are not being saved there. They are still saved on this device.',
+    network: 'No connection to iCloud right now. Your games are still saved on this device.',
+    other: 'iCloud did not answer. Your games are still saved on this device.',
+    unread: 'The games in iCloud would not open here. Update the game, then try again.',
+    gone: 'The copy in iCloud was deleted, or this device has a different Apple account now, so saving to iCloud is off. Your games are still on this device.',
+    clash: 'Another device saved different games to iCloud. Saving there waits until you choose.',
+    hold: 'A game here would not open, so saving to iCloud waits. You can bring back the games in iCloud.',
+    wait: 'Connecting to iCloud.',
+  };
+  let cloudBad = '', cloudAgain = false, cloudAsked = false;
+  const cloudText = () => cloudBad ? CLOUD[cloudBad] : cloudOn() ? HOST.cloud.at() ? `Last saved to iCloud ${new Date(HOST.cloud.at()).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : CLOUD.wait : 'Keeps a copy in your own iCloud, so your games come back on a new iPhone or iPad.';
+  const cloudIn = () => `<p class="soft hint" role="status">${cloudText()}</p>${cloudOn() && ['clash', 'hold'].includes(cloudBad) ? `<div class="row">${btn('Choose which games to keep', 'cloudpick')}</div>` : ''}`;
+  const cloudHtml = () => !HOST.cloud ? '' : HOST.syncCode() ? '<p class="soft">To save to iCloud instead of using a sync code, turn sync off below first.</p>' : `${toggle('Save to iCloud', 'cloud', cloudOn())}<div id="cloudline">${cloudIn()}</div>`;
+  const cloudSay = k => { cloudBad = k; const e = $('cloudline'); if (e) e.innerHTML = cloudIn(); }, cloudWhy = e => e && CLOUD[e.code] ? e.code : 'other';
+  // over: the copy in iCloud that the player chose to replace
+  async function cloudNow(over) {
+    if (syncBusy) { cloudAgain = true; return; }
+    if (raw('rtg-sync-hold')) return cloudSay('hold');
+    syncBusy = true; syncAt = Date.now(); clearTimeout(syncT); syncT = 0; cloudAgain = false; let bad = '';
+    try { const r = await HOST.cloud.push(syncData(), over); bad = r.gone ? 'gone' : r.clash ? 'clash' : ''; } catch (e) { bad = cloudWhy(e); }
+    syncBusy = false; if (bad === 'gone') { HOST.cloud.off(); toast('Saving to iCloud is off.'); }
+    cloudSay(bad); if (bad === 'gone') { if (open && tab === 'menu') draw(); } else if (bad === 'clash') { if (!cloudAsked) cloudPick(true); } else if (cloudAgain) cloudNow();
+  }
+  // what is in iCloud against what is here. quiet: nobody asked for it, so it never covers something else on the screen
+  async function cloudPick(quiet) {
+    const busy = () => quiet && (hold || $('dlg').open || S.ev || S.over); if (busy()) return;
+    let r; try { r = await HOST.cloud.load(); } catch (e) { return cloudSay(cloudWhy(e)); }
+    if (!r) { drop('rtg-sync-hold'); return cloudNow(cloudOn() ? '' : 'new'); }
+    if (busy()) return; const now = syncData(), plain = d => JSON.stringify(SLOTS.map(n => d.slots && d.slots[n] ? { ...d.slots[n], saved: 0 } : null));
+    if (!raw('rtg-sync-hold') && r.data && plain(r.data) === plain(JSON.parse(JSON.stringify(now)))) { HOST.cloud.took(r.rev, r.at); return cloudSay(''); }
+    const at = o => Object.values(o || {}).filter(Boolean).map(s => `week ${+s.week || 1}`).join(', '), there = at(r.data && r.data.slots); if (!there) return cloudSay('unread');
+    cloudAsked = true; incoming = r; cloudSay(cloudOn() ? 'clash' : '');
+    ask('Which games do you want to keep?', `In iCloud: ${there}. On this device: ${at(now.slots)}. The ones you keep replace the others, in all three slots.`, [['Use the games in iCloud', 'cloudtake', ''], ['Keep the games on this device', 'cloudkeep', ''], ['Decide later', 'x', '']]);
+  }
   // ---------- sound: the set Trevor chose, synthesized in js/sound.js ----------
   const sfx = { tap: () => SND.play('tap'), up: () => SND.play('week'), down: () => SND.play('no'), win: () => SND.play('goal'), bell: () => SND.play('page'), deal: () => SND.play('deal'), week: () => SND.play('week'), ribbon: () => SND.play('ribbon'), page: () => SND.play('page'), coin: () => SND.play('coin') };
   // ---------- pieces ----------
@@ -437,7 +477,7 @@
   };
   const pNews = () => ['Harbor Herald', `${paperHtml()}<h3 id="soonlist">Coming up</h3>${calHtml()}<h3>Recent news</h3>${S.feed.map(f => `<p class="say"><span class="soft">Week ${f.w}.</span> <span class="${f.k === 'bad' ? 'bad' : f.k === 'good' || f.k === 'goal' ? 'good' : ''}">${f.t}</span></p>`).join('')}`];
   const badgeHtml = () => `<h3>Badges, ${badges.length} of ${BADGE.length}</h3><p class="soft">You keep these across games.</p><div class="badges">${BADGE.map(([k, n, d]) => `<div class="${badges.includes(k) ? 'got' : ''}"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 9l3.300 7.200 7.700.8-5.800 5.200 1.700 7.700L20 26l-6.900 3.900 1.700-7.700L9 17l7.700-.8z"/></svg><p><b>${n}</b><br><span class="soft">${d}</span></p></div>`).join('')}</div>`;
-  const pMenu = () => ['Game menu', `<div class="row" style="margin-bottom:14px">${btn('Harbor Herald', 'tab', 'news')}${btn('Make a postcard', 'postcard')}</div><h3>Sound</h3>${toggle('Music', 'music', SND.musicOn())}${toggle('Sound effects', 'fx', SND.fxOn())}<h3 id="saves">Saved games</h3><p class="soft">${unsaved ? '<b class="bad">Your game is not being saved.</b> This device is out of space for it, or private browsing is on.' : `Games save themselves on this device.${HOST.app || HOST.syncCode() ? '' : ' Some browsers clear them if you stay away for a week or more. Turn on sync below to keep a copy.'}`}</p>${slotHtml('Play')}${hall.length ? `<h3>Guest book</h3>${hall.slice(0, 3).map(x => `<div class="lab"><span>${esc(x.title)}, week ${+x.week}</span><b>${usd(+x.worth)}</b></div>`).join('')}` : ''}<h3>Sync between devices</h3><div id="syncbox">${HOST.syncCode() ? `<p>Your sync code is <b>${HOST.syncCode()}</b>. Type it on another device and your games follow you. Anyone with the code can load them, so keep it to yourself.</p><div class="row">${btn('Sync now', 'syncnow')}${btn('Get latest', 'syncpull')}${btn('Turn sync off', 'syncoff')}</div>` : `<p>No account. Turn sync on and you get a code; type it on another device and your games follow you.</p><div class="row">${btn('Turn sync on', 'syncon')}</div><div class="save"><label for="synccode">Have a code from another device?</label><input type="text" id="synccode" placeholder="RTG-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"><div class="row">${btn('Use this code', 'syncjoin')}</div></div>`}</div><p id="codemsg" role="status"></p><h3>Move one game by hand</h3><p class="soft">Copy the save code here and paste it on the other device.</p><div class="save" id="codebox"><div class="row">${btn('Copy save code', 'savecode')}</div><textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea><div class="row">${btn('Load this code', 'loadcode')}</div></div><h3>City view</h3>${toggle('Cities in 3D', 'three', want3())}<p class="soft hint">Turn it off if your phone gets warm or slow.</p><h3>Privacy</h3>${toggle('Share anonymous play stats', 'stats', HOST.statsOn())}<p class="soft hint"><a href="privacy.html">What is sent, and what is not</a></p><div class="row" style="margin-top:34px">${btn('Title screen', 'title')}${S.week > 104 ? btn('Retire', 'askretire') : ''}${btn('Start a new game', 'new')}</div>`];
+  const pMenu = () => ['Game menu', `<div class="row" style="margin-bottom:14px">${btn('Harbor Herald', 'tab', 'news')}${btn('Make a postcard', 'postcard')}</div><h3>Sound</h3>${toggle('Music', 'music', SND.musicOn())}${toggle('Sound effects', 'fx', SND.fxOn())}<h3 id="saves">Saved games</h3><p class="soft">${unsaved ? '<b class="bad">Your game is not being saved.</b> This device is out of space for it, or private browsing is on.' : `Games save themselves on this device.${HOST.app || HOST.syncCode() ? '' : ' Some browsers clear them if you stay away for a week or more. Turn on sync below to keep a copy.'}`}</p>${slotHtml('Play')}${cloudHtml()}${hall.length ? `<h3>Guest book</h3>${hall.slice(0, 3).map(x => `<div class="lab"><span>${esc(x.title)}, week ${+x.week}</span><b>${usd(+x.worth)}</b></div>`).join('')}` : ''}<h3>Sync between devices</h3><div id="syncbox">${cloudOn() ? '<p>Your iPhone and iPad share these games through iCloud. To play them on the web too, turn off Save to iCloud and use a sync code instead.</p>' : HOST.syncCode() ? `<p>Your sync code is <b>${HOST.syncCode()}</b>. Type it on another device and your games follow you. Anyone with the code can load them, so keep it to yourself.</p><div class="row">${btn('Sync now', 'syncnow')}${btn('Get latest', 'syncpull')}${btn('Turn sync off', 'syncoff')}</div>` : `<p>No account. Turn sync on and you get a code; type it on another device and your games follow you.</p><div class="row">${btn('Turn sync on', 'syncon')}</div><div class="save"><label for="synccode">Have a code from another device?</label><input type="text" id="synccode" placeholder="RTG-XXXX-XXXX-XXXX" spellcheck="false" autocapitalize="characters"><div class="row">${btn('Use this code', 'syncjoin')}</div></div>`}</div><p id="codemsg" role="status"></p><h3>Move one game by hand</h3><p class="soft">Copy the save code here and paste it on the other device.</p><div class="save" id="codebox"><div class="row">${btn('Copy save code', 'savecode')}</div><textarea id="code" aria-label="Save code" placeholder="Paste a save code" spellcheck="false"></textarea><div class="row">${btn('Load this code', 'loadcode')}</div></div><h3>City view</h3>${toggle('Cities in 3D', 'three', want3())}<p class="soft hint">Turn it off if your phone gets warm or slow.</p><h3>Privacy</h3>${toggle('Share anonymous play stats', 'stats', HOST.statsOn())}<p class="soft hint"><a href="privacy.html">What is sent, and what is not</a></p><div class="row" style="margin-top:34px">${btn('Title screen', 'title')}${S.week > 104 ? btn('Retire', 'askretire') : ''}${btn('Start a new game', 'new')}</div>`];
   // ---------- places: each one opens full screen with its own tabs. Go to lists them all ----------
   const PLACE = {
     hotel: { n: 'Your hotels', tabs: [['hotel', 'Hotels']] },
@@ -864,7 +904,15 @@
     syncjoin: async () => { const c = ($('synccode').value || '').trim().toUpperCase(); if (!/^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(c)) return tell('That sync code does not look right.'); try { const r = await HOST.syncPull(c); if (!r) return tell('No games found for that code.'); swap_(r, c); } catch (e) { tell(syncFail(e)); } },
     syncnow: () => syncNow(true),
     syncpull: async () => { try { const r = await HOST.syncPull(); if (!r) return tell('Nothing synced yet.'); swap_(r); } catch (e) { tell(syncFail(e)); } },
-    syncyes: () => { hold = false; const x = incoming; incoming = null; if (!x) return; const result = applySync(x.data); if (result !== true) return toast(result === 'storage' ? 'Sync could not restore all local saves. Keep this game open and copy its save code.' : 'Those games did not load. Nothing on this device changed.'); HOST.took(x.updated, x.code); if (intro) play(); toast('Your synced games are here.'); },
+    syncyes: () => { hold = false; const x = incoming; incoming = null; if (!x) return; if (!took_(applySync(x.data))) return; HOST.took(x.updated, x.code); if (intro) play(); toast('Your synced games are here.'); },
+    cloud: async () => {
+      if (cloudOn()) return ask('Stop saving to iCloud?', 'Your games stay on this device.', [['Keep saving to iCloud', 'x', ''], ['Stop, and leave the copy in iCloud', 'cloudoff', ''], ['Stop, and delete the copy in iCloud', 'cloudwipe', '']]);
+      if (cloudBad === 'wait') return; cloudSay('wait'); await cloudPick(); if (cloudBad === 'wait') cloudSay(''); draw();
+    },
+    cloudpick: () => cloudPick(), cloudoff: () => { hold = false; HOST.cloud.off(); cloudBad = ''; },
+    cloudwipe: async () => { hold = false; while (syncBusy) await new Promise(r => setTimeout(r, 100)); syncBusy = true; try { await HOST.cloud.remove(); HOST.cloud.off(); } catch (e) { return toast('The copy in iCloud could not be deleted, so nothing changed. Check your connection and try again.'); } finally { syncBusy = false; } cloudSay(''); draw(); toast('The copy in iCloud is deleted.'); },
+    cloudtake: () => { hold = false; const x = incoming; incoming = null; if (!x) return; if (took_(applySync(x.data))) { HOST.cloud.took(x.rev, x.at); cloudBad = ''; if (intro) play(); toast('Your games from iCloud are here.'); } },
+    cloudkeep: async () => { hold = false; const x = incoming; incoming = null; if (!x) return; drop('rtg-sync-hold'); cloudSay('wait'); await cloudNow(x.rev); draw(); },
     syncoff: () => ask('Turn sync off?', 'Your games stay on this device. The synced copy is deleted, and the code stops working.', [['Keep sync on', 'x', ''], ['Turn it off', 'syncoffyes', '']]),
     syncoffyes: async () => { hold = false; try { await HOST.syncDelete(); } catch (e) { return toast('The synced copy could not be deleted, so sync is still on. Check your connection and try again.'); } HOST.setSyncCode(''); draw(); toast('Sync is off.'); },
     slot: v => { const s = read(+v); if (s) { enter(s, +v); if (intro) play(); } }, three: () => { const on = !want3(); hurt = false; if (on && st3state === 'loading' && !st3) st3state = ''; try { localStorage.setItem('rtg-3d', on ? 'on' : 'off'); } catch (e) { } if (on && st3) st3.patient(); }, wipe: v => ask(`Delete slot ${+v}?`, 'That game is gone for good.', [['Keep it', 'x', ''], ['Delete it', 'wipeyes', v]]), wipeyes: v => { hold = false; try { localStorage.removeItem(slotKey(+v)); } catch (e) { } },
@@ -952,7 +1000,7 @@
   $('body').addEventListener('input', e => TAB.raid.input(e.target.id, e.target.value));
   function week() { if (S.over || S.ev) return draw(); note = ''; const g = S.done.length, grand = new Map(S.hotels.map(h => [h.id, h.grand || 0])); step(S); if (lot && S.hotels.some(h => h.d === lot[0] && h.slot === lot[1])) lot = null; earn(); dusk(); if (S.hotels.some(h => h.o === 'you' && h.grand > S.week && h.grand > (grand.get(h.id) || 0))) sfx.ribbon(); else if (S.done.length > g) { /* moments() celebrates */ } else { sfx.week(); if (S.led.net >= 0) setTimeout(() => sfx.coin(), 380); } if (S.late || S.fresh.some(f => /below value/.test(f))) stop(); draw(true); HOST.week(S); syncSoon(); if (S.week > 4) HOST.keep(); }
   $('snd').onclick = () => { if (SND.fxOn() && SND.musicOn()) SND.setMusic(false); else if (SND.fxOn()) SND.setFx(false); else { SND.setFx(true); SND.setMusic(true); } sfx.up(); draw(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); HOST.event('leave', S); syncNow(); } else catchUp(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); HOST.event('leave', S); syncNow(); } else { catchUp(); if (S && cloudOn()) { cloudAsked = false; cloudNow(); } } });
   addEventListener('storage', e => { if (e.key === slotKey(slot)) catchUp(); }); addEventListener('pageshow', e => { if (e.persisted) catchUp(); });
   WIDE.addEventListener('change', () => { if (S && !intro) draw(); });
   const ro = new ResizeObserver(() => { size(); charts(); }); ro.observe($('stage'));
@@ -964,6 +1012,6 @@
   Object.assign(U, { OWN, tkLaw, bigWarn, free: () => { hold = false; }, bought: o => { party(140); banner(CO[o], 'The whole group is yours.'); checkGoals(S); } });
   U.go = v => A.go(v);
   for (const k in TABS) { TAB[k] = TABS[k](U); for (const a in TAB[k].act) { if (A[a]) throw new Error('Two screens use the act ' + a); A[a] = TAB[k].act[a]; } }
-  const start = d => { let o = d && d.S; if (!o) try { const n = +localStorage.getItem('roomtogrow-slot'); if (SLOTS.includes(n)) slot = n; aside(); S = read(slot); } catch (e) { } else try { S = migrate(o); } catch (e) { S = null; } boot = S && S.saved || 0; S = S || newGame(Date.now() & 0x7fffffff, 'normal', 'starlite', 2, 'story'); try { badges = JSON.parse(localStorage.getItem('roomtogrow-badges')) || []; hall = JSON.parse(localStorage.getItem('roomtogrow-hall')) || []; } catch (e) { } const f = mine(S)[0]; if (f) { sel = f.id; city = cityOf(f); } draw(); if (f) look(f); if (!(d && d.S)) title(); };
+  const start = d => { let o = d && d.S; if (!o) try { const n = +localStorage.getItem('roomtogrow-slot'); if (SLOTS.includes(n)) slot = n; aside(); S = read(slot); } catch (e) { } else try { S = migrate(o); } catch (e) { S = null; } boot = S && S.saved || 0; S = S || newGame(Date.now() & 0x7fffffff, 'normal', 'starlite', 2, 'story'); try { badges = JSON.parse(localStorage.getItem('roomtogrow-badges')) || []; hall = JSON.parse(localStorage.getItem('roomtogrow-hall')) || []; } catch (e) { } const f = mine(S)[0]; if (f) { sel = f.id; city = cityOf(f); } draw(); if (f) look(f); if (!(d && d.S)) title(); if (cloudOn()) cloudNow(); };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S })); hot && hot.ready ? hot.ready(start) : start(hot && hot.data);
 }
