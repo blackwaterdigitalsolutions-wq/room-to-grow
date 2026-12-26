@@ -3,6 +3,7 @@
 import { T, clamp, mats, faceCamera, drop, setNight, nightNow, setFont, EYE } from './tools.js';
 import { plan, build } from './inside.js';
 import { room } from './office.js';
+import { place as far } from './places.js';
 
 const UP = EYE.y, FLAT = Math.SQRT1_2, TALL = Math.hypot(EYE.x, EYE.z), GAP = 1.1; // how much of a meter along the ground, and up a wall, shows on screen
 const SPAN = { office: [14, 11, 3.6], lobby: [20, 14, 3.5], grand: [24, 16, 5], open: [20, 14, 3] };
@@ -69,6 +70,14 @@ export async function create({ calm, onLost }) {
   }
   function picture(q, w = 1080, h = 675) { if (on) return null; const F = plan(q), i = F.findIndex(f => f.k === 'lobby' || f.k === 'office'); return shoot(fixed(build(q, F[i], i)), spanOf(F[i], q.t), q.night, w, h); }
   function office(v, F, w = 1000, h = 730) { if (on) return null; const G = fixed(room(v, F)); return shoot(G, G.userData.size, v.night, w, h); }
+  // a still of a project far from any city (#214): outdoors, so it gets the sky and a sun that reaches all of it
+  function place(v, F, w = 1000, h = 800) {
+    if (on) return null; const G = fixed(far(v, F)), [a, b, c] = G.userData.size, night = v.night, S = sun.shadow.camera, was = [S.left, S.right, S.top, S.bottom, S.far, sun.shadow.normalBias, sun.shadow.mapSize.x, sun.shadow.mapSize.y];
+    const map = (x, y) => { sun.shadow.mapSize.set(x, y); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }; Object.assign(S, { left: -80, right: 80, top: 80, bottom: -80, far: 330 }); sun.shadow.normalBias = .12; map(3072, 3072); S.updateProjectionMatrix();
+    scene.add(G); scene.background.set(night ? '#16293c' : '#bfe0ee'); hemi.color.set(night ? '#8fa9d6' : '#eef5ff'); hemi.groundColor.set(night ? '#5d6f96' : '#cfdcf0'); hemi.intensity = night ? 1.25 : 2.05; sun.color.set(night ? '#a9bfe6' : '#fff8ec'); sun.intensity = night ? .8 : 2.5; sun.target.position.set(0, 0, 0); sun.position.set(80, 126, 34); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); R.shadowMap.needsUpdate = true;
+    const low = (a + b) / 2 * FLAT * UP + 7 * TALL, top = c, k = Math.min(w / ((a + b) * FLAT + 6), h / (low + top + 4)); R.setPixelRatio(1); R.setSize(w, h, false); aim((top - low) / 2, 0, w, h, k); const lit_ = nightNow(); setNight(night ? 1 : 0); R.render(scene, cam); setNight(lit_);
+    const url = canvas.toDataURL('image/jpeg', .88); free(G); Object.assign(S, { left: was[0], right: was[1], top: was[2], bottom: was[3], far: was[4] }); sun.shadow.normalBias = was[5]; map(was[6], was[7]); S.updateProjectionMatrix(); shadeAt = 1e9; el.drew = R.info.render.triangles; return url;
+  }
   el.info = () => ({ ...R.info.render, floors: list.map(F => F.name), built: floors.filter(Boolean).length, left: queue.length + (fly ? 1 : 0), at: list.length ? near() : -1, u, x, s, moves, running, people: floors.reduce((a, G) => a + (G ? G.userData.people : 0), 0) });
-  return { el, show, picture, office, floor, close() { on = false; empty(); list = []; at = []; panel.innerHTML = ''; } };
+  return { el, show, picture, office, place, floor, close() { on = false; empty(); list = []; at = []; panel.innerHTML = ''; } };
 }
