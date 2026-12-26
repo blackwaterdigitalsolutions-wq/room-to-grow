@@ -80,7 +80,7 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
   h.rate = Math.round(fair(h) * .85); s.hotels.push(h); return h;
 }
 // ---------- demand ----------
-const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0));
+const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0)) * starPay(h);
 // Every lot has a size, and the size says how big the hotel on it can get: the most rooms, the best type, and how much of the
 // street's land price a new build pays. LANDS has one letter for each of a street's five lots, street by street. A hotel that is
 // already too big for its lot stays as it is. It just cannot grow there
