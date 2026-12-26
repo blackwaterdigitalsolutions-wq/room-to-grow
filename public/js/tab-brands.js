@@ -22,8 +22,7 @@ TABS.brands = U => {
     </article>`;
   };
   return {
-    html: () => {
-      const v = brandsView(U.S);
+    html: (v = brandsView(U.S)) => {
       if (!v.first) return '';
       const openCount = v.tiers.filter(t => t.open).length;
       return `${sec('people', 'Family of brands', `${openCount + 1} of ${v.tiers.length + 1}`)}
