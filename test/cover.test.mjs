@@ -1,7 +1,7 @@
 // Insurance: what a claim pays against what was lost, what cover costs, and a game without it.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), odd = o => /undefined|NaN|Infinity|\[object/.test(typeof o === 'string' ? o : JSON.stringify(o));
-const grown = run('steady', 7922, 'normal', 'starlite', 160).s; Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1, fresh: [] }); grown.cov.hist = [];
+const grown = ready({ seed: 7922, week: 160, hotels: 3, city: 0, cash: 9e6, cond: 80, rep: 65 }); grown.fresh = []; grown.cov.hist = [];
 const firm = () => { const s = copy(grown); s.co.you.cash = 9e6; for (const h of G.mine(s)) { h.work = null; h.cond = 80; } s.done = [...G.GO.keys()]; delete s.bk; G.moneyStart(s); return s; };
 const strike = (s, t, pick = 0, h = G.mine(s)[0], x = { c: G.cityOf(G.mine(s)[0]) }) => { s.ev = { i: G.EVI(t), h: h.id, x }; const v = G.evView(s); assert.ok(!odd([v.b, v.c.map(c => c[0])])); const c = s.co.you.cash; G.resolve(s, pick); return { view: v, cash: s.co.you.cash - c, last: s.cov.hist[s.cov.hist.length - 1] }; };
 const agrees = s => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); };

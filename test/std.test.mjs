@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
+import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s));
-let grown; for (let i = 0; i < 60; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 170).s; if (G.mine(grown).length > 3 && !G.mine(grown).some(h => h.work || h.war)) break; } Object.assign(grown, { over: null, ev: null, report: null });
+const grown = ready({ seed: 3, week: 170, hotels: 4, city: 0, cash: 5e6, cond: 80, rep: 65 });
 const firm = () => { const s = copy(grown); s.co.you.cash = 5e6; G.mine(s).forEach((h, i) => { h.mgr = false; h.rate = Math.round(G.fair(h) * (.8 + i * .05)); h.am = ['bfast', 'pool']; }); return s; }, week = s => { s.ev = null; s.report = null; G.step(s); };
 
 test('with nothing on the menu a game plays exactly as before', () => { const a = firm(), b = copy(a); assert.ok(G.setStd(b, 'surge', 20)); assert.ok(G.setStd(b, 'surge', undefined)); assert.equal(b.std, null); for (let i = 0; i < 6; i++) { week(a); week(b); } assert.deepEqual(a, b); });
