@@ -62,3 +62,20 @@ test('bestFlagFor picks the strongest fitting brand for a hotel', () => {
   motel.rate = G.fair(motel);
   assert.equal(G.bestFlagFor(s, motel).k, 'budget');
 });
+
+const family = () => { const s = G.newGame(55); s.co.you.cash = 1e7; s.brand = { n: 'Harbor Inn Company', str: 60, avg: 0, camp: 0 }; G.launchBrandTier(s, 'biz'); const h = G.mine(s)[0]; Object.assign(h, { t: 2, cond: 85, rep: 75, am: ['gym'], mgr: false }); h.rate = Math.round(G.fair(h) * 1.04); return { s, h }; };
+test('a hotel that meets the standards draws more guests, and one that does not draws none', () => {
+  const { s, h } = family(); assert.equal(G.brandPull(s, h), 0); const was = G.forecast(s, h, h.rate);
+  assert.ok(G.brandGain(s, h, 'biz') > 0); assert.equal(h.brandK, undefined, 'asking changes nothing');
+  G.setHotelBrand(s, h, 'biz'); assert.ok(G.forecast(s, h, h.rate) > was); h.rep = 40; assert.equal(G.brandPull(s, h), 0);
+});
+test('a franchise that picks another brand pays its royalty, and every brand is paid for once', () => {
+  const { s } = family(), h = s.hotels.find(h => h.o === 'ind' && G.cityOf(h) === 0); Object.assign(h, { t: 2, cond: 85, rep: 65, am: ['gym'], rev: 1e4, fcool: 0 });
+  s.brand.str = 46; s.brands.list.biz.str = 90; assert.ok(G.askFlag(s, h).ok); assert.equal(h.flag.k, 'biz'); assert.equal(G.royalty(s, h), 1e4 * .095); assert.equal(G.fees(s), G.brandFees(s, 'biz'));
+  const cash = s.co.you.cash; G.brandsWeek(s); assert.equal(s.co.you.cash, cash, 'the weekly fees and support already count it');
+});
+test('nobody strong enough means no flag, and a hotel you sell leaves its brand', () => {
+  const { s, h } = family(); s.brand.str = 1; s.brands.list.biz.str = 1; assert.equal(G.bestFlagFor(s, s.hotels.find(h => h.o === 'ind')), null);
+  G.setHotelBrand(s, h, 'biz'); G.sell(s, h); assert.equal(h.brandK, undefined);
+});
+test('a long brand name is the same after loading', () => { const { s } = family(), l = G.migrate(JSON.parse(JSON.stringify(s))); assert.equal(l.brands.list.biz.n, 'Harbor Inn Company Business'); });
