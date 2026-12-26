@@ -1078,3 +1078,11 @@ Minimum pay, fire safety and recycling. They reach a company once city hall know
 
 - Outside Relaxed and The mess, which were not run again, the largest moves elsewhere were busts for credit and everything in First snow (20% to 35%, 25% to 33%) and chief on Tough (57% to 48% wins).
 - Eight years, 24 seeds, median worth with no laws, following all three, ignoring all three: full $77M, $69M, $47M. Chief $49M, $61M, $37M. Nobody went bust.
+
+## Property trust (#212)
+
+A late-game company may transfer the building portion (60% of its whole hotel appraisal) into a property trust. It retains 30% of the trust and sells the other 70%, less a 4% fee on the outside shares. The bank gets its proportional loan back, or more if necessary to keep the remaining collateral within its limit. The company continues operating the hotel, paying fixed annual rent of 7.5% of the transferred building value. The trust distributes 85% of rent; the remaining 15% covers trust costs. The company gets 30% of that distribution. Values on the balance sheet split the building and operating business; the building cannot still be pledged to the bank. Transfers cannot be reversed and a later sale of the business carries the lease to its new operator.
+
+The existing Standard/Starlite 12-game sample (`npm run balance -- 12 normal,starlite`) was identical before and after for all 14 strategies, including median worth, win week and bust rates. Steady: 92% win, 0% bust; full: 75% win, 0% bust; credit: 92% win, 8% bust; reckless: 17% win, 42% bust. The previously documented deviations from the target range are not changed here. Twelve exact paired runs (steady/full/reckless/credit, three seeds each, 220 weeks) also matched individual final worth, win and bust.
+
+In 12 matched deterministic late-game companies (four managed hotels, $8M in cash and $500k in loans at week 160), transferring up to two of the most valuable eligible buildings gave median $1.31M immediate cash, $61.9k fee, and $2.38k/week new net rent after dividends. Keeping the proceeds idle for one year was worse than holding the whole buildings in all 12 pairs: median company worth $847k lower (range $538k to $1.10M lower), including forgone appreciation. The immediate funding must earn its rent or pay for useful expansion; this is not a free-money trade.
