@@ -22,11 +22,25 @@ TABS.house = U => {
     return `${back}<div class="who">${face({ ...CEO[id], c: U.OWN[id] }, 56)}<p><b>${CO[id]}</b><br><span class="soft">${CEO[id].name}. ${n} hotel${n === 1 ? '' : 's'} in ${cities.length > 2 ? `${cities.length} cities` : cities.join(' and ')}.</span></p></div><p class="soft">${WAYS[id].d}</p><div class="lab"><label for="hbid">Your offer</label><b id="hbidlab">${pctOf(id)}% of net worth</b></div><input type="range" id="hbid" min="90" max="160" value="${pctOf(id)}"><dl class="paysum" id="hbidsum">${rivSum(s, id)}</dl>${U.tkLaw(id)}${U.bigWarn(p.price)}${btn(c.cool ? `No talks for ${wks(c.cool)}` : 'Make the offer', 'hbidgo', id, !!c.cool, 'go full')}${c.cool ? '' : hint(`Bid too low and their board will not talk for 13 weeks.${heldPct(s, id) < .25 ? ' Own a quarter of their shares and they settle for less.' : ''}`)}${U.reply()}`;
   };
   const list = s => { const a = buyouts(s); return `<h3 class="first">Buyouts</h3><p class="soft">Rivals and companies you could own whole. Shares you already hold come off the price.</p>${a.length ? a.map(x => `<div class="item">${x.k === 'riv' ? face({ ...CEO[x.id], c: U.OWN[x.id] }, 44) : ''}<p><b>${x.n}</b><br><span class="soft">${x.k === 'riv' ? `${x.hotels} hotel${x.hotels === 1 ? '' : 's'}. About ${usd(x.full)}${x.have > .0005 ? `, less your ${pct1(x.have)}: ${usd(x.pay)}` : ''}.${x.cool ? ` No talks for ${wks(x.cool)}.` : ''}` : `${OUTFIT[x.id].d} ${usd(x.full)}.`}</span></p>${btn('See the offer', 'hpick', `${x.k},${x.id}`)}</div>`).join('') : empty('There is nothing left to buy.')}`; };
+  const esc = x => String(x).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const trust = s => {
+    const held = trustHotels(s), heading = U.sec('money', 'Property trust', held.length ? usd(trustValue(s)) : '');
+    if (!trustOpen(s)) return heading + '<p class="soft">Opens in year three with four hotels and $8M in company worth.</p>';
+    const offers = mine(s).filter(h => !h.trustLease);
+    return heading + `<p>Sell the buildings, keep running the hotels. Your company keeps ${pc(REIT.share)} of the trust. Rent is due every week, even when rooms are empty. The sale is permanent.</p>` +
+      (held.length ? figs([['Trust stake', usd(trustValue(s))], ['Weekly dividend', usd(trustDividend(s))], ['Weekly rent on your hotels', usd(mine(s).reduce((a, h) => a + trustRent(h), 0))]]) + held.map(h => item(esc(h.name), `${h.o === 'you' ? 'You run it' : 'Another operator runs it'}. ${usd(trustRent(h))} rent a week.`, '')).join('') : '') +
+      U.sec('street', 'Buildings you can add') + (offers.map(h => {
+        const why = trustWhy(s, h), q = trustPlan(s, h);
+        return item(esc(h.name), why || `${usd(q.cash)} cash now, ${usd(q.cost)} net cost a week.`, btn('See terms', 'reitask', h.id, !!why));
+      }).join('') || empty('No buildings left to add.'));
+  };
   return {
-    shares, buyouts: () => pick ? sheet(U.S) : list(U.S), open: k => { pick = k; }, at: () => pick,
+    trust, shares, buyouts: () => pick ? sheet(U.S) : list(U.S), open: k => { pick = k; }, at: () => pick,
     // the sliders write only the lines that change, so your finger keeps its place
     input: (i, v) => { const s = U.S; if (i === 'hpart') { part[side] = +v; $('hpartlab').textContent = `${at(s)}%`; $('hsum').innerHTML = sums(s); $('hsay').textContent = says(s); const b = document.querySelector('[data-a=hgo]'); if (b) { b.textContent = label(s); b.disabled = !!whyNow(s); } } if (i === 'hbid') { const o = pick.split(',')[1]; bid[o] = +v; $('hbidlab').textContent = `${v}% of net worth`; $('hbidsum').innerHTML = rivSum(s, o); } },
     act: {
+      reitask: id => { const s = U.S, h = s.hotels.find(x => x.id === +id); if (trustWhy(s, h)) return; const q = trustPlan(s, h); U.ask('Transfer the building?', `<strong>${esc(h.name)}</strong><br>Building value: ${usd(q.building)}<br>Retained stake: ${usd(q.stake)}<br>Fee: ${usd(q.fee)}<br>Bank repaid: ${usd(q.bank)}<br><b>Cash you receive: ${usd(q.cash)}</b><br>Rent each week: ${usd(q.rent)}<br>Dividend each week: ${usd(q.dividend)}<br><b>Net weekly cost: ${usd(q.cost)}</b><br>The hotel stays open. The building is no longer yours to sell or pledge. This cannot be undone.`, [['Keep it', 'x', ''], ['Transfer building', 'reitgo', id]]); },
+      reitgo: id => { U.free(); if (trustTransfer(U.S, +id)) sfx.deal(); },
       hside: k => { side = k; }, hgo: () => { const s = U.S, f = at(s) / 100; if (side === 'sell' ? sellShares(s, f) : buyShares(s, f)) sfx.deal(); }, hpick: k => { pick = k; U.note(''); },
       hfirm: k => { if (buyFirm(U.S, k)) { pick = ''; sfx.deal(); U.goals(); } }, hbidgo: o => { const r = takeover(U.S, o, pctOf(o) / 100); U.ok(r); if (U.S.co[o].gone !== 'bought') return; pick = ''; U.bought(o); U.goals(); },
     } };
