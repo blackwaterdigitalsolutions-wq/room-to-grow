@@ -52,7 +52,7 @@ function marksWeek(s) {
   for (const k of Object.keys(s.marks)) {
     const c = +k, m = s.marks[c], L = LEGENDS[c]; if (m.st > 2) { const x = markTix(s, c); m.in += x; got += x; continue; } if (!m.w) continue;
     const knew = markFound(s, c); m.w--; if (!knew && markFound(s, c)) say(s, `The crew found something at ${L.n}: ${L.t.replace(/^The /, 'the ')}.`, 'good');
-    if (!m.w) { m.st++; say(s, m.st > 2 ? `${L.n} is open again. The line went around the block.` : `${L.n}: "${MARKSTEP[m.st - 1].n}" is done.`, 'good'); }
+    if (!m.w) { m.st++; if (m.st > 2) hang(s, 'mark', { c }); say(s, m.st > 2 ? `${L.n} is open again. The line went around the block.` : `${L.n}: "${MARKSTEP[m.st - 1].n}" is done.`, 'good'); }
   }
   if (got) { s.co.you.cash += got; book(s, 'firm', got); s.qtr.net += got; } s.led.marks = got; s.led.net += got;
 }

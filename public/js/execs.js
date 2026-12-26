@@ -1,12 +1,12 @@
 // Room to Grow: who your executives are. Three bars for each of them, their pay, and the chief people officer. Rules only, no drawing.
 // Expertise is x.k, the skill they always had. x.lead is leadership from 1 to 10, x.loy is loyalty from 0 to 100. Both sit in the middle for an ordinary person, and the middle changes nothing.
 // s.hq.die is dice of its own for the fifth seat, so the other four people looking for work are the same ones as before
-const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH = 3;
+const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH = 3, JOBMOOD = 3; // past three jobs, more work does not cheer anybody up
 // what a person is like, read from their face number. It is the same every time, so an executive in an older save gets the same bars on every load
 function barsOf(p) { const d = { seed: (p.face | 0) * 7 + 13 }; return { lead: +clamp(2.6 + rnd(d) * 4.6 + (p.k - 5) * .1, 1, 10).toFixed(1), loy: Math.round(40 + rnd(d) * 20) }; }
 const jobsOn = x => Object.values(x.on).filter(Boolean).length;
 // where their mood is heading: pay against what this skill is worth, how the company is doing, trust, and options
-const execAim = (s, x, pay = x.pay) => clamp(50 + (pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + jobsOn(x) * 4 + optMood(s, x), 0, 100);
+const execAim = (s, x, pay = x.pay) => clamp(50 + (pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + Math.min(JOBMOOD, jobsOn(x)) * 4 + optMood(s, x), 0, 100);
 // ---------- what the bars do ----------
 // leadership: managers and team leads at every hotel feel better or worse, a few points for each executive
 const leadLift = s => s.hq ? clamp(execs(s).reduce((a, x) => a + (x.lead - LEADMID) * LEADLIFT, 0), -LIFTMAX, LIFTMAX) : 0;
