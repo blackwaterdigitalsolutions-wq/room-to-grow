@@ -108,6 +108,13 @@ winter, the same seasons as the drawn city.
 - The drawn street is used when motion is reduced, 3D cannot start, the phone is too
   slow, or the player turns 3D off in the menu.
 
+## A street you own
+
+`gates.js` puts an arch with the street's name over the road and lamps with your banner in front of your
+hotels (#208). `data()` takes `own: [{ d, name, who, slots }]`, one for each street that is yours. `GATES` says
+where each arch stands. A new city needs a row there, and the tests fail if a foot or a lamp is in a road, on a
+crossing, on a lot or in a tree. To see it: `node test/tools/look.mjs mesa --own=1`.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay

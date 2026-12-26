@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = o => JSON.parse(JSON.stringify(o)), at = w => { const s = copy(run('steady', 7922, 'normal', 'starlite', w).s); s.ev = null; s.over = null; return s; }, mid = at(120), go = s => { s.ev = null; s.over = null; s.report = null; G.step(s); };
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs'; import { ready } from './tools/ready.mjs';
+const copy = o => JSON.parse(JSON.stringify(o)), mid = ready({ seed: 7922, week: 120, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 }), go = s => { s.ev = null; s.over = null; s.report = null; G.step(s); };
 const best = t => ({ t, cond: 95, flaw: 0, staff: 2, gm: 9, desk: 6, house: 6, am: 6, plus: 1, look: 1, worth: 1.2 }), poor = t => ({ t, cond: 35, flaw: 1, staff: 0, gm: 0, desk: 0, house: 0, am: 0, plus: 0, look: 0, worth: .6 });
 test('the report explains every point: the lines add up to the parts, and the parts to the score', () => {
   let n = 0; for (const t of [1, 2, 3]) for (const cond of [20, 62, 95]) for (const staff of [0, 1, 2]) for (const gm of [0, 3.3, 8]) for (const am of [0, 2, 6]) for (const worth of [.6, .9, 1.3]) {

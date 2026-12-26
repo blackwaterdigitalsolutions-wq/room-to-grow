@@ -1,6 +1,6 @@
 // Team leads: hiring, what they do for a hotel, moods, rivals, managers who look after them, and older saves.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = o => JSON.parse(JSON.stringify(o)), base = run('full', 7922, 'normal', 'starlite', 120).s;
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs'; import { ready } from './tools/ready.mjs';
+const copy = o => JSON.parse(JSON.stringify(o)), base = ready({ seed: 7922, week: 120, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 60 });
 const firmOf = (cash = 5e6) => { const s = copy(base); Object.assign(s, { ev: null, over: null, report: null, told: 1 }); s.co.you.cash = cash; const h = G.mine(s)[0]; Object.assign(h, { work: null, rep: 60, cond: 80, staff: 1, am: ['dine'], t: 2, plus: [] }); return { s, h }; };
 const fill = (s, h, k = 6) => { for (const r of G.postsOf(h)) { G.stepUp(s, h, r); Object.assign(G.leadOf(h, r), { k, mood: 80, pay: G.leadPay(k) }); } };
 test('a game that never hires a lead has no leads, no cost and no calls from them', () => {

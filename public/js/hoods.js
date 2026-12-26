@@ -33,7 +33,7 @@ function hoodTierAt(score) {
 const hoodTier = (s, d) => hoodTierAt(hoodScore(s, d));
 // Demand multiplier (0.928 at 20, 1.0 at 50, 1.084 at 85)
 const hoodDem = (s, d) => 1 + (hoodScore(s, d) - HOOD_MID) * HOOD_DEM;
-// Asking price / land factor (0.946 at 20, 1.0 at 50, 1.063 at 85) so buying early on a rough street pays off
+// What land costs when you build (0.946 at 20, 1.0 at 50, 1.063 at 85), see buildCost. Hotels follow by themselves, since their value follows their profit
 const hoodPrice = (s, d) => 1 + (hoodScore(s, d) - HOOD_MID) * HOOD_PRICE;
 
 function hoodQuality(s, d) {
