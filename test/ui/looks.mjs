@@ -1,7 +1,7 @@
 // Picking a hotel's style: every choice shows a picture of the real model, a tap rebuilds the hotel on the street, costs nothing, and lasts. Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { run } from '../tools/bots.mjs';
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', SHOT = process.env.SHOT, b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
-const s = run('steady', 7922, 'normal', 'starlite', 120).s; Object.assign(s, { ev: null, report: null, over: null, fresh: [], done: [...G.GO.keys()], told: 1 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 };
+const s = ready({ seed: 7922, week: 121, hotels: 4, away: 2, cash: 1e6, debt: 5e6 }); Object.assign(s, { ev: null, report: null, over: null, fresh: [], done: [...G.GO.keys()], told: 1 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 };
 const mine = s.hotels.find(h => h.o === 'you' && h.d < 3); mine.t = 3; mine.work = null; mine.paint = 4;
 for (const [width, set, scheme] of [[360, 'on', 'light'], [1280, 'on', 'dark'], [360, 'off', 'light']]) {
   const p = await (await b.newContext({ viewport: { width, height: 740 }, colorScheme: scheme })).newPage(); p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/Content Security|THREE/.test(m.text())) errs.push(m.text()); });

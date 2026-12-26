@@ -1,8 +1,8 @@
 // The four banks: compare them, change your mind, move the loan, and see the new one in charge. Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
-let s; for (let i = 0; i < 40; i++) { s = run('steady', i * 7919 + 3, 'normal', 'starlite', 150).s; if (!s.over && G.mine(s).length > 1 && s.co.you.debt > 1e5) break; } Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1, hold: 0 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 }; s.co.you.cash = 3e6;
-// owing 30% of what the hotels are worth, with nothing on the credit line, so all four banks would take the loan whatever the bot had borrowed
+const s = ready({ seed: 7922, week: 151, hotels: 4, away: 2 }); Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1, hold: 0 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 }; s.co.you.cash = 3e6;
+// owing 30% of what the hotels are worth, with nothing on the credit line, so all four banks would take the loan
 s.co.you.debt = Math.round(G.port(s, 'you') * .3); s.cl = null; s.notes = []; delete s.bk; G.moneyStart(s); for (const k in G.BANKS) assert.equal(G.bankWhy(s, k), k === 'vale' ? 'here' : '', k);
 for (const [width, colorScheme] of [[360, 'light'], [820, 'dark']]) {
   const p = await (await b.newContext({ viewport: { width, height: 800 }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.goto(process.env.URL || 'http://localhost:8787/');
