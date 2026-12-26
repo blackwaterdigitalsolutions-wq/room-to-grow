@@ -2,19 +2,22 @@
 // Nothing here changes how a game plays out, except a pay cut, which only the player can choose.
 const TREND = 26;
 // h.past: revenue and profit for the last weeks, closed ones too. Older saves only know profit
-const voiceStart = s => { for (const h of s.hotels || []) if (h.o === 'you' && !h.past) h.past = { r: (h.hist || []).map(() => null), p: [...h.hist || []] }; };
+// The same start for a loaded save and for a hotel you just got, so a game plays on the same after loading
+const newPast = h => ({ r: (h.hist || []).map(() => null), p: [...h.hist || []] });
+const voiceStart = s => { for (const h of s.hotels || []) if (h.o === 'you' && !h.past) h.past = newPast(h); };
 // h.bill: where last week's money came from and went, line by line. h.bill0 is the week before. The lines add up to h.last exactly: building takes the cents
 const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'building', 'supplies', 'amen', 'extras', 'ads', 'mgr', 'town'];
 // extras.js puts a price on the garage in place of its old income, so both parts of that belong with the extras. Works with or without extras.js
 const menu_ = h => typeof extraMenu === 'function' && h.xt ? extraMenu(h) : [], garage = h => h.am.includes('park') && menu_(h).some(x => x[0] === 'park') ? AM.park.inc * amUp(h, 'park') * T[h.t].m : 0;
 function billWeek(s, h, free, q, n, cs) {
+  h.past = h.past || newPast(h); // before this week is added to h.hist
   const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
   b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), shut: shut(h) ? 1 : 0 };
   h.bill0 = h.bill && h.bill.w === s.week - 1 ? h.bill : null; h.bill = b;
 }
 const income = b => BILLIN.reduce((a, k) => a + (b[k] || 0), 0), outgo = b => BILLOUT.reduce((a, k) => a + (b[k] || 0), 0);
-function voiceWeek(s) { for (const h of mine(s)) { const b = h.bill; if (!b || b.w !== s.week) continue; const p = h.past = h.past || { r: [], p: [] }; p.r.push(income(b)); p.p.push(h.last); while (p.r.length > TREND) p.r.shift(); while (p.p.length > TREND) p.p.shift(); } }
+function voiceWeek(s) { for (const h of mine(s)) { const b = h.bill, p = h.past = h.past || newPast(h); if (!b || b.w !== s.week) continue; p.r.push(income(b)); p.p.push(h.last); while (p.r.length > TREND) p.r.shift(); while (p.p.length > TREND) p.p.shift(); } }
 // last week's bill, or null when this hotel was not yours then
 const lastBill = (s, h) => h.bill && h.bill.w === s.week - 1 ? h.bill : null;
 // this hotel's part of last week's loan payments, by its share of what your hotels are worth
