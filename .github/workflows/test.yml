@@ -10,39 +10,38 @@ concurrency:
   group: test-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 jobs:
-  rules:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm test
-  # the browser tests, shared over five machines. test/ui/run.mjs says which test goes where
-  browser:
+  # the rules tests on one machine and the browser tests shared over five. test/ui/run.mjs says which browser test goes where.
+  # They are one matrix so that on a pull request the first failure stops all the others. Main always runs everything to the end.
+  checks:
+    name: ${{ matrix.share == 'rules' && 'rules' || format('browser ({0})', matrix.share) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        share: [screens1, screens2, cities1, cities2, cities3]
+        share: [rules, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run db:local
+      - name: Rules tests
+        if: matrix.share == 'rules'
+        run: npm test
       - name: Browser tests
+        if: matrix.share != 'rules'
+        env:
+          STOP_EARLY: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: |
+          npm run db:local
           npx wrangler dev --port 8787 > dev.log 2>&1 &
           for i in $(seq 30); do curl -sf http://localhost:8787/ > /dev/null && break; sleep 1; done
           CHROME=$(which google-chrome) npm run test:ui -- ${{ matrix.share }}
   # main only accepts a pull request when the check called "test" passes, so this one speaks for all of them
   test:
-    needs: [rules, browser]
+    needs: [checks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.rules.result }}" = success && test "${{ needs.browser.result }}" = success
+      - run: test "${{ needs.checks.result }}" = success
