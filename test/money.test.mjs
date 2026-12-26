@@ -2,7 +2,8 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { game as G, bad } from './load.mjs'; import { run, bots } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2, m = '') => assert.ok(Math.abs(a - b) <= d, `${m} ${a} is not ${b}`);
 const grown = run('full', 3, 'normal', 'starlite', 160).s; Object.assign(grown, { over: null, ev: null, report: null, hold: 0 }); // the bot sometimes has the bank waiting in week 161, which rules out dividends and more time. These tests start from a company that is not in a wait
-const firm = (cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; delete s.bk; G.moneyStart(s); return s; };
+// three hotels at least, whatever the bot ended up with, because an office needs them
+const firm = (cash = 2e7) => { const s = copy(grown); for (const h of s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(G.cityOf(h))).slice(0, Math.max(0, 3 - G.mine(s).length))) { h.o = 'you'; h.ask = 0; h.flag = null; } s.co.you.cash = cash; delete s.bk; G.moneyStart(s); return s; };
 const agrees = (s, b, m) => {
   near(b.ops + b.invest + b.fund, b.cash, 3, m + ' cash flow'); near(b.start.cash + b.cash, b.end.cash, 3, m + ' cash'); near(b.profit + b.revalue + b.own, b.change, 3, m + ' net worth');
   near(G.equity(b.start) + b.change, G.equity(b.end), 3, m + ' equity'); near(b.rev - b.costs + b.fee + b.inv + b.rent + b.firm - b.hq - b.int, b.run, 1, m + ' profit');
@@ -15,7 +16,7 @@ test('every quarter starts where the last one ended, and years add up', () => {
   for (const b of [...q, ...y]) agrees(s, b, `year ${b.year}`); const y2 = y.find(b => b.year === 2), qs = q.filter(b => b.year === 2); assert.equal(qs.length, 4); near(y2.run, qs.reduce((a, b) => a + b.run, 0), 5); near(y2.rev, qs.reduce((a, b) => a + b.rev, 0), 5);
 });
 test('big moves land on their own line, never under one-off costs', () => {
-  const h0 = s => G.mine(s)[0], sell = s => s.hotels.find(h => h.o === 'ind' && !h.work && s.cities.includes(G.cityOf(h)));
+  const h0 = s => G.mine(s)[0], sell = s => { const h = s.hotels.find(h => h.o === 'ind' && !h.work && s.cities.includes(G.cityOf(h))); h.cool = 0; return h; }; // an owner who is willing to talk, whatever the bot did before
   const moves = { buy: s => G.offer(s, sell(s), 1.5, .5).ok, sell: s => (G.sell(s, h0(s)), true), work: s => { h0(s).work = null; h0(s).cond = 40; return G.doWork(s, h0(s), 'refresh'); }, biz: s => { s.biz = {}; return G.startBiz(s, 'farm'); }, rent: s => { s.hq.lv = 0; s.hq.w = 0; return G.moveHq(s, 'rent'); }, office: s => { s.hq.lv = 0; s.hq.w = 0; return G.moveHq(s, 'loan') || G.moveHq(s); }, payout: s => { s.co.you.debt = 0; delete s.bk; G.moneyStart(s); return G.dividend(s, 1e5); }, own: s => { s.me.cash = 1e6; return G.putIn(s, 5e5); },
     look: s => { h0(s).deco = null; h0(s).work = null; return G.setDeco(s, h0(s), 'sea'); }, takeover: s => { s.co.cro.cool = 0; s.co.you.cash = 9e8; delete s.bk; G.moneyStart(s); return G.takeover(s, 'cro', 3).ok; }, table: s => { const h = sell(s); G.talkOpen(s, h); return G.talkOffer(s, 1.6, { carry: true }, .5).ok; } };
   for (const k in moves) { const s = firm(k === 'takeover' ? 9e8 : 2e7), c = s.co.you.cash; assert.ok(moves[k](s), k); const b = G.nowBook(s); if (!['payout', 'takeover'].includes(k)) assert.notEqual(s.co.you.cash, c, k); near(b.once, k === 'buy' || k === 'table' ? b.once : 0, 2, k); if (['buy', 'table'].includes(k)) assert.ok(b.once >= -2 && s.done.length >= 0, k); agrees(s, b, k); }

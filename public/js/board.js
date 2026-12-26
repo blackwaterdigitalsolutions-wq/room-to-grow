@@ -50,7 +50,7 @@ const boardQuarter = (s, beat) => { s.board.seats.forEach(x => { x.t = clamp(x.t
 function boardSeat(s) { const v = Object.keys(VIEW); for (let i = v.length - 1; i > 0; i--) { const j = rnd(s) * (i + 1) | 0; [v[i], v[j]] = [v[j], v[i]]; } Object.assign(s.board, { seats: v.map((v, p) => ({ p, v, t: 55, k: 0, d: -99 })), next: s.week + 7 }); }
 function boardWeek(s) {
   if (!s.pub.on) return; const b = s.board; b.seats.forEach(x => { x.t += (50 - x.t) * .01; });
-  if (s.week < b.next || s.ev || s.over) return; b.next = s.week + 13;
+  if (s.week < b.next || s.ev || s.over) return; b.next = s.week + 13; voteAgenda(s);
   for (let j = 0; j < 4; j++) { const i = (b.n + j) % 4; if (canBring(s, b.seats[i].v)) { b.n = i + 1; s.ev = { i: EVI('The board meets'), x: { i } }; return; } }
 }
 function boardStart(s) {

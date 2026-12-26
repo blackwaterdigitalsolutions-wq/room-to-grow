@@ -16,7 +16,7 @@ const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotNet = (s, b) => b.u.reduce((a, t) => a + (t ? t.r : 0), 0) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
 const fundStock = s => Object.keys(s.fund.port).reduce((a, y) => a + s.fund.port[y].n * priceOf(s, y), 0);
-const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0)) : 0;
+const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s)) : 0; // and the bonds of rivals it holds, see bonds.js
 const lease = (s, b) => ({ r: unitRent(s, b), until: s.week + 52 + (rnd(s.fund) * 104 | 0) });
 function newPlots(s) {
   const f = s.fund, big = port(s) > 25e6 ? 5 : port(s) > 6e6 ? 4 : 3, ks = Object.keys(PLOT).slice(0, big); if (big > 4) ks.shift(); f.list = [];
