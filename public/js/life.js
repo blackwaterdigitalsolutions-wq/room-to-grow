@@ -212,7 +212,7 @@ function roleSaves(s, r, k) {
 }
 // extra dollars a week from a finished job, averaged over a year, with the rate set well before and after
 function workGain(s, h, k, a) {
-  if (!WEEKS[k] || k === 'build' || k === 'upgrade' && h.t > 2) return 0;
+  if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return 0;
   const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h));
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
   const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
