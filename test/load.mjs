@@ -6,7 +6,7 @@ const MORE = {
   rooms: 'openRooms,roomPull,roomRate,roomWare,roomRep,roomsStart,roomsWeek',
   extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek,EXTRA,extrasView,setExtra,setupExtra,extraOn,extraNeeds,extraPrice,extraSteps,extraTake,setupCost,NICKEL',
   promo: 'promoPull,promoCost,promoStart,promoWeek',
-  voice: 'billWeek,voiceStart,voiceWeek',
+  voice: 'pastNow,billWeek,voiceStart,voiceWeek,lastBill,loanPart,because,cityPart,votes,vote,lifts,aboutOf,payAim,cutGm,cutWhy,PAYCUT,gmDoes,BILLIN,BILLOUT,income,outgo,CATS,RV',
 };
 export const game = new Function(read('engine') + read('cities') + read('systems') + read('life') + read('hq') + read('board') + read('founder') + read('world') + read('empire') + read('money') + read('capital') + read('invest') + read('ventures') + read('firms') + read('hall') + read('press') + read('crew') + read('modes') + read('rooms') + read('extras') + read('promo') + read('voice') + read('doors') + `;return {${[NAMES, ...Object.values(MORE)].join()}}`)();
 export const bad = s => !Number.isFinite(game.stake(s)) || s.hotels.some(h => ![h.val, h.rate, h.rep, h.cond, h.rooms].every(Number.isFinite));
