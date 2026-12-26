@@ -1,0 +1,16 @@
+// Room to Grow: the four banks, under Borrow. Drawing only: the rules are in banks.js, and U is what ui.js lends it
+TABS.banks = U => {
+  const { usd, pc, wks, btn, face, sfx } = U; let sure = '';
+  const rate = x => (x * 100).toFixed(2) + '%', yrs = w => { const y = Math.floor(w / 52); return y ? `${y} good ${y === 1 ? 'year' : 'years'} with them` : w > 25 ? 'Half a good year with them' : ''; };
+  const why = (s, k, t) => ({ shut: BANKS[k].need, hold: 'Not while your bank is waiting for you to pay.', line: 'Pay back what you used of your credit line first.', soon: `You moved in week ${s.bank.since}. You can move again in ${wks(MOVEWAIT - s.week + s.bank.since)}.`, much: `Would lend you ${usd(t.most)}, and you owe ${usd(s.co.you.debt + owed(s))}.`, cash: `You need ${usd(bankFee(s))} in cash for the fee.` })[bankWhy(s, k)] || '';
+  const slumpWord = b => b.slump < 0 ? `Your rate drops ${pts_(-b.slump)}` : b.slump ? `Your rate goes up ${pts_(b.slump)}` : 'Your rate stays the same', cutWord = b => b.cut === 1 ? 'your credit line is safe' : `your credit line is cut to ${b.cut === .5 ? 'half' : 'a quarter'}`;
+  const card = (s, k) => {
+    const b = BANKS[k], here = k === s.bank.k, shutB = !b.open(s), t = shutB ? null : bankTerms(s, k), no = here || shutB ? '' : why(s, k, t), f = bankFee(s), gone = [s.lock && 'your rate lock', s.cl && 'your unused credit line'].filter(Boolean).join(' and '), y = yrs(goodAt(s, k)), off = loyalOff(s, k);
+    const head = `<div class="lender-top" style="background:${b.bg}">${face({ name: b.boss, face: b.face, c: '#fff' }, 56)}<div><b>${b.n}</b><span>${b.boss}</span></div>${here ? '<em>Your bank</em>' : ''}</div>`;
+    if (shutB) return `<article class="lender shut">${head}<p>${b.d}</p><p class="soft">${b.need}</p></article>`;
+    return `<article class="lender${here ? ' here' : ''}">${head}<p>${b.d}</p><dl><dt>Rate for you</dt><dd>${rate(t.rate)}</dd><dt>Lends you up to</dt><dd>${usd(t.most)}</dd><dt>Cash down on a hotel</dt><dd>${pc(b.down)}</dd><dt>In a recession</dt><dd>${slumpWord(b)}, and ${cutWord(b)}</dd><dt>If you run dry</dt><dd>${b.hold ? `Waits ${wks(b.hold)}` : 'Does not wait'}</dd>${y ? `<dt>History</dt><dd>${y}${off ? `, ${rate(off)} off` : ''}</dd>` : ''}</dl>${here ? '' : no ? `<p class="soft">${no}</p>` : sure === k ? `<p>${s.co.you.debt < 1 ? 'You owe nothing, so this is free.' : `All ${usd(s.co.you.debt)} goes to ${b.n} at ${rate(t.rate)}. The fee is ${usd(f)}.`}${gone ? ` You give up ${gone}.` : ''}</p><div class="row">${btn(f ? `Move for ${usd(f)}` : 'Move', 'bankgo', k, false, 'go')}${btn('Not now', 'bankask', '')}</div>` : `<div class="row">${btn(s.co.you.debt < 1 ? 'Bank here' : 'Move the loan here', 'bankask', k)}</div>`}</article>`;
+  };
+  return {
+    html: () => { const s = U.S; return `<h3 id="banks">The four banks</h3><p class="soft">One bank holds your loan. Every good year with a bank takes ${rate(GOODYEAR)} off its rate, up to ${rate(GOODMAX)}.</p>${[s.bank.k, ...Object.keys(BANKS).filter(k => k !== s.bank.k)].map(k => card(s, k)).join('')}`; },
+    act: { bankask: k => { sure = k; }, bankgo: k => { sure = ''; if (moveBank(U.S, k)) { sfx.deal(); U.toast(`${BANKS[k].n} is your bank now.`); } } } };
+};
