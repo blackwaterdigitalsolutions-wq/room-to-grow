@@ -50,6 +50,12 @@ const moodTakeX = (s, o) => {
   const k = moodTier(moodOf(s, o).v).k;
   return k === 'hostile' ? 1.04 : k === 'friendly' ? .97 : 1;
 };
+// what buying a hotel does: a rival you buy from warms to you, most of all when it needed the cash, and one you beat to a hotel does not
+const MOODDEAL = { help: 20, fair: 10, beat: -15 };
+function moodDeal(s, h) {
+  if (RIV.includes(h.o)) { const short = s.co[h.o].cash < 2e5; moodMove(s, h.o, short ? MOODDEAL.help : MOODDEAL.fair, short ? `You bought ${h.name} when they needed the cash.` : `You did a deal with them for ${h.name}.`); }
+  for (const o of RIV) { const p = s.co[o] && !s.co[o].gone && s.co[o].plan; if (p && p.k === 'buy' && p.h === h.id) moodMove(s, o, MOODDEAL.beat, `You bought ${h.name} before they could.`); }
+}
 function stakeBand(pct) {
   if (pct >= .25) return 3;
   if (pct >= .10) return 2;
@@ -76,7 +82,7 @@ function moodWeek(s) {
     }
     // Gentle drift back toward neutral over a long time only when stake is gone
     if (band === 0 && m.v !== 0 && s.week % 26 === 0) {
-      m.v += m.v > 0 ? -2 : 2;
+      m.v += m.v > 0 ? -Math.min(2, m.v) : Math.min(2, -m.v);
     }
   }
 }

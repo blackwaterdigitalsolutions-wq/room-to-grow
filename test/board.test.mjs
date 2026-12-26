@@ -1,6 +1,6 @@
 // The board: who votes for what, what a vote costs, and that half the shares always wins.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
-const grown = run('steady', 7922, 'normal', 'starlite', 90).s, copy = o => JSON.parse(JSON.stringify(o));
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const grown = ready({ seed: 7922, week: 90, hotels: 3, city: 0, openCities: [0, 1], cash: 2e7, debt: 0, cond: 80, rep: 65 }), copy = o => JSON.parse(JSON.stringify(o));
 const pub = (own = .4, seed = 5) => { const s = copy(grown); s.seed = seed; Object.assign(s, { ev: null, over: null, report: null }); s.co.you.cash = 2e7; s.co.you.debt = 0; s.me.pay = 0; for (const h of s.hotels.filter(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))).slice(0, 4)) { h.o = 'you'; h.ask = 0; } assert.ok(G.canList(s)); assert.ok(G.goPublic(s, 1 - own)); s.co.you.cash = 2e7; return s; };
 const seat = (s, v) => s.board.seats.find(x => x.v === v), trust = (s, t) => s.board.seats.forEach(x => { x.t = t; }), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`);
 test('going public seats four directors with one view each, dealt differently each game', () => { const k = new Set(); for (let i = 0; i < 30; i++) { const s = pub(.4, i); assert.deepEqual(s.board.seats.map(x => x.v).sort(), Object.keys(G.VIEW).sort()); k.add(s.board.seats.map(x => x.v).join()); } assert.ok(k.size > 8, k.size + ' orders'); });

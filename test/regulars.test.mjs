@@ -160,3 +160,8 @@ test('won regulars grant their small lasting perks once accepted or comped; igno
   assert.equal(v.won, 3);
   assert.equal(v.active, 0);
 });
+test('a visit waits while your only hotel is closed, and keeps the upgrade you left', () => {
+  const s = newGame(5), h = mine(s)[0]; s.regs.met = [{ id: s.regs.pool[0], l: 1, st: 'here', at: s.week, visits: 1, comp: 1, used: 1, perkOn: 0, rival: null, last: '' }]; s.regs.next = 999;
+  h.work = { k: 'upgrade', w: 5, paid: 0, counted: 1 }; regsWeek(s); assert.deepEqual([s.regs.met[0].l, s.regs.met[0].comp, s.regs.met[0].st], [1, 1, 'here']); assert.equal(compRegular(s, s.regs.met[0].id), false);
+  h.work = null; regsWeek(s); assert.ok(s.regs.met[0].l > 1); assert.equal(s.regs.met[0].comp, 0);
+});

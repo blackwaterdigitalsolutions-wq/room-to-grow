@@ -97,12 +97,12 @@ function acceptEvent(s, id) {
   if (!h || h.o !== 'you' || shut(h)) return false;
   const q = deskQuote(s, h, o);
   s.desk.offers.splice(i, 1);
-  s.co.you.cash += o.pay;
-  book(s, 'fee', o.pay);
+  s.co.you.cash += q.net; // the pay, less the room sales of the guests you had to move
+  book(s, 'fee', q.net);
   if (q.repHit < 0) h.rep = clamp(h.rep + q.repHit, 0, 100);
   const label = DESK_KIND[o.k].n;
   deskPushHist(s, `${o.who} (${label.toLowerCase()}) at ${h.name}`, q.net);
-  say(s, `Hosted ${o.who} at ${h.name} for ${usd(o.pay)}.${q.pushed ? ` Moved ${q.pushed} regular guest${q.pushed === 1 ? '' : 's'}.` : ''}`, q.net >= 0 ? 'good' : '');
+  say(s, `Hosted ${o.who} at ${h.name} for ${usd(o.pay)}.${q.pushed ? ` Moving ${q.pushed} guest${q.pushed === 1 ? '' : 's'} cost ${usd(q.lost)}.` : ''}`, q.net >= 0 ? 'good' : '');
   return true;
 }
 function declineEvent(s, id) {
