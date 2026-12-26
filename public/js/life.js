@@ -226,6 +226,15 @@ function workGain(s, h, k, a) {
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
   const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
 }
+// an upgrade opens up more amenities, and that is where most of its money comes from. So: the hotel now with the amenities it could already have,
+// against the grander one with its own, each added only if it pays back within PAYSIN years. gain: extra dollars a week, cost: what those extra amenities add to the bill, add: which they are
+const PAYSIN = 8;
+function upgradePlan(s, h) {
+  if (h.t > 2 || !fits(h, 'upgrade')) return null; const keep = { t: h.t, cond: h.cond, rep: h.rep, am: h.am, work: h.work }, at = () => yearly(s, () => bestRate(s, h));
+  const fill = () => { let cost = 0, now = at(); while (h.am.length < T[h.t].am) { const am = h.am; let best = null; for (const k in AM) if (AM[k].t <= h.t && !am.includes(k)) { const c = workCost(s, h, 'amen', k); h.am = [...am, k]; const x = at(); h.am = am; if ((x - now) * 52 * PAYSIN > c && (!best || x > best.x)) best = { k, x, c }; } if (!best) break; h.am = [...am, best.k]; now = best.x; cost += best.c; } return { cost, now }; };
+  h.work = null; const was = fill(), had = h.am; h.am = keep.am; h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); const up = fill(), add = h.am.filter(k => !had.includes(k)); Object.assign(h, keep);
+  return { gain: Math.round(up.now - was.now), cost: Math.max(0, up.cost - was.cost), add };
+}
 // each staffing level at this hotel: its pay for a week, where reputation settles, and the weekly profit once it has, with the rate set well. Nothing is changed
 function staffView(s, h) {
   const keep = { staff: h.staff, rep: h.rep }, out = STAFF.map((x, i) => { h.staff = i; const pay = costs(s, h, h.nights || 0).staff, rep = repAim(s, h); h.rep = rep; const profit = yearly(s, () => bestRate(s, h)); h.rep = keep.rep; return { pay: Math.round(pay), rep: Math.round(rep), profit: Math.round(profit), mood: STAFFMOOD[i] }; });
