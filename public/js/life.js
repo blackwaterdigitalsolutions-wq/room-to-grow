@@ -54,19 +54,15 @@ const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skil
 function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
 const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
 const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0) + ventureRun(s);
-const SIG = { bed: { n: 'The bed', w: ['Cloud', 'Feather', 'Harbor', 'Hush'], e: 'Bed' }, dish: { n: 'A breakfast dish', w: ['Golden', 'Sunday', 'Lighthouse', 'Maple'], e: 'Toast' }, drink: { n: 'A house drink', w: ['Sunset', 'Velvet', 'Copper', 'Alpine'], e: 'Fizz' }, bath: { n: 'A bath ritual', w: ['Salt', 'Cedar', 'Slow', 'Moon'], e: 'Soak' }, hello: { n: 'A welcome', w: ['Warm', 'Lantern', 'Porch', 'First'], e: 'Hello' } };
-const sigCost = s => 4e4 + 12e3 * mine(s).length;
-function startSig(s, k) { if (s.sig.w || !SIG[k] || s.co.you.cash < sigCost(s)) return false; s.co.you.cash -= sigCost(s); s.sig.w = { k, left: 8 }; return true; }
-const topSigs = s => [...s.sig.list].sort((a, b) => b.q - a.q).slice(0, 3);
 // ---------- interiors ----------
 const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }, nord: { n: 'Nordic', c: ['#eeeae2', '#dfd8cb', '#5d7a80'], s: 0 }, deco: { n: 'Art deco', c: ['#24434c', '#1b343b', '#d9a441'], s: 1 }, garden: { n: 'Garden', c: ['#dde8d2', '#c7d8b8', '#4f8a5b'], s: 2 }, night: { n: 'Midnight', c: ['#3b3557', '#302b48', '#e39a86'], s: 0 }, diner: { n: 'Diner', c: ['#f7ddd0', '#efc7b5', '#c93a26'], s: 2 } };
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
-function setPx(s) { const p = topSigs(s).reduce((a, x) => a + x.q * .006, 0) * (1 + dept(s, 'prod') * .15); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
+function setPx(s) { const p = sigLift(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
-  if (s.sig.w && !--s.sig.w.left) { const k = s.sig.w.k, gm = mine(s).reduce((a, h) => Math.max(a, h.gm ? h.gm.k : 0), 0), q = clamp(Math.round(1 + rnd(s) * 2.4 + skill(s, 'ops') * .3 + gm * .14 + dept(s, 'prod') * .35), 1, 5), n = `The ${SIG[k].w[rnd(s) * SIG[k].w.length | 0]} ${SIG[k].e}`; s.sig.list.push({ k, n, q, at: s.week }); if (s.sig.list.length > 20) s.sig.list.splice(s.sig.list.indexOf([...s.sig.list].sort((a, b) => a.q - b.q)[0]), 1); s.sig.w = null; say(s, `Guests tried ${n} and gave it ${q} out of 5.`, q > 3 ? 'good' : q < 2 ? 'bad' : ''); }
+  sigWeek(s);
   ventureWeek(s); setPx(s);
 }
 // ---------- your own life ----------
@@ -205,7 +201,7 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); if (!s.sig) s.sig = { list: [], w: null }; if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
