@@ -61,14 +61,14 @@ const aStadium = () => R(-20, -6, 120, 80, 'var(--s2)') + P('M-20 34q50-22 120 0
 function thingPic(k, x = {}) {
   const t = THING[k]; let g;
   if (t.cat === 'home') g = `<svg viewBox="${k === 'pent' ? '0 0 280 160' : k === 'isle' ? '76 60 276 172' : '62 24 270 186'}" preserveAspectRatio="xMidYMid slice">${R(0, 0, 400, 230, 'var(--s2)')}${aHome(k, () => false, [], x.up || 0, x.work || 0)}</svg>`;
-  else if (t.cat === 'car') g = `<svg viewBox="-5 -20 92 64" preserveAspectRatio="xMidYMid meet">${R(-60, -80, 220, 170, 'var(--s2)') + P('M-60 26Q-20 6 20 20T90 12t70 10v30H-60z', 'var(--h1)') + R(-60, 38, 220, 60, 'var(--road)') + R(-60, 38, 220, 3, 'var(--kerb)') + auto(k, 0, 0)}</svg>`;
+  else if (t.cat === 'car') g = `<svg viewBox="0 0 72 49">${R(-60, -60, 200, 170, 'var(--zone)') + carPic(k, 0, 0, 72)}</svg>`;
   else if (k === 'team') g = `<svg viewBox="-14 -4 108 74" preserveAspectRatio="xMidYMid slice">${R(-60, -40, 220, 160, 'var(--s2)')}${aStadium()}</svg>`;
   else g = `<svg viewBox="${k === 'sail' ? '-24 -4 128 92' : '-8 -10 166 104'}" preserveAspectRatio="xMidYMid slice"><rect x="-60" y="-40" width="300" height="210" fill="${k === 'jet' ? 'var(--s1)' : 'var(--s2)'}"/>${k === 'jet' ? P('M-10 70q4-14 20-10 10-14 26-4 16-4 18 12 10 2 8 8H-10zM96 76q4-12 18-8 10-10 22 0 12 0 14 10z', '#fff', 'opacity=".8"') : aCirc(k === 'sail' ? 84 : 128, 12, 11, 'var(--sun)') + R(-60, 66, 300, 110, '#38b3c4') + L('M-10 80h20M50 86h26M100 80h20', '#fff', 1.8)}${CRAFT[k]()}</svg>`;
   return g.replace('<svg', '<svg class="tpic" aria-hidden="true"');
 }
 // ---------- auction pieces, 120 by 100. The name picks the subject, the seed picks the rest ----------
 function piece(a) {
-  if (a.k === 'car') return auto(a.car, 7, 38, 1.3);
+  if (a.k === 'car') return carPic(a.car, -4, 6, 128);
   let z = a.seed || 1; const r = () => (z = (z * 48271) % 2147483647) / 2147483647, pal = [['#f3b48f', '#c93a26', '#1c5b62', '#ffe28a', '#fff'], ['#bfe0d8', '#2f7f86', '#e39a86', '#1f3c47', '#fff'], ['#f5d489', '#7d3b35', '#23568c', '#e8742c', '#fff'], ['#cddcec', '#6a4596', '#c93a26', '#1f3c47', '#ffe28a']][Math.floor(r() * 4)], n = a.n || '', shadow = `<ellipse cx="60" cy="95" rx="32" ry="3.500" fill="#08343c" opacity=".25"/>`;
   if (a.k === 'vase') {
     const w = 20 + r() * 8, neck = 8 + r() * 5, fox = /Fox/.test(n), lean = /Lean/.test(n), body = P(`M${60 - neck} 13h${aNum(neck * 2)}q-1 12 ${aNum(w - neck)} 26 9 26-${aNum(w - 13)} 54H${60 - 13}q-${aNum(w - 4)}-28-${aNum(w - 13)}-54 ${aNum(w - neck)}-14 ${aNum(w - neck)}-26z`, pal[1]) + P(`M${aNum(60 + w * .5)} 40q8 22-8 50 14-8 16-32 0-12-8-18z`, '#000', 'opacity=".12"') + R(60 - neck - 3, 9, neck * 2 + 6, 6, pal[2], 'rx="3"') + R(46, 90, 28, 5, pal[2], 'rx="2"');

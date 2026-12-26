@@ -1,9 +1,9 @@
 // Twelve more cars, five of them only at auction (#275): who gets offered one, on whose dice, what winning does, and old saves.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs'; import { existsSync } from 'node:fs'; import { CARS } from '../models/car-shapes.js';
 const copy = o => JSON.parse(JSON.stringify(o)), rich = (cash = 2e7, seed = 3) => { const s = ready({ seed }); s.me.cash = cash; s.auc = null; return s; };
 const lot = (cash, seed) => { const s = rich(cash, seed); s.week = G.CARGAP * 5 + G.CARAT; G.auctionWeek(s); return s; }, win = s => { for (let i = 0; i < 90 && !s.auc.over; i++) G.bidUp(s); assert.ok(s.auc.over); return s; };
-test('sixteen cars, five of them rare, each with its own drawing name and money', () => {
-  const ks = Object.keys(G.THING).filter(k => G.THING[k].cat === 'car'); assert.equal(ks.length, 16); assert.equal(new Set(ks.map(k => G.THING[k].n)).size, 16); assert.equal(G.rareCars.length, 5); assert.ok(ks.every(k => G.THING[k].c > 0 && G.THING[k].up > 0 && G.THING[k].f >= 0));
+test('sixteen cars, five of them rare, each with its own shape, picture, name and money', () => {
+  const ks = Object.keys(G.THING).filter(k => G.THING[k].cat === 'car'); assert.equal(ks.length, 16); assert.equal(new Set(ks.map(k => G.THING[k].n)).size, 16); assert.equal(G.rareCars.length, 5); assert.deepEqual(Object.keys(CARS).sort(), [...ks].sort()); for (const k of ks) assert.ok(existsSync(new URL(`../public/img/car-${k}.webp`, import.meta.url)), k); assert.ok(ks.every(k => G.THING[k].c > 0 && G.THING[k].up > 0 && G.THING[k].f >= 0));
 });
 test('a rare car is never for sale in the shop, at any price', () => { for (const k of G.rareCars) { const s = rich(1e9); assert.equal(G.buyThing(s, k), false); assert.equal(s.me.cash, 1e9); assert.ok(!s.me.things[k]); } });
 test('winning a rare car takes your bid once and gives you the car, not a painting', () => {
