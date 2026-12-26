@@ -20,7 +20,7 @@ function gmWeek(s) {
   for (const h of mine(s)) {
     const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
-    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + [-14, 0, 6][h.staff] + dept(s, 'hr') * 5 - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
+    const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + dept(s, 'hr') * 5 - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
     if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
     else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
@@ -192,7 +192,7 @@ BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine
 // ---------- each week, and older saves ----------
 function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); }
 function lifeStart(s) {
-  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); s.founder = founderOf(s.founder);
+  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
@@ -216,6 +216,11 @@ function workGain(s, h, k, a) {
   const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h));
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
   const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
+}
+// each staffing level at this hotel: its pay for a week, where reputation settles, and the weekly profit once it has, with the rate set well. Nothing is changed
+function staffView(s, h) {
+  const keep = { staff: h.staff, rep: h.rep }, out = STAFF.map((x, i) => { h.staff = i; const pay = costs(s, h, h.nights || 0).staff, rep = repAim(s, h); h.rep = rep; const profit = yearly(s, () => bestRate(s, h)); h.rep = keep.rep; return { pay: Math.round(pay), rep: Math.round(rep), profit: Math.round(profit), mood: STAFFMOOD[i] }; });
+  Object.assign(h, keep); return out;
 }
 // what a job really costs: the bill, plus the profit lost while the hotel is closed for it
 const workBill = (s, h, k, a) => workCost(s, h, k, a) + (['upgrade', 'wing'].includes(k) ? Math.max(0, Math.round((yearProfit(s, h) || 0) / 52 * workWeeks(k, a) + sum(costs(s, { ...h, work: { k } }, 0)) * workWeeks(k, a))) : 0);

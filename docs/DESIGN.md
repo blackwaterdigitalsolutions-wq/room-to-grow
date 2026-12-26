@@ -44,3 +44,37 @@ padded, and unconsidered.
 When revising existing work: preserve what already works and matches the
 game's character. Fix the specific problem named. Do not restyle, rename, or
 "modernize" things that were not asked about. Churn is slop too.
+
+## The look: boards and awnings
+
+The owner played build 1.0 (9) and said the screens felt machine-made: the
+same card everywhere, colors too alike, sections running together. This is the
+answer, and it covers every screen. Use it for new screens too.
+
+- **A section is a board under an awning**, like the hotels on the street. Write
+  `sec(kind, title, fact)` in ui.js. `boards()` builds the board around
+  everything up to the next section. Do not hand-make cards.
+- **The awning's color says what the section is about.** Never pick one for
+  looks.
+
+  | Kind | Color | For |
+  |---|---|---|
+  | house | green | guests, and running the place |
+  | money | brass | rates, bills, loans, pay |
+  | people | plum | managers, leads, staffing |
+  | build | blueprint blue | rooms, amenities, building work |
+  | street | asphalt | rivals, property, the rest of town |
+
+- **The awning carries the one fact that matters** on its right: "0 of 2",
+  "Condition 44", "2 of 4". Leave it out if there is none.
+- **Yellow spends money.** Add the action to `SPEND`. A price you cannot pay is
+  a dashed outline that says how much is missing. Red is the main button of a
+  screen and nothing else.
+- **A choice shows what it does.** Cost, effect and what changes from today, in
+  the choice itself (`.plans`). The numbers come from the rules, never from
+  ui.js. If the rules do not know a number, do not show one.
+- **Owners keep their color and mark** in every list, bar and chart.
+- **Meters are red, amber or green** when high is good. A score a player
+  compares at a glance is stars that fill, with the number for screen readers.
+- **Corners are 8px or less.** Things in this game are signs, boards, bills and
+  tickets. They are not pills.
