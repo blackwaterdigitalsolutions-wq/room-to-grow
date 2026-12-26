@@ -63,7 +63,7 @@ const DRAWN = EV.map((e, i) => i).filter(i => !EV[i].skip); // events that can t
 // you sell the whole company, and the story ends
 function sellOut(s) {
   const p = exitPrice(s); s.me.cash += p; for (const h of mine(s)) { h.o = 'ind'; release(h); h.want = 1.2; meet(s, h); }
-  s.hotels.forEach(h => { h.flag = null; }); s.co.you.cash = s.co.you.debt = 0; s.pub = { on: false, own: 1, sent: 1 }; s.brand = null; s.biz = {}; s.notes = []; s.cl = null; s.fund = s.firms = null; fundStart(s); firmsStart(s); s.hold = 0; Object.assign(s.hq, { lv: 0, w: 0, how: 'own', rent: 0, dep: 0, next: null, floors: [] }); s.sold = p; s.over = 'sold'; say(s, `You sold the company for ${usd(p)}.`, 'good');
+  s.hotels.forEach(h => { h.flag = null; }); s.co.you.cash = s.co.you.debt = 0; s.pub = { on: false, own: 1, sent: 1 }; s.brand = null; s.biz = {}; s.notes = []; s.cl = null; s.bond = null; bondStart(s); s.fund = s.firms = null; fundStart(s); firmsStart(s); s.hold = 0; Object.assign(s.hq, { lv: 0, w: 0, how: 'own', rent: 0, dep: 0, next: null, floors: [] }); s.sold = p; s.over = 'sold'; say(s, `You sold the company for ${usd(p)}.`, 'good');
 }
 function empireWeek(s) {
   const e = s.emp; if (!e.on) { if (!(stake(s) >= GOAL || s.done.includes(10))) return; e.on = s.week; e.next = s.week + 2; }

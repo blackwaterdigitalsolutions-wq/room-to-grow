@@ -41,7 +41,7 @@ function closeDeal(s, h, p, terms) {
   if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
-function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s); }
+function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s); }
 function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
 // ---------- brand and franchise ----------
@@ -156,7 +156,7 @@ function deeper(s) {
     s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.co[o].gone ? null : worth(s, o) - ((q.riv || [])[k] || worth(s, o))), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
   }
 }
-const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + owed(s) * .09; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
+const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
 // ---------- starting points ----------
 const SCEN = {
   starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
