@@ -1,5 +1,6 @@
 // Old Carrow's scenery: a walled stone town of crooked roofs under a minster with two great towers, an old bridge, and lamplight in the fog.
 import { T, ROW, COL, WEST, clamp, mix, ease, rough, random, solid, terrain, spread, crowd, tree } from '../tools.js';
+import * as P from '../tools.js';
 
 const STONE = '#b3ab9e', STONE2 = '#c3bbac', DARK = '#7f7a72', BEAM = '#3a2e26', PLASTER = '#e6dcc6', TILE = '#9a5440', MOSS = '#74834f', GOLD = '#e0a83c', LEAD = '#868c92', OAK = '#6f5139', INK = '#2f3a3c', GREEN = '#2f5144', RED = '#a53a30', CREAM = '#efe4cb', PANE = '#38434a', LAWN = '#80965a', WATER = '#56665f';
 const PI = Math.PI, MX = -90, MZ = -184, BX = 43, SEA = -2.4; // the minster's front door, the bridge, how high the river stands
@@ -181,22 +182,41 @@ const timber = [{ id: 'timberInn', name: 'Coaching inn', wall: HWALL, draw: coac
 // The town wall walks along the far west and the back. Everything it needs is in this list of corners
 const WALLS = [[-256, 168], [-256, -36], [-242, -164], [-141, -262], [-43, -268], [62, -272], [172, -248], [192, -196]], TOWERS = [[-256, -36], [-242, -164], [-141, -262], [62, -272], [172, -248]], GATE = [-43, -268], KEEP = [-206, -250];
 const RIVER = x => 198 + 22 * Math.sin((x + 230) * .018) * ease(-230, -330, x) - 26 * Math.sin((x - 170) * .014) * ease(170, 280, x);
-export function ground(x, z) {
+export function ground(x, z) { if (x > 20) x = Math.max(20, x - 122); // the town reaches further out than the land was drawn for
   const out = Math.max(-268 - x, -284 - z, x - 200, 0), far = Math.abs(z - RIVER(x)), keep = Math.hypot(x - KEEP[0], (z - KEEP[1]) * 1.06), hills = (5 + 7 * rough(x * .55 + 40, z * .55)) * ease(0, 90, Math.max(out, z - 236)) * ease(26, 90, far);
   return Math.max(0, hills) + 14 * ease(35, 11, keep) - 6 * (1 - ease(16, 24, far));
 }
 const FIELDS = [['#93a07c', '#87976e', '#a3a688', '#8d8468', '#9aa584'], ['#8fae58', '#7da34f', '#a2b562', '#8a7350', '#96b45c'], ['#8ba052', '#7c964c', '#b3a95c', '#a3a255', '#8fa556'], ['#98974f', '#86884a', '#a88f52', '#7d6a4c', '#a09a58']], INNER = ['#959f82', '#86a457', '#7f974f', '#94904f'];
 
 
+// ---------- the street plan: a walled town. Crooked lanes, small blocks, and a market square in the middle that everything bends around ----------
+const LOTS = [[P.south(-90, -156), P.south(64, -156), P.south(166, -156), P.east(-142, -156), P.east(12, -156)], [P.south(-245, -107), P.east(-195, -55), P.south(-142, -58), P.south(46, -55), P.south(150, -55)], [P.south(-245, 92), P.south(-142, 108), P.east(-4, -6), P.south(48, 49), P.south(150, 46)]];
+const ROWS = [[-245, -55, -203, 35], [-245, 144, -151, 166], [-40, 108, 4, 164], [12, 150, 90, 166], [98, 101, 142, 160], [150, -3, 244, 38], [150, 98, 228, 148], [150, -104, 212, -63], [220, -104, 262, -63]];
+const BLOCKS = [[-245, -156, -151, -115], [-245, -107, -151, -63], [-195, -55, -151, 35], [-245, 43, -151, 84], [-245, 92, -151, 136], [-142, -156, -98, -66], [-142, -58, -48, -14], [-142, -6, -12, 100], [-142, 108, -48, 152], [-90, -156, 4, -112], [-90, -104, -14, -66], [-40, -58, 38, -14],
+  [12, -156, 56, -66], [-4, -6, 40, 84], [12, 101, 90, 142], [64, -156, 158, -112], [64, -104, 142, -63], [46, -55, 140, -11], [48, -3, 126, 38], [48, 49, 142, 93], [166, -156, 260, -112], [150, -55, 244, -11], [150, 46, 244, 90], ...ROWS];
+const STREETS = [[-98, -108, 8, -108, 8, 0], [60, -108, 260, -108, 8, 0], [-245, -59, -151, -59, 7, 1], [-142, -62, 38, -62, 7, 1], [46, -59, 262, -59, 7, 1], [-142, -10, 40, -10, 7, 1], [46, -7, 262, -7, 7, 1], [-245, 39.5, -151, 39.5, 8, 1], [-245, 88, -151, 88, 8, 2], [-142, 104, 4, 104, 7, 2], [48, 43.5, 142, 43.5, 9, 2], [150, 42, 244, 42, 7, 2], [48, 97, 142, 97, 7, 2], [150, 94, 244, 94, 7, 2], [-146.5, -156, -146.5, 166, 9, 1], [8, -156, 8, -58, 7, 0], [44, -2, 44, 96, 7, 2], [8, 101, 8, 166, 7, 2], [146, -55, 146, 160, 8, 2], [60, -156, 60, -66, 7, 0]];
+const OLDTOWN = { kind: 'timber', walls: ['#efe3c6', '#e9d7ad', '#f3ecd9', '#ddc79d', '#e8cfa0'], trims: ['#d8c7a4'], roofs: ['#6b4336', '#5f3b30', '#73503f', '#5a4a3f', '#665a4a'], awn: ['#8c3b2e', '#3c5a4a', '#a9812f'], pitch: 1, shop: .35 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[20, -130], [0, -40], [60, 60]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 77, gap: [-249, -160, 285, 180], out: { e: 122 }, to: { w0: [-205, -136], w1: [103, -84], w2: [-52, -85], w3: [-198, 63], big: [-77, 44], b0: [87, 17], b1: [-1, -36], b2: [51, 121] },
+  draw({ town, B, put, rnd, road }) {
+    P.lay(town, [[-250, -164], [274, -164], [274, 172], [-250, 172]], .12, road); const curb = P.blocksOf(town, BLOCKS, '#bdb3a1', 3);
+    for (const [a, b, c, d] of ROWS) P.homes(B, rnd, [a + 1, b + 1, c - 1, d], 2.2, OLDTOWN, { wide: 9, deep: 9, gap: .3, yard: 2.5 });
+    P.homes(B, rnd, [-164, -154, -152, -117], 2, OLDTOWN, { wide: 11, deep: 9, gap: .3 }); P.homes(B, rnd, [-162, 45, -152, 83], 2, OLDTOWN, { wide: 10, deep: 9, gap: .3 }); P.dressed(put, BLOCKS, { step: 34 }); return { curb };
+  } };
 export const city = {
   snow: q => q === 0 ? .3 : 0, // a dusting of frost, not snow
   rise: 80, order: [0, 1, 2], styles: [['timber', 'old', 'timber'], ['timber', 'timber', 'city'], ['timber', 'old', 'starter']], hotels: { timber },
-  road: '#968b7d', curb: '#bdb3a1', dash: null, lot: '#8d9962', cars: .26, folk: .9, lim: { x: [-215, 125], z: [-190, 205] }, get open() { return (globalThis.innerWidth || 0) > 700 ? [-34, -150, 160] : [22, -112, 160]; }, // a wide screen is short, so it starts nearer the minster
+  road: '#968b7d', curb: '#bdb3a1', dash: null, lot: '#8d9962', cars: .26, folk: .9, // a wide screen is short, so it starts nearer the minster
   sky: (q, night) => night ? { bg: '#3a4431', hemi: ['#99a2bf', '#65564a', 2], sun: ['#aebbe8', .9] } : [{ bg: '#93a07c', hemi: ['#dde8fa', '#a89f92', 1.95], sun: ['#ffd49a', 2.7] }, { bg: '#8fae58', hemi: ['#eaf2ff', '#b0a78e', 2], sun: ['#fff0d8', 2.9] }, { bg: '#8ba052', hemi: ['#eaf2ff', '#b8aa8a', 2], sun: ['#ffeccb', 3.2] }, { bg: '#98974f', hemi: ['#dfe7f2', '#a0968a', 1.9], sun: ['#ffd8ac', 2.1] }][q],
-  spots: () => ({ bank: [WEST + 22, ROW(0) - 2, 15], hall: [WEST - 13, ROW(2), 25], deals: [WEST + 23, ROW(2), 14] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).cyl(5, 5, .06, 0, .1, 0, '#a99f8d', 18).cyl(2, 2.2, .5, 0, .1, 0, STONE2, 10).cyl(.5, .8, 5, 0, .5, 0, OAK, 7).ball(3.6, 0, 7.6, 0, '#5d7f45', 1).ball(2.6, 2.4, 8.8, -.6, '#6b8c4c', 1).ball(2.5, -2.2, 8.6, .8, '#547540', 1).box(30, .9, .7, 0, .1, -15, STONE).box(.7, .9, 13, -16, .1, -8, STONE); for (const [x, z] of [[-11, -9], [11, -9], [-11, 10], [11, 10]]) yew(k, x, z, .8, 1); k.box(3, .5, .9, 7, .1, 2, STONE2).box(3, .5, .9, -7, .1, 2, STONE2); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [-10, -40, 230] : [10, -30, 190],
+  lim: { x: [-215, 240], z: [-190, 205] },
+  spots: () => ({ bank: [-183, -138, 15], hall: [-65, -85, 25], deals: [-29, -85, 14] }),
+  gifts: () => ({ school: [105, 17, 0], library: [17, -36, 0], wing: [69, 121, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // Soft round patches: pools of lamplight, or fog when it is not additive. Two triangles each. list: [x, z, radius, color, y, strength]

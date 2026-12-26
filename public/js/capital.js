@@ -5,7 +5,7 @@
 const CL = { min: 5e4, fee: .01, keep: .005, more: .03, spare: 1e5, top: .8, weeks: 13, again: 26 }, slump = s => !!s.econ && s.econ.k === 3;
 const creditMax = s => Math.floor(Math.max(0, Math.min(port(s) * .12, (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) * .5)) / CL.min) * CL.min;
 const creditRate = s => rateOf(s) + CL.more;
-const creditWhy = s => s.cl ? 'open' : s.hold ? 'The bank is already giving you time.' : slump(s) ? 'The bank opens no new lines in a recession.' : coverage(s) < 1 ? 'Your profit has to cover your loan payments first.' : creditMax(s) < CL.min ? 'Your hotels need to earn more first.' : s.co.you.cash < creditMax(s) * CL.fee ? 'You need cash for the fee.' : '';
+const creditWhy = s => s.cl ? 'open' : s.hold ? 'The bank is already giving you time.' : slump(s) && bankOf(s).cut < 1 ? 'The bank opens no new lines in a recession.' : coverage(s) < 1 ? 'Your profit has to cover your loan payments first.' : creditMax(s) < CL.min ? 'Your hotels need to earn more first.' : s.co.you.cash < creditMax(s) * CL.fee ? 'You need cash for the fee.' : '';
 function openCredit(s) { if (creditWhy(s)) return false; const lim = creditMax(s); s.co.you.cash -= lim * CL.fee; s.cl = { lim, used: 0, auto: 0, at: s.week, k: s.econ.k, over: 0 }; say(s, `The bank opened a ${usd(lim)} line of credit.`, 'good'); return true; }
 // it reaches a little past the point where ordinary loans stop
 const creditFree = s => !s.cl || s.hold ? 0 : Math.max(0, Math.floor(Math.min(s.cl.lim - s.cl.used, port(s) * CL.top - s.co.you.debt - owed(s))));
@@ -17,7 +17,7 @@ function closeCredit(s) { if (!s.cl || s.cl.used > 0) return false; s.cl = null;
 const creditCost = s => s.cl ? (s.cl.used * creditRate(s) + s.cl.lim * CL.keep) / 52 : 0;
 function creditWeek(s) {
   const l = s.cl, c = s.co.you; if (!l) return;
-  if (slump(s) && l.k !== 3) { l.lim = Math.max(CL.min, Math.floor(l.lim * .5 / CL.min) * CL.min); l.at = s.week; l.over = Math.max(0, l.used - l.lim); say(s, `The bank cut your line of credit to ${usd(l.lim)}.${l.over ? ` You have ${CL.weeks} weeks to pay back the ${usd(l.over)} above that.` : ''}`, 'bad'); }
+  if (slump(s) && l.k !== 3 && bankOf(s).cut < 1) { l.lim = Math.max(CL.min, Math.floor(l.lim * bankOf(s).cut / CL.min) * CL.min); l.at = s.week; l.over = Math.max(0, l.used - l.lim); say(s, `The bank cut your line of credit to ${usd(l.lim)}.${l.over ? ` You have ${CL.weeks} weeks to pay back the ${usd(l.over)} above that.` : ''}`, 'bad'); }
   l.k = s.econ.k;
   if (l.used > l.lim && !s.hold) { const x = Math.round(Math.min(l.used - l.lim, Math.max(1e4, l.over / CL.weeks))); l.used -= x; c.cash -= x; book(s, 'notes', -x); }
   if (c.cash < 0) { const x = Math.min(Math.ceil(-c.cash + 1e4), creditFree(s)); if (drawCredit(s, x)) say(s, `Your line of credit covered ${usd(x)}. You have ${usd(creditFree(s))} left on it.`, 'bad'); }
@@ -47,7 +47,7 @@ function optWeek(s) {
   }
 }
 // new shares sold, or bought back, change how many there are
-const reshare = (s, m) => { if (s.pub.on) s.pub.sh = shares(s) * m; };
+const reshare = (s, m) => { if (!s.pub.on) return; s.pub.sh = shares(s) * m; const f = s.raid && s.raid.foe; if (f) { f.pct /= m; f.friend /= m; } };
 function capitalStart(s) {
   if (s.cl === undefined) s.cl = null; const l = s.cl; if (l && !(l.lim > 0 && l.used >= 0)) s.cl = null;
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], o = x && x.opt; if (o && !(GRANT[o.g] && o.n > 0 && o.used >= 0 && o.strike >= 0 && o.w > 0)) x.opt = null; }

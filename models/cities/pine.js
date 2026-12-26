@@ -1,13 +1,39 @@
 // Pine Summit's scenery: the mountain, the ski slope and its lift, the village square, the rink and the lake.
 import { T, Kit, mergeGeometries, mix, ease, rough, COL, ROW, WEST, make, mats } from '../tools.js';
+import * as P from '../tools.js';
 
 // The other way round: Slopeside sits under the mountain and Highway Exit by the road
+// ---------- the street plan: a creek runs down from the ski hill to the lake, and the streets step down beside it, each row further along than the last ----------
+const LOTS = [[P.south(-142, 20), P.south(-38, 20), P.south(120, 20), P.south(18, 80), P.south(177, 80)], [P.south(-152, -100), P.south(6, -100), P.south(218, -100), P.south(-95, -40), P.south(63, -40)], [P.south(112, -100), P.south(-45, -156), P.south(60, -156), P.south(256, -156), P.south(169, -40)]];
+const BLOCKS = [[-198, -156, -112, -114], [-45, -156, 49, -112], [60, -156, 154, -112], [166, -156, 246, -114], [256, -156, 362, -112], [-240, -100, -162, -58], [-152, -100, -58, -56], [6, -100, 100, -56], [112, -100, 206, -56], [218, -100, 324, -56], [-187, -40, -107, 4], [-95, -40, -1, 4], [63, -40, 157, 4], [169, -40, 263, 4], [275, -40, 353, 2],
+  [-142, 20, -48, 64], [-38, 20, 56, 64], [120, 20, 214, 64], [226, 20, 316, 64], [-242, 54, -147, 143], [-72, 80, 6, 122], [18, 80, 112, 132], [177, 80, 271, 132]];
+const STREETS = [[-204, -161, -104, -161, 7, 2], [60, -161, 352, -161, 7, 2], [-244, 152.5, 420, 152.5, 17, 0], [-240, -106, 352, -106, 8, 2], [-240, -48, 352, -48, 11, 1], [-190, 12, 352, 12, 11, 0], [-142, 72, 310, 72, 11, 0], [54.5, -160, 54.5, -104, 8, 2], [160, -160, 160, -104, 8, 2], [251, -160, 251, -104, 8, 2], [-157, -100, -157, -44, 8, 1], [106, -100, 106, -44, 8, 1], [212, -100, 212, -44, 8, 1], [-101, -40, -101, 16, 8, 1], [163, -40, 163, 16, 8, 1], [269, -40, 269, 16, 8, 1], [-43, 20, -43, 76, 8, 0], [220, 20, 220, 76, 8, 0], [12, 80, 12, 146, 9, 0], [-78, 80, -78, 146, 8, 0], [277, 76, 277, 146, 8, 0]];
+const CREEK = P.winding(0, [[-116, -196], [-101, -166], [-84, -136], [-54, -112], [-30, -82], [0, -52], [26, -26], [56, 6], [84, 38], [112, 68], [142, 98], [164, 126], [172, 156], [184, 196]]);
+const VILLAGE = { kind: 'cabin', walls: ['#8a5630', '#9c6a44', '#a8734a', '#d9c7a4'], trims: ['#ffffff'], roofs: ['#3d5a4c', '#5e3a22', '#4a5560'], awn: ['#c4452f', '#2c5d8f'], pitch: 1, shop: .2 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[0, 60], [0, -40], [100, -110]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 37, order: [2, 1, 0], gap: [0, 0, 0, 0], extra: [{ from: [145, -164, 420, 150], to: null }, { from: [-300, 158, 420, 176], to: [0, 0] }], to: { w0: [206, -135], w1: [-201, -79], w2: [-147, -19], w3: [265, 41], big: [-195, 101.5], b0: [314, -19], b1: [-155, -135], b2: [-33, 101] },
+  draw({ town, B, put, rnd }) {
+    const road = '#5a6068'; B.kit(k => { for (const [a, b, c, d, w] of STREETS) k.box(c - a + (b === d ? 0 : w), .05, d - b + (b === d ? w : 0), (a + c) / 2, 0, (b + d) / 2, road); }, 0, 0, 0, .03);
+    const curb = P.blocksOf(town, BLOCKS, '#d8d0c1'); P.paint(town, BLOCKS, STREETS);
+    const line = w => { const L = [], R = []; for (let i = 0; i <= 90; i++) { const u = CREEK.len * i / 90, s = 1 + .22 * Math.sin(i * .5) + i / 260; L.push(CREEK.at(u, -w * s).slice(0, 2)); R.unshift(CREEK.at(u, w * s).slice(0, 2)); } return [...L, ...R]; }, bank = P.lay(town, line(8.6), .1, '#b9ab86'), water = P.lay(town, line(5.6), .13, '#3b9dbb'), pale = P.lay(town, line(2.4), .15, '#62b7cf');
+    B.kit(k => { for (let i = 0; i < 74; i++) { const [x, z] = CREEK.at(CREEK.len * (i + rnd()) / 74, (i % 2 ? 1 : -1) * (6.2 + rnd() * 2)), s = .7 + rnd() * 1.1; if (z < 160) k.ball(s, x, .1, z, i % 3 ? '#9a968c' : '#7f8580', 0); } for (let i = 0; i < 9; i++) { const [x, z, a] = CREEK.at(CREEK.len * (.07 + i * .09), 0); k.at(x, .2, z, a, q => q.box(.5, .12, 8, 0, 0, 0, '#ffffff').box(.4, .12, 6, 1.4, 0, .6, '#ffffff')); } }, 0, 0, 0, 0);
+    // a timber bridge wherever a street meets the creek
+    for (const [x, z, w] of [[-47, -106, 9], [4, -48, 12], [62, 12, 12], [116, 72, 12]]) B.kit(k => { k.box(27, .5, w, 0, -.1, 0, '#6b4a30').box(27, .06, w - 2, 0, .4, 0, road); for (const s of [-1, 1]) { k.box(27, .4, .4, 0, 1.7, s * w / 2, '#8a5630').box(27, .3, .3, 0, 1, s * w / 2, '#8a5630'); for (let i = 0; i < 6; i++) k.box(.5, 2.2, .5, -13 + i * 5.2, 0, s * w / 2, '#5e3a22'); } }, x, z, 0, .05);
+    // strips of forest between the rows and along the water
+    const near = (x, z) => CREEK.P.some(p => Math.hypot(p[0] - x, p[1] - z) < 10.5), free = (x, z, m) => !BLOCKS.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) && !STREETS.some(([a, b, c, d, w]) => x > a - w / 2 - m && x < c + w / 2 + m && z > b - w / 2 - m && z < d + w / 2 + m) && !near(x, z), firs = [];
+    for (let i = 0; i < 4200 && firs.length < 190; i++) { const x = -244 + rnd() * 640, z = -160 + rnd() * 298; if (!free(x, z, 2) || firs.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.4)) continue; firs.push([x, z]); } const fir = new P.Kit().cyl(.2, .26, 1.4, 0, 0, 0, '#6b4a30', 5); for (let i = 0; i < 3; i++) fir.cone(2.1 - i * .55, 2.7, 0, 1 + i * 1.6, 0, i % 2 ? '#2f7350' : '#286546', 7); const one = fir.done('p'); for (const [x, z] of firs) B.add(one, x, z, rnd() * 6, -.1, 1.1 + rnd() * .75);
+    for (const [x, z] of [[-228, -140], [-222, -122], [-222, -24], [-206, -8], [322, 40], [336, 56], [300, 96], [318, 112]]) if (free(x, z, 0)) B.kit(k => P.house(k, rnd, 10, 9, 1.5, VILLAGE), x, z, 0, 0); P.dressed(put, BLOCKS, { step: 30 });
+    return { curb, mood: m => { const s = m.snow; bank.material.color.set(s ? '#e6edf1' : '#b9ab86'); water.material.color.set(s ? m.night ? '#7fa3c2' : '#b9d9e6' : m.night ? '#2a6288' : '#3b9dbb'); pale.material.color.set(s ? '#d3e8f0' : m.night ? '#3b7a9c' : '#62b7cf'); } };
+  } };
 export const city = {
   order: [2, 1, 0], styles: [['starter', 'alpine', 'starter'], ['alpine', 'old', 'city', 'alpine'], ['alpine', 'old', 'alpine', 'modern']], chateau: true,
-  snow: q => q === 0 || q === 3, main: { 5: [-520, 420] }, cold: true, lim: { z: [-230, 190] }, open: 2, dist: { 2: 0 },
-  spots: b => ({ bank: [b(1)[0] - 14, b(1)[1], 27], hall: [WEST - 21, ROW(2), 30], deals: [WEST + 14, ROW(1) - 8, 17], chalet: [WEST, ROW(0), 21] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 15, b(1)[1]], wing: [b(2)[0] + 15, b(2)[1]] }),
-  build
+  snow: q => q === 0 || q === 3, main: { 5: [-520, 420] }, cold: true, dist: { 2: 0 },
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [50, -40, 290] : [0, -40, 190],
+  lim: { x: [-225, 335], z: [-230, 190] },
+  spots: () => ({ bank: [-169, -135, 27], hall: [-168, -19, 30], deals: [-187, -87, 17], chalet: [206, -135, 21] }),
+  gifts: () => ({ school: [332, -19, 0], library: [-140, -135, 0], wing: [-18, 101, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 const PEAK = [[-330, -470, 215, 250], [-120, -560, 265, 270], [110, -520, 235, 240], [330, -450, 190, 230], [-520, -260, 220, 250], [-560, 20, 185, 230], [-470, 260, 120, 200], [560, -330, 170, 220], [-250, -330, 110, 150], [215, -330, 105, 130]];
 const RUN = { x: 34, z: -166, half: 52, long: 230, up: .46 }; // the ski run climbs away from the town
@@ -27,7 +53,7 @@ function build({ town, scene, slab, streets, bag, seeded, block }) {
     const rock = h > 52 && steep > 13 && !run; tone(warm, h > 128 ? '#eef4f7' : rock ? '#8f938e' : h < -.2 ? '#cdbf98' : run ? '#93c06c' : h > 60 ? '#6f9a5c' : '#86b566', k); tone(cold, rock && steep > 17 ? '#8d98a3' : '#dbe6ee', k); };
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const q = (a, b) => { const x = X(a), z = Z(b); return [x, ground(x, z) - .12, z]; }, a = q(i, j), b = q(i, j + 1), d = q(i + 1, j + 1), e = q(i + 1, j); tri(a, b, d); tri(a, d, e); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); const dress = [new T.Float32BufferAttribute(warm, 3), new T.Float32BufferAttribute(cold, 3)]; g.setAttribute('color', dress[0]);
-  const land = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .96 })); land.receiveShadow = true; town.add(land);
+  const land = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .96 })); land.receiveShadow = true; land.userData.dress = 1; town.add(land);
   const lake = slab(1500, 500, 0, 440, '#3b9dbb', -1.3, .2), road = slab(1440, 17, 0, ROW(5) + 25.5, '#5a6068', .02), ice = slab(58, 31, WEST - 6, ROW(4) + 24, '#7fae62', .5, .3);
 
   // ---------- town ----------

@@ -15,7 +15,7 @@ const LEAN = {
 const BASK = { pay: { n: 'Raise your salary', len: 13 }, out: { n: 'Pay money out', len: 13 }, sell: { n: 'Sell new shares', len: 13 }, buy: { n: 'Make big purchases', len: 52 } };
 const BIG = .15, holdsVote = s => !s.pub.on || s.pub.own >= .5, bigDeal = s => mcap(s) * BIG;
 const boardOk = (s, k) => holdsVote(s) || (s.board.ok[k] || 0) > s.week, buyOk = (s, price) => price <= bigDeal(s) || boardOk(s, 'buy');
-const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them at the bank, under Go public.`;
+const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them at the investment house, under Investors.`;
 // trust moves a director toward your side, whichever side that is
 function boardLean(s, x, k, side = 1) { let v = LEAN[k][x.v]; if (x.v === 'safe') { const l = ltv(s); if (k === 'sell' && l > .4) v = 1.5; if (k === 'buy') v = l > .5 ? -2 : .5; } return v + side * (x.t - 50) / 20 > 0; }
 const boardTally = (s, k, side = 1) => s.board.seats.filter(x => boardLean(s, x, k, side)).length;
@@ -50,7 +50,7 @@ const boardQuarter = (s, beat) => { s.board.seats.forEach(x => { x.t = clamp(x.t
 function boardSeat(s) { const v = Object.keys(VIEW); for (let i = v.length - 1; i > 0; i--) { const j = rnd(s) * (i + 1) | 0; [v[i], v[j]] = [v[j], v[i]]; } Object.assign(s.board, { seats: v.map((v, p) => ({ p, v, t: 55, k: 0, d: -99 })), next: s.week + 7 }); }
 function boardWeek(s) {
   if (!s.pub.on) return; const b = s.board; b.seats.forEach(x => { x.t += (50 - x.t) * .01; });
-  if (s.week < b.next || s.ev || s.over) return; b.next = s.week + 13;
+  if (s.week < b.next || s.ev || s.over) return; b.next = s.week + 13; voteAgenda(s);
   for (let j = 0; j < 4; j++) { const i = (b.n + j) % 4; if (canBring(s, b.seats[i].v)) { b.n = i + 1; s.ev = { i: EVI('The board meets'), x: { i } }; return; } }
 }
 function boardStart(s) {

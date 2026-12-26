@@ -1,5 +1,6 @@
 // Aurelia's scenery: golden towers on every side, the Aurelian Spire, the great park, Grand Avenue with its arch, and theaters that never go dark.
 import { T, Kit, ROW, COL, WEST, ease, random, solid, spread, crowd, drift, mats, mergeGeometries } from '../tools.js';
+import * as P from '../tools.js';
 
 const STONE = '#e6dac0', PALE = '#f3ead6', BRONZE = '#a9763f', GOLD = '#e3b04b', INK = '#1e2a36', GLASS = '#7f9fae', PARK = '#6fa253', PLUM = '#6b2f56', RED = '#c22f3a', TAR = '#66676d', PAVE = '#dccfb4';
 
@@ -78,15 +79,41 @@ const spire = m => {
 
 export const ground = () => 0; // a flat city
 const PHONE = [-200, 26, 160], WIDE = [-224, -114, 160];
+// ---------- the street plan: City Hall stands at the head of a long park, with a carriage drive winding from corner to corner, and towers packed along both sides of it ----------
+const LOTS = [[P.south(-236, -106), P.south(-236, -53), P.south(-126, -156), P.south(-126, -104), P.east(88, -156)], [P.south(-126, -3), P.south(-126, 52), P.south(-126, 104), P.east(88, -50), P.south(142, -3)], [P.east(88, 54), P.south(142, -156), P.south(142, -104), P.south(142, 52), P.south(142, 104)]];
+const FLATS = [[246, -156, 316, -112], [246, -104, 316, -60], [246, -3, 316, 41], [246, 52, 316, 96], [246, 104, 316, 148]], PARKLAND = [-12, -106, 68, 96];
+const BLOCKS = [[-236, -156, -142, -114], [-236, -106, -142, -62], [-236, -53, -142, -9], [-236, 0, -142, 46], [-126, -156, -32, -112], [-126, -104, -32, -60], [-126, -52, -32, -11], [-126, -3, -32, 41], [-126, 52, -32, 96], [-126, 104, -32, 148], [-12, -156, 68, -114], PARKLAND, [-12, 104, 68, 148],
+  [88, -156, 132, -62], [88, -50, 132, 44], [88, 54, 132, 148], [142, -156, 236, -112], [142, -104, 236, -60], [142, -52, 236, -11], [142, -3, 236, 41], [142, 52, 236, 96], [142, 104, 236, 148], [246, -52, 326, -11], ...FLATS];
+const STREETS = [[-134, -156, -134, 140, 14, 0], [-22, -156, -22, 160, 18, 1], [78, -156, 78, 160, 18, 1], [137, -156, 137, 160, 9, 2], [241, -156, 241, 160, 9, 2], [-236, -110, -134, -110, 7, 0], [-134, -108, -30, -108, 7, 0], [-22, -110, 78, -110, 7, 1], [-236, -57, -30, -57, 8, 0], [-236, -4.5, -134, -4.5, 8, 0], [-134, -7, -30, -7, 7, 0], [-134, 46.5, -30, 46.5, 10, 1], [-126, 100, 78, 100, 7, 1], [68, -56, 326, -56, 8, 2], [142, -108, 326, -108, 7, 2], [142, -7, 326, -7, 7, 2], [78, 49, 137, 49, 9, 1], [142, 46.5, 326, 46.5, 10, 2], [142, 100, 326, 100, 7, 2]];
+const PRIME = { walls: ['#e9dcbf', '#d8c39a', '#efe6d2', '#cda877', '#b98f6a', '#a9674c'], trims: ['#f7eed8', '#e3b04b'], roofs: ['#4f7a6a', '#a8713f'], awn: ['#7a2f4a', '#c4452f', '#3f7a5a'], pitch: 0, shop: .7, garden: .3 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[-60, -100], [30, 20], [150, 20]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 61, order: [2, 0, 1], out: { e: 196 }, extra: [{ from: [-249, 152, 800, 172], to: [0, 0] }], to: { w0: [-189, -135], w1: [-80, -31], w2: [28, -132], w3: [-189, 24], b0: [186, -31], b1: [28, 126], b2: [286, -31] },
+  draw({ town, B, put, rnd, was }) {
+    const curb = P.blocksOf(town, BLOCKS, PAVE), [a, b, c, d] = PARKLAND, mid = (a + c) / 2; P.paint(town, BLOCKS, STREETS, { color: '#f3e6c4' });
+    P.lay(town, P.round(P.rect([a + 3, b + 3, c - 3, d - 3]), 6), .2, was.lawn.material || was.lawn);
+    const lake = Array.from({ length: 36 }, (_, i) => { const t = i * Math.PI / 18, r = 1 + .16 * Math.sin(t * 2 + 1) + .1 * Math.sin(t * 3); return [mid + 3 + Math.cos(t) * 23 * r, 4 + Math.sin(t) * 34 * r]; }), wet = (x, z, m = 1) => Math.hypot((x - mid - 3) / (28 * m), (z - 4) / (41 * m)) < 1; P.lay(town, P.grow(lake, 1.4), .24, PALE); P.lay(town, lake, .28, was.pond);
+    const DRIVE = [[a + 6, d - 5], [a + 9, d - 24], [mid + 6, 58], [c - 8, 50], [c - 7, 6], [c - 8, -44], [mid + 8, -58], [mid - 14, -66], [a + 8, -82], [a + 6, b + 5]], LOOP = [[a + 7, d - 22], [a + 8, 40], [a + 6, 4], [a + 9, -34], [mid - 14, -58]];
+    B.kit(k => { k.raw(ribbon(DRIVE, 7, .22), '#d9c7a0').raw(ribbon(LOOP, 3, .21), '#e8dabb'); k.box(3, .06, 30, mid, .2, -88, '#e8dabb').box(30, .06, 3, mid, .2, -88, '#e8dabb').cyl(8, 8, .1, mid, .2, -88, '#e8dabb', 24).cyl(4.6, 5, .9, mid, .2, -88, STONE, 20).cyl(4.2, 4.2, .1, mid, 1.05, -88, '#5fb4c4', 20).cyl(.6, 1, 3, mid, .6, -88, PALE, 10).ball(1, mid, 4.4, -88, GOLD, 1);
+      k.at(c - 15, .2, 74, 0, q => { q.cyl(6, 6.4, 1, 0, 0, 0, PALE, 12); for (let i = 0; i < 6; i++) column(q, Math.cos(i * 1.047) * 4.6, 1, Math.sin(i * 1.047) * 4.6, 4.4, .3); q.cyl(5.8, 5.8, .5, 0, 5.4, 0, PALE, 12).dome(5, 0, 5.9, 0, '#4f7a6a'); }); k.at(mid + 2, .2, 5, 0, q => q.cyl(6, 7, .5, 0, 0, 0, '#7fae62', 14)); }, 0, 0, 0, 0);
+    const path = [DRIVE, LOOP].flatMap(l => l.slice(1).flatMap(([x, z], i) => [0, .2, .4, .6, .8, 1].map(u => [l[i][0] + (x - l[i][0]) * u, l[i][1] + (z - l[i][1]) * u]))), spots = [[mid + 1, .6, 4, 1.3, 0], [mid + 5, .6, 7, 1, 2]]; for (let i = 0; spots.length < 74 && i < 900; i++) { const x = a + 5 + rnd() * (c - a - 10), z = b + 5 + rnd() * (d - b - 10); if (wet(x, z) || path.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.4) || Math.hypot(x - mid, z + 88) < 12 || Math.hypot(x - c + 15, z - 74) < 9 || spots.some(p => Math.hypot(p[0] - x, p[2] - z) < 5)) continue; spots.push([x, .2, z, 1.1 + rnd() * .6, rnd() * 6]); }
+    const woods = spread(town, was.woods, spots, { cell: 330 }); for (const [x, z, y] of [[mid - 12, -84, 1.57], [mid + 12, -92, -1.57], [a + 12, 22, 1.57], [c - 11, 28, -1.57], [a + 12, -14, 1.57]]) put('bench', x, z, y, .2);
+    FLATS.forEach(([x0, z0, x1, z1], i) => P.homes(B, rnd, [x0 + 2, z0 + 2, x1 - 2, z1 - 1], [11, 8, 12, 9, 7][i], PRIME, { wide: 23, deep: 18, gap: 1.4 })); P.homes(B, rnd, [226, -50, 235, -12], 3, PRIME, { wide: 10, deep: 11 }); P.dressed(put, BLOCKS.filter(q => q !== PARKLAND), { step: 27 });
+    for (const x of [a - 1.4, c + 1.4]) P.along(put, x, b + 6, x, d - 6, 'lamp', 22); return { curb, mood: m => woods.look(m.season) };
+  } };
 export const city = {
   rise: 40, order: [2, 0, 1], styles: [['old', 'old', 'city'], ['city', 'modern', 'old'], ['city', 'old', 'city']],
   road: TAR, curb: PAVE, dash: null, lot: '#a9b878', cars: 1.7, folk: 1.5, main: { 5: [-900, -880], 4: [-138, 200], 3: [-300, 200], 2: [-300, 200], 1: [-300, 200], 0: [-300, 200], '-1': [-300, 200] }, // row 5 is Grand Avenue, which has its own traffic
-  lim: { x: [-260, 118], z: [-160, 190] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; }, // a wide screen is short, so the crown only fits from further back
+ // a wide screen is short, so the crown only fits from further back
   sky: (q, night) => night ? { bg: '#1d2238', hemi: ['#8d90c4', '#54474a', 1.75], sun: ['#93a2ea', .7] } : { bg: '#d9c9a4', hemi: [q ? '#eaf1ff' : '#e2ecff', '#c9b490', 2], sun: [['#ffeed8', '#fff3dc', '#fff6e2', '#ffe6bc'][q], q ? 3.2 : 2.8] },
-  spots: () => ({ bank: [WEST, ROW(0), 24], hall: [WEST, ROW(2) - 3, 39], deals: [WEST + 23, ROW(1), 15] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, PAVE); for (const x of [-9, 9]) for (const z of [-8.4, 8.4]) { k.box(13, .3, 12, x, .1, z, '#86b065').box(13.4, .5, .5, x, .1, z + 6, '#3f7a49').box(.5, .5, 12, x + 6.5, .1, z, '#3f7a49'); k.cyl(.16, .3, 3, x, .3, z, '#7a5636', 5).ball(2.1, x, 4.4, z, '#5f9a4a', 1); } k.cyl(3.4, 3.6, .7, 0, .1, 0, STONE, 16).cyl(3, 3, .1, 0, .75, 0, '#5fb4c4', 16).cyl(.3, .6, 2, 0, .3, 0, STONE, 8).ball(.6, 0, 2.6, 0, GOLD, 1); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [0, -60, 250] : [10, -50, 190],
+  lim: { x: [-230, 300], z: [-170, 190] },
+  spots: () => ({ bank: [-189, -135, 24], hall: [28, -135, 39], deals: [-57, -31, 15] }),
+  gifts: () => ({ school: [204, -31, 0], library: [46, 126, 0], wing: [304, -31, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- parts ----------
@@ -205,7 +232,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
   B.done();
 
   // ---------- trees ----------
-  const BARE = solid(k => { k.box(.4, 2.5, .4, 0, 0, 0, '#6d5a4c'); for (let i = 0; i < 6; i++) k.at(0, 2, 0, i * 1.05, q => q.add(new T.ConeGeometry(.2, 3.2, 3, 1, true).translate(0, 1.5, 0).rotateZ(-.32 - i % 3 * .2), 0, 0, 0, '#6d5a4c')); }), park = spread(town, [BARE, leafy('#f2a9bf', '#f7c4d2'), leafy('#5f9a4a', '#6fa84f'), leafy('#c8452e', '#e2a02e')], wood, { cell: 180 }), plane = spread(town, [BARE, leafy('#a6c46a', '#b7cf74'), leafy('#5d9448', '#6aa04e'), leafy('#e0a234', '#e9b749')], [...row, ...sq], { cell: 260 });
+  const BARE = solid(k => { k.box(.4, 2.5, .4, 0, 0, 0, '#6d5a4c'); for (let i = 0; i < 6; i++) k.at(0, 2, 0, i * 1.05, q => q.add(new T.ConeGeometry(.2, 3.2, 3, 1, true).translate(0, 1.5, 0).rotateZ(-.32 - i % 3 * .2), 0, 0, 0, '#6d5a4c')); }), woods = [BARE, leafy('#f2a9bf', '#f7c4d2'), leafy('#5f9a4a', '#6fa84f'), leafy('#c8452e', '#e2a02e')], park = spread(town, woods, wood, { cell: 180 }), plane = spread(town, [BARE, leafy('#a6c46a', '#b7cf74'), leafy('#5d9448', '#6aa04e'), leafy('#e0a234', '#e9b749')], [...row, ...sq], { cell: 260 });
   spread(town, solid(k => k.box(.5, 1.4, .5, 0, 0, 0, '#5d4632').add(new T.ConeGeometry(2.2, 4, 7, 1, true), 0, 3, 0, '#356b4b').add(new T.ConeGeometry(1.6, 4, 7, 1, true), 0, 5.4, 0, '#3f7a56')), ever, { cell: 1000 });
 
   // ---------- what comes and goes with the seasons, one mesh each ----------
@@ -247,7 +274,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
     if (beams.visible) { for (let i = 0; i < 4; i++) { const [a, b, o] = LAMPS[i], k = i < 2 ? .3 : .12; beams.set(i, a, 2, b, 0, 1, Math.sin(t * .23 + o) * k, -.06 + Math.cos(t * .17 + o * 2) * k * .6); } beams.flush(); }
     chase.value = t * 5; leaves.fall(dt, x || 0, z || 0);
   }
-  return { group, curb, move, rides: [vehicle('#20262d'), taxi(), vehicle('#d9d2c2'), taxi(), vehicle('#8f2436', 1)], walker: walker('#a83a3a'), mood({ season: q, night, calm }) {
+  return { group, curb, move, woods, lawn, pond: water, rides: [vehicle('#20262d'), taxi(), vehicle('#d9d2c2'), taxi(), vehicle('#8f2436', 1)], walker: walker('#a83a3a'), mood({ season: q, night, calm }) {
     season = q; look.night.value = night2.value = night ? 1 : 0; look.snow.value = q ? 0 : .85; look.green.value.set(['#dfe6e8', '#8fbf62', '#5f9a48', '#a8933f'][q]); look.haze.value.set(night ? '#2a3050' : '#e9d9b6'); lawn.color.set(['#d5dfd6', '#86b85e', PARK, '#92a052'][q]); water.color.set(['#8fc3dc', '#4a9aa8', '#3f8fa0', '#3f8290'][q]);
     for (const p of [park, plane]) p.look(q); winter.visible = lights.visible = !q; spring.visible = q === 1; leaves.visible = q === 1 && !calm && !night; summer.visible = q === 2; fall.visible = q === 3; boats.visible = !!q; wash.visible = beams.visible = night; ship.material = night ? shipLit : silver; lights.material.size = night ? 2.6 : 1.8; move(0, 0); } };
 }

@@ -1,5 +1,6 @@
 // Lake Merrin's scenery: a wooded point in a still, dark lake, with docks, canoes, a small car ferry and a fire tower on its island.
 import { T, ROW, COL, WEST, clamp, mix, ease, rough, random, draw, solid, terrain, spread, crowd, neon, pools, mats } from '../tools.js';
+import * as P from '../tools.js';
 
 const PI = Math.PI, CEDAR = '#94613a', CEDAR2 = '#835431', PLANK = '#b08a60', PLANK2 = '#a27c54', DARK = '#4c3a2c', WHITE = '#f4f0e4', GREEN = '#2f7350', PINE = '#2f5d46', RED = '#c4452f', GOLD = '#e0a83a', BLUE = '#4f7f96', CREAM = '#efe2c4', DIRT = '#b79a74', PEBBLE = '#c3b698', ROCK = '#8d918a', TIN = '#75827c';
 const WL = -.5; // how high the water stands
@@ -52,23 +53,52 @@ const ROAD = ROW(5) + 25.5, TRAIL = [[-43, -158], [-42, -176], [-30, -192], [-34
 // low round hills: x, z, how wide, how high
 const HILLS = [[-196, -320, 74, 26], [-86, -290, 62, 17], [44, -340, 84, 28], [170, -300, 80, 24], [-60, -460, 110, 36], [-216, -500, 90, 34], [190, -480, 110, 38], [320, -190, 100, 26], [380, 20, 110, 24], [430, -360, 130, 36]], OVER = [[-500, -560, 90, 40], [-480, -420, 74, 34], [-520, -280, 90, 44], [-470, -190, 52, 26], [-510, -70, 80, 38], [-486, 40, 60, 28], [-540, 150, 90, 42], [-500, 280, 80, 34], [-550, 420, 110, 40]];
 const bumps = (L, x, z) => { let h = 0; for (const [a, b, r, t] of L) h += t * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)); return h; };
-export function ground(x, z) {
-  const k = Math.hypot((x - ISLE[0]) / ISLE[2], (z - ISLE[1]) / ISLE[3]); if (k < 1.1) return ISLE[4] * ease(.86, .2, k);
+export function ground(x, z) { if (x > 100) x = Math.max(100, x - 196);  const k = Math.hypot((x - ISLE[0]) / ISLE[2], (z - ISLE[1]) / ISLE[3]); if (k < 1.1) return ISLE[4] * ease(.86, .2, k);
   if (x < -370) return (bumps(OVER, x, z) + 3 + 2 * rough(x, z)) * ease(4, 60, farAt(z) - x); const far = Math.max(-170 - z, x - 154, 0); if (!far || x < -330) return 0;
   return (bumps(HILLS, x, z) + 3 + 2 * rough(x * .6, z * .6)) * ease(0, 60, far) * (z < 120 ? ease(4, 50, x - westAt(z)) : 1) * (x > 150 ? ease(6, 60, southAt(x) - z) * ease(8, 60, Math.abs(z - ROAD)) : 1);
 }
 const PHONE = [-142, 98, 160], WIDE = [-146, 74, 160];
 
+// ---------- the street plan: no grid at all. A narrow arm of the lake reaches up into the woods, and dirt lanes wind from one clearing to the next ----------
+const LOTS = [[P.south(-130, -150), P.south(-226, -84), P.south(-226, -24), P.south(-116, 40), P.south(-116, 112)], [P.south(50, -150), P.south(60, -84), P.south(70, -10), P.south(60, 122), P.south(150, 64)], [P.east(160, -150), P.east(230, -150), P.south(180, 0), P.south(290, -10), P.south(262, 62)]];
+const BLOCKS = [[-130, -156, -30, -106], [-226, -84, -132, -40], [-226, -24, -132, 20], [-116, 40, -22, 84], [-116, 112, -22, 156], [50, -156, 144, -106], [60, -84, 154, -40], [70, -10, 164, 34], [60, 122, 154, 166], [150, 64, 244, 108], [160, -150, 204, -62], [230, -150, 274, -62], [180, 0, 274, 44], [290, -10, 384, 34], [262, 62, 368, 106],
+  [-236, -150, -156, -111], [-118, -92, -38, -52], [-118, -32, -38, 8], [50, 51, 130, 92], [180, -48, 258, -8], [284, -154, 362, -114], [284, -104, 362, -64], [-246, 52, -133, 146]];
+const LANES = [P.winding(1, [[-248, -100], [-180, -97], [-134, -99], [-80, -99], [-20, -92], [36, -97], [100, -95], [150, -94], [166, -56], [172, -20], [172, 30], [160, 52], [140, 62], [139, 92], [156, 115], [240, 118], [300, 118], [336, 151]]), P.winding(0, [[-125, -99], [-125, -60], [-125, -10], [-127, 22], [-90, 30], [-28, 25], [10, 27], [46, 42], [100, 43], [146, 57]]), P.winding(0, [[-124, 20], [-170, 37], [-246, 36]]), P.winding(0, [[-125, 26], [-124.5, 60], [-123, 86], [-104, 98], [-28, 98]]), P.winding(2, [[217, -156], [217, -100], [214, -62], [180, -55]]), P.winding(2, [[172, -52], [225, -56], [300, -53], [396, -50]]), P.winding(2, [[172, 48], [230, 54], [290, 48], [392, 47]]), P.winding(1, [[36, -98], [44, -124], [40, -160]])];
+const ARM = [[8, 214], [16, 172], [20, 140], [6, 104], [2, 74], [12, 40], [14, 6], [2, -28], [8, -58]];
+const CAMP = { kind: 'cabin', walls: ['#8a5a3a', '#7a4a30', '#9c6a44', '#6f4a34'], trims: [CREAM], roofs: ['#3f6a55', '#5b4a3c', '#8c3b2e'], awn: [RED], pitch: 1, shop: 0 };
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: [], view: [[-90, 10], [70, 0], [240, 0]], roads: LANES, walks: P.traffic(BLOCKS, []).walks };
+const SPEC = { seed: 83, order: [2, 1, 0], gap: [-249, -168, 400, 172], extra: [{ from: [-20, 166, 46, 216], to: null, small: 1 }], out: { e: 196 }, to: { w0: [-196, -130.5], w1: [-78, -72], w2: [-78, -12], w3: [90, 71.5], big: [-195, 101.5], b0: [323, -134], b1: [219, -28], b2: [323, -84] },
+  draw({ town, B, put, rnd, was }) {
+    const curb = P.blocksOf(town, BLOCKS, '#9c7a54', 9), arm = P.winding(0, ARM), cap = u => u > .84 ? Math.sqrt(Math.max(0, 1 - ((u - .84) / .16) ** 2)) : 1, wide = u => (19 + 5 * Math.sin(u * 9) + 3 * Math.sin(u * 21 + 1)) , bank = o => { const L = [], R = []; for (let i = 0; i <= 90; i++) { const u = i / 90, w = (wide(u) + o) * cap(u); L.push(arm.at(arm.len * u, -w).slice(0, 2)); R.unshift(arm.at(arm.len * u, w).slice(0, 2)); } return [...L, ...R]; };
+    const ICE = { 0: '#c3d2da', '-3': '#b3c6d1', '-7.5': '#a3bac8' }, wet = [];
+    // the arm of the lake: a pebble shore, pale shallows, then deep water
+    for (const [o, y, c] of [[3, .0, PEBBLE], [0, .03, '#86a9a4'], [-3, .05, '#4f858c'], [-7.5, .07, '#2d6470']]) { const m = P.lay(town, bank(o), y, c); if (ICE[o]) wet.push([m, [ICE[o], c, c, c]]); }
+    B.kit(k => { for (const l of LANES) { P.track(k, l, 9.6, .02, '#8d8a58'); P.track(k, l, 7.4, .045, DIRT); P.track(k, l, 1.1, .06, '#a08a58'); } }, 0, 0, 0, 0);
+    // a log bridge, small docks and canoes along the arm
+    B.kit(k => { k.box(50, .5, 9, 0, .2, 0, PLANK2); for (let i = 0; i < 25; i++) k.box(1.7, .16, 9, -24 + i * 2, .7, 0, i % 2 ? PLANK : '#bd976b'); for (const s of [-1, 1]) { k.box(50, .3, .3, 0, 2.2, s * 4.3, DARK); for (let i = 0; i < 9; i++) k.box(.4, 2.2, .4, -24 + i * 6, .3, s * 4.3, DARK); } }, 10, 27, 0, 0);
+    B.kit(k => { for (const [u, s, c] of [[.2, -1, RED], [.33, 1, GREEN], [.5, -1, CREAM], [.62, 1, GOLD], [.8, -1, RED], [.86, 1, '#4f8d9c']]) { const [x, z, a] = arm.at(arm.len * u, s * (wide(u) + 2)), [x1, z1] = arm.at(arm.len * u, s * (wide(u) - 11)); const l = Math.hypot(x1 - x, z1 - z); k.at((x + x1) / 2, .1, (z + z1) / 2, Math.atan2(z - z1, x1 - x), q => { for (let i = 0; i < 8; i++) q.box(l / 8 - .15, .24, 2.4, -l / 2 + l / 16 + i * l / 8, .5, 0, i % 2 ? PLANK : '#bd976b'); for (const e of [-1, 1]) q.cyl(.2, .22, 1.6, l / 2 - 1, 0, e * 1.2, DARK, 5); }); boat(k, x1 + 3 * Math.cos(a), .1, z1 + 3 * Math.sin(a), a, c, { len: 7.4, w: 2 }); } }, 0, 0, 0, 0);
+    // woods between the clearings, thickest away from the lanes
+    const clear = (x, z, m) => !BLOCKS.some(b => x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m) && !LANES.some(l => l.P.some(p => Math.hypot(p[0] - x, p[1] - z) < 5.6 + m)) && !arm.P.some((p, i) => Math.hypot(p[0] - x, p[1] - z) < wide(i / (arm.P.length - 1)) + 2.4 + m), woods = [[], []];
+    for (let i = 0; i < 5200 && woods[0].length + woods[1].length < 330; i++) { const x = -244 + rnd() * 650, z = -164 + rnd() * 332, b = rnd() < .42; if (!clear(x, z, 1.6) || woods.some(l => l.some(p => Math.hypot(p[0] - x, p[2] - z) < 5.6))) continue; woods[+b].push([x, -.1, z, (b ? 1 : .95) + rnd() * .55, rnd() * 6, ['#ffffff', '#ebefe6', '#dfe8d8'][rnd() * 3 | 0]]); }
+    const trees = was.trees.map((t, i) => spread(town, t, woods[i], { cell: 330 }));
+    for (const [x, z] of [[-14, -122], [-14, -142], [-232, 28 - 4], [26, 104], [38, 74], [290, 130], [320, 134]]) if (clear(x, z, 5)) B.kit(k => P.house(k, rnd, 9, 8, 1.2, CAMP), x, z, 0, 0);
+    P.dressed(put, [], {}); return { curb, tint: wet, mood: m => { for (const t of trees) t.look(m.season); } };
+  } };
 export const city = {
   order: [2, 1, 0], styles: [['alpine', 'old', 'alpine'], ['plain', 'alpine', 'plain'], ['alpine', 'plain', 'alpine']],
   hotels: { plain: ['motelWorn', 'inn', 'chateau'] }, // the starter style, but it grows into a lakeside chateau and never a glass tower
-  road: DIRT, curb: '#9c7a54', dash: null, lot: '#8fa656', cars: .45, folk: .7, main: { 5: [-244, 430] }, lim: { x: [-250, 118], z: [-230, 205] }, get open() { return (globalThis.innerWidth || 0) > 700 ? WIDE : PHONE; },
+  road: DIRT, curb: '#9c7a54', dash: null, lot: '#8fa656', cars: .45, folk: .7, main: { 5: [-244, 430] }, 
   snow: q => q ? 0 : .5, // thin snow, on roofs and ice
   sky: (q, night) => night ? { bg: q ? '#071c2a' : '#31475a', hemi: ['#6f8fc4', '#2c3a4c', q ? 1.15 : 1.1], sun: ['#93b2ec', .55] } : { bg: ['#93a3ab', '#1d4a55', '#174450', '#1f4650'][q], hemi: [['#dfe8f4', '#e6f0fb', '#eaf2ff', '#e9eef8'][q], '#b3ab94', [2.1, 2.1, 2.05, 2][q]], sun: [['#fbeee0', '#fff4de', '#fff0d2', '#ffe3b4'][q], [2.1, 2.8, 3.1, 3][q]] },
-  spots: () => ({ bank: [WEST + 21, ROW(0) - 3, 15], hall: [WEST - 15, ROW(1), 28], deals: [WEST + 22, ROW(1), 12] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8fae56'); lay(k, [[-17, 8], [-8, 5], [0, 7], [9, 3], [17, 5], [17, 7.6], [9, 5.6], [0, 9.6], [-8, 7.6], [-17, 10.6]], .18, DIRT); for (const [x, z, s] of [[-11, -9, 1.2], [-5, -12, .9], [12, -10, 1.1]]) k.pine(x, z, s, .1); for (const [x, z] of [[4, -8], [-13, 0], [12, 12]]) { k.cyl(.12, .2, 4, x, .1, z, '#efeadc', 5).ball(1.5, x, 4.4, z, '#9dbb5a', 1).ball(1.1, x + .3, 6, z, '#a9c566', 1); } table(k, 4, .1, 0, .3); chair(k, -5, .1, 1, .2, RED); chair(k, -2.8, .1, .8, -.1, GREEN); },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [30, 0, 290] : [-20, 20, 190],
+  lim: { x: [-250, 370], z: [-230, 205] },
+  spots: () => ({ bank: [-175, -133, 15], hall: [-93, -72, 28], deals: [-56, -72, 12] }),
+  gifts: () => ({ school: [341, -134, 0], library: [237, -28, 0], wing: [341, -84, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- things to stand on the pads ----------
@@ -225,7 +255,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
     if (gusts.visible) { for (let i = 0; i < 26; i++) { const g = GUST[i], s = Math.max(0, Math.sin(t * .22 + g[2])); gusts.set(i, g[0] + Math.sin(t * .05 + g[2]) * 6, WL + .12, g[1], PI / 4 + .06 * (i % 3), s > .02 ? [5 + i % 4 * 3, 1, .35 + s * .4] : 0); } gusts.flush(); }
     if (bugs[0].visible) for (let i = 0; i < 3; i++) { bugs[i].material.opacity = clamp(.55 + .6 * Math.sin(t * 1.5 + i * 2.1), .06, 1); bugs[i].position.set(Math.sin(t * .4 + i) * .8, Math.sin(t * .7 + i * 2) * .4, Math.cos(t * .33 + i) * .8); }
   }
-  return { group, curb, move, rides: [pickup('#5f7a4a', GOLD), wagon(CREAM), pickup(RED), van, wagon(BLUE, RED)], walker: person(RED, CREAM), mood({ season: q, night, calm: c }) {
+  return { group, curb, move, trees: [[FIRW, FIR, FIR, FIR], [birchTree(0, 0, true), ...LEAF.map(([a, b]) => birchTree(a, b))]], rides: [pickup('#5f7a4a', GOLD), wagon(CREAM), pickup(RED), van, wagon(BLUE, RED)], walker: person(RED, CREAM), mood({ season: q, night, calm: c }) {
     season = q; dark = night; const cold = !q; turf.color.set(LAWN[q]); for (const l of [hills, knoll, fir, birch, grove, reeds, ...ghosts]) l.look(q); for (const g of ghosts) g.show(!cold); mirror.color.setScalar(night ? .3 : 1);
     deep.color.set(cold ? '#c0cbd1' : night ? '#1d4a5c' : ['', '#33707c', '#2c6672', '#2f6470'][q]); deep.opacity = cold ? 1 : night ? .72 : .66; lake.position.y = q === 1 ? .16 : 0; bands.position.y = q === 1 ? .16 : 0; bands.visible = !cold; shoal.color.set(cold ? '#e4ebee' : night ? '#6f9aa8' : '#ffffff'); ice.visible = winter.visible = cold; warmSeasons.visible = !cold; summer.visible = q === 2; spring.visible = q === 1; fall.visible = q === 3;
     for (const m of [...crews, foam, ...heron, wings]) m.visible = !cold; for (const m of [...heron, wings]) m.visible = !cold && !night; ducks.visible = q === 1; mist.visible = q === 1 || q === 3; haze.color.set(night ? '#6f8ea6' : '#e4ebea'); haze.opacity = night ? .6 : 1; gusts.visible = !cold && !night; flame.power(cold ? 0 : night ? 1.3 : .9); smoke.visible = !cold; wash.visible = night; glowAt.visible = floats.visible = night && !cold; stars.visible = night && !cold; for (const b of bugs) b.visible = night && q === 2; if (lit) lit.visible = night; move(0, 0); } };

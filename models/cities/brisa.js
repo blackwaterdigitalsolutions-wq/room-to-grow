@@ -1,5 +1,6 @@
 // Santa Brisa's scenery: a dead straight beach on the east, the umbrella field, rolling surf, the boardwalk, the big wheel, the carnival and the lagoon.
 import { T, ROW, COL, WEST, mergeGeometries, clamp, ease, random, draw, solid, terrain, spread, crowd, palm, neon, pools } from '../tools.js';
+import * as P from '../tools.js';
 
 const WHITE = '#fefcf6', PINK = '#f2788f', MANGO = '#f6a12d', LAGOON = '#33c1b8', CORAL = '#ff6f5b', SAND = '#f6dfae', WET = '#dcbd86', WOOD = '#c79a68', DARKWOOD = '#94683f', GLASS = '#3f8ba6', PALE = '#ffe3d8', LEAF = '#3f9a56', ROAD = '#7f8590', RED = '#e2452f';
 const PI = Math.PI, LOUD = [CORAL, MANGO, LAGOON, '#cfe0e6'], SHORE = 205;
@@ -27,19 +28,44 @@ const LOW = [[-420, -214], [-360, -196], [-300, -184], [-250, -177], [-190, -174
 const bend = (pts, n = 90) => new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(x, 0, z)), true).getSpacedPoints(n).slice(0, n).map(p => [p.x, p.z]);
 const swell = (P, d) => P.map((p, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], x = b[0] - a[0], z = b[1] - a[1], l = Math.hypot(x, z) || 1; return [p[0] + z / l * d, p[1] - x / l * d]; }); // d meters outward
 const POND = bend(LOW.reverse());
-export function ground(x, z) { return 26 * ease(-300, -430, x) * (.6 + .4 * Math.sin(z * .013 + x * .01)) + 22 * ease(-370, -500, z) * ease(110, 20, x) * (.7 + .3 * Math.sin(x * .02)); }
+export function ground(x, z) { if (x < -249) x = Math.min(-249, x + 150); return 26 * ease(-300, -430, x) * (.6 + .4 * Math.sin(z * .013 + x * .01)) + 22 * ease(-370, -500, z) * ease(110, 20, x) * (.7 + .3 * Math.sin(x * .02)); }
 const WX = 92, WZ = 213; // the big wheel stands where Ocean Mile meets the sand
 
 // Lagoon Side at the back, Boardwalk in the middle, Ocean Mile at the front
+// ---------- the street plan: one drive along the beach, and three long fingers of land reaching back into the lagoon with canals between them ----------
+const LOTS = [[P.east(92, -156), P.east(92, -50), P.east(92, 56), P.south(-18, -30), P.south(-18, 24)], [P.south(-18, -156), P.south(-18, -104), P.south(-122, -156), P.south(-122, -104), P.south(-122, -30)], [P.south(-122, 24), P.south(-18, 100), P.south(-18, 154), P.south(-122, 100), P.south(-122, 154)]];
+const BLOCKS = [[92, -156, 136, -62], [92, -50, 136, 44], [92, 56, 136, 150], [92, 159, 136, 199], ...[-156, -104, -30, 24, 100, 154].flatMap(z => [[-18, z, 76, z + 44], [-122, z, -28, z + 44]]), ...[-156, -104, -30, 24].flatMap(z => [[-212, z + 1, -132, z + 43], [z > 0 ? -288 : -302, z + 1, -222, z + 43]]), [-256, 100, -134, 198]];
+const STREETS = [[84, -160, 84, 200, 14, 0], [-23, -156, -23, -34, 9, 1], [-23, -30, -23, 72, 9, 0], [-23, 96, -23, 200, 9, 2], [-127, -156, -127, -60, 8, 1], [-127, -30, -127, 68, 8, 1], [-128, 100, -128, 200, 9, 2], [-217, -156, -217, -60, 7, 1], [-217, -30, -217, 68, 7, 1], [-302, -108, 84, -108, 7, 1], [-302, 19, 84, 19, 9, 0], [-122, 149, 84, 149, 9, 2],
+  [-256, 205, 136, 205, 9, 2], [-18, -46, 84, -46, 12, 0], [-18, 84, 84, 84, 14, 0]];
+const PASTEL = { kind: 'villa', walls: ['#ffffff', PINK, '#ffe08a', '#7fd4cc', '#ffb48a', '#fff3e2'], trims: [WHITE], roofs: ['#ffffff', CORAL, '#e8a07a'], awn: [LAGOON, PINK, MANGO], pitch: .5, shop: 0, floor: 3.4 };
+const LAND = [[142, -172], [142, 218], [-264, 218], [-264, 96], [-22, 96], [-22, 72], [-308, 72], [-308, -34], [-22, -34], [-22, -58], [-308, -58], [-308, -164], [-249, -172]];
+const PLAN = { lots: LOTS, blocks: BLOCKS, streets: STREETS, view: [[80, 0], [-90, -80], [-40, 120]], ...P.traffic(BLOCKS, STREETS) };
+const SPEC = { seed: 31, order: [2, 1, 0], gap: [-405, -172, 146, 220], out: { w: 150, s: 48 }, to: { w0: [-262, -8], w1: [-172, -134], w2: [-172, -8], w3: [-172, 46], big: [-195, 147], b0: [-172, -82], b1: [-262, -134], b2: [-262, -82] },
+  draw({ town, B, put, rnd }) {
+    const grass = P.lay(town, P.rect([-420, -176, 140, 256]), -.06, '#86b866'); P.lay(town, P.round([[-396, -168], [-10, -168], [-10, 212], [-330, 216], [-392, 150], [-384, 20]], 22), -.02, '#25b3b4'); const land = P.round(LAND, 7);
+    P.lay(town, P.grow(land, 5), .0, '#86dcd3'); P.lay(town, land, .03, PALE); for (const r of [[-300, -157, 82, -60], [-300, -31, 82, 70], [-254, 100, 82, 210], [76, -168, 138, 210], [-18, -62, 90, 100]]) P.lay(town, P.rect(r), .06, ROAD);
+    const curb = P.blocksOf(town, BLOCKS, PALE); P.paint(town, BLOCKS, STREETS, { color: '#fff3da' });
+    B.kit(k => { const n = LAND.length; LAND.forEach(([a, b], i) => { const [c, d] = LAND[(i + 1) % n]; if (i < 2 || i > 10 || a !== c && b !== d) return; const w = Math.abs(c - a) + Math.abs(d - b) - 12; k.box(b === d ? w : .9, .7, b === d ? .9 : w, (a + c) / 2, 0, (b + d) / 2, WHITE); });
+      // docks along the canals, a boat at every other one
+      for (let i = 0; i < 9; i++) for (const [z, s] of [[-58, 1], [-34, -1], [72, 1], [96, -1]]) { const x = -46 - i * 28 - (s < 0 ? 13 : 0); if (z === 96 && x < -250) continue; k.box(1.8, .3, 6, x, .3, z + s * 3, WOOD); if ((i + (s > 0)) % 2) k.at(x + 5.4, .1, z + s * 4.4, 0, q => q.slab([[-4, 1.3], [5, 1.5], [3.6, 0], [-3.4, 0]], 2.6, 0, 0, 0, [WHITE, CORAL, WHITE, MANGO][i % 4], .1).box(3, 1, 1.8, -1, 1.4, 0, WHITE).box(1.6, .7, 1.9, .2, 1.5, 0, '#2b5a68')); }
+      for (const [x, z] of [[4, -48], [30, -48], [56, -48], [4, 84], [30, 84], [56, 84]]) k.box(16, .25, 3, x, .1, z + (z > 0 ? 9.5 : 8), '#6fae58'); }, 0, 0, 0, 0);
+    P.homes(B, rnd, [-287, 27, -223, 66], 1.2, PASTEL, { wide: 17, deep: 13, gap: 5, yard: 7 }); P.homes(B, rnd, [94, 161, 134, 197], 3, PASTEL, { wide: 18, deep: 15, gap: 1.5 }); P.dressed(put, BLOCKS, { step: 29 });
+    for (const z of [-41, 93.5]) P.along(put, -4, z, 66, z, 'palm', 13, .2, 1.05); P.along(put, 139.6, -158, 139.6, 198, 'palm', 17, .05, 1.1); for (const [z0, z1] of [[-150, -66], [-24, 62]]) P.along(put, -305, z0, -305, z1, 'palm', 15, .05, 1); P.along(put, -260, 104, -260, 194, 'palm', 16, .05, 1); return { curb, tint: [[grass, ['#8fb87a', '#8cc46c', '#86b866', '#9ab565']]] };
+  } };
 export const city = {
   rise: -85, order: [2, 1, 0], styles: [['resort', 'modern', 'resort'], ['resort', 'city', 'starter'], ['resort', 'old', 'modern']],
-  road: ROAD, curb: PALE, dash: '#fff3da', lot: '#a5bf7c', lim: { x: [-200, 190], z: [-160, 230] }, open: [146, 186, 160],
+  road: ROAD, curb: PALE, dash: '#fff3da', lot: '#a5bf7c', 
   main: { '-1': [-244, 128], 0: [-244, 128], 1: [-244, 128], 2: [-244, 128], 3: [-244, 128], 4: [-138, 128], 5: [-244, 128] },
   sky: (q, night) => night ? { bg: '#0d3d66', hemi: ['#93a6d8', '#4c4a5e', 1.6], sun: ['#b4c2f4', .8] } : { bg: '#1686b8', hemi: [q ? '#eaf2ff' : '#dde8f6', '#d6bfa0', q === 2 ? 2.3 : 2.1], sun: [['#f2f1f4', '#fff6e8', '#fff8ec', '#ffe4c0'][q], [2.3, 3, 3.3, 2.7][q]] },
-  spots: () => ({ bank: [WEST + 24, ROW(1), 15], hall: [WEST - 12, ROW(2), 24], deals: [WEST + 26, ROW(2), 11] }),
-  gifts: b => ({ school: [b(0)[0] + 18, b(0)[1]], library: [b(1)[0] + 18, b(1)[1]], wing: [b(2)[0] + 18, b(2)[1]] }),
+ 
+ 
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, [[-3, 16], [-5, 6], [-14, 0], [-5, -5], [0, -13], [5, -5], [14, 0], [5, 6], [3, 16]], .16, PALE); k.cyl(3.4, 3.6, .6, 0, .1, 0, WHITE, 12).cyl(3, 3, .1, 0, .65, 0, LAGOON, 12).cyl(.3, .5, 1.8, 0, .7, 0, WHITE, 6); for (const [x, z, c] of [[-11, -10, PINK], [11, -10, MANGO], [-11, 10, MANGO], [11, 10, PINK]]) { leafy(k, x, z, .95, .1); for (let i = 0; i < 6; i++) k.ball(.6, x + Math.cos(i) * 2, .3, z + Math.sin(i) * 2, i % 2 ? c : LEAF, 0); } },
-  build
+  // the street plan above
+  open: (globalThis.innerWidth || 0) > 700 ? [40, 30, 280] : [70, 30, 200],
+  lim: { x: [-290, 190], z: [-160, 250] },
+  spots: () => ({ bank: [-148, -134, 15], hall: [-184, -8, 24], deals: [-146, -8, 11] }),
+  gifts: () => ({ school: [-154, -82, 0], library: [-244, -134, 0], wing: [-244, -82, 0] }),
+  plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- the surf ----------
