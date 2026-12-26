@@ -115,6 +115,12 @@ hotels (#208). `data()` takes `own: [{ d, name, who, slots }]`, one for each str
 where each arch stands. A new city needs a row there, and the tests fail if a foot or a lamp is in a road, on a
 crossing, on a lot or in a tree. To see it: `node test/tools/look.mjs mesa --own=1`.
 
+## The lobby pet
+
+`pets.js` draws the cat or dog that sits by the front desk (#192). `inside.js` places it when `v.pet` is
+`{ k, c }`. What a pet can be is in `public/js/pets.js`, and a test checks the two lists match. The pictures
+on the Run tab are made from the same models: `node test/tools/pets.mjs`.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay
