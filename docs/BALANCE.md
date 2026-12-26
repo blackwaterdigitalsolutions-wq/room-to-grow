@@ -978,3 +978,22 @@ Each city has one landmark. It can be restored once you own two hotels there: th
 An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.
 
 Harker and Daughters could be switched to "Only yours" for one bill and back again the same week, which gave the 20% discount and the profit of "Mostly others" together. They now keep to a choice for 13 weeks (HOLD in firms.js). The simulated players do not buy them, so the tables above do not move.
+
+## Starting cash in Tycoon (#276)
+
+The player picks tight, usual, comfortable or rich: 0.5, 1, 3 or 10 times the cash their level gives (`FUNDS` in modes.js). The loan stays the same. Story has no choice.
+
+100 Tycoon games each over five years, starting in Port Avalon. Busts, and the middle net worth at the end of year 4:
+
+| Player | Tight | Usual | Comfortable | Rich |
+|---|---|---|---|---|
+| Person, Relaxed | 3%, $8.6M | 0%, $12.2M | 0%, $16.9M | 2%, $26.9M |
+| Person, Standard | 26%, $3.5M | 2%, $9.5M | 1%, $12.2M | 0%, $20.4M |
+| Person, Tough | 55%, $0.1M | 35%, $3.4M | 1%, $9.4M | 7%, $14.1M |
+| Steady, Standard | 14%, $7.8M | 1%, $15.3M | 0%, $22.0M | 1%, $27.6M |
+| Person, The mess, Standard | 5%, $7.2M | 3%, $11.6M | 0%, $16.8M | 2%, $27.6M |
+
+- Tight on Standard plays a little easier than usual on Tough. Tight on Tough is for experts: more than half go bust.
+- More cash forgives early mistakes but does not finish the game: a rich start is worth about twice as much after four years, not ten times.
+- The badges for reaching a sum of money do not count on rich.
+- Usual is the game as it was: 24 games of three strategies in Story, Tycoon and classic, 160 weeks each, end on the same net worth, cash and seed as before.
