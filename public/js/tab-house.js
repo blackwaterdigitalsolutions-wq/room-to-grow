@@ -28,6 +28,6 @@ TABS.house = U => {
     input: (i, v) => { const s = U.S; if (i === 'hpart') { part[side] = +v; $('hpartlab').textContent = `${at(s)}%`; $('hsum').innerHTML = sums(s); $('hsay').textContent = says(s); const b = document.querySelector('[data-a=hgo]'); if (b) { b.textContent = label(s); b.disabled = !!whyNow(s); } } if (i === 'hbid') { const o = pick.split(',')[1]; bid[o] = +v; $('hbidlab').textContent = `${v}% of net worth`; $('hbidsum').innerHTML = rivSum(s, o); } },
     act: {
       hside: k => { side = k; }, hgo: () => { const s = U.S, f = at(s) / 100; if (side === 'sell' ? sellShares(s, f) : buyShares(s, f)) sfx.deal(); }, hpick: k => { pick = k; U.note(''); },
-      hfirm: k => { if (buyFirm(U.S, k)) { pick = ''; sfx.deal(); U.goals(); } }, hbidgo: o => { const r = takeover(U.S, o, pctOf(o) / 100); U.ok(r); if (U.S.co[o].gone === 'bought') { pick = ''; U.bought(o); } U.goals(); },
+      hfirm: k => { if (buyFirm(U.S, k)) { pick = ''; sfx.deal(); U.goals(); } }, hbidgo: o => { const r = takeover(U.S, o, pctOf(o) / 100); U.ok(r); if (U.S.co[o].gone !== 'bought') return; pick = ''; U.bought(o); U.goals(); },
     } };
 };
