@@ -22,7 +22,7 @@ function gmWeek(s) {
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
     const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
     if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
-    else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
+    else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006 * benKeep(s)) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
 }
 // ---------- repairs and refreshes, handled by managers ----------
@@ -83,15 +83,15 @@ const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
-const own1 = s => s.pub.on ? s.pub.own : 1;
+const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
 function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
-const divMax = s => s.hold ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
+const divMax = s => s.hold || broken(s) ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
 function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the board votes on payouts you ask for, see payOut
   reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
 const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
-function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
+function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { if (k === 'team') return buyClub(s); const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') { s.me.rec = [0, 0]; s.me.club = freshClub(); } return true; }
 function meWeek(s) {
@@ -113,16 +113,15 @@ const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
 function newMarket(s) { s.mkt = { q: {}, hot: null }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) if (s.co[RSYM[y]].gone !== 'none') { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
-const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / SHARES * .92 * sent).toFixed(3)); // never below what their board would call the floor
+const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
-const heldPct = (s, o) => { const y = symOf(o), p = s.me && s.me.port[y]; return p ? p.n / SHARES : 0; };
+const heldPct = (s, o) => stakeOf(s, symOf(o)); // your own shares and the company's, counted once. See raid.js
 const live = (s, y) => !RSYM[y] || !s.co[RSYM[y]].gone;
-// buying a lot of one rival pushes its price up, and it counts what you already hold, so slicing an order into small pieces saves nothing
-const pushed = (s, y, f) => priceOf(s, y) * (1 + 1.4 * (heldPct(s, RSYM[y]) + f / 2));
-function costOf(s, y, x) { const p = priceOf(s, y); if (!RSYM[y] || !(x > 0) || !(p > 0)) return p; const b = 1 + 1.4 * heldPct(s, RSYM[y]), f = (Math.sqrt(b * b + 2.8 * x / (p * SHARES)) - b) / 1.4; return pushed(s, y, f); }
+// the average price x dollars of shares would pay. A big order pushes it up, and it counts what you already hold, so slicing an order into small pieces saves nothing
+const costOf = (s, y, x) => { const q = x > 0 && order(s, y, x / (1 - FEE)); return q ? q.px : priceOf(s, y); };
 function trade(s, y, x) { // x is dollars, negative sells
   const m = s.me, p = priceOf(s, y); if (!(p > 0) || !live(s, y) || !Number.isFinite(x) || !x) return false; const h = m.port[y];
-  if (x > 0) { x = Math.min(x, m.cash); if (x < 100) return false; let px = costOf(s, y, x * (1 - FEE)), n = x * (1 - FEE) / px; if (RSYM[y]) { const left = SHARES * .49 - (h ? h.n : 0); if (left < 1) return false; if (n > left) { n = left; px = pushed(s, y, n / SHARES); } } if (n <= 0) return false; const pay = Math.min(m.cash, n * px / (1 - FEE)); m.cash -= pay; m.port[y] = { n: (h ? h.n : 0) + n, cost: (h ? h.cost : 0) + pay }; return true; }
+  if (x > 0) { x = Math.min(x, m.cash); if (x < 100) return false; const q = order(s, y, x); if (!q) return false; const pay = Math.min(m.cash, q.pay); m.cash -= pay; m.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + pay }; return true; }
   if (!h) return false; const n = Math.min(h.n, -x / p); m.cash += n * p * (1 - FEE); const left = h.n - n; if (left * p < 1) delete m.port[y]; else m.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 const MNEWS = { up: ['beat every forecast', 'landed a huge contract', 'is the talk of the market', 'raised its outlook'], down: ['missed its numbers', 'lost its biggest customer', 'is under investigation', 'recalled its newest product'] };
@@ -132,8 +131,9 @@ function marketWeek(s) {
   if (!k.hot && rnd(s) < .09) { const ys = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund'), y = ys[rnd(s) * ys.length | 0], up = rnd(s) < .54; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][rnd(s) * 4 | 0]}.` }; const j = up ? 1.07 : .92; k.q[y].f *= j; k.q[y].p *= j; }
   for (const y in STOCK) { const c = STOCK[y], q = k.q[y]; q.f *= Math.exp((c.g - c.v * c.v * 5) / 52 + bell(s) * c.v * .45); const goal = q.f * (1 + (e - 1) * c.b * 1.1); q.p = Math.max(.5, +(q.p * Math.exp(Math.log(goal / q.p) * .12 + bell(s) * c.v * .8)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
-  for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / SHARES; s.me.cash += x; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
-  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * (STOCK[y] ? STOCK[y].d : .012) / 4; if (d > 1) { s.me.cash += d * .85; if (d > 500) say(s, `Your shares paid ${usd(d * .85)} in dividends.`, 'good'); } }
+  for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.me.cash += x; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { s.me.cash += d * .85; if (d > 500) say(s, `Your shares paid ${usd(d * .85)} in dividends.`, 'good'); } }
 }
 // ---------- startups ----------
 const VCN = [['Pillow', 'Key', 'Lobby', 'Porter', 'Snooze', 'Harbor', 'Tandem', 'Kite', 'Maple', 'Orbit'], ['ly', 'Works', 'Loop', 'Nest', 'Post', 'Grid', 'Kit', 'Lane']];
@@ -190,10 +190,17 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s);
-  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
+  acaStart(s);
+  benStart(s);
+  stdStart(s);
+  bankStart(s);
+  bondStart(s);
+  houseStart(s);
+  raidStart(s);
+  if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); agendaStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }

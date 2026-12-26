@@ -41,7 +41,7 @@ function closeDeal(s, h, p, terms) {
   if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
-function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s); }
+function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s); }
 function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
 // ---------- brand and franchise ----------
@@ -103,7 +103,7 @@ EV.push(
     c: (h, s) => { const p = plan(s, h, .88, {}, .8); return [[`Shake on it, ${usd(p.cash)} cash and a ${usd(p.loan)} loan`, s => { if (s.co.you.cash >= p.cash) { if (rnd(s) < .4) h.flaw = { k: Object.keys(FLAW)[rnd(s) * 5 | 0], known: false }; closeDeal(s, h, p, {}); } else say(s, 'You did not have the cash.'); }], ['Too good to be true', () => { }]]; } },
   { t: 'Voss makes an offer', who: 'mer', f: s => !s.co.mer.gone && mine(s).length > 2 && s.co.mer.cash > 4e5 && pick(s, h => !h.work && h.rep > 60), b: h => `"You have looked after ${h.name}. Meridian will pay ${usd(value(h) * 1.18)}, a good deal more than the bank says. Do take your time."`,
     c: h => [['Keep it', () => { }], [`Sell it to her`, s => { pay(s, -value(h) * 1.18); book(s, 'hotels', Math.round(value(h) * 1.18)); s.co.mer.debt += value(h) * 1.18; h.o = 'mer'; release(h); h.cool = 26; say(s, `Meridian now owns ${h.name}.`, 'rival'); }]] },
-  { t: 'Your banker is calling', who: 'bank', skip: 1, f: () => null, b: (h, s) => { const low = coverage(s) < 1.15, high = ltv(s) >= .78; return `"${low && high ? `Your hotels earn less than the loans need, and you owe ${Math.round(ltv(s) * 100)}% of what they are worth.` : high ? `You owe ${Math.round(ltv(s) * 100)}% of what your hotels are worth.` : 'Your hotels do not earn enough to carry what you owe.'} I have to add a point to your rate until that changes. ${high ? 'It comes off when you owe less than 78%' : 'It comes off when profit covers the loans 1.15 times'}${low && high ? ' and profit covers the loans 1.15 times' : ''}. ${high ? 'Pay some down, or sell something.' : 'Fix what is losing money, or pay some down.'}"`; }, c: () => [['Understood', () => { }]] },
+  { t: 'Your banker is calling', who: 'bank', skip: 1, f: () => null, b: (h, s) => { const w = bankOf(s).weak, low = coverage(s) < w.back[0], high = ltv(s) >= w.back[1]; return `"${low && high ? `Your hotels earn less than the loans need, and you owe ${Math.round(ltv(s) * 100)}% of what they are worth.` : high ? `You owe ${Math.round(ltv(s) * 100)}% of what your hotels are worth.` : 'Your hotels do not earn enough to carry what you owe.'} I have to add ${pts_(w.sur)} to your rate until that changes. ${high ? `It comes off when you owe less than ${Math.round(w.back[1] * 100)}%` : `It comes off when profit covers the loans ${w.back[0]} times`}${low && high ? ` and profit covers the loans ${w.back[0]} times` : ''}. ${high ? 'Pay some down, or sell something.' : 'Fix what is losing money, or pay some down.'}"`; }, c: () => [['Understood', () => { }]] },
   { t: 'Trouble in the building', skip: 1, f: () => null, b: h => `${TROUBLE[h.flaw.k][h.flaw.again ? 1 : 0].replace('@', h.name)}${h.flaw.again ? '' : h.flaw.known ? ' You knew this was coming.' : ' An inspection would have caught it.'}`,
     c: h => { const c = flawCost(h); return [[`Fix it for ${usd(c)}`, s => { pay(s, c); h.flaw = null; }], ['Live with it', s => { h.cond -= 22; h.rep -= 12; h.flaw.due = s.week + 16; h.flaw.known = true; h.flaw.again = 1; }]]; } },
   { t: 'A letter from Uncle Walt', who: 'walt', skip: 1, f: () => null, b: (h, s, x) => x.t, c: () => [['Fold it back up', () => { }]] });
@@ -145,7 +145,7 @@ function opening(s) {
 const GRACE = 26; // you took over a loan you did not choose, so the bank waits half a year before it judges
 function deeper(s) {
   brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
-  const cover = coverage(s); if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < 1 || ltv(s) > .85)) { s.weak = (s.weak || 0) + 1; if (s.weak === 8 && !s.sur) { s.sur = .01; s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > 1.15 && ltv(s) < .78) { s.sur = 0; say(s, 'The bank took the extra point off your rate.', 'good'); } }
+  const cover = coverage(s), bw = bankOf(s).weak; if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < bw.cover || ltv(s) > bw.ltv)) { s.weak = (s.weak || 0) + 1; if (s.weak === bw.w && !s.sur) { s.sur = bw.sur; bankSour(s); s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > bw.back[0] && ltv(s) < bw.back[1]) { s.sur = 0; say(s, 'The bank took the extra charge off your rate.', 'good'); } }
   const f = s.week - (s.trouble || -99) >= 6 && mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev && !cooFix(s, f)) { s.ev = { i: EVI('Trouble in the building'), h: f.id }; s.trouble = s.week; }
   if (!s.ev) opening(s); partWeek(s);
   if (!s.ev && s.mode !== 'tycoon') { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: typeof WALT[i][1] === 'function' ? WALT[i][1](s) : WALT[i][1] } }; } }
@@ -156,7 +156,7 @@ function deeper(s) {
     s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.co[o].gone ? null : worth(s, o) - ((q.riv || [])[k] || worth(s, o))), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
   }
 }
-const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + owed(s) * .09; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
+const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
 // ---------- starting points ----------
 const SCEN = {
   starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
@@ -169,7 +169,7 @@ function goalHint(s, i) {
   if (busy) return `Work is under way at ${busy.name}, with ${busy.work.w} week${busy.work.w === 1 ? '' : 's'} left. Keep going.`;
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
-  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(DOWN * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
+  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
   return GO[i].h;
 }
 // real starting cash and loan for a story and level, for the new game screen
