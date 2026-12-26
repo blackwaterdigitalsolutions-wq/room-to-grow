@@ -954,6 +954,15 @@ A street is yours while you own every open hotel on it and at least 3 of them (`
 
 `npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.
 
+## Private residences (#213)
+
+A grand hotel of 80 rooms or more, on a street with land at 1.4 or higher, can sell up to four top floors as homes for good. Numbers are in `RESID` in homes.js.
+
+- Many grand hotels have more rooms than their street can fill, so a flat price per room was free money. The price is now 110% of the value the hotel really loses, and a floor only sells if losing it costs profit.
+- The bank takes back its share of the loan on the sold part first, so loan to value stays the same. Sold rooms still count against the lot, and rooms added later go first, at their lower value.
+- Owners pay 1.2% of the price a year. Under condition 75 or reputation 70 they pay half and reputation drops 5.
+- 41 grown companies, each with one hotel turned into a busy grand hotel of 80 or 100 rooms, played on with and without a sale, cash left idle. The middle result after four years was $4.6M lower with a sale (24 full players) and $6.2M lower (17 chief players). Single games vary a lot, so selling pays when the cash is put to work.
+- Players who ignore it are not touched: 96 games of six strategies over four stories and levels end the same as before, byte for byte.
 ## Upgrades, and the builders you own (2026-12-26)
 
 An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.
