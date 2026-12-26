@@ -1,0 +1,5 @@
+/* The Laws page: two choices for each law, and the inspector's file with a stamp for each time a hotel was caught. See docs/DESIGN.md */
+.lawf{list-style:none;margin:0;padding:0}.lawf li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.lawf li:first-child{border-top:0}#body .lawf p{display:grid;gap:2px;margin:0;font-size:16px}#body .lawf .soft{font-size:15px}
+.lawf div{display:flex;gap:6px;flex:none}.lawf i{display:grid;place-items:center;width:40px;height:40px;border:2px solid var(--line);border-radius:3px;font-style:normal;font-weight:600;font-size:13px;color:var(--ink)}.lawf .hit{border-color:currentColor;color:light-dark(#b3341f,#f08a74)}
+#body .lawl{margin-top:16px}
+#body .laweach{margin-top:12px}
