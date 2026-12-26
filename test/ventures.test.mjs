@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = o => JSON.parse(JSON.stringify(o)), firm = (lv = 2) => { const s = copy(run('full', 7922, 'normal', 'starlite', 120).s); G.econ(s); s.ev = null; s.over = null; s.co.you.cash = 5e6; s.cities = [0, 1, 2]; s.biz = {}; for (const k in G.BIZ) { G.startBiz(s, k); Object.assign(s.biz[k], { w: 0, lv }); } return s; };
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = o => JSON.parse(JSON.stringify(o)), firm = (lv = 2) => { const s = ready({ seed: 7922, week: 120, hotels: 3, city: 0, openCities: [0, 1, 2], cash: 5e6, debt: 0, cond: 80, rep: 65 }); G.econ(s); s.ev = null; s.over = null; s.biz = {}; for (const k in G.BIZ) { G.startBiz(s, k); Object.assign(s.biz[k], { w: 0, lv }); } return s; };
 test('a business nobody opens works as it always did', () => {
   for (const lv of [1, 2, 3]) { const s = firm(lv), h = G.mine(s)[0]; assert.equal(G.washOff(s, h), lv * .2); assert.equal(G.farmOff(s, h), lv * .25); assert.equal(G.appDraw(s), lv * .1); assert.equal(G.appNight(s), 0); assert.equal(G.supplyRep(s, h), 0); assert.equal(G.bizRun(s), lv * 4 * 700); const seed = s.seed; for (let i = 0; i < 60; i++) { s.week++; G.ventureWeek(s); } assert.equal(s.seed, seed, 'and uses no luck'); }
 });
