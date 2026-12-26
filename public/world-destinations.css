@@ -1,0 +1,12 @@
+/* The far places: a mountain, an island and a ship. One big picture, then boards. Follows docs/DESIGN.md: small corners, light and dark, 44px taps. */
+.farpic{display:block;margin:0 0 14px;border-radius:8px;overflow:hidden;background:light-dark(#bfe0ee,#16293c)}
+.farpic .shot{display:block;width:100%}.farpic img{display:block;width:100%;height:auto}
+.farpic.ski{aspect-ratio:1000/800}.farpic.isle{aspect-ratio:1000/640}.farpic.ship{aspect-ratio:1000/700}
+.farback{margin:0 0 12px}.farsay{margin:0 0 14px}.farpay{margin-top:12px}.farcap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 12px}
+.farwhy{border-left:4px solid var(--gold);padding-left:12px;font-weight:600;margin:12px 0 0}
+.farlist{display:grid;gap:22px;margin-top:8px}
+.farlist .far{display:grid;gap:4px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font-weight:400;font-size:16px;line-height:1.4}
+.far .farpic{margin:0 0 6px}.far b{font-size:21px;font-weight:800}.far em{font-style:normal;font-weight:600}
+.farbuilt{list-style:none;margin:0;padding:0}.farbuilt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.farbuilt li:first-child{border-top:0}
+.gpic img[src*="dest-"]{width:64px;height:44px;object-fit:cover;border-radius:4px}
+@media(min-width:700px){.farlist{grid-template-columns:repeat(2,minmax(0,1fr))}.farlist .far:first-child{grid-column:1/-1}.farlist .far{align-content:start}.far:not(:first-child) .farpic{aspect-ratio:1000/680}.far:not(:first-child) .farpic img{height:100%;object-fit:cover}.farpic:not(.far .farpic){max-width:min(100%,86dvh);margin-inline:auto}}

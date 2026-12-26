@@ -12,6 +12,10 @@ on:
         description: Marketing version (CFBundleShortVersionString)
         default: '1.0'
         required: true
+      icloud:
+        description: Save to iCloud (only after the Apple account steps in docs/ICLOUD.md)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -50,6 +54,7 @@ jobs:
         env:
           TEAM_ID: ${{ vars.APPLE_TEAM_ID || steps.prepare.outputs.team_id }}
           MARKETING_VERSION: ${{ inputs.marketing_version }}
+          INN_CLOUD: ${{ inputs.icloud && 'YES' || 'NO' }}
         run: |
           echo "Team ID: ${TEAM_ID:-<unknown>}"
           echo "Version $MARKETING_VERSION build $GITHUB_RUN_NUMBER"
@@ -63,7 +68,18 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             MARKETING_VERSION="$MARKETING_VERSION" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            INN_CLOUD="$INN_CLOUD"
+
+      # The export copies the app's permissions from the signature in the
+      # archive, and an unsigned archive has none. Sign it for the moment
+      # with no identity, so the iCloud permission is there to copy.
+      - name: Put the iCloud permission in the archive
+        if: inputs.icloud
+        run: |
+          APP=build/InnCharge.xcarchive/Products/Applications/App.app
+          find "$APP/Frameworks" -maxdepth 1 -name '*.framework' -print0 | xargs -0 -I{} codesign --force --sign - {}
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$APP"
 
       - name: Export IPA (App Store Connect, cloud signing)
         env:
@@ -92,6 +108,16 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
           ls -la build/export
+
+      # Without the permission the app would stop when it asks for iCloud,
+      # so never upload a build that says it has iCloud and does not.
+      - name: Check the iCloud permission is in the finished app
+        if: inputs.icloud
+        run: |
+          unzip -q build/export/*.ipa -d build/check
+          codesign -d --entitlements - --xml build/check/Payload/App.app > build/check/ent.plist
+          plutil -p build/check/ent.plist
+          grep -q 'iCloud.com.blackwaterdigitalsolutions.inncharge' build/check/ent.plist
 
       - name: Save the IPA as a workflow artifact
         uses: actions/upload-artifact@v4
