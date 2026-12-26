@@ -1,7 +1,7 @@
 // Room to Grow: one screen of a hotel. Drawing only: the rules are elsewhere, and U is what ui.js lends it
 TABS.num = U => {
   const { sec, usd, wks, pc, empty, mark, weeksHtml, yearly } = U; let on = '';
-  const IN = { rooms: 'Rooms', con: 'Company contract', bars: 'Bars, dining and parking', app: 'Booking app', sold: 'Extras' }, OUT = { staff: 'Payroll', building: 'Building and utilities', supplies: 'Supplies', amen: 'Running the amenities', extras: 'Providing the extras', ads: 'Marketing', mgr: 'Manager and team leads', town: 'City taxes and fees' };
+  const IN = { rooms: 'Rooms', con: 'Company contract', bars: 'Bars, dining and parking', app: 'Booking app', sold: 'Extras' }, OUT = { staff: 'Payroll', building: 'Building and utilities', supplies: 'Supplies', amen: 'Running the amenities', extras: 'Providing the extras', ads: 'Marketing', mgr: 'Manager and team leads', ben: 'Staff benefits', town: 'City taxes and fees' };
   const chg = (d, good) => Math.abs(d) < 1 ? '<i class="mv">same</i>' : `<i class="mv ${good ? 'good' : 'bad'}">${d > 0 ? '+' : ''}${usd(d)}</i>`;
   // one line of the sheet. Tap it to see why
   const line = (h, k, n, v, d) => { const o = on === k; return `<button class="ln" data-a="why1" data-v="${k}" aria-expanded="${o}"><span>${n}</span>${d === null ? '<i class="mv"></i>' : chg(d, d > 0)}<b>${usd(v)}</b></button>${o ? why(h, k) : ''}`; };

@@ -34,7 +34,7 @@ Status is for the full game build in issue #19, read from the code:
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
 | Executives (COO, CFO, CTO, CMO) | Four executives who take over jobs you choose | Have | |
 | Stock options for executives | Three sizes of grant once public. They vest over four years, and your share shrinks as they are used | Have | |
-| Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases | Have | |
+| Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases. You can call a meeting and set its agenda | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |
 | Income statement, balance sheet, cash flow | The books: profit, cash and worth, by quarter and year | Have | |
 | Bank loans | Loans, rate lock, seller loans | Have | |

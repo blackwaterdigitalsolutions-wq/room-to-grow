@@ -703,6 +703,110 @@ Is chasing five stars worth it? In 20 games each (steady and full, year 3), agai
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
 
+## Staff benefits (#196)
+
+Six benefits for everyone who works for the company (`perks.js`), each in three steps. They need the People
+team. Every step costs part of the payroll, of the profit, or some laundry. Every step lifts mood, keeps rivals
+from hiring people away, and adds a little reputation. With everything off a game plays out to the dollar as before.
+
+60 games (steady and full, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's hotels after the cost, against no benefits, and how many managers and
+team leads left in all 60:
+
+| Benefits | Year 1 | Year 2 | People who left |
+|---|---|---|---|
+| None | | | 12 |
+| Step 1 of everything | +0.6% | +1.8% | 4 |
+| Step 2 of everything | -0.1% | +2.1% | 0 |
+| Step 3 of everything | -3.1% | 0.0% | 0 |
+| Health cover, step 1 | +0.3% | +0.6% | 9 |
+| Retirement match, step 1 | 0.0% | +0.5% | 10 |
+| Paid leave, step 1 | +0.1% | +0.3% | 10 |
+| Training days, step 1 | +0.3% | +0.6% | 9 |
+| Profit sharing, step 1 | +0.3% | +0.8% | 7 |
+| Free staff stays, step 1 | 0.0% | +0.4% | 7 |
+
+So benefits are a small, slow gain for a patient company, and the top step is a matter of taste. A company
+that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
+above still hold.
+
+## Four banks (#201)
+
+Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
+before, except that good years now take a tenth of a point off the rate, up to three tenths. With that switched off,
+24 games of four bots match to the dollar. With it on, 100 games each, Standard Starlite:
+
+| Bot | Win before | Win after | Net worth before | after |
+|---|---|---|---|---|
+| steady | 91% | 92% | $18.0M | $18.6M |
+| full | 87% | 90% | $14.0M | $13.1M |
+| person | 47% | 42% | $9.3M | $8.6M |
+| reckless | 22% (36% bust) | 18% (35% bust) | $6.0M | $5.0M |
+| credit | 99% (7% bust) | 95% (7% bust) | $24.7M | $24.3M |
+
+Terms, on top of the rate everybody pays:
+
+| Bank | Rate | Above 40% debt | Cash down | Lends to | Cover | Recession | Runs dry | Credit line in a recession |
+|---|---|---|---|---|---|---|---|---|
+| Vale Savings | none | 0.20 | 25% | 70% | 1.2 | same | waits 13 weeks | half |
+| Mossgate Mutual | +0.5 | 0.20 | 25% | 70% | 1.15 | 1.5 points less | waits 26 weeks | kept |
+| Thimblewick Brothers | -1.25 | 0.35 | 35% | 50% | 1.6 | same | does not wait | a quarter |
+| Quickmoor Capital | +1.2 | 0.10 | 12% | 80% | 1.05 | 2.5 points more | waits 13 weeks | half |
+
+Who each bank is for. The same 100 companies of each kind, copied to each bank and played on for two to three years.
+Change in net worth against staying at Vale, average and median, and how often that bank came first:
+
+| Company | Vale | Mossgate | Thimblewick | Quickmoor |
+|---|---|---|---|---|
+| Careful: owes 30%, buys nothing | 0 / 0 (10%) | +$20k / -$14k (5%) | **+$86k / +$70k (79%)** | -$117k / -$83k (6%) |
+| Ordinary: owes 58%, buys now and then | **0 / 0 (43%)** | -$64k / -$21k (12%) | -$1,890k / -$1,170k (22%) | -$177k / -$55k (23%) |
+| In a hurry: buys whenever the down payment is there | 0 / 0 (26%) | +$129k / -$30k (19%) | -$798k / -$741k (22%) | **+$124k / +$164k (33%)** |
+| Caught by a recession with $60k, owing 66% | 0 / 0 (25%) | **+$595k / 0 (29%)** | -$3,257k / -$2,924k (5%) | +$431k / +$60k (44%) |
+
+Mossgate wins on average because it saves the companies that would have lost hotels. Most of the time you do not need it.
+
+## Credit rating and bonds (#202)
+
+The rating is 100 points: what you owe (40), profit against payments (25), size (15), keeping your word (20). AAA
+needs 90, AA 79, A 67, BBB 54, BB 42, B 30. It moves the bank loan by -0.4, -0.3, -0.15, 0, +0.1, +0.2 and +0.3 points.
+Bots spend most of their time between A and B, so it evens out. With the rating switched off, 24 games of four bots
+match to the dollar. With it on, and nobody selling a bond, 60 games each, Standard Starlite:
+
+| Bot | Win before | Win after | Bust before | Bust after | Net worth before | after |
+|---|---|---|---|---|---|---|
+| steady | 93% | 90% | 0% | 2% | $18.0M | $18.6M |
+| full | 85% | 83% | 0% | 0% | $14.0M | $12.9M |
+| person | 47% | 45% | 2% | 2% | $9.3M | $9.2M |
+| reckless | 25% | 25% | 30% | 35% | $6.7M | $6.3M |
+| credit | 98% | 98% | 8% | 13% | $25.0M | $23.9M |
+
+A bond costs the base rate, plus 1.2 (AAA) to 7.2 points (B), plus 0.4 for 5 years or 1.0 for 10, plus 1.5 in a
+recession and minus 0.3 in a boom. Promises take 0.75 off. The fee is 1.5% to 3.5%.
+
+What selling them does. The same bots, selling five-year bonds for 15% of their hotels' value whenever they may,
+never in a recession. First sale near week 98 for steady and full, 60 games each:
+
+| Bot | Win without | Win with | Week won without | with | Net worth without | with |
+|---|---|---|---|---|---|---|
+| steady | 90% | 93% | 166 | 160 | $18.6M | $25.5M |
+| full | 83% | 97% | 182 | 166 | $12.9M | $20.4M |
+| person | 45% | 43% | 199 | 202 | $9.2M | $8.9M |
+
+So bonds pay for a company that knows what to do with the money, and not for one that does not. The bots keep far
+more cash than a person would. Against a bot that also borrows all the bank will lend, bonds add about 15%
+over five years. #218 is the place to trim that.
+
+Selling and buying back in circles never pays. 24 companies each, for five years, all costs counted, per dollar sold:
+
+| Plan | Average | Best game |
+|---|---|---|
+| Sell the most, buy back when the price dips | -11% | -7% |
+| Sell the most, buy back as soon as allowed | -10% | -7% |
+| Sell in good times, buy back in recessions | -14% | -8% |
+| Sell, borrow from the bank to spoil the rating, buy back cheap | -28% | -17% |
+
+Rivals' debt: buying a third of what a rival owes under 72 cents, selling over 90, and swapping it for a hotel in a
+default. 32 games to week 300: 1.2 buys and 0.8 defaults a game, and about 15% a year on the money in it.
 ## Buying up companies, and being bought (#204)
 
 Nothing here happens to a player who never buys a big stake: 24 games with 4 bots end the same as main, to the dollar.
