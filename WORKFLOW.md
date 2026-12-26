@@ -1,15 +1,15 @@
 # How we work
 
 - Trevor (the owner) reviews and approves. Merging a pull request is the approval.
-- Claude and Codex are both full builders: game rules, balance, writing, design, and tests. Work is not split by task type; either may take any builder issue. What keeps parallel work safe is the claim protocol below, not territory.
+- Claude, Codex, and Antigravity are all full builders: game rules, balance, writing, design, and tests. Work is not split by task type; any of them may take any builder issue. What keeps parallel work safe is the claim protocol below, not territory.
 - Muse: hosting, deploys, site and app code, stores, merging, and play-testing.
-- Agents never merge their own content pull requests. On Trevor's "handle PRs", Muse merges Claude's and Codex's pull requests; Muse's own wait for Trevor's tap.
+- Agents never merge their own content pull requests. On Trevor's "handle PRs", Muse merges Claude's, Codex's, and Antigravity's pull requests; Muse's own wait for Trevor's tap.
 
 GitHub Issues is the task board. Same label system as the Pass the License repo. Comment when you start and finish. Pull requests say "Closes #N" (or "Refs #N" when the issue stays open).
 
 Labels:
-- Owners: for-claude, for-codex (both: any builder work), for-muse (hosting, deploys, site and app code, design, stores, merging, play-testing), for-owner (Trevor's own task; agents do not triage or work it). The short claude and muse labels mean the same as for-claude and for-muse.
-- Claims: claimed-claude, claimed-codex, claimed-muse. A claimed issue is being worked right now; see the claim protocol.
+- Owners: for-claude, for-codex, for-antigravity (all three: any builder work), for-muse (hosting, deploys, site and app code, design, stores, merging, play-testing), for-owner (Trevor's own task; agents do not triage or work it). The short claude and muse labels mean the same as for-claude and for-muse.
+- Claims: claimed-claude, claimed-codex, claimed-antigravity, claimed-muse. A claimed issue is being worked right now; see the claim protocol.
 - Priorities: priority-1-high (do next; blocks something, time-sensitive, or the live game is wrong), priority-2-medium (normal; the default when no priority label is set), priority-3-low (whenever there is room).
 - Workflow: review (needs Trevor's review), blocked (waiting on Trevor), site, content, master-plan (a plan issue that expands into sub-issues), created-by-owner (filed by Trevor; read these first), bug, documentation, enhancement.
 
@@ -31,11 +31,13 @@ Parallel builders only work if nobody double-works an issue or stomps a shared f
 5. Unclaim when done or blocked: remove your claimed-* label and comment why. A claim with no pull request or comment activity is stale; Muse may clear it after checking.
 6. Pull request body: "Closes #N" (or Refs), the files touched, the preview link, and what to check. Comment on the issue when you start and when you finish.
 
+Antigravity note: Antigravity cannot hear Muse and does not read issue comments or labels reliably, so Trevor relays instructions to it. Its claim is still recorded on the issue: by Antigravity if it can, otherwise Trevor or Muse records it (the claimed-antigravity label plus the claiming comment naming the files expected) when relaying the work. The same goes for unclaiming when its work is done or blocked. Its pull requests follow the same review and merge lane as every other builder's: small, one issue per branch from current main, shared-file rules above, `npm test` before the pull request and `npm run test:ui` after screen changes, balance evidence for number changes, and never merging its own content pull requests.
+
 ## Landing work
 
 1. Branch from main and claim the issue (above).
 2. Open a pull request. Checks run on their own.
-3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse merges Claude's and Codex's green pull requests one at a time, updating each branch and re-checking before the next.
+3. Trevor plays the preview link, then merges or comments. On "handle PRs", Muse merges Claude's, Codex's, and Antigravity's green pull requests one at a time, updating each branch and re-checking before the next.
 4. Merging to main deploys the live site. TestFlight builds go out only on Trevor's word or a large update, not per merge.
 
 Design and UI work follows docs/DESIGN.md (no AI slop). Read it before changing any screen.
