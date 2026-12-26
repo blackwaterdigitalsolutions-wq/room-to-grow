@@ -1,7 +1,7 @@
 // A player moves into an office, hires an executive, takes a job back, and finds it all after a reload. Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
-let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 190).s; if (!s.over && G.mine(s).length > 3) break; } Object.assign(s, { ev: null, report: null, over: null }); s.co.you.cash = 5e6;
+let s = ready({ seed: 7922, week: 191, hotels: 4, away: 2, debt: 5e6, mgrs: true }); Object.assign(s, { ev: null, report: null, over: null }); s.co.you.cash = 5e6;
 const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); const shot = async n => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}${n}.png` }); };
 const load = async x => { await p.evaluate(x => { if (x) { localStorage.clear(); localStorage.setItem('roomtogrow1', x); } }, x); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); }, saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')));
 await p.goto(process.env.URL || 'http://localhost:8787/'); await load(JSON.stringify(s)); await shot(1); await p.click('[data-a=hqmove][data-v=rent]'); assert.match(await p.locator('#body').innerText(), /Moving to rooms above a shop/i);
