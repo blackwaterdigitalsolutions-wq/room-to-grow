@@ -104,7 +104,7 @@ BADGE.push(['ladder', 'Up from the floor', 'Promote a team lead to run a hotel',
 function crewStart(s) {
   const C = s.crew && typeof s.crew === 'object' ? s.crew : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, wk = x => num(x, 0, 1e6);
   const man = (p, r) => !p || typeof p !== 'object' || !Object.hasOwn(POST, p.r) || r && p.r !== r || typeof p.name !== 'string' || !/^[A-Za-z' .-]{2,40}$/.test(p.name) || !num(p.face, 0, 1e7) || !num(p.k, 0, 10) || !num(p.pay, 0, 1e5) || !num(p.mood, 0, 100) ? null
-    : { r: p.r, name: p.name, face: p.face, k: p.k, pay: p.pay, mood: p.mood, ...Object.fromEntries(['since', 'weeks', 'tr', 'bon', 'safe'].filter(q => wk(p[q])).map(q => [q, p[q]])) };
+    : { r: p.r, name: p.name, face: p.face, k: p.k, pay: p.pay, mood: p.mood, ...Object.fromEntries(['since', 'weeks', 'tr', 'bon', 'safe', 'home', 'certw'].filter(q => wk(p[q])).map(q => [q, p[q]])), ...p.cert === 'gm' ? { cert: 'gm' } : {}, ...p.up === 'housekeeping' ? { up: p.up } : {} };
   for (const h of s.hotels) if (h.crew) h.crew = h.o === 'you' && typeof h.crew === 'object' ? Object.fromEntries(Object.keys(POST).map(r => [r, man(h.crew[r], r)])) : null;
   s.crew = { seed: Number.isInteger(C.seed) ? C.seed : s.seed ^ 0x3c6ef3, run: C.run ? 1 : 0, next: wk(C.next) ? C.next : s.week + 8, rose: wk(C.rose) ? C.rose : 0, pool: Array.isArray(C.pool) ? C.pool.map(p => man(p)).filter(Boolean).slice(0, 6) : [] };
   if (!Array.isArray(C.pool)) newLeads(s);

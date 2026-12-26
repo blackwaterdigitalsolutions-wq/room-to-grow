@@ -55,7 +55,7 @@ function floorsWeek(s) {
   if (q.how === 'rent') { if (s.week > q.since && (s.week - q.since) % 52 === 0) { q.rent = Math.round(q.rent * 1.04); say(s, `The landlord put your office rent up to ${usd(q.rent)} a week.`, 'bad'); } return; }
   for (let i = 0; i < q.floors.length; i++) { const f = q.floors[i]; if (f && (s.week >= f.until || e < .93 && rnd(s) < .012)) { q.floors[i] = null; say(s, `${f.n.replace(/^./, c => c.toUpperCase())} moved out of your building.`); } else if (!f && rnd(s) < ASK[q.ask].p * e) { const used = q.floors.filter(Boolean).map(f => f.n), free = TEN.filter(n => !used.includes(n)), n = free[rnd(s) * free.length | 0]; if (n) { q.floors[i] = { n, r: floorRent(s), until: s.week + 52 + (rnd(s) * 104 | 0) }; say(s, `${n.replace(/^./, c => c.toUpperCase())} rented a floor for ${usd(q.floors[i].r)} a week.`, 'good'); } } }
 }
-const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) : 0;
+const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) + acaRun(s) : 0;
 // ---------- executives ----------
 // each one runs up to three jobs. You choose which, how much they may spend in a year, and how much cash they must leave
 const EXEC = {

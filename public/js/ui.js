@@ -293,6 +293,7 @@
       if (h.gm && h.gm.mood < 36) add(`${h.gm.name} may quit`, `Manager at ${h.name}.`, 'crew', 'visit', h.id + ',crew', face(h.gm, 56));
       if (!handled(S, h)) for (const p of leads(h)) if (p.mood < LOWMOOD) add(`${p.name} may quit`, `${POST[p.r].n} at ${h.name}.`, 'crew', 'visit', h.id + ',crew', face(p, 56));
     }
+    if (OPEN.hq(S)) for (const g of acaCall(S)) add(`${g.p.name} finished at the academy`, `Ready to be ${g.c === 'exec' ? 'an executive' : `a ${ACA[g.c].n.toLowerCase()}`}.`, 'hq', 'go', 'hq', face(g.p, 56));
     if (S.cl && S.cl.used > S.cl.lim) add('The bank cut your credit line', `You are ${usd(S.cl.used - S.cl.lim)} over the new limit.`, 'credit', 'go', 'credit');
     if (OPEN.hq(S)) for (const x of execs(S)) if (x.mood < 36) add(`${x.name} may quit`, `Your ${EXEC[x.r].n.toLowerCase()}.`, 'hq', 'exgo', x.r, face(x, 56));
     for (const n of S.notes) if (n.due - S.week < 5) add(`${usd(n.amt)} due to ${n.to}`, `In ${wks(Math.max(0, n.due - S.week))}.`, 'repay', 'go', 'repay');
@@ -472,6 +473,7 @@
     }
     if (!q.lv) return ['Office', b + `<h3>What changes</h3><p>With an office you can hire executives. Each one takes over jobs you do by hand today, inside limits you set. You can take any job back.</p>`];
     b += `<h3>Executives</h3>${here.length ? '' : empty('Every seat is empty. Hire someone and hand over the jobs you are tired of.')}${Object.keys(EXEC).filter(r => q.exec[r]).map(execHtml).join('')}${here.length ? `<h4>Cash they must always leave the company</h4>${chips('exkeep', KEEP.map(usd), q.keep, 'Cash they must leave')}` : ''}`;
+    b += TAB.aca.html();
     b += `<h3>Looking for work</h3><p class="soft">Hiring costs eight weeks of pay upfront. New people arrive every 13 weeks.</p>${q.pool.map((p, i) => { const c = execCheck(S, i), e = EXEC[p.r]; return `<div class="item">${face(p)}<p><b>${p.name}</b>${stars(p.k)}<span class="soft">${e.n}. ${e.d} ${usd(p.pay)} a week.${c.replaces ? ` Replaces ${c.replaces.name}.` : ''}${c.why === 'seats' ? ' <span class="bad">No seat free.</span>' : ''}</span></p>${btn('Hire ' + usd(c.cost), 'exhire', i, !c.ok)}</div>`; }).join('') || empty('Nobody right now. New people arrive every 13 weeks.')}`;
     return ['Office', `${b}<h3>Departments</h3><p class="soft">Bigger departments do more and cost more to run. The four department heads are under Managers.</p>${Object.keys(DEPT).map(deptHtml).join('')}`];
   }
