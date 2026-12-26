@@ -75,7 +75,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, oval(0, 0, 13, 11.5, 28), .16, PATH, oval(0, 0, 10.6, 9.2, 28)); lay(k, oval(1, 1, 6, 4.4, 18), .16, '#a5c97f'); for (const [x, z, s] of [[-13, -11, 1], [13, -11, 1.1], [-13, 11, .9], [13, 11, 1], [0, 0, 1.4], [3.6, 1.6, 1]]) k.cyl(.16 * s, .3 * s, 2 * s, x, .1, z, '#8a6a4c', 5).ball(1.9 * s, x, 3.3 * s, z, LEAF, 1); k.box(3.4, .5, 1, -6, .1, 13.4, WHITE).box(3.4, .5, 1, 6, .1, 13.4, WHITE); },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [60, -30, 320] : [-10, -40, 200],
-  lim: { x: [-225, 420], z: [-196, 200] },
+  lim: { x: [-225, 420], z: [-196, 308] },
   spots: () => ({ bank: [422, -126, 15], hall: [-74, 46.5, 24], deals: [-36, 46.5, 11] }),
   gifts: () => ({ school: [414, -50, 0], library: [294, 46, 0], wing: [294, 132, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)
