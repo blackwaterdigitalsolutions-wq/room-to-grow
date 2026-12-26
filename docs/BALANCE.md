@@ -1116,3 +1116,28 @@ A signature is a kind, two parts and the materials, made better in tasting round
 - The two rows where the keeper fell were run again on 240 games with new seeds. The drops did not show up again: The mess won 68% before and 68% now, Tough 53% before and 55% now, with busts the same within a point. The other rows were only run on 60 games, where a gap of 10 points can be luck.
 - Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
 - Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
+
+## Destination projects (#214)
+
+Once the company is worth $25M it can build a ski lodge ($12M), a private island ($20M) or a cruise ship ($34M), one at a time, in three stages of 52 weeks. Each stage has two choices. Between stages it waits for free.
+
+- **What they earn.** A normal year, bad luck included, as a share of what the plan cost. The low end has almost no hotels that send it guests, the high end has all it can use. Over the eight plans for one place the range is under one point, so no choice is a trap.
+
+| Place | Few matching hotels | All it can use | Sent by | Main risk |
+|---|---|---|---|---|
+| Ski lodge | 12% | 15% | 10 hotels of any size | 30% a year of little snow, which halves that winter |
+| Private island | 11% | 14 to 15% | 4 grand hotels | 22% a year of a storm: shut, and $800k to repair |
+| Cruise ship | 12% | 15% | hotels in 4 port cities | the economy moves it 2.2 times as hard, and 25% a year of engine trouble |
+
+- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds far places with spare cash. Its worth against `full` on the same 20 seeds, mean and standard error (1.00 is the same):
+
+| Player | Year 8 | Year 10 | Year 12 | Year 14 |
+|---|---|---|---|---|
+| All three, one after another | 0.98 +- 0.01 | 0.98 +- 0.03 | 0.98 +- 0.04 | 1.04 +- 0.05 |
+| Only the ski lodge | 0.99 +- 0.01 | 1.00 +- 0.04 | 1.00 +- 0.05 | 1.02 +- 0.05 |
+| Only the island | 0.97 +- 0.01 | 0.98 +- 0.02 | 1.00 +- 0.03 | 1.05 +- 0.03 |
+| Only the ship | 0.99 +- 0.01 | 1.01 +- 0.01 | 1.01 +- 0.02 | 1.05 +- 0.03 |
+
+  It costs a few points while it is being built and gets them back a few years after it opens. No busts in either group. The gains at year 14 are all under two standard errors, so read them as "no worse", not as proof of a win. The ski lodge opened in 17 of 20 games, the island in 16 and the ship in 11, usually around year 11 or 12.
+- **Stopping halfway.** Selling before it opens returns 70% of the finished stages and 50% of the one under way. Once open, a buyer pays 7.5 normal years of profit, less any repair bill.
+- **Leaving it alone changes nothing.** 18 games of 10 years (`full`, `steady` and `chief`, six seeds each) end every year at the same net worth, to the dollar, with and without this feature. The richest passed $286M. It rolls no dice until a place is open.
