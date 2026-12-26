@@ -14,7 +14,7 @@ function billWeek(s, h, free, q, n, cs) {
   h.past = h.past || newPast(h); // before this week is added to h.hist
   const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
-  b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), shut: shut(h) ? 1 : 0 };
+  b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), code: codeBill(s, h, n), shut: !shut(h) ? 0 : h.work.k === 'shut' ? 2 : 1 };
   h.bill0 = h.bill && h.bill.w === s.week - 1 ? h.bill : null; h.bill = b;
 }
 const income = b => BILLIN.reduce((a, k) => a + (b[k] || 0), 0), outgo = b => BILLOUT.reduce((a, k) => a + (b[k] || 0), 0);
@@ -26,7 +26,7 @@ function loanPart(s, h) { const all = mine(s).reduce((a, x) => a + value(x), 0),
 // ---------- why a line is what it is: sentences for one line of the bill, and what moved it since the week before ----------
 function because(s, h, k) {
   const b = h.bill, o = h.bill0, a = b.at, z = o && o.at, t = T[h.t], out = [], moved = [], up = (x, y) => x > y ? 'up' : 'down', pct = x => Math.round(x * 100) + '%', dol = x => '$' + Math.round(x).toLocaleString('en-US'), more = x => `${usd(Math.abs(x))} ${x > 0 ? 'more' : 'less'}`, off = x => Math.round(Math.abs(x - 1) * 100);
-  if (a.shut) out.push('The hotel was closed for building work.');
+  if (a.shut) out.push(a.shut === 2 ? 'The inspector had shut the hotel.' : 'The hotel was closed for building work.');
   if (k === 'rooms' && !a.shut) {
     out.push(`${b.free} nights sold at ${dol(a.rate)} on average. ${pct(a.occ)} of the rooms were full.`);
     if (off(a.sea)) out.push(`The season brings ${off(a.sea)}% ${a.sea > 1 ? 'more' : 'fewer'} guests to this street than an average week.`);
@@ -52,7 +52,8 @@ function because(s, h, k) {
   if (k === 'mgr') { out.push(a.gm ? `The manager was paid ${usd(a.gm)}.` : b.mgr > a.crew ? 'The agency that sets your rate charges $350.' : 'Nobody manages this hotel for you.'); if (a.crew) out.push(`Team leads were paid ${usd(a.crew)}.`); if (z && z.gm !== a.gm) moved.push(z.gm && a.gm ? `The manager's pay went ${up(a.gm, z.gm)}.` : a.gm ? 'You hired a manager.' : 'The manager left.'); if (z && z.crew !== a.crew) moved.push(`Pay for team leads went ${up(a.crew, z.crew)}.`); }
   if (k === 'ben') { const on = bens(s); out.push(on.length ? `${on.map(k => `${BEN[k].n} ${usd(benPart(s, h, k))}`).join(', ')} at today's steps. You set them under People at your office.` : 'You have ended the benefits since.'); if (on.includes('share')) out.push('Profit sharing follows the profit of the week before.'); if (b.ben > 0 && !(o && o.ben > 0)) moved.push('Benefits started, so this line is new.'); }
   if (k === 'town') for (const l of a.laws) if (BYLAW[l].tax || BYLAW[l].fee) out.push(`${BYLAW[l].n}: ${BYLAW[l].tax ? `${pct(BYLAW[l].tax)} of what guests pay for rooms` : `$${BYLAW[l].fee} for each room`}.`);
-  if (z && !a.shut !== !z.shut) moved.push(a.shut ? 'The hotel closed for building work.' : 'The hotel opened again.');
+  if (k === 'town') for (const l in a.code) out.push(`Following the ${CODE[l].n.toLowerCase()} law: ${usd(a.code[l])}.`);
+  if (z && !a.shut !== !z.shut) moved.push(a.shut ? a.shut === 2 ? 'The inspector shut the hotel.' : 'The hotel closed for building work.' : 'The hotel opened again.');
   if (z && ['staff', 'building', 'amen'].includes(k)) { if (a.size !== z.size) moved.push(`The hotel went from ${z.size} to ${a.size} rooms.`); if (k === 'amen' && a.am !== z.am) moved.push('You added an amenity.'); }
   const d = o ? b[k] - (o[k] || 0) : 0; if (o && !moved.length) moved.push(Math.abs(d) < 1 ? 'The same as the week before.' : k === 'con' ? 'The contract changed.' : 'Small changes in what things cost.');
   return { out, moved };
