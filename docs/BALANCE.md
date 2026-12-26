@@ -356,19 +356,35 @@ All of this is bought with personal money (world.js). A player who never touches
 - A club bought at the old $32M price counts as 3.2%, so its owner keeps the same weekly money and at least the same value.
 - The table is for that 3.2%. A 5% owner gets 1.56 times as much.
 - The rich list runs from $2M to $184B. Each step near the bottom is about four times the one below. Simulated ten-year empires are worth $208M to $273M, which is eighth place. The goal is the top 8, which takes about as much money as the top 3 did on the old list. The badge for number one is now for being worth $1B, because nobody can pass real fortunes. A 16-year game reached $445M to $520M, so that badge is a very long goal.
-- The Gulls, four years, 80 runs for each row. Steady, Regulars and Fair is how the club always worked:
+- The Gulls, four years, 80 runs for each row. Rookies, Regulars and Stars are now what the general manager aims for (see the players below):
 
 | Coach, players, tickets | Money a year | Titles in 4 years | Fans |
 |---|---|---|---|
-| Steady, Regulars, Fair | $941k | 0.35 | 50 |
-| Steady, Rookies, Fair | $1.11M | 0.06 | 41 |
-| Steady, Stars, Fair | $735k | 1.59 | 62 |
-| Teacher, Regulars, Fair | $1.12M | 0.69 | 59 |
-| Showman, Regulars, Fair | $1.02M | 0.25 | 61 |
-| Steady, Regulars, Dear | $1.00M | 0.35 | 32 |
-| Teacher, Stars, Cheap | $746k | 2.00 | 87 |
+| Steady, Regulars, Fair | $875k | 0.40 | 50 |
+| Steady, Rookies, Fair | $1.03M | 0.06 | 41 |
+| Steady, Stars, Fair | $649k | 1.61 | 62 |
+| Teacher, Regulars, Fair | $1.05M | 0.71 | 59 |
+| Showman, Regulars, Fair | $940k | 0.26 | 61 |
+| Steady, Regulars, Dear | $937k | 0.40 | 32 |
+| Teacher, Stars, Cheap | $670k | 2.05 | 87 |
 
 Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.
+
+### The players
+
+Six key players (players.js, #280). Each point of average skill is worth 5% on the odds of every game. Their pay follows skill and is steeper at the top, set so that average skill 3.6, 5 and 6.8 give exactly the odds and the wages that Rookies, Regulars and Stars always had. An older club turns into six players with the same totals. The table above is about $75k a year lower than before the players, about 8%, which is what the general manager spends on swaps.
+
+- Skill grows until 25, holds until 30, then falls. Players retire at 37 and a free youngster takes the place.
+- A swap costs 105% of the new player's price, less 95% of the old one's. Nobody can be sold without a replacement, so free youngsters cannot be sold for money.
+- Whole club, 12 years, 40 runs for each row, picked by hand:
+
+| How you pick | Money a year | Titles in 12 years | Average skill |
+|---|---|---|---|
+| Never swap anybody | $26.8M | 0.82 | 4.6 |
+| Buy youngsters, trade them in at 26 | $33.5M | 1.27 | 5.0 |
+| Best player on the market, every time | -$1.6M | 7.63 | 8.2 |
+
+The whole club costs $1.00B, so the best trading earns 3.4% a year on it.
 
 ## When the money runs out
 
