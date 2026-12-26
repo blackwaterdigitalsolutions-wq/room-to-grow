@@ -1,7 +1,9 @@
+// Use ready() for office/department rules; keep bots only for whole-game no-office,
+// long-run executive performance, and name-collision checks across played games.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
+import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs'; import { run } from './tools/bots.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
-let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 160).s; if (G.mine(grown).length > 2 && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
+const grown = ready({ seed: 3, week: 160, hotels: 4, city: 0, cash: 2e7, debt: 0, cond: 80, rep: 65, mgrs: true });
 const firm = (lv = 1, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; s.hq.lv = lv; s.hq.floors = Array(G.HQ[lv].spare).fill(null); G.newExecs(s); return s; };
 const seat = (s, r, k = 10) => { const i = s.hq.pool.findIndex(p => p.r === r); s.hq.pool[i].k = k; assert.ok(G.hireExec(s, i)); const x = s.hq.exec[r]; x.lim = 3; return x; };
 const only = (x, j) => { for (const k in x.on) x.on[k] = k === j ? 1 : 0; };
