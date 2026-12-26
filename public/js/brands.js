@@ -108,7 +108,14 @@ function brandsWeek(s) {
 const brandFees = (s, k) => flags(s).filter(h => h.flag.k === k).reduce((a, h) => a + (h.rev || 0) * BRAND_TIERS[k].roy, 0);
 function brandsView(s) {
   if (!s.brands) brandsStart(s);
-  const first = s.brand ? { k: 'main', n: s.brand.n, str: Math.round(s.brand.str), flags: flags(s).length, fees: Math.round(fees(s)) } : null;
+  // Classify by the same flag used by royalty(), not by the whole family's totals.
+  // Keep raw fees here; display formatting rounds dollars only at the screen.
+  const franch = flags(s), totals = k => {
+    const hs = franch.filter(h => flagBrand(s, h).k === k);
+    return { flags: hs.length, fees: hs.reduce((a, h) => a + royalty(s, h), 0) };
+  };
+  const first = s.brand ? { k: 'main', n: s.brand.n, str: Math.round(s.brand.str), ...totals('main') } : null;
+  const family = { flags: franch.length, max: flagMax(s), fees: fees(s) };
   const tiers = Object.keys(BRAND_TIERS).map(k => {
     const spec = BRAND_TIERS[k], cur = s.brands.list[k];
     const hs = brandHotels(s, k);
@@ -122,7 +129,7 @@ function brandsView(s) {
       hotels: hs.length,
       fits,
       miss: hs.length - fits,
-      flags: flags(s).filter(h => h.flag.k === k).length, fees: Math.round(brandFees(s, k)),
+      ...totals(k),
       on: cur ? hs.map(h => ({ id: h.id, name: h.name, fits: spec.fit(h), gain: brandGain(s, h, k) })) : [],
       can: cur ? mine(s).filter(h => !h.brandK && !shut(h) && spec.fit(h)).map(h => ({ id: h.id, name: h.name, gain: brandGain(s, h, k) })).sort((a, b) => b.gain - a.gain) : [],
     };
@@ -131,6 +138,7 @@ function brandsView(s) {
     unlocked: brandsUnlocked(s),
     needStr: BRAND_UNLOCK,
     first,
+    family,
     tiers,
   };
 }
