@@ -912,3 +912,14 @@ Each street starts at score 50 (`steady`, 1.0x demand and 1.0x price) and drifts
 | credit | 92% | 162 | 8% | $25.7M |
 | builder | 83% | 187 | 0% | $13.0M |
 | everything | 83% | 155 | 25% | $27.2M |
+## A family of brands (#211)
+
+The existing brand (`s.brand`) stays the first brand in the family with unchanged strength, flags, fees, and support. Three optional extra tiers (`budget`, `biz`, `lux`) unlock once `s.brand.str >= 45`:
+
+| Brand | Launch cost | Weekly support | Royalty | Standards |
+|---|---|---|---|---|
+| Value (`budget`) | $40k | $200 | 7.0% | Motel or hotel, cond 45+, rate near/below fair value |
+| Business (`biz`) | $65k | $350 | 9.5% | Hotel or grand, cond 65+, rep 60+, meeting rooms/gym/lounge |
+| Luxury (`lux`) | $100k | $500 | 12.0% | Grand hotel, cond 80+, rep 75+, spa/restaurant/lounge |
+
+Assigning an off-brand hotel pulls strength down (`-22` per mismatch toward target) while fitting hotels lift it (`+8`). A game that never launches an extra tier plays out identically week for week.
