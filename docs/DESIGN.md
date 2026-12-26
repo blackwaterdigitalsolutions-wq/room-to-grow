@@ -28,10 +28,16 @@ padded, and unconsidered.
    reason the old one failed. Match the surrounding screens' voice and
    density; do not "improve" neighboring screens unasked. A new look
    the owner has approved replaces the old one.
-6. **No AI tells.** Avoid purple-blue gradients, glassmorphism by default,
-   rounded-everything, drop shadows on every card, three-column feature grids
-   with icon + bold title + two lines of fluff, symmetrical layouts with no
-   focal point, and copy that explains the UI instead of being the UI.
+6. **No AI tells.** Check the screen against this list. Any one is a fix:
+   - purple or purple-blue gradients, or glass blur
+   - emoji used as icons
+   - a grid of matching cards, each an icon, a bold title and two lines of fluff
+   - stock-photo thinking: a picture that could sit in any hotel ad
+   - a default AI palette (indigo, violet, teal on slate) instead of the
+     colors in style.css
+   - everything rounded the same, or a shadow on every card
+   - a symmetrical layout with no focal point
+   - copy that explains the UI instead of being the UI
 7. **Show your reasoning, briefly.** For each major choice, one line in the
    pull request: what you chose and why it serves the player. If a choice is
    purely aesthetic, say so. Flag anything you guessed at instead of
@@ -40,6 +46,34 @@ padded, and unconsidered.
    anything here exist only because it was easy to generate? Is there one
    clear focal point? Could you remove 20% of the elements and lose nothing?
    If yes, remove them, then deliver.
+
+## Checklist for every visual pull request
+
+These set the floor, not the ceiling. Meet them, then make the screen its own.
+Do not make it look like the last approved screen.
+
+- [ ] **Screenshots of the real game**, not mockups: phone (390 wide) and iPad
+      (820 wide), each in light and dark. Four pictures. Put them on the
+      `design-shots` branch, never in main, and link them in the pull request.
+      If you cannot take a real one, say so there and say why.
+- [ ] **Held up against a reference screen** (below). Name the one you used.
+- [ ] **One focal point.** Code-drawn art is the charm, so spend it in one
+      place per screen, with one script or color accent. Keep the rest quiet.
+      The postcard is the pattern.
+- [ ] **No AI tells** (rule 6).
+- [ ] **Changes the look of the whole app?** Show the owner before it merges,
+      and write "Owner merges" in the pull request.
+
+### Reference screens
+
+What good means here. When a better screen lands, change this list.
+
+| Screen | Look at it for | Style file |
+|---|---|---|
+| The six hotel tabs | a world of its own for each (table at the end) | see that table |
+| Postcard | one drawing, one script accent, nothing else competing | world-postcard.css |
+| Marketing cards | posters that show what each choice does | world-promo.css |
+| Rich list | data drawn as a street of towers | style.css |
 
 When revising existing work: preserve what already works and matches the
 game's character. Fix the specific problem named. Do not restyle, rename, or
