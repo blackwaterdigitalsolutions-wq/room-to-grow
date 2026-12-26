@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
+import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
-let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 120).s; if (G.mine(grown).length > 1 && G.mine(grown).some(h => h.gm) && !G.mine(grown).some(h => h.work)) break; } Object.assign(grown, { over: null, ev: null, report: null });
+const grown = ready({ seed: 3, week: 120, hotels: 3, city: 0, cash: 5e6, cond: 80, rep: 65, mgrs: true });
 const firm = () => { const s = copy(grown); s.hq.lv = 1; s.hq.dept.hr = 1; s.co.you.cash = 5e6; return s; }, every = (s, i) => { for (const k in G.BEN) assert.ok(G.setBen(s, k, i), k); };
 const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.over = null; s.ev = null; s.report = null; G.step(s); } };
 
