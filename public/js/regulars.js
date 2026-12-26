@@ -56,6 +56,8 @@ function regsStart(s) {
     at: Number.isInteger(m.at) && m.at >= 0 ? m.at : s.week + 5,
     visits: Number.isInteger(m.visits) && m.visits >= 0 ? m.visits : 1,
     comp: m.comp ? 1 : 0,
+    used: m.used ? 1 : 0,
+    perkOn: m.perkOn ? 1 : 0,
     rival: m.st === 'lost' && CO[m.rival] ? m.rival : null,
     last: typeof m.last === 'string' ? m.last.slice(0, 120) : '',
   }));
@@ -87,9 +89,9 @@ function regsWeek(s) {
   if (!s.regs) regsStart(s);
   const r = s.regs, hs = mine(s);
   if (!hs.length) return;
-  // weekly referral perk from won regulars
+  // weekly referral perk from won regulars whose perk is active
   const tip = r.met.reduce((a, m) => {
-    if (m.st !== 'won') return a;
+    if (m.st !== 'won' || !m.perkOn) return a;
     const c = regById(m.id);
     return a + (c && c.perk.k === 'cash' ? c.perk.v : 0);
   }, 0);
@@ -98,7 +100,7 @@ function regsWeek(s) {
   if (r.pool.length && s.week >= r.next) {
     const id = r.pool.shift(), c = regById(id), h = regPickHotel(s, c);
     if (c && h) {
-      const m = { id, l: 1, st: 'here', at: s.week + 4 + ((rnd(r) * 4) | 0), visits: 1, comp: 0, rival: null, last: `Checked into ${h.name}. Wants ${REG_WANT[c.want].n.toLowerCase()}.` };
+      const m = { id, l: 1, st: 'here', at: s.week + 4 + ((rnd(r) * 4) | 0), visits: 1, comp: 0, used: 0, perkOn: 0, rival: null, last: `Checked into ${h.name}. Wants ${REG_WANT[c.want].n.toLowerCase()}.` };
       r.met.push(m);
       say(s, `${c.n} (${c.job.toLowerCase()}) stayed at ${h.name} and plans to come back.`);
     }
@@ -119,7 +121,8 @@ function regsWeek(s) {
         : `Appreciated the upgraded stay at ${h.name}.`;
       if (m.l >= REG_MAX) {
         m.st = 'won';
-        say(s, `${c.n} is now a loyal regular. Perk: ${c.perk.d}.`, 'good');
+        if (m.used) m.perkOn = 1;
+        say(s, `${c.n} is now a loyal regular. Perk${m.perkOn ? '' : ' ready'}: ${c.perk.d}.`, 'good');
       }
     } else {
       m.l = Math.max(0, m.l - 1);
@@ -137,8 +140,17 @@ function compRegular(s, id) {
   if (!m || m.comp) return false;
   const c = regById(id), h = regPickHotel(s, c), cost = regCompCost(c, h);
   if (s.co.you.cash < cost) return false;
-  s.co.you.cash -= cost; book(s, 'work', -cost); m.comp = 1;
+  s.co.you.cash -= cost; book(s, 'work', -cost); m.comp = 1; m.used = 1;
   say(s, `Left an upgrade note for ${c.n}'s next visit.`);
+  return true;
+}
+function acceptRegPerk(s, id) {
+  if (!s.regs) regsStart(s);
+  const m = s.regs.met.find(x => x.id === id && x.st === 'won');
+  if (!m || m.perkOn) return false;
+  const c = regById(id);
+  m.perkOn = 1; m.used = 1;
+  say(s, `Accepted ${c.n}'s perk: ${c.perk.d}.`, 'good');
   return true;
 }
 // ---------- small lasting perks from won regulars ----------
@@ -146,7 +158,7 @@ function regPull(s, h) {
   if (!s || !s.regs || !h || h.o !== 'you') return 1;
   let b = 0;
   for (const m of s.regs.met) {
-    if (m.st !== 'won') continue;
+    if (m.st !== 'won' || !m.perkOn) continue;
     const c = regById(m.id);
     if (c && c.perk.k === 'pull' && (c.perk.city === undefined || cityOf(h) === c.perk.city)) b += c.perk.v;
   }
@@ -156,7 +168,7 @@ function regRep(s, h) {
   if (!s || !s.regs || !h || h.o !== 'you') return 0;
   let b = 0;
   for (const m of s.regs.met) {
-    if (m.st !== 'won') continue;
+    if (m.st !== 'won' || !m.perkOn) continue;
     const c = regById(m.id);
     if (c && c.perk.k === 'rep') b += c.perk.v;
   }
@@ -171,7 +183,7 @@ function regsView(s, h) {
     return {
       id: c.id, n: c.n, job: c.job, line: c.line, city: c.city, cityName: CITY[c.city].n,
       bud: regBudget(c, targetH), want: want.n, wantDesc: want.d,
-      perk: c.perk.d, l: m.l, max: REG_MAX, st: m.st,
+      perk: c.perk.d, perkOn: !!m.perkOn, l: m.l, max: REG_MAX, st: m.st,
       at: m.at, wait: Math.max(0, m.at - s.week), visits: m.visits, comp: m.comp,
       rival: m.rival ? CO[m.rival] : '', last: m.last,
       here: c.city === hereCity, ok: check.ok, why: check.why,

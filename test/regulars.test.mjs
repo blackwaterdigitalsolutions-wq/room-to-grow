@@ -5,7 +5,7 @@ import { game } from './load.mjs';
 const {
   newGame, step, migrate, mine, CITY, D, REG_CAST, REG_DRAW, REG_MAX,
   regById, regBudget, regCompCost, regHappy, regsStart, regsWeek,
-  compRegular, regPull, regRep, regsView,
+  compRegular, acceptRegPerk, regPull, regRep, regsView,
 } = game;
 
 const runWeeks = (s, n) => {
@@ -121,7 +121,7 @@ test('compRegular enforces cash and status rules and grants a one-visit boost', 
   assert.equal(s.regs.met[0].comp, 1);
 });
 
-test('won regulars grant their small lasting perks; active/lost ones do not', () => {
+test('won regulars grant their small lasting perks once accepted or comped; ignored ones do not change the game', () => {
   const s = newGame(808, 'normal', 'starlite');
   regsStart(s);
   const h = mine(s)[0]; // Port Avalon (city 0)
@@ -130,18 +130,32 @@ test('won regulars grant their small lasting perks; active/lost ones do not', ()
 
   s.regs.pool = [];
   s.regs.met = [
-    { id: 'clara', l: 4, st: 'here', at: 100, visits: 4, comp: 0, rival: null, last: '' },
-    { id: 'devon', l: 5, st: 'won', at: 100, visits: 5, comp: 0, rival: null, last: '' },
-    { id: 'tessa', l: 5, st: 'won', at: 100, visits: 5, comp: 0, rival: null, last: '' },
+    { id: 'clara', l: 4, st: 'here', at: 100, visits: 4, comp: 0, used: 0, perkOn: 0, rival: null, last: '' },
+    { id: 'devon', l: 5, st: 'won', at: 100, visits: 5, comp: 0, used: 0, perkOn: 0, rival: null, last: '' },
+    { id: 'tessa', l: 5, st: 'won', at: 100, visits: 5, comp: 0, used: 0, perkOn: 0, rival: null, last: '' },
   ];
-  assert.equal(regPull(s, h), 1); // clara not won yet
-  assert.equal(regRep(s, h), 1); // devon won
+  // Won but never interacted with: zero impact on pull, rep, or cash
+  assert.equal(regPull(s, h), 1);
+  assert.equal(regRep(s, h), 0);
   const cashBefore = s.co.you.cash;
   regsWeek(s);
-  assert.equal(s.co.you.cash, cashBefore + 250); // tessa referral perk
+  assert.equal(s.co.you.cash, cashBefore);
 
-  s.regs.met[0].st = 'won';
-  assert.equal(regPull(s, h), 1.02); // clara pull perk in Port Avalon
+  // Accepting perks turns them on
+  assert.equal(acceptRegPerk(s, 'devon'), true);
+  assert.equal(acceptRegPerk(s, 'devon'), false); // already active
+  assert.equal(acceptRegPerk(s, 'tessa'), true);
+  assert.equal(regRep(s, h), 1);
+  regsWeek(s);
+  assert.equal(s.co.you.cash, cashBefore + 250);
+
+  // Comping before winning auto-activates the perk on winning
+  assert.equal(compRegular(s, 'clara'), true);
+  s.regs.met[0].at = s.week;
+  regsWeek(s);
+  assert.equal(s.regs.met[0].st, 'won');
+  assert.equal(s.regs.met[0].perkOn, 1);
+  assert.equal(regPull(s, h), 1.02);
   const v = regsView(s, h);
   assert.equal(v.won, 3);
   assert.equal(v.active, 0);
