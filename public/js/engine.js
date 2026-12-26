@@ -374,7 +374,7 @@ const GO = [
   { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'public', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6) },
   { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => s.co[o].gone === 'bought') ? 1 : 0 },
   { t: 'Be worth $50M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 50e6 }];
-function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${g.t}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
+function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${goalName(s, i)}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
 // in Story the goals of the chapter come first. Tycoon has none
 const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode === 'story' && PARTS[partOf(s)], i = (p ? p.g : ORDER).find(i => !s.done.includes(i)); return i === undefined ? -1 : i; };
 // ---------- the week ----------

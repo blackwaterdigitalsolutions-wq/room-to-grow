@@ -41,3 +41,20 @@ test('a finished chapter stays finished when its goals change, and goals keep th
   const s = story(); s.done = [0, 1, 2, 3, 14, 7, 5, 4, 20, 8, 9]; s.heard = 4; const b = G.migrate(copy(s)); assert.equal(G.partOf(b), 4); assert.ok(!G.locked(b, 2)); assert.equal(G.nextGoal(b), 10);
   assert.deepEqual([28, 29].map(i => G.GO[i].t), ['Fill every post at one hotel', "Put your brand on another owner's hotel"]); assert.equal(G.GO[29].p(s), 0); s.brand = { n: 'Test', str: 90 }; inn(s, 0).flag = { since: 1 }; assert.equal(G.GO[29].p(s), 1);
 });
+
+test('Story wealth milestones use capped appraisals while classic keeps its original bet', () => {
+  for (const mode of ['story', 'classic']) {
+    const s = G.newGame(7, 'normal', 'starlite', 2, mode);
+    s.co.you.cash += 5e6 - G.stake(s);
+    assert.equal(G.GO[9].p(s) >= 1, mode === 'story');
+    s.co.you.cash += 8e6 - G.stake(s);
+    assert.equal(G.GO[10].p(s) >= 1, mode === 'story');
+    assert.match(G.goalName(s, 10), mode === 'story' ? /\$8/ : /\$10/);
+    const done = [0, 1, 2, 3, 14, 7, 5, 4, 20, 8, 29, 9, 10];
+    s.done = done; s.heard = 5;
+    const loaded = G.migrate(copy(s));
+    assert.deepEqual(loaded.done, done);
+    assert.equal(G.partOf(loaded), 5);
+    assert.equal(G.GO[29].t, "Put your brand on another owner's hotel");
+  }
+});
