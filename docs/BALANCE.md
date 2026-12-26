@@ -978,3 +978,23 @@ Each city has one landmark. It can be restored once you own two hotels there: th
 An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.
 
 Harker and Daughters could be switched to "Only yours" for one bill and back again the same week, which gave the 20% discount and the profit of "Mostly others" together. They now keep to a choice for 13 weeks (HOLD in firms.js). The simulated players do not buy them, so the tables above do not move.
+
+## Signatures you design (#278)
+
+A signature is a kind, two parts and the materials, made better in tasting rounds. Numbers are in sigs.js.
+
+- Score: 1, plus up to 2 for suiting your guests (`SIGFIT`), up to 1.2 for materials (`SIGMAT`) and up to 1.2 for the team (`SIGTEAM`), as far as the recipe has got. A first tasting costs 60% of the old price and takes 4 weeks. Each one after costs 20% and takes 2. So three cost and take what one test did before.
+- The best three count, at 0.6% for each point (`SIGPX`). That is the same ceiling of 9% as before, or more with a product lab, also as before.
+- Fine materials cost $0.25 a guest night at a standard hotel and the finest $0.70. The finest pay at grand hotels on dear streets and not at motels.
+- The simulated players who make signatures now pick the parts their guests like best and hold three tastings. 60 games each, wins and busts, before and after. The differences go both ways, so read them as luck:
+
+| Story | Full before | Full now | Chief before | Chief now | Keeper before | Keeper now |
+|---|---|---|---|---|---|---|
+| Relaxed, The Starlite | 97%, 0% | 98%, 0% | 90%, 0% | 95%, 2% | 93%, 0% | 95%, 0% |
+| Standard, The Starlite | 85%, 0% | 85%, 0% | 73%, 0% | 78%, 0% | 75%, 0% | 77%, 0% |
+| Tough, The Starlite | 62%, 18% | 67%, 18% | 57%, 20% | 60%, 20% | 60%, 18% | 55%, 18% |
+| Standard, The mess | 78%, 2% | 83%, 2% | 58%, 5% | 62%, 3% | 63%, 2% | 50%, 2% |
+| Standard, First snow | 77%, 3% | 77%, 5% | 77%, 3% | 75%, 3% | 67%, 0% | 68%, 0% |
+
+- Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
+- Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
