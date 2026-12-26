@@ -953,3 +953,13 @@ As first built, nothing could raise a rival's mood, so Friendly was out of reach
 A street is yours while you own every open hotel on it and at least 3 of them (`YOURS_MIN`). It draws 3% more guests (`YOURS_DEM = 0.03`) and nothing else. For scale, neighborhoods move a street between `0.928x` and `1.084x`.
 
 `npm run balance -- 12 normal,starlite` gives the same table as neighborhoods above, line for line: none of the simulated players' results change, so ignoring this costs nothing. Owning a whole street also pushes you toward the city's limit of half its rooms, and the screen says so before you buy.
+
+## Private residences (#213)
+
+A grand hotel of 80 rooms or more, on a street with land at 1.4 or higher, can sell up to four top floors as homes for good. Numbers are in `RESID` in homes.js.
+
+- Many grand hotels have more rooms than their street can fill, so a flat price per room was free money. The price is now 110% of the value the hotel really loses, and a floor only sells if losing it costs profit.
+- The bank takes back its share of the loan on the sold part first, so loan to value stays the same. Sold rooms still count against the lot, and rooms added later go first, at their lower value.
+- Owners pay 1.2% of the price a year. Under condition 75 or reputation 70 they pay half and reputation drops 5.
+- 41 grown companies, each with one hotel turned into a busy grand hotel of 80 or 100 rooms, played on with and without a sale, cash left idle. The middle result after four years was $4.6M lower with a sale (24 full players) and $6.2M lower (17 chief players). Single games vary a lot, so selling pays when the cash is put to work.
+- Players who ignore it are not touched: 96 games of six strategies over four stories and levels end the same as before, byte for byte.

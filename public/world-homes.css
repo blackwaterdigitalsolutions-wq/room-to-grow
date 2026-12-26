@@ -1,0 +1,6 @@
+/* Private residences on Improve: the front of the hotel in the architect's white line, homes in warm light with planted balconies */
+.hmfront{display:block;width:100%;max-width:440px;height:auto;margin:4px 0 14px}.hmfront .fl{fill:#ffffff0f;stroke:#ffffff80;stroke-width:.8}.hmfront .w{fill:#ffffff38}.hmfront .ln{fill:none;stroke:#fff;stroke-width:1.4}.hmfront .gr{stroke-width:2.2}.hmfront .dm{fill:none;stroke:#fff;stroke-width:1.2}
+.hmfront .hm .fl{fill:#ffe2a02e;stroke:#ffe2a0}.hmfront .hm .w{fill:#ffe2a0}.hmfront .hm .ln{stroke:#23509e;stroke-width:1}.hmfront .pl{fill:#7fd6a0}.hmfront .go .fl{stroke-dasharray:3 2}
+.hmfront text{fill:#fff;font-size:13px;font-weight:700}.hmfront text.hot{fill:#ffe2a0}.hmfront .dm.hot{stroke:#ffe2a0}
+.hmsum{margin:16px 0}.hmsum div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-top:1px solid var(--line)}.hmsum dt{color:var(--soft)}.hmsum dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.hmsum dd.top{font-size:22px;font-weight:800;line-height:1.1}
+#app[data-world=fix] .board button[data-a=homespick][aria-pressed=true]{background:#fff;border-color:#fff;color:#1d458b}
