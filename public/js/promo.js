@@ -67,7 +67,7 @@ function setPromo(s, h, k, l) {
 const stopAds = h => { if (!h.ads) return false; h.ads = 0; return true; }; // ends the old ad deal for good
 // ---------- the week ----------
 const promoRoll = s => rnd(s.promo); // its own dice, so a game without marketing plays out as it always did
-function promoStep(k, e) { const d = promoDef(k), to = k === 'writer' ? 0 : REACH[e.l]; e.r += (to - e.r) * (to > e.r ? d.up : d.down); if (Math.abs(e.r) < .02 && !e.l) return true; }
+function promoStep(k, e) { const d = promoDef(k), to = k === 'writer' ? 0 : REACH[e.l]; e.r += (to - e.r) * (to > Math.abs(e.r) ? d.up : d.down); /* a bad story is under zero, and fades like a good one */ if (Math.abs(e.r) < .02 && !e.l) return true; }
 function promoWeek(s) {
   if (!s.promo) return;
   for (const h of s.hotels) { const p = h.promo; if (!p) continue; if (h.o !== 'you') { delete h.promo; continue; }
@@ -78,7 +78,7 @@ function promoWeek(s) {
     if (k === 'sponsor' && e.l && promoRoll(s) < .012) { e.r *= .25; say(s, 'The team you sponsor made the news for the wrong reasons.', 'bad'); } }
 }
 function promoStart(s) { // defaults, and only what makes sense from a save
-  const tidyP = (box, defs) => { const o = {}; if (box && typeof box === 'object') for (const k in defs) { const e = Object.hasOwn(box, k) && box[k]; if (e && [0, 1, 2, 3].includes(e.l) && Number.isFinite(e.r)) o[k] = { l: e.l, r: clamp(e.r, k === 'writer' ? -1 : 0, 1), w: Number.isFinite(e.w) ? e.w : s.week, n: Number.isFinite(e.n) ? e.n : 0 }; } return o; };
+  const tidyP = (box, defs) => { const o = {}; if (box && typeof box === 'object') for (const k of Object.keys(box)) { const e = Object.hasOwn(defs, k) && box[k]; /* in the order they were, so a loaded game adds up to the last digit */ if (e && [0, 1, 2, 3].includes(e.l) && Number.isFinite(e.r)) o[k] = { l: e.l, r: clamp(e.r, k === 'writer' ? -1 : 0, 1), w: Number.isFinite(e.w) ? e.w : s.week, n: Number.isFinite(e.n) ? e.n : 0 }; } return o; };
   const p = s.promo; s.promo = { seed: p && Number.isInteger(p.seed) ? p.seed : s.seed ^ 0x3c6ef35f, on: tidyP(p && p.on, REACHOUT) };
   for (const h of s.hotels || []) { if (![0, 1, 2].includes(h.ads)) h.ads = 0; if (h.promo !== undefined) { h.promo = tidyP(h.promo, PROMO); if (h.o !== 'you') delete h.promo; } }
 }

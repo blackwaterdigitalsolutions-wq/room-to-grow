@@ -219,90 +219,106 @@ Moving money in circles (salary, payouts, putting money in, shares, homes, inter
 
 ## Last run, 60 games each
 
+Run on 26 December 2026. The table that stood here before was from before Story
+mode, lot sizes and slower bank values (#125, #134), and today's game is harder.
+Slower bank values alone took person from 11 wins in 20 to 7, and about a
+fifth to a quarter off what person and credit are worth. Rooms,
+extras, marketing, staff and numbers (#163, #144) changed nothing: 30 games came
+out the same to the dollar with and without them, since these players use none of it.
+
+Against the targets above, on Standard: steady is a little over (93%), full is
+inside. The heavy debt players win slower (about week 150, not 90 to 120) and go
+bust less than wanted (credit 10%, everything 17%, reckless 33%).
+
     easy, starlite
     +------------+------+------+------+--------+
     |            | win  | week | bust | worthM |
     +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 3%   | 1.9    |
-    | tidy       | 2%   | 201  | 0%   | 4.8    |
-    | steady     | 100% | 129  | 0%   | 27.1   |
-    | full       | 100% | 141  | 0%   | 25.1   |
-    | roam       | 100% | 130  | 0%   | 29.3   |
-    | chief      | 98%  | 146  | 0%   | 19.9   |
-    | person     | 87%  | 175  | 2%   | 15.6   |
-    | reckless   | 78%  | 175  | 25%  | 12.7   |
-    | maxed      | 70%  | 159  | 55%  | 10.8   |
-    | credit     | 100% | 85   | 8%   | 40.7   |
-    | builder    | 100% | 139  | 0%   | 22.6   |
-    | everything | 100% | 75   | 25%  | 48.7   |
+    | idle       | 0%   | -    | 0%   | 1.8    |
+    | tidy       | 0%   | -    | 0%   | 4.7    |
+    | steady     | 100% | 158  | 0%   | 20.8   |
+    | full       | 100% | 161  | 0%   | 16.9   |
+    | roam       | 100% | 155  | 0%   | 23.7   |
+    | chief      | 93%  | 165  | 0%   | 17.4   |
+    | person     | 72%  | 188  | 3%   | 12.8   |
+    | reader     | 85%  | 185  | 2%   | 14.8   |
+    | reckless   | 48%  | 193  | 18%  | 9.8    |
+    | maxed      | 52%  | 183  | 47%  | 10.4   |
+    | credit     | 100% | 101  | 10%  | 32.5   |
+    | builder    | 93%  | 160  | 0%   | 18.1   |
+    | everything | 100% | 93   | 17%  | 40.7   |
     +------------+------+------+------+--------+
     normal, starlite
-    +------------+------+------+------+--------+
-    |            | win  | week | bust | worthM |
-    +------------+------+------+------+--------+
-    | idle       | 0%   | -    | 0%   | 1.3    |
-    | tidy       | 0%   | -    | 0%   | 4.4    |
-    | steady     | 97%  | 155  | 0%   | 23     |
-    | full       | 98%  | 158  | 0%   | 19.6   |
-    | roam       | 97%  | 149  | 0%   | 26.5   |
-    | chief      | 92%  | 158  | 0%   | 18.6   |
-    | person     | 58%  | 177  | 8%   | 11.1   |
-    | reckless   | 47%  | 186  | 37%  | 8.5    |
-    | maxed      | 50%  | 173  | 63%  | 6.1    |
-    | credit     | 100% | 107  | 13%  | 33.8   |
-    | builder    | 97%  | 166  | 5%   | 17.8   |
-    | everything | 98%  | 97   | 33%  | 41     |
-    +------------+------+------+------+--------+
+    +------------+-----+------+------+--------+
+    |            | win | week | bust | worthM |
+    +------------+-----+------+------+--------+
+    | idle       | 0%  | -    | 7%   | 1.1    |
+    | tidy       | 0%  | -    | 0%   | 3.8    |
+    | steady     | 93% | 168  | 0%   | 18     |
+    | full       | 83% | 182  | 0%   | 13.8   |
+    | roam       | 92% | 164  | 2%   | 20.8   |
+    | chief      | 68% | 180  | 2%   | 11.4   |
+    | person     | 47% | 195  | 2%   | 9.2    |
+    | reader     | 45% | 200  | 5%   | 9.6    |
+    | reckless   | 25% | 197  | 33%  | 6.7    |
+    | maxed      | 13% | 208  | 62%  | 3.5    |
+    | credit     | 98% | 151  | 10%  | 24.2   |
+    | builder    | 80% | 176  | 0%   | 13.5   |
+    | everything | 97% | 149  | 17%  | 29.4   |
+    +------------+-----+------+------+--------+
     hard, starlite
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 28%  | 1.1    |
-    | tidy       | 0%  | -    | 27%  | 3.2    |
-    | steady     | 65% | 172  | 13%  | 14     |
-    | full       | 72% | 170  | 18%  | 13.6   |
-    | roam       | 67% | 181  | 12%  | 14.3   |
-    | chief      | 60% | 176  | 20%  | 11.2   |
-    | person     | 10% | 192  | 37%  | 4.2    |
-    | reckless   | 18% | 193  | 62%  | 0.6    |
-    | maxed      | 22% | 181  | 58%  | 2.6    |
-    | credit     | 75% | 159  | 18%  | 21.3   |
-    | builder    | 67% | 183  | 13%  | 11.5   |
-    | everything | 77% | 158  | 32%  | 31.4   |
+    | idle       | 0%  | -    | 35%  | 0.5    |
+    | tidy       | 0%  | -    | 30%  | 2.4    |
+    | steady     | 60% | 182  | 17%  | 12.9   |
+    | full       | 67% | 187  | 15%  | 11.9   |
+    | roam       | 58% | 182  | 18%  | 14.3   |
+    | chief      | 52% | 196  | 15%  | 10.3   |
+    | person     | 0%  | -    | 33%  | 3.6    |
+    | reader     | 7%  | 205  | 37%  | 3.5    |
+    | reckless   | 8%  | 200  | 63%  | 1.2    |
+    | maxed      | 5%  | 205  | 65%  | 1.4    |
+    | credit     | 70% | 180  | 22%  | 15.5   |
+    | builder    | 52% | 192  | 15%  | 10.6   |
+    | everything | 73% | 174  | 23%  | 22.3   |
     +------------+-----+------+------+--------+
     normal, mess
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 10%  | 0.9    |
-    | tidy       | 10% | 194  | 0%   | 7.1    |
-    | steady     | 98% | 131  | 0%   | 22.5   |
-    | full       | 95% | 154  | 0%   | 17.9   |
-    | roam       | 98% | 121  | 0%   | 28.7   |
-    | chief      | 80% | 159  | 0%   | 16.1   |
-    | person     | 87% | 167  | 5%   | 16.7   |
-    | reckless   | 72% | 163  | 48%  | 10.6   |
-    | maxed      | 72% | 92   | 65%  | 9.6    |
-    | credit     | 98% | 96   | 15%  | 39.4   |
-    | builder    | 97% | 155  | 5%   | 18.5   |
-    | everything | 98% | 89   | 25%  | 43.5   |
+    | idle       | 0%  | -    | 17%  | 0.6    |
+    | tidy       | 2%  | 200  | 0%   | 6.8    |
+    | steady     | 87% | 166  | 5%   | 17.5   |
+    | full       | 82% | 163  | 7%   | 13.9   |
+    | roam       | 87% | 160  | 0%   | 21.9   |
+    | chief      | 60% | 173  | 7%   | 11.1   |
+    | person     | 68% | 188  | 2%   | 11.8   |
+    | reader     | 73% | 187  | 2%   | 12.2   |
+    | reckless   | 47% | 189  | 35%  | 8.6    |
+    | maxed      | 45% | 187  | 53%  | 7.1    |
+    | credit     | 87% | 163  | 17%  | 20.7   |
+    | builder    | 67% | 171  | 7%   | 12.7   |
+    | everything | 87% | 161  | 20%  | 27.4   |
     +------------+-----+------+------+--------+
     normal, snow
     +------------+-----+------+------+--------+
     |            | win | week | bust | worthM |
     +------------+-----+------+------+--------+
-    | idle       | 0%  | -    | 80%  | -0.2   |
-    | tidy       | 0%  | -    | 3%   | 1.6    |
-    | steady     | 97% | 160  | 0%   | 19     |
-    | full       | 92% | 162  | 2%   | 21.5   |
-    | roam       | 98% | 157  | 0%   | 21.2   |
-    | chief      | 92% | 163  | 2%   | 21     |
-    | person     | 33% | 174  | 17%  | 6.2    |
-    | reckless   | 13% | 172  | 42%  | 2.9    |
-    | maxed      | 20% | 171  | 48%  | 3.4    |
-    | credit     | 82% | 117  | 25%  | 20.4   |
-    | builder    | 88% | 160  | 2%   | 20.9   |
-    | everything | 82% | 117  | 43%  | 25.8   |
+    | idle       | 0%  | -    | 95%  | -0.2   |
+    | tidy       | 0%  | -    | 3%   | 1.3    |
+    | steady     | 75% | 167  | 2%   | 14.5   |
+    | full       | 75% | 179  | 3%   | 14     |
+    | roam       | 95% | 169  | 2%   | 19.4   |
+    | chief      | 73% | 180  | 3%   | 14.4   |
+    | person     | 12% | 177  | 17%  | 4.4    |
+    | reader     | 15% | 187  | 17%  | 4.8    |
+    | reckless   | 7%  | 208  | 47%  | 2.2    |
+    | maxed      | 7%  | 184  | 50%  | 1.8    |
+    | credit     | 75% | 121  | 22%  | 19.4   |
+    | builder    | 77% | 170  | 2%   | 14.7   |
+    | everything | 80% | 152  | 22%  | 19.4   |
     +------------+-----+------+------+--------+
 
 ## The first deal
