@@ -1,0 +1,13 @@
+/* Neighborhood board on the hotel Run tab. Follows docs/DESIGN.md: boards and awnings, <= 8px corners, light and dark. */
+.hood-card{border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:light-dark(#fff,#0f272e)}
+.hood-svg{display:block;width:100%;height:auto}
+.hood-meta{padding:10px 12px}
+.hood-meta p{margin:0 0 8px;font-size:13.5px;line-height:1.35}
+.hood-meta dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding-top:8px;border-top:1px dashed var(--line)}
+.hood-meta dt{font-size:12px;color:var(--soft)}
+.hood-meta dd{margin:0;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.hood-card.hood-prime{border-left:5px solid var(--good,#2c8a57)}
+.hood-card.hood-rising{border-left:5px solid var(--house,#2f7f86)}
+.hood-card.hood-rough{border-left:5px solid var(--bad,#c93a26)}
+.hood-card.hood-tired{border-left:5px solid #c98a2e}
+@media(max-width:400px){.hood-meta dl{grid-template-columns:1fr 1fr}}
