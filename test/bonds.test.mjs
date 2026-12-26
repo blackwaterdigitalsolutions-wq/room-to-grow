@@ -1,6 +1,8 @@
 // The credit rating, the company's own bonds, and the bonds of rivals.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = s => JSON.parse(JSON.stringify(s)), grown = run('steady', 7922, 'normal', 'starlite', 160).s; Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, sur: 0, told: 1 });
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = s => JSON.parse(JSON.stringify(s));
+const grown = ready({ seed: 7922, week: 160, hotels: 6, city: 0, cash: 2e6, debt: 5e5, cond: 80, rep: 65 });
+Object.assign(grown.bond, { g: 3, at: grown.week - 13, hist: 12, cool: 0, riv: {}, held: {} });
 const firm = (x = {}) => { const s = copy(grown); s.co.you.cash = 2e6; Object.assign(s.co.cro, { cash: 1e6, debt: G.port(s, 'cro') * .55 }); Object.assign(s.bond, { cool: 0, hist: 12, riv: {}, held: {} }, x); delete s.bk; G.moneyStart(s); return s; }, near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const agrees = s => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); near(G.equity(b.end), G.worth(s), 3); return b; }, issued = (x = 1e6, t = 5, cov = 0) => { const s = firm(); assert.ok(G.sellBond(s, x, t, cov), G.bondWhy(s) || 'no'); return s; };
 const weeks = (s, n, f = () => { }) => { for (let i = 0; i < n; i++) { s.ev = s.ev && G.evView(s).t === 'Your bonds are due' ? s.ev : null; if (s.ev) return s; s.over = null; s.report = null; f(s); G.step(s); } return s; };
