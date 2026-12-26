@@ -23,7 +23,7 @@ const SIGNAME = 26, SIGPX = .006, SIGKEEP = 20, SIGFIT = 2, SIGTEAM = 1.2, SIGID
 const SIGROUND = { first: .6, cost: .2, w1: 4, w: 2, pol0: .4, lo: .4, luck: .25, swap: .8 }; // three rounds cost and take what a whole test did before: sigCost and 8 weeks
 const sigCost = s => 4e4 + 12e3 * mine(s).length, sigFee = (s, first) => Math.round(sigCost(s) * (first ? SIGROUND.first : SIGROUND.cost));
 const bestThree = l => l.filter(x => !x.off).sort((a, b) => b.q - a.q).slice(0, 3), topSigs = s => bestThree(s.sig.list);
-const sigHas = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), sigOk = d => !!d && sigHas(SIG, d.k) && sigHas(SIGPART[d.k].a[1], d.a) && sigHas(SIGPART[d.k].b[1], d.b) && !!SIGMAT[d.m];
+const sigHas = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), sigOk = d => !!d && sigHas(SIG, d.k) && sigHas(SIGPART[d.k].a[1], d.a) && sigHas(SIGPART[d.k].b[1], d.b) && Number.isInteger(d.m) && d.m >= 0 && d.m < SIGMAT.length;
 const sigPart = (d, x) => SIGPART[d.k][x][1][d[x]], sigNamed = d => `The ${sigPart(d, 'b').w} ${sigPart(d, 'a').w}`, sigTidy = d => tidy(d.n, SIGNAME) || sigNamed(d);
 // ---------- what makes one good ----------
 // who sleeps at your hotels: business, leisure and groups, by the rooms you have on each street
