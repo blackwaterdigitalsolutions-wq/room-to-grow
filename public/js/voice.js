@@ -7,7 +7,7 @@ const newPast = h => ({ r: (h.hist || []).map(() => null), p: [...h.hist || []] 
 const pastNow = h => h.past || newPast(h);
 const voiceStart = s => { };
 // h.bill: where last week's money came from and went, line by line. h.bill0 is the week before. The lines add up to h.last exactly: building takes the cents
-const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'building', 'supplies', 'amen', 'extras', 'ads', 'mgr', 'town'];
+const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'building', 'supplies', 'amen', 'extras', 'ads', 'mgr', 'ben', 'town'];
 // extras.js puts a price on the garage in place of its old income, so both parts of that belong with the extras. Works with or without extras.js
 const menu_ = h => typeof extraMenu === 'function' && h.xt ? extraMenu(h) : [], garage = h => h.am.includes('park') && menu_(h).some(x => x[0] === 'park') ? AM.park.inc * amUp(h, 'park') * T[h.t].m : 0;
 function billWeek(s, h, free, q, n, cs) {
@@ -50,6 +50,7 @@ function because(s, h, k) {
   if (k === 'extras') out.push('What it costs to provide the extras, free ones too.');
   if (k === 'ads') { if (ADS[a.ads].c) out.push(`${ADS[a.ads].n} advertising, ${usd(ADS[a.ads].c)}.`); if (b.ads - ADS[a.ads].c > 0) out.push(`Campaigns for this hotel, ${usd(b.ads - ADS[a.ads].c)}.`); }
   if (k === 'mgr') { out.push(a.gm ? `The manager was paid ${usd(a.gm)}.` : b.mgr > a.crew ? 'The agency that sets your rate charges $350.' : 'Nobody manages this hotel for you.'); if (a.crew) out.push(`Team leads were paid ${usd(a.crew)}.`); if (z && z.gm !== a.gm) moved.push(z.gm && a.gm ? `The manager's pay went ${up(a.gm, z.gm)}.` : a.gm ? 'You hired a manager.' : 'The manager left.'); if (z && z.crew !== a.crew) moved.push(`Pay for team leads went ${up(a.crew, z.crew)}.`); }
+  if (k === 'ben') { const on = bens(s); out.push(on.length ? `${on.map(k => `${BEN[k].n} ${usd(benPart(s, h, k))}`).join(', ')} at today's steps. You set them under People at your office.` : 'You have ended the benefits since.'); if (on.includes('share')) out.push('Profit sharing follows the profit of the week before.'); if (b.ben > 0 && !(o && o.ben > 0)) moved.push('Benefits started, so this line is new.'); }
   if (k === 'town') for (const l of a.laws) if (BYLAW[l].tax || BYLAW[l].fee) out.push(`${BYLAW[l].n}: ${BYLAW[l].tax ? `${pct(BYLAW[l].tax)} of what guests pay for rooms` : `$${BYLAW[l].fee} for each room`}.`);
   if (z && !a.shut !== !z.shut) moved.push(a.shut ? 'The hotel closed for building work.' : 'The hotel opened again.');
   if (z && ['staff', 'building', 'amen'].includes(k)) { if (a.size !== z.size) moved.push(`The hotel went from ${z.size} to ${a.size} rooms.`); if (k === 'amen' && a.am !== z.am) moved.push('You added an amenity.'); }
@@ -63,7 +64,7 @@ const CATS = { clean: 'Cleanliness', serve: 'Service', worth: 'Value', comfy: 'C
 const SAYS = { worn: 'clean', fresh: 'clean', house: 'clean', thin: 'serve', warm: 'serve', desk: 'serve', dear: 'worth', cheap: 'worth', work: 'comfy', chef: 'comfy' };
 const VOTE = {
   clean: (s, h) => h.cond + doing(h, 'house') * 1.5 - (h.work ? 10 : 0),
-  serve: (s, h) => STAFF[h.staff].s * 1.6 + 6 + doing(h, 'desk') * 2 + (h.gm ? h.gm.k * 1.8 + (has(h, 'warm') ? 6 : 0) : 0) - (h.occ > .93 && !h.staff ? 15 : 0),
+  serve: (s, h) => STAFF[h.staff].s * 1.6 + 6 + benRep(s) * 2 + doing(h, 'desk') * 2 + (h.gm ? h.gm.k * 1.8 + (has(h, 'warm') ? 6 : 0) : 0) - (h.occ > .93 && !h.staff ? 15 : 0),
   worth: (s, h) => (clamp(fair(h) / rt(s, h), .5, 1.35) - .5) / .85 * 100 + extraRep(h) * 2,
   comfy: (s, h) => h.cond * .5 + Math.min(4, h.am.length) * 7 + fresh(s, h) * 17 + doing(h, 'chef') * 1.5 + roomRep(h) * 2 - (h.work ? 12 : 0) };
 const vote = (s, h, k) => +(1 + clamp(VOTE[k](s, h), 0, 100) / 25).toFixed(1), votes = (s, h) => Object.keys(CATS).map(k => ({ k, n: CATS[k], x: vote(s, h, k) }));
