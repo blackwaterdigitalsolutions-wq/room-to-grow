@@ -145,7 +145,11 @@ function opening(s) {
 const GRACE = 26; // you took over a loan you did not choose, so the bank waits half a year before it judges
 function deeper(s) {
   brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
-  const cover = coverage(s), bw = bankOf(s).weak; if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < bw.cover || ltv(s) > bw.ltv)) { s.weak = (s.weak || 0) + 1; if (s.weak === bw.w && !s.sur) { s.sur = bw.sur; bankSour(s); s.ev = { i: EVI('Your banker is calling') }; } } else { s.weak = 0; if (s.sur && cover > bw.back[0] && ltv(s) < bw.back[1]) { s.sur = 0; say(s, 'The bank took the extra charge off your rate.', 'good'); } }
+  const cover = coverage(s), bw = bankOf(s).weak; if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < bw.cover || ltv(s) > bw.ltv)) { s.weak = (s.weak || 0) + 1; if (s.weak === bw.w && !s.sur) {
+    // Walt's first call has priority. Retry the bank warning next weak week.
+    if (s.ev && s.ev.i === EVI(CALL[0].t)) s.weak--;
+    else { s.sur = bw.sur; bankSour(s); s.ev = { i: EVI('Your banker is calling') }; }
+  } } else { s.weak = 0; if (s.sur && cover > bw.back[0] && ltv(s) < bw.back[1]) { s.sur = 0; say(s, 'The bank took the extra charge off your rate.', 'good'); } }
   const f = s.week - (s.trouble || -99) >= 6 && mine(s).find(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !shut(h)); if (f && !s.ev && !cooFix(s, f)) { s.ev = { i: EVI('Trouble in the building'), h: f.id }; s.trouble = s.week; }
   if (!s.ev) opening(s); partWeek(s);
   if (!s.ev && s.mode !== 'tycoon') { const i = WALT.findIndex((w, i) => !s.walt.includes(i) && w[0](s)); if (i >= 0 && rnd(s) < .3) { s.walt.push(i); s.ev = { i: EVI('A letter from Uncle Walt'), x: { t: typeof WALT[i][1] === 'function' ? WALT[i][1](s) : WALT[i][1] } }; } }
