@@ -178,14 +178,14 @@ const value = h => Math.round(h.val);
 const port = (s, o = 'you') => mine(s, o).reduce((a, h) => a + value(h), 0);
 const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) - owed(s) : 0);
 const mcap = s => worth(s) * s.pub.sent;
-const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : worth(s); // your share of the company
+const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : s.bond && s.bond.eq ? Math.round(worth(s) * (1 - s.bond.eq)) : worth(s); // your share of the company. Bondholders can own a part of a private one
 const stake = s => firm(s) + meWorth(s); // everything you own
 // what you still owe sellers is debt too: it counts in loan to value, coverage and how much more you can borrow
-const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0);
+const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0) + bondOwed(s);
 const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash. The bank asks for less on the first one, and in Story on the first one out of town
 const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : DOWN;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * .2 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s);
+const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 + clamp(ltv(s) - .4, 0, .45) * .2 - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + gradeRate(s);
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * .7, n / (1.2 * (rateOf(s) + .026))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
@@ -245,7 +245,7 @@ function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) 
 // ---------- shares ----------
 const canList = s => !s.pub.on && worth(s) >= 8e6 && mine(s).length >= 4;
 const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = stake(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
-function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: 1 - f, sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; boardSeat(s); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
+function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: (1 - f) * own1(s), sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; s.bond.eq = 0; boardSeat(s); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
 function issue(s) { if (!s.pub.on || s.pub.cool || !boardOk(s, 'sell')) return false; s.board.ok.sell = 0; const r = mcap(s) * .1 / .9; s.co.you.cash += r * .96; book(s, 'own', r * .96); s.pub.own *= .9; reshare(s, 1 / .9); s.pub.sent = clamp(s.pub.sent - .06, .5, 1.8); s.pub.cool = 13; say(s, `You sold new shares and raised ${usd(r * .96)}.`); return true; }
 function buyback(s) { const c = Math.min(.05, 1 - s.pub.own) * mcap(s); if (!s.pub.on || s.pub.own >= 1 || s.pub.cool || s.co.you.cash < c || c <= 0) return false; s.co.you.cash -= c; book(s, 'own', -c); reshare(s, Math.max(.95, s.pub.own)); s.pub.own = Math.min(1, s.pub.own / .95); s.pub.sent = clamp(s.pub.sent + .03, .5, 1.8); s.pub.cool = 13; say(s, `You bought back shares for ${usd(c)}.`); return true; }
@@ -395,7 +395,7 @@ function step(s) {
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
-  fundPay(s); firmsPay(s); rivals(s); s.week++;
+  fundPay(s); bondPay(s); firmsPay(s); rivals(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }

@@ -83,15 +83,15 @@ const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + (s.awards || 0) * 3 + s.me.glow, 0, 100);
-const own1 = s => s.pub.on ? s.pub.own : 1;
+const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
 function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
-const divMax = s => s.hold ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
+const divMax = s => s.hold || broken(s) ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
 function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the board votes on payouts you ask for, see payOut
   reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
 const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
-function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
+function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { if (k === 'team') return buyClub(s); const t = THING[k]; if (!t || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${t.n.replace(/^The /, '').replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase())}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); delete s.me.things[k]; if (k === 'team') { s.me.rec = [0, 0]; s.me.club = freshClub(); } return true; }
 function meWeek(s) {
@@ -190,10 +190,11 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); }
+function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); bondWeek(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s);
   acaStart(s);
+  bondStart(s);
   if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };

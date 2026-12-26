@@ -702,3 +702,47 @@ at 6d61a48 against main with this change:
 Is chasing five stars worth it? In 20 games each (steady and full, year 3), against three stars the middle
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
+
+
+## Credit rating and bonds (#202)
+
+The rating is 100 points: what you owe (40), profit against payments (25), size (15), keeping your word (20). AAA
+needs 90, AA 79, A 67, BBB 54, BB 42, B 30. It moves the bank loan by -0.4, -0.3, -0.15, 0, +0.1, +0.2 and +0.3 points.
+Bots spend most of their time between A and B, so it evens out. With the rating switched off, 24 games of four bots
+match to the dollar. With it on, and nobody selling a bond, 60 games each, Standard Starlite:
+
+| Bot | Win before | Win after | Bust before | Bust after | Net worth before | after |
+|---|---|---|---|---|---|---|
+| steady | 93% | 90% | 0% | 2% | $18.0M | $18.6M |
+| full | 85% | 83% | 0% | 0% | $14.0M | $12.9M |
+| person | 47% | 45% | 2% | 2% | $9.3M | $9.2M |
+| reckless | 25% | 25% | 30% | 35% | $6.7M | $6.3M |
+| credit | 98% | 98% | 8% | 13% | $25.0M | $23.9M |
+
+A bond costs the base rate, plus 1.2 (AAA) to 7.2 points (B), plus 0.4 for 5 years or 1.0 for 10, plus 1.5 in a
+recession and minus 0.3 in a boom. Promises take 0.75 off. The fee is 1.5% to 3.5%.
+
+What selling them does. The same bots, selling five-year bonds for 15% of their hotels' value whenever they may,
+never in a recession. First sale near week 98 for steady and full, 60 games each:
+
+| Bot | Win without | Win with | Week won without | with | Net worth without | with |
+|---|---|---|---|---|---|---|
+| steady | 90% | 93% | 166 | 160 | $18.6M | $25.5M |
+| full | 83% | 97% | 182 | 166 | $12.9M | $20.4M |
+| person | 45% | 43% | 199 | 202 | $9.2M | $8.9M |
+
+So bonds pay for a company that knows what to do with the money, and not for one that does not. The bots keep far
+more cash than a person would. Against a bot that also borrows all the bank will lend, bonds add about 15%
+over five years. #218 is the place to trim that.
+
+Selling and buying back in circles never pays. 24 companies each, for five years, all costs counted, per dollar sold:
+
+| Plan | Average | Best game |
+|---|---|---|
+| Sell the most, buy back when the price dips | -11% | -7% |
+| Sell the most, buy back as soon as allowed | -10% | -7% |
+| Sell in good times, buy back in recessions | -14% | -8% |
+| Sell, borrow from the bank to spoil the rating, buy back cheap | -28% | -17% |
+
+Rivals' debt: buying a third of what a rival owes under 72 cents, selling over 90, and swapping it for a hotel in a
+default. 32 games to week 300: 1.2 buys and 0.8 defaults a game, and about 15% a year on the money in it.
