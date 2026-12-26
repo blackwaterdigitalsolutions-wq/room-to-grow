@@ -529,6 +529,53 @@ that pace without restoring inflated collateral. Earlier chapters do not
 change. The appraisal cap stays at 2%. This calibrates Story's finish, not
 the general difficulty targets or the first-deal wait in chapter 1.
 
+## Rooms and Rates (#163)
+
+New rules in `rooms.js`: five kinds of room, floors that change kind, and a price
+for each guest group. A hotel nobody touches plays exactly as before: 13 bots,
+150 weeks each, end on the same dollar and the same dice.
+
+What keeps it honest:
+
+- Each guest group looks for only so many rooms of one kind (`want`). Past that,
+  another floor of it draws 40% as well.
+- A suite takes the space of 1.67 rooms, so 10 rooms become 6 suites.
+- A floor closes for 3 to 5 weeks and costs cash.
+- A gap of up to 10 points between groups is nearly free. Every point past it
+  costs .4 reputation.
+
+One hotel, everything else held still. 84 hotels from two saved games at week
+120, adding a floor only when it pays back within two years. The rate is set well
+before and after. Medians:
+
+| Hotel | Best mix of floors | Floors | Payback, weeks | One kind in the whole house |
+|---|---|---|---|---|
+| Motel, business street | 0% | 0 | none | -51% |
+| Motel, leisure street | +3% | 1 | 71 | -41% |
+| Hotel, business | +7% | 1 | 68 | -152% |
+| Hotel, leisure | +12% | 1 | 74 | -71% |
+| Hotel, groups | +6% | 1 | 82 | -76% |
+| Grand hotel, business | +21% | 2 | 79 | -126% |
+| Grand hotel, leisure | +15% | 2 | 82 | -164% |
+| All | +8% | 1 | | |
+
+The two grand hotel rows are over the 5 to 12% aim, because their profit is thin
+next to their sales. Prices by group add 1.3% at best on a business street and
+nothing on a leisure one.
+
+Whole games, `node test/tools/rooms-balance.mjs 24`, Normal, Classic goals:
+
+| Player | Wins | Median worth | Busts |
+|---|---|---|---|
+| steady | 100% | $21.3M | 0 of 24 |
+| steady, floors that pay, once cash is over $600k | 100% | $22.2M | 0 of 24 |
+| steady, every floor suites | 88% | $17.3M | 1 of 24 |
+| steady, every floor queens | 29% | $8.4M | 1 of 24 |
+| steady, widest prices | 46% | $11.9M | 0 of 24 |
+
+Rebuilding early, with cash that could have bought a hotel, came out slightly
+behind steady ($20.8M). Medians of 24 games move by about $1M from luck alone.
+
 ## Marketing (#144)
 
 New and optional. A game that never runs a campaign plays out the same to the
