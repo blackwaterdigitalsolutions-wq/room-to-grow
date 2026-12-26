@@ -41,3 +41,7 @@ test('a finished chapter stays finished when its goals change, and goals keep th
   const s = story(); s.done = [0, 1, 2, 3, 14, 7, 5, 4, 20, 8, 9]; s.heard = 4; const b = G.migrate(copy(s)); assert.equal(G.partOf(b), 4); assert.ok(!G.locked(b, 2)); assert.equal(G.nextGoal(b), 10);
   assert.deepEqual([28, 29].map(i => G.GO[i].t), ['Fill every post at one hotel', "Put your brand on another owner's hotel"]); assert.equal(G.GO[29].p(s), 0); s.brand = { n: 'Test', str: 90 }; inn(s, 0).flag = { since: 1 }; assert.equal(G.GO[29].p(s), 1);
 });
+test('the goal card says when the work it asked for is under way', () => {
+  const s = G.newGame(4), h = G.mine(s)[0]; assert.match(G.goalHint(s, 0), /Improve/); assert.ok(G.doWork(s, h, 'refresh')); assert.match(G.goalHint(s, 0), /under way at Starlite, with 4 weeks left/); h.work.w = 1; assert.match(G.goalHint(s, 0), /1 week left/);
+  h.work = null; s.co.you.cash = 1e6; assert.ok(G.doWork(s, h, 'amen', 'bfast')); assert.match(G.goalHint(s, 2), /under way/); assert.doesNotMatch(G.goalHint(s, 0), /under way/);
+});

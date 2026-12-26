@@ -257,7 +257,7 @@ const onStreet = (s, d) => mine(s).filter(h => h.d === d).reduce((a, h) => a + h
 const PLAN = {
   war: { w: 3, t: (s, p, h) => `cut rates at ${h.name} for 6 weeks`, stop: { n: 'Promise to match any price', c: (s, p, h) => onStreet(s, h.d) * 250, p: 1, win: 'They saw your signs and backed off.' } },
   buy: { w: 3, t: (s, p, h) => `buy ${h.name}` },
-  build: { w: 6, t: (s, p) => `build a hotel on ${D[p.d].name}`, stop: { n: 'Fight the building permit', c: (s, p) => Math.round(buildCost(s, 2, p.d, false) * .012), p: .55, win: 'The city turned their permit down.', lose: 'The city approved their permit anyway.' } },
+  build: { w: 6, t: (s, p) => `build a hotel ${onSt(p.d)}`, stop: { n: 'Fight the building permit', c: (s, p) => Math.round(buildCost(s, 2, p.d, false) * .012), p: .55, win: 'The city turned their permit down.', lose: 'The city approved their permit anyway.' } },
   woo: { w: 4, t: (s, p, h) => `win over the regulars at ${h.name}`, stop: { n: 'Treat your regulars', c: (s, p, h) => h.rooms * 200, p: 1, win: 'Your regulars are staying put.' } },
   sell: { w: 6, t: (s, p, h) => `sell ${h.name}` },
   lift: { w: 4, t: (s, p, h) => `turn ${h.name} into a ${T[h.t + 1] ? T[h.t + 1].n.toLowerCase() : 'grand hotel'}` } };
@@ -279,9 +279,9 @@ function stopPlan(s, o) {
 }
 function carryOut(s, o, p) {
   const c = s.co[o], h = planH(s, p);
-  if (p.k === 'war') { h.war = 6; say(s, `Price war: ${h.name} slashed its rates on ${D[h.d].name} for 6 weeks.`, 'bad'); }
+  if (p.k === 'war') { h.war = 6; say(s, `Price war: ${h.name} slashed its rates ${onSt(h.d)} for 6 weeks.`, 'bad'); }
   if (p.k === 'buy') { const x = planPrice(h); c.debt += x * .8; c.cash -= x * .2; h.o = o; h.ask = 0; h.mgr = true; h.had = s.week; say(s, `${CO[o]} bought ${h.name}.`, 'rival'); }
-  if (p.k === 'build') { const n = buildCost(s, 2, p.d, false); c.debt += n; c.cash += n; const b = build(s, o, p.d, p.i, 2, newHotelName(s, o)); if (b) say(s, `${CO[o]} is building ${b.name} on ${D[p.d].name}.`, 'rival'); }
+  if (p.k === 'build') { const n = buildCost(s, 2, p.d, false); c.debt += n; c.cash += n; const b = build(s, o, p.d, p.i, 2, newHotelName(s, o)); if (b) say(s, `${CO[o]} is building ${b.name} ${onSt(p.d)}.`, 'rival'); }
   if (p.k === 'woo') { if (h.rep > 84) say(s, `${CO[o]} went after the regulars at ${h.name}. They like it too much to leave.`, 'good'); else { h.rep -= 9; say(s, `${CO[o]} won over some of your regulars at ${h.name}.`, 'bad'); } }
   if (p.k === 'sell') { const x = value(h); c.cash += x; const pay = Math.min(c.debt, x * .7); c.debt -= pay; c.cash -= pay; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `${CO[o]} sold ${h.name} to a private buyer.`, 'rival'); }
   if (p.k === 'lift') { const n = workCost(s, h, 'upgrade'); c.debt += n; c.cash += n; doWork(s, h, 'upgrade'); say(s, `${CO[o]} closed ${h.name} to turn it into a ${T[h.t + 1].n.toLowerCase()}.`, 'rival'); }
@@ -387,8 +387,8 @@ function step(s) {
   const r = rnd(s);
   if (r < .02) { const u = rnd(s) < .5 + (s.base - .062) * 14 - (econ(s) - 1) * 2 ? -.005 : .005, n = clamp(s.base + u, .04, .1); if (n !== s.base) { s.base = n; say(s, `Bank rates went ${u > 0 ? 'up' : 'down'} half a point.`, u > 0 ? 'bad' : 'good'); } }
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
-  for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} on ${D[h.d].name} is for sale.`, 'deal'); } } }
-  if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} on ${D[h.d].name} is for sale.`, 'deal'); } }
+  for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } } }
+  if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } }
   deeper(s); lifeWeek(s); checkGoals(s);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;
