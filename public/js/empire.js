@@ -29,8 +29,9 @@ const worst = s => [...mine(s)].filter(h => !h.work).sort((a, b) => capRate(s, a
 const spareFor = (s, x) => s.co.you.cash >= x + Math.max(25e4, port(s) * .01);
 // a choice with a third part, [title, text, button], is asked twice
 // w: how likely this call is now, 0 for never. every: weeks before it can come back
+// Walt is the first call when eligible, not part of the weighted draw.
 const CALL = [
-  { t: 'What is it all for?', w: s => s.emp.aim || s.mode === 'tycoon' ? 0 : 99, every: 26, p: () => 'walt', b: () => '"You won the bet. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
+  { t: 'What is it all for?', w: s => s.emp.aim || s.mode === 'tycoon' ? 0 : 1, every: 26, p: () => 'walt', b: () => '"You won the bet. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
     c: () => Object.keys(AIM).map(k => [`${AIM[k].n}. ${AIM[k].d}`, s => { setAim(s, k); say(s, `You told Walt you want to be ${AIM[k].n.replace('The', 'the')}. Find it at city hall.`, 'good'); }]) },
   { t: 'The bank wants some back', w: s => s.co.you.debt > 2e6 && !s.hold ? ltv(s) * 8 : 0, every: 52, p: () => 'bank', b: s => `"Head office is nervous about hotels. You owe us ${usd(s.co.you.debt)}. I would like some of it home before the winter."`,
     c: s => { const x = Math.round(s.co.you.debt * .08), up = ltv(s) > .4 ? .015 : .005; return [...spareFor(s, x) ? [[`Pay back ${usd(x)} now`, s => { s.co.you.cash -= x; s.co.you.debt -= x; }]] : [], [`Keep the loan, and pay ${up > .01 ? 'a point and a half' : 'half a point'} more for a year`, s => { s.emp.rate = s.week + 52; s.emp.up = up; }]]; } },
@@ -70,9 +71,20 @@ function empireWeek(s) {
   if (e.aim) AIM[e.aim].s.forEach(([t, f], i) => { if (!e.got[e.aim + i] && f(s) >= 1) { e.got[e.aim + i] = 1; say(s, `Your promise to Walt: ${t.charAt(0).toLowerCase() + t.slice(1)}. Done.`, 'good'); } });
   for (const k of ['own', 'dem']) e[k] = e[k].filter(f => f.until > s.week);
   for (const d of e.due) if (s.week >= d.w) { d.done = 1; if (rnd(s) < .5) { mine(s).forEach(h => { h.rep = Math.max(0, h.rep - 7); }); say(s, 'The papers found out about the oysters, and that you kept quiet.', 'bad'); } } e.due = e.due.filter(d => !d.done);
-  if (s.ev || s.over || s.week < e.next || !mine(s).length) return;
-  const a = CALL.map((k, i) => ({ k, i, w: s.week - (e.seen[i] ?? -999) >= k.every ? k.w(s) : 0 })).filter(o => o.w > 0); e.next = s.week + 3 + (rnd(s) * 3 | 0); if (!a.length) return;
-  let r = rnd(s) * a.reduce((n, o) => n + o.w, 0); const o = a.find(o => (r -= o.w) < 0) || a[a.length - 1]; e.seen[o.i] = s.week; e.n++; s.ev = { i: EVI(o.k.t), x: o.k.x ? o.k.x(s) : {} };
+  empireCall(s);
+}
+// Reserve the event slot for Walt before the other weekly event producers run.
+function empireCall(s, priorityOnly = false) {
+  const e = s.emp;
+  if (!e.on || s.ev || s.over || s.week < e.next || !mine(s).length) return;
+  const eligible = (k, i) => s.week - (e.seen[i] ?? -999) >= k.every ? k.w(s) : 0;
+  if (priorityOnly && !eligible(CALL[0], 0)) return;
+  const a = CALL.map((k, i) => ({ k, i, w: eligible(k, i) })).filter(o => o.w > 0);
+  e.next = s.week + 3 + (rnd(s) * 3 | 0); if (!a.length) return;
+  // Keep the selection roll for seeded replays, but never let it outrank Walt.
+  let r = rnd(s) * a.reduce((n, o) => n + o.w, 0);
+  const o = a.find(o => o.i === 0) || a.find(o => (r -= o.w) < 0) || a[a.length - 1];
+  e.seen[o.i] = s.week; e.n++; s.ev = { i: EVI(o.k.t), x: o.k.x ? o.k.x(s) : {} };
 }
 function empireStart(s) { const e = s.emp = { ...EMP0(), ...s.emp }; for (const k of ['own', 'dem', 'due']) if (!Array.isArray(e[k])) e[k] = []; for (const k of ['own', 'dem']) e[k] = e[k].filter(f => f && f.x > 0 && f.x < 2 && Number.isFinite(f.until)); if (!AIM[e.aim]) e.aim = null; if (!(e.up > 0 && e.up < .1)) e.up = .005; for (const k of ['got', 'seen']) if (!e[k] || typeof e[k] !== 'object') e[k] = {}; }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
