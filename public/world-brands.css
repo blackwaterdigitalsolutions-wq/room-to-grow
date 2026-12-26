@@ -1,0 +1,7 @@
+/* Family of brands board on the Brand screen. Follows docs/DESIGN.md: <= 8px corners, light and dark. */
+.br-list{display:grid;gap:10px;margin-top:8px}
+.br-card{border:1.5px solid var(--line);border-left:5px solid var(--people,#7b3560);border-radius:6px;padding:12px;background:light-dark(#fff,#0f272e)}
+.br-card.shut{border-left-color:var(--soft)}
+.br-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.br-top b{font-size:16px}
+.br-card p{margin:4px 0;font-size:13.5px;line-height:1.35}
