@@ -4,13 +4,17 @@ name: iOS build
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - 'ios/**'
-      - 'public/**'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/ios.yml'
+    # Skipped only when every changed file is on this list of things that never go into the app. Anything else, or anything new, runs it.
+    # This check is not required to merge, so a pull request that skips it is not held up.
+    paths-ignore:
+      - 'test/**'
+      - 'docs/**'
+      - 'worker/**'
+      - 'migrations/**'
+      - 'wrangler.jsonc'
+      - '*.md'
+      - '.github/workflows/test.yml'
+      - '.github/workflows/testflight-*.yml'
 permissions:
   contents: read
 concurrency:

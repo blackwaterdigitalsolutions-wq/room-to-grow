@@ -124,6 +124,12 @@ the crane stands there only while a crew is at work. A new city needs a row in `
 tests fail if a site touches a block, a street or a lot, hides a hotel, is out of the camera's reach, or if a boat or
 cart passes through it. To see one: `node test/tools/look.mjs avalon --mark=0,1,2,3`.
 
+## The lobby pet
+
+`pets.js` draws the cat or dog that sits by the front desk (#192). `inside.js` places it when `v.pet` is
+`{ k, c }`. What a pet can be is in `public/js/pets.js`, and a test checks the two lists match. The pictures
+on the Run tab are made from the same models: `node test/tools/pets.mjs`.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay
@@ -204,10 +210,11 @@ the interior that was paid for, and the building's style.
 
 | File | What is in it |
 |---|---|
-| `indoor.js` | The parts: people, furniture, floors, walls, wear, dust sheets. Call `floorOf(wide, deep, tall)`, then `shell()` and `ground()`. A head office floor (#194) can be built from these |
+| `indoor.js` | The parts: people, furniture, floors, walls, wear, dust sheets. Call `floorOf(wide, deep, tall)`, then `shell()` and `ground()`. |
 | `inside.js` | `DECOR`, one palette for each style with its own hearth, centerpiece and seating. The lobby, the motel office, guest rooms. `plan(v)` says which floors a hotel has, `build(v, floor, i)` draws one |
 | `inside-extras.js` | The 13 amenities, basic and improved. `SPACE` is half a floor each, `OPEN` a floor of its own |
-| `indoors.js` | The viewer: slides, zooms, one floor built at a time with the lobby first. `picture(v)` is the still on the hotel page |
+| `office.js` | Your head office (#194): `room(v, F)` draws one floor, `span(F)` says how big it is. Lobbies for each size of office, the four departments at sizes 1 to 3, executives with one office per seat, tenants, and an empty floor |
+| `indoors.js` | The viewer: slides, zooms, one floor built at a time with the lobby first. `picture(v)` is the still on the hotel page, `office(v, F)` a still of one head office floor |
 
 A new style needs a line in `DECOR`. A new amenity needs a place in `SPACE` or `OPEN`, its name in `SAY`
 and its turn in `ORDER`. The tests fail until both are there.

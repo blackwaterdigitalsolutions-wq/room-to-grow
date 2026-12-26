@@ -9,11 +9,11 @@ Claude, Codex, and Antigravity are all full builders here (rules, balance, writi
 5. engine.js and systems.js never touch the page. ui.js never holds rules.
 6. Any text a player typed or imported is untrusted. Strip markup before it reaches innerHTML.
 7. After changing numbers, run `npm run balance` and compare with docs/BALANCE.md.
-8. Run `npm test` before every pull request, and `npm run test:ui` after any screen change.
+8. Run `npm test` before every pull request, and `npm run test:ui` after any screen change. New feature tests build state with `ready()` (test/tools/ready.mjs), never from a bot's game.
 9. Must work at 360px wide, in light and dark, and with reduced motion.
-10. When a file in public/ is added or renamed, update the list and version in public/sw.js. Shared files (public/sw.js, package.json, test/load.mjs, public/index.html) get union merges; public/js/street3d.js is generated, so rebuild it with `npm run street` and never hand-merge it or commit conflict markers. Say in the pull request body if you touched a shared file.
+10. When a file in public/ is added or renamed, update the list and version in public/sw.js. Shared files (public/sw.js, package.json, test/load.mjs, public/index.html) get union merges; public/js/street3d.js is generated, so rebuild it with `npm run street` and never hand-merge it or commit conflict markers. Run the shared files checklist in WORKFLOW.md, and say in the pull request body if you touched a shared file.
 11. No real hotel brands, real people, or gambling. No secrets in the repo. No ads, payments, accounts, or trackers.
 12. Plain ASCII in docs and game text.
-13. Design and UI changes follow docs/DESIGN.md.
-14. Pull request body: "Closes #N" (or Refs), files touched, preview link, what to check. Comment on the issue when starting and finishing, and unclaim (remove your claimed-* label, comment why) when done or blocked. Never merge your own content pull request.
+13. Design and UI changes follow docs/DESIGN.md. Every visual pull request carries real screenshots: phone and iPad, light and dark.
+14. Pull request body: fill in every heading of .github/pull_request_template.md. Work is finished when its "Done means" list in WORKFLOW.md is. Comment on the issue when starting and finishing, and unclaim (remove your claimed-* label, comment why) when done or blocked. Never merge your own content pull request.
 15. PR queue: pull requests merge strictly lowest-number-first; the lowest number has branch priority. After each merge, Muse rebases/rebranches the next-lowest pull request onto new main and resolves mechanical conflicts. Builders do not rebase over each other. A pull request failing on substance is held with a diagnosis and the queue moves to the next number. Muse's own pull requests: Muse rebases them mergeable in number order, Trevor merges them.
