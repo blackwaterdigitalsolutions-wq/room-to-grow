@@ -30,3 +30,8 @@ test('picking a style is only for looks: free, yours alone, kept through saves, 
   for (let i = 0; i < 30; i++) { G.step(s); G.step(a); } assert.equal(h.look, 'alpine'); delete h.look; assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(s)));
   h.look = 'alpine'; foe.look = '<b>'; const m = G.migrate(JSON.parse(JSON.stringify(a))); assert.equal(m.hotels.find(x => x.id === h.id).look, 'alpine'); assert.equal(m.hotels.find(x => x.id === foe.id).look, undefined);
 });
+test('what the staffing choices say is what the rules do, and looking changes nothing', () => {
+  const s = run('steady', 5, 'normal', 'starlite', 20).s, h = s.hotels.find(h => h.o === 'you' && !h.work), was = JSON.stringify(s), v = G.staffView(s, h); assert.equal(JSON.stringify(s), was); assert.equal(v.length, 3);
+  assert.ok(v[0].pay < v[1].pay && v[1].pay < v[2].pay); assert.ok(v[0].rep < v[1].rep && v[1].rep < v[2].rep); assert.ok(Math.abs(v[2].pay / v[1].pay - G.STAFF[2].c) < .01); assert.deepEqual(v.map(x => x.mood), G.STAFFMOOD); assert.ok(v.every(x => Number.isFinite(x.profit)));
+  const i = h.staff; for (const k of [0, 1, 2]) { h.staff = k; assert.equal(v[k].rep, Math.round(G.repAim(s, h))); } h.staff = i;
+});
