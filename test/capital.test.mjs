@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
+import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
-let grown; for (let i = 0; i < 40; i++) { grown = run('full', i * 7919 + 3, 'normal', 'starlite', 160).s; if (!grown.over && G.mine(grown).length > 2 && G.creditMax(grown) >= 2e5) break; } Object.assign(grown, { over: null, ev: null, report: null, hold: 0, cl: null });
+const grown = ready({ seed: 3, week: 160, hotels: 4, city: 0, cash: 2e7, debt: 0, cond: 80, rep: 65 }); Object.assign(grown, { over: null, ev: null, report: null, hold: 0, cl: null });
 const co = (cash = 2e6) => { const s = copy(grown); s.co.you.cash = cash; s.co.you.debt = Math.round(G.port(s) * .3); s.notes = []; s.econ = { k: 0, left: 40, v: 1 }; return s; };
 const listed = () => { const s = co(2e7); s.hq.lv = 1; s.hq.floors = Array(G.HQ[1].spare).fill(null); G.newExecs(s); s.pub = { on: true, own: .7, sent: 1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; G.boardSeat(s); const i = s.hq.pool.findIndex(p => p.r === 'coo'); assert.ok(G.hireExec(s, i)); return s; };
 

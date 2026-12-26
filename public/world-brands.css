@@ -5,3 +5,5 @@
 .br-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .br-top b{font-size:16px}
 .br-card p{margin:4px 0;font-size:13.5px;line-height:1.35}
+.br-hotel{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.br-hotel p{min-width:0;overflow-wrap:anywhere}

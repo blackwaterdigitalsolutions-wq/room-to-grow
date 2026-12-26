@@ -61,3 +61,7 @@ test('spare floors fill up in a building you own, and lower rent fills them fast
 test('offices bought in older saves are owned, and a move under way still finishes', () => {
   const o = firm(2); for (const k of ['how', 'rent', 'dep', 'since', 'ask', 'floors', 'next']) delete o.hq[k]; o.hq.w = 2; const m = G.migrate(copy(o)); assert.equal(m.hq.how, 'own'); assert.equal(m.hq.floors.length, 3); assert.ok(!bad(m)); G.hqWeek(m); G.hqWeek(m); assert.equal(m.hq.lv, 3); assert.equal(m.hq.how, 'own'); assert.equal(m.hq.floors.length, 8);
 });
+test('the head office goal says what is left to do, not what is already done', () => {
+  const s = G.newGame(3); assert.match(G.goalHint(s, 20), /three hotels/); s.hotels.filter(h => h.o === 'ind').slice(0, 2).forEach(h => { h.o = 'you'; }); s.co.you.cash = 1e6;
+  assert.match(G.goalHint(s, 20), /Rent it for \$/); assert.equal(G.moveHq(s, 'rent'), true); assert.match(G.goalHint(s, 20), /opens in \d+ weeks?\./);
+});

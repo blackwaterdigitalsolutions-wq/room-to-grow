@@ -60,3 +60,12 @@ test('old saves without rmood hydrate safely and clamp bad values', () => {
   assert.equal(loaded.rmood.mer.v, G.MOOD_MAX);
   assert.equal(loaded.rmood.mer.band, 3);
 });
+test('deals move the rating both ways, so a rival can become friendly', () => {
+  const s = G.newGame(9), [a, b] = G.mine(s, 'mer'); s.co.mer.cash = 5e4; G.give(s, a, 'you', 0); assert.equal(G.moodOf(s, 'mer').v, G.MOODDEAL.help); assert.match(G.moodOf(s, 'mer').why, /needed the cash/);
+  s.co.mer.cash = 5e4; G.give(s, b, 'you', 0); assert.ok(G.moodFriendly(s, 'mer'));
+  const h = s.hotels.find(h => h.o === 'ind'); s.co.cro.plan = { k: 'buy', h: h.id, at: s.week + 2 }; G.give(s, h, 'you', 0); assert.equal(G.moodOf(s, 'cro').v, G.MOODDEAL.beat);
+});
+test('a friendly rival never fights you, but still runs its own business', () => {
+  let grew = 0; for (let i = 1; i < 9; i++) { const s = G.newGame(i * 31); for (let w = 0; w < 120 && !s.over; w++) { s.ev = null; s.co.you.cash = 1e6; s.rmood.cro.v = 90; const n = G.mine(s, 'cro').map(h => h.id).join(); G.step(s); const p = s.co.cro.plan; assert.ok(!p || p.k !== 'war'); if (p || G.mine(s, 'cro').map(h => h.id).join() !== n) grew = 1; } } assert.ok(grew);
+});
+test('their mood shifts what their board wants for the whole group', () => { const s = G.newGame(9), was = G.groupNeed(s, 'mer'); s.rmood.mer.v = 50; assert.ok(G.groupNeed(s, 'mer') < was); s.rmood.mer.v = -50; assert.ok(G.groupNeed(s, 'mer') > was); });

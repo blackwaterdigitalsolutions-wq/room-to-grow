@@ -1,6 +1,6 @@
 // The investment house: shares in any amount, one list of buyouts, and no way to make money by moving it in circles.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), grown = run('steady', 7922, 'normal', 'starlite', 160).s; Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), grown = ready({ seed: 7922, week: 160, hotels: 3, city: 0, cash: 2e7, debt: 0, cond: 80, rep: 65 }); Object.assign(grown, { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
 const firm = (own = .7, cash = 2e7) => { const s = copy(grown); s.co.you.cash = cash; if (own < 1) { s.pub = { on: true, own, sent: 1.1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; G.boardSeat(s); } s.house.on = 1; delete s.bk; G.moneyStart(s); return s; };
 const agrees = s => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); };
 test('the house opens when the company could go public, stays open, and older public companies find it open', () => {

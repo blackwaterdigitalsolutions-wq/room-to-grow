@@ -1,5 +1,5 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { run } from './tools/bots.mjs';
-const copy = x => JSON.parse(JSON.stringify(x)), base = run('steady', 7922, 'normal', 'starlite', 60).s; Object.assign(base, { ev: null, report: null, over: null });
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const copy = x => JSON.parse(JSON.stringify(x)), base = ready({ seed: 7922, week: 60, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 }); Object.assign(base, { ev: null, report: null, over: null });
 const fresh = () => { const s = copy(base), h = G.mine(s).find(h => h.rooms >= 30); h.work = null; h.con = null; h.t = 2; s.co.you.cash = 5e6; return { s, h }; }, total = h => G.BEDKEYS.reduce((a, k) => a + G.kindSp(h, k), 0), step = s => { s.ev = null; G.step(s); s.ev = null; };
 test('a hotel nobody has touched sells standard kings and nothing about it changes', () => {
   const { h, s } = fresh(); assert.equal(G.openRooms(h), h.rooms); assert.equal(G.roomRate(s, h, 80, 100), 80); assert.equal(G.roomWare(h), 1); assert.equal(G.roomRep(h), 0); assert.equal(h.kinds, undefined); assert.equal(G.roomPull(h, 70, 0, 100), Math.exp(2.3 * (1 - 70 / 100)));
