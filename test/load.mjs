@@ -5,7 +5,7 @@ const NAMES = 'buildCost,LAND,LANDS,landOf,fits,usd,buyClub,clubPrice,clubWorth,
 const MORE = {
   rooms: 'openRooms,roomPull,roomRate,roomWare,roomRep,roomsStart,roomsWeek',
   extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek',
-  promo: 'promoPull,promoCost,promoStart,promoWeek',
+  promo: 'promoPull,promoCost,promoStart,promoWeek,PROMO,REACHOUT,PRICE,promoFit,promoBill,promoPlan,promoNow,promoSteady,promoWorth,setPromo,stopAds,fullTake',
   voice: 'billWeek,voiceStart,voiceWeek',
 };
 export const game = new Function(read('engine') + read('cities') + read('systems') + read('life') + read('hq') + read('board') + read('founder') + read('world') + read('empire') + read('money') + read('capital') + read('invest') + read('ventures') + read('firms') + read('hall') + read('press') + read('crew') + read('modes') + read('rooms') + read('extras') + read('promo') + read('voice') + `;return {${[NAMES, ...Object.values(MORE)].join()}}`)();
