@@ -15,7 +15,7 @@ const check = () => {
   for (const e of document.querySelectorAll('#sheet *')) {
     if (e.closest('svg') || !e.offsetParent || e.closest('.vh')) continue; const r = e.getBoundingClientRect(), c = getComputedStyle(e), t = (e.textContent || e.id).trim().slice(0, 40); if (!r.width) continue;
     if (e.matches('button,select,input:not([type=range])') && r.height < 43.5) out.push(`small button: ${t}`);
-    if (r.right > box.right + 1) out.push(`past the edge: ${t}`);
+    if (r.right > box.right + 1 && !e.parentElement.closest('.carrow') /* the next cars wait off to the side, to be swiped to; the row itself must still fit */) out.push(`past the edge: ${t}`);
     if (e.children.length || !e.textContent.trim()) continue; const p = e.parentElement.getBoundingClientRect();
     if (r.right > p.right + 2 || r.left < p.left - 2) out.push(`outside its column: ${t}`);
     if (e.closest(':disabled,.locked')) continue; const l = back(e); if (l === null) continue;

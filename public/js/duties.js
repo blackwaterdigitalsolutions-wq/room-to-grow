@@ -48,8 +48,10 @@ const DO = {
     level(s, x) { const h = turnOf(s); if (!canWork(h)) return; const v = staffView(s, h), b = v[1].profit >= v[2].profit ? 1 : 2; if (b === h.staff || v[b].profit < v[h.staff].profit + 100) return; h.staff = b; note_(s, x, `moved ${h.name} to ${STAFF[b].n.toLowerCase()} staffing`); },
     side(s, x) {
       const f = cfg(s, 'farm'), l = cfg(s, 'laundry'), a = cfg(s, 'app');
-      // the farm store (#279) is theirs too, unless a farm manager already runs it
-      if (f && !f.boss) farmRun(s, c => may(s, x, c), (t, c) => { if (c) spend(s, x, c); note_(s, x, t, c); });
+      if (f && !f.boss && s.week % 4 === 0) { // once a month, so food sales do not fill the log. A farm manager runs it alone. Seed is paid at the harvest, so it is held against the limit here
+        const had = f.next, seed = SEED * f.lv; farmRun(s, c => may(s, x, c), (t, c) => { if (c) spend(s, x, c); note_(s, x, t, c); });
+        if (f.next !== had) { if (may(s, x, seed)) { spend(s, x, seed); note_(s, x, `planned ${CROP[f.next].n.toLowerCase()} for the ${SEASON[(quarterOf(s.week) + 1) % 4]}`, seed); } else f.next = had; }
+      }
       if (a && a.down) { const c = fixCost(s); if (may(s, x, c) && fixGain(s) * a.down > c && fixApp(s)) { spend(s, x, c); note_(s, x, 'had the booking app fixed', c); } }
       if (a && CREW[a.crew].risk && optGain(s, 'app', 'crew', 1) > 0 && setVenture(s, 'app', 'crew', 1)) note_(s, x, 'gave the booking app a full crew');
       if (l && l.out && l.tight && setVenture(s, 'laundry', 'out', 0)) note_(s, x, 'stopped washing for other hotels');
