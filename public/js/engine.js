@@ -132,7 +132,13 @@ function market(s, sd = .07) {
       if (shut(h)) { h.last = -Math.round(sum(costs(s, h, 0))); h.occ = 0; h.rev = 0; h.nights = 0; }
       if (--h.work.w <= 0) finish(s, h);
     }
-    if (h.work && h.work.k === 'build') h.val = target(h); else if (!h.work) h.val += (target(h) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1); // big groups are valued over a longer stretch, and no repricing while work is under way
+    if (h.work && h.work.k === 'build') h.val = target(h);
+    else if (!h.work) {
+      // A strong quarter is not immediate collateral. Paid work is credited separately.
+      // Keep the existing response to losses, and the slower review for rival groups.
+      const change = (target(h) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1);
+      h.val += Math.min(h.val * APPRAISE, change);
+    }
   }
 }
 // Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
@@ -150,6 +156,7 @@ function finish(s, h) {
   if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : k === 'upgrade' ? `${h.name} is now a ${T[h.t].n.toLowerCase()}. Rooms start at $${h.rate} while word gets around.` : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
+const APPRAISE = .02; // maximum weekly appraisal gain from trading, excluding paid improvements
 const noi = h => { const a = h.hist.slice(-13); return a.length ? a.reduce((x, y) => x + y, 0) / a.length * 52 : h.val * T[h.t].cap * .8; };
 function target(h) {
   const t = T[h.t], r = (h.rooms - .6 * (h.more || 0)) * (t.repl + amSum(h, m => m.c * .6)) * (.45 + .55 * h.cond / 100) * (.8 + .2 * D[h.d].land);

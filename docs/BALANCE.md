@@ -412,3 +412,81 @@ Pay grows with the size and grade of the hotel, so a lead is the same kind of be
 | Full, Standard | 98%, 0% | 93%, 0% |
 
 Those gaps are within the noise of 60 games.
+
+## Gradual bank appraisals (#125)
+
+The income target still uses the last 13 trading weeks, but a hotel can now
+appreciate by at most 2% of its existing appraisal each week (APPRAISE in
+engine.js). Previously it closed 10% of the entire gap to that target each
+week, which could add $50k to $100k in collateral after a few profitable weeks.
+Rival groups keep their slower review rate, under the same growth ceiling.
+Losses still flow through at the old rate. Paid improvements keep their
+immediate value credit. Existing saves retain their current appraisals.
+
+This is a pacing limit, not a claim that hotel prices rise 2% every week.
+The income target can stop or reverse growth, and construction spending is
+accounted for separately. No earnings, purchase deposits or loan limits changed.
+
+Opening replay: 60 seeds (i * 7919 + 3), Standard Starlite, $56 rate,
+first event choice, no purchases, through week 104. Refresh starts in week 1;
+breakfast starts at the first available week from week 6. Values below are
+medians at week 36; cash differences include interest and event/goal changes.
+
+| Opening | Cash before / after | Hotel value before / after | Net worth before / after | Extra borrowing before / after |
+|---|---|---|---|---|
+| idle | $263,064 / $248,968 | $1,766,862 / $1,105,431 | $1,241,611 / $571,369 | $450,685 / $0 |
+| refresh | $265,788 / $195,219 | $2,688,479 / $1,383,796 | $2,166,146 / $792,897 | $1,095,817 / $182,539 |
+| breakfast | $171,100 / $153,637 | $2,474,958 / $1,362,653 | $1,860,937 / $730,171 | $946,353 / $167,739 |
+
+Reproduce the opening with `node test/tools/valuation.mjs 60 opening`.
+Copy that tool to the baseline checkout to compare the same seeds and actions.
+The original baseline is main 0725f15.
+
+Story interaction: 60 fixed seeds through week 313, using reader. Chapter
+weeks are medians among games that completed that chapter; win means reaching
+$10M by week 208, and bust is measured through the six-year run. PR #132 also
+changes reader, so compare each pair within its own bot version.
+
+| Rules | Ch 1 | Ch 2 | Ch 3 | Ch 4 | Ch 5 | Four-year wins | Busts |
+|---|---|---|---|---|---|---|---|
+| Main before | 58 | 157 | 180 | 199 | 253 | 14/60 | 2/60 |
+| Main + appraisal ceiling | 70 | 176 | 185 | 209 | 266 | 5/60 | 0/60 |
+| PR #132 alone (5a89f8d) | 58 | 112 | 128 | 148 | 203 | 32/60 | 1/60 |
+| PR #132 + appraisal ceiling | 70 | 106 | 129 | 148 | 254 | 21/60 | 1/60 |
+
+On main, chapter 5 was completed by 37/60 before and 34/60 after. With
+PR #132, 56/60 completed it before and 54/60 after. The ceiling deliberately
+slows wealth accumulation; it does not fix chapter 2 by itself. With PR #132
+it preserves the middle chapters' pace but makes the final wealth goal slower.
+Review that tradeoff together before merging the balance change.
+
+Reproduce with `node test/tools/valuation.mjs 60 strategies reader` on each
+checkout. The PR #132 combination was tested in an isolated local checkout. PR #132
+is now merged in main 8c6b629, with the same engine and bot code used in that
+comparison. This change is based on that main and only changes appraisals.
+
+Broader smoke comparison on main 8c6b629: `npm run balance -- 12 normal,starlite`
+on each version, the same 12 seeds per strategy, through five years. Worth is
+the median at four years; win week is the median among four-year winners.
+This small run catches large regressions, not narrow target compliance.
+The 60-seed opening and Story comparisons above are the primary evidence.
+
+| Strategy | Win before / after | Win week before / after | Bust before / after | Worth $M before / after |
+|---|---|---|---|---|
+| idle | 0% / 0% | - / - | 0% / 0% | 1.4 / 1.3 |
+| tidy | 0% / 0% | - / - | 0% / 0% | 5.1 / 4.2 |
+| steady | 92% / 100% | 161 / 169 | 0% / 0% | 19.7 / 20.9 |
+| full | 100% / 83% | 160 / 181 | 0% / 0% | 19.1 / 14 |
+| roam | 92% / 92% | 143 / 175 | 0% / 0% | 28.5 / 18.6 |
+| chief | 92% / 83% | 164 / 186 | 0% / 0% | 17.6 / 13.9 |
+| person | 67% / 42% | 168 / 202 | 0% / 0% | 12.9 / 9.2 |
+| reader | 50% / 42% | 188 / 192 | 33% / 8% | 10.5 / 8.4 |
+| reckless | 67% / 17% | 186 / 198 | 17% / 17% | 11.2 / 6.9 |
+| maxed | 67% / 0% | 171 / - | 75% / 100% | 10.2 / 0.3 |
+| credit | 100% / 92% | 150 / 147 | 8% / 8% | 35.7 / 26.1 |
+| builder | 92% / 58% | 170 / 178 | 8% / 0% | 17.2 / 10.9 |
+| everything | 100% / 100% | 101 / 154 | 25% / 8% | 41.3 / 36.5 |
+
+The broad difficulty targets remain imperfect: steady is above its win band,
+and credit and everything remain below their bust bands in this small sample.
+This change addresses the opening appraisal surge, not the full difficulty pass.
