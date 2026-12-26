@@ -92,7 +92,7 @@
   atlas.addEventListener('click', e => { if (e.target === atlas || e.target.closest('[data-a]')) atlas.close(); }, true);
   const item = (t, d, b) => `<div class="item"><p><b>${t}</b><br><span class="soft">${d}</span></p>${b}</div>`;
   // buttons that spend money are yellow, whatever screen they are on
-  const SPEND = new Set(['build', 'fixflaw', 'inspect', 'office', 'launch', 'camp', 'citydeal', 'lobby', 'backm', 'train', 'bonus', 'gmhire', 'leadhire', 'leadtrain', 'leadbonus', 'hire', 'dept', 'exhire', 'site', 'fixapp', 'biz', 'sig', 'firmbuy', 'plotbuy', 'vcin', 'moveback', 'reno', 'park', 'gift', 'buything', 'lookat', 'bidup', 'buyback', 'clubbuy', 'deco']), btn = (l, a, v = '', dis = false, c = '') => `<button class="${c || (SPEND.has(a) ? 'price' : '')}" data-a="${a}" data-v="${v}" ${dis ? 'disabled' : ''}>${l}</button>`;
+  const SPEND = new Set(['build', 'fixflaw', 'inspect', 'office', 'launch', 'camp', 'citydeal', 'lobby', 'backm', 'train', 'bonus', 'gmhire', 'leadhire', 'leadtrain', 'leadbonus', 'hire', 'dept', 'exhire', 'site', 'fixapp', 'biz', 'sig', 'firmbuy', 'plotbuy', 'vcin', 'moveback', 'reno', 'park', 'gift', 'buything', 'lookat', 'bidup', 'buyback', 'clubbuy', 'deco', 'regcomp']), btn = (l, a, v = '', dis = false, c = '') => `<button class="${c || (SPEND.has(a) ? 'price' : '')}" data-a="${a}" data-v="${v}" ${dis ? 'disabled' : ''}>${l}</button>`;
   // a price you can pay is yellow. One you cannot says how much is missing
   const priceBtn = (c, a, v, cash, dis = false, l = '') => `<button class="price" data-a="${a}" data-v="${v}" ${dis || cash < c ? 'disabled' : ''}>${l ? l + ' ' : ''}${usd(c)}${cash < c && !dis ? `<small>${usd(c - Math.max(0, cash))} short</small>` : ''}</button>`;
   const wideItem = (t, d, b) => item(t, d, b).replace('class="item"', 'class="item wide"');
@@ -129,7 +129,8 @@
       ${sec('money', 'During events')}${seg('surge', ['Same rate', 'Add 20%', 'Add 40%'], h.surge || 0, [0, 20, 40])}<p class="soft hint">${nextOn(h.d)}</p>
       ${TAB.promo.html(h)}
       ${h.con ? `${sec('money', 'Contract', wks(Math.max(0, h.con.until - S.week)) + ' left')}<p><b>${h.con.n}</b> has ${h.con.rooms} rooms for ${h.con.w} at $${h.con.rate} a night, ${wks(Math.max(0, h.con.until - S.week))} left. They leave if reputation drops under ${h.con.rep - 10}.</p>` : ''}
-      ${sec('house', 'What guests say')}${revs(h)}`;
+      ${sec('house', 'What guests say')}${revs(h)}
+      ${TAB.regulars.html(h)}`;
     }
     if (sub === 'fix') {
       const w = (k, l, d, a) => { const c = workCost(S, h, k, a); return item(l, d + workNote(h, k, a, c), priceBtn(c, 'work', k + (a ? ',' + a : ''), S.co.you.cash, !!h.work || k === 'amen' && h.am.length >= T[h.t].am)); };
