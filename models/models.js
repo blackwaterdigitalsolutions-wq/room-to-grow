@@ -533,12 +533,30 @@ const kept = {}, copy = id => { const g = (kept[id] = kept[id] || make(id)).clon
 function strip(taken) { seed = 77; const k = new Kit(); k.box(29.4, .15, PLOT.d, 35.9, 0, 0, LAWN).box(42.2, .14, (PLOT.d - 32) / 2, 0, 0, 17.2, PAVE).box(42.2, .14, (PLOT.d - 32) / 2, 0, 0, -17.2, LAWN).box(.5, .8, PLOT.d - .4, 50.4, .1, 0, '#3f8a4d'); for (let i = 0; i < 6; i++) if (!taken.has(i)) { const [x, y, z] = spot(i); k.tree(x - 3 + (i % 3) * 2, z - 1, .85, y, 1).bush(x + 3.4, z + 2, .6, y, pick(['#e4586a', '#ffffff', '#f0b429'])); } return k.done('strip'); }
 // am: add-on keys in the order they were built. plus: the ones that were improved. Same meaning as h.am and h.plus in the game
 // who: whose name and colors to put on it, see dress(). who.flag: a second company whose flag it flies, for franchises
-export function plot(id, am = [], plus = [], who = null) {
+// ---------- the people next door ----------
+// next: what stands on the land you do not own yet, in the order you would buy it (see doors.js). The last one is on the block's far side,
+// the ones before it stand on the front of the strip, where a small or medium lot has no use for the room
+const SHOPS = { bakery: ['BAKERY', '#e9b46a', '#c4452f'], bookshop: ['BOOKS', '#4d6b8a', '#e9b949'], 'shoe repair shop': ['SHOES', '#b5654a', '#2f5d46'], laundromat: ['WASH', '#7fb7c4', '#2c5d8f'], diner: ['DINER', '#d8dee0', '#d63d2a'], 'flower shop': ['FLOWERS', '#e7a3a8', '#3f8a4d'], 'hardware store': ['TOOLS', '#8c9a5b', '#7a4a2c'], 'barber shop': ['BARBER', '#f0e2c6', '#2c5d8f'], 'camera shop': ['CAMERAS', '#5f5a6e', '#e9a820'], 'tea room': ['TEA', '#a8c49a', '#8c4a6b'], 'record store': ['RECORDS', '#b0587a', '#24303a'] };
+function nextShop(kind) {
+  const k = new Kit(); seed = 5 + kind.length * 31; if (kind === 'parking lot') { k.box(13, .2, 11, 0, 0, 0, '#5a6068'); for (let i = 0; i < 5; i++) k.box(.16, .03, 4.4, -5.4 + i * 2.7, .2, -2.6, '#f3e9c8'); for (const [x, c] of [[-4, '#c4452f'], [1.4, '#f3ead6'], [4.1, '#2c5d8f']]) k.box(1.9, .8, 4, x, .5, -2.6, c).box(1.7, .7, 2.1, x, 1.3, -2.9, '#33424b'); k.box(1.9, 2.3, 1.9, 5, .2, 3.6, '#e9b949').box(2.4, .25, 2.4, 5, 2.5, 3.6, '#ffffff').sign('PARKING', 5, 1.5, '#2c5d8f', '#ffffff', -2.6, 3.4, 4.6).box(.2, 3.2, .2, -2.6, 0, 4.5, '#55606a'); return k.done('shop'); }
+  const [name, wall, trim] = SHOPS[kind], n = kind.length % 3 ? 2 : 1, h = 4.9 + n * 3, W = 12.4, D = 9, z = -.6; k.box(13.4, .2, 11.4, 0, 0, 0, '#e3dac6').box(W, h, D, 0, .2, z, wall);
+  k.store(W - 1, 0, .3, z + D / 2 + .03, trim, '#ffffff', 2.3); k.box(W + .3, .3, .5, 0, 5.6, z + D / 2, '#ffffff').sign(name, 9.6, 1.6, trim, trim === '#e9b949' || trim === '#e9a820' ? '#24303a' : '#fff6e2', 0, 4.75, z + D / 2 + .3);
+  for (let f = 0; f < n; f++) { for (const x of [-4.1, 0, 4.1]) k.win(x, 6.2 + f * 3, z + D / 2 + .03, 1.5, 1.6); k.at(W / 2, 0, z, PI / 2, q => { for (const x of [-2.4, 2.4]) q.win(x, 6.2 + f * 3, .03, 1.4, 1.6); }); }
+  if (n === 1) k.at(0, h + .2, z, PI / 2, q => q.gable(D + .9, W + .8, 3, 0, 0, 0, trim)); else k.at(0, 0, z, 0, q => q.roof(W, D, h + .2, trim).ac(3, h + .6, -1.6)); k.box(1, 1.8, 1, -3.8, h + (n === 1 ? 1.6 : .5), z - 1.6, '#8c4a3a');
+  k.box(1.3, .6, .7, -5.2, .2, 4.9, '#7a5636').bush(-5.2, 4.9, .55, .7, '#e4586a').box(1.3, .6, .7, 5.2, .2, 4.9, '#7a5636').bush(5.2, 4.9, .55, .7, '#f0b429'); return k.done('shop');
+}
+const NEXT = [[43.2, 11.4], [28.7, 11.4]], FAR = [58.6, 11];
+export function neighbors(G, next = [], room = true) {
+  next.forEach((kind, i) => { const far = i === next.length - 1, id = 'shop-' + kind; if (!far && !room) return; const g = (kept[id] = kept[id] || nextShop(kind)).clone(); g.traverse(o => { if (o.name === 'sign') o.userData.shared = o.material; }); const [x, z] = far ? FAR : NEXT[next.length - 2 - i]; g.position.set(x, .1, z); g.name = 'next'; G.add(g); });
+  const id = next.length ? 'yard' : 'grounds'; if (!kept[id]) { seed = 23; const k = new Kit(), own = !next.length; k.box(14.6, .12, own ? 36.8 : 19, 58.4, 0, own ? 0 : -8.6, own ? '#7ccc4e' : '#8fae6a'); for (const [x, z] of own ? [[55, -12], [61, -7], [56, 0], [62, 6], [57, 13]] : [[54, -13], [62, -11], [58, -5]]) k.tree(x, z, .95, .1); if (!own) k.box(14.4, 1.3, .2, 58.4, .1, -18, '#e9ddc4').box(.2, 1.3, 18.6, 65.6, .1, -8.7, '#e9ddc4').box(3, 2.4, 2.6, 62.6, .1, -15, '#a5795a').box(3.4, .3, 3, 62.6, 2.5, -15, '#5a4636'); kept[id] = k.done(id); } G.add(kept[id].clone());
+}
+export function plot(id, am = [], plus = [], who = null, next = null) {
   const G = new T.Group(), taken = new Set(); G.name = 'plot-' + id; const base = copy(id); base.name = 'hotel'; G.add(base); let i = 0;
   for (const a of am) { const m = copy(plus.includes(a) ? a + '2' : a); m.name = 'addon-' + a;
     if (a === 'roof' && ROOF[id]) { const [x, y, z, s] = ROOF[id]; m.position.set(x, y, z); m.scale.setScalar(s); } else { if (i > 5) continue; const [x, y, z] = spot(i); taken.add(i++); m.position.set(x, y, z); m.scale.setScalar(FIT);
       if (a === 'roof') { m.position.y += 4.3; m.scale.setScalar(.86); const k = new Kit(); k.box(12.2, 4.3, 9.6, x, y, z, '#d9cdb6').box(12.6, .3, 10, x, y + 4.05, z, '#ffffff').door(x - 3.6, y, z + 4.84, RED); for (const X of [-.8, 2, 4.6]) k.win(x + X, y + 1.2, z + 4.83, 1.6, 1.7); k.at(x + 6.1, 0, z, PI / 2, q => q.win(-2, y + 1.2, .03, 1.6, 1.7).win(2, y + 1.2, .03, 1.6, 1.7)); G.add(k.done('terrace')); } }
     G.add(m); }
+  if (next) { const room = i < 5; if (room) for (let j = 0; j < next.length - 1; j++) taken.add(5 - (next.length - 2 - j ? 1 : 0)); neighbors(G, next, room); }
   G.add(strip(taken)); if (who) { dress(base, who); const p = plate(who); p.position.set(-19.2, .14, 17); G.add(p); if (who.flag) { const f = plate({ plate: 'square', ...who.flag }, .72); f.name = 'flag'; f.position.set(-14.6, .14, 17); G.add(f); } }
   return G;
 }

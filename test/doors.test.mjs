@@ -20,3 +20,8 @@ test('older and broken saves load', () => {
   for (const bad of [9, -1, 'x', null]) { const b = copy(s), y = b.hotels.find(q => q.o === 'you'); y.wide = bad; y.land = bad; y.dcool = bad; y.shop = { n: '<b>', c: 1 }; const m = G.migrate(b), z = G.mine(m)[0]; assert.ok(z.wide >= 0 && z.wide <= 2); assert.equal(z.shop, null); assert.ok(G.landAt(z).r > 0); G.step(m); assert.ok(Number.isFinite(G.stake(m))); }
 });
 test('buying land and selling the hotel at once never makes money', () => { for (let i = 0; i < 20; i++) for (const k of ['shop', .75, 1]) { const [s, h] = on('S', i + 1), w = G.stake(s); if (G.buyDoor(s, h, k).ok) assert.ok(G.stake(s) < w); } });
+
+test('the street shows who is next door without rolling any dice', () => {
+  const [s, h] = on('S'), was = JSON.stringify(s), a = G.nextDoors(s, h.d, h.slot); assert.equal(a.length, 3); assert.equal(a[0], G.doorOf(s, h).kind); assert.equal(JSON.stringify(s), was); assert.ok(G.buyDoor(s, h, 1).ok); assert.deepEqual(G.nextDoors(s, h.d, h.slot), a.slice(1));
+  for (let d = 0; d < 45; d++) for (let i = 0; i < 5; i++) assert.equal(G.nextDoors(s, d, i).length >= 1 || s.hotels.some(x => x.d === d && x.slot === i && x.wide), true);
+});
