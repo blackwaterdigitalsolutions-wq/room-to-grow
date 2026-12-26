@@ -1,8 +1,8 @@
 // Room to Grow: one page for each executive, opened from People at your office. Drawing only: the rules are in execs.js and hq.js, and U is what ui.js lends it
 TABS.execs = U => {
   const { btn, usd, meter, stars, face, moodWord, hint, about, pc } = U;
-  const date = w => `Year ${Math.ceil(w / 52)}, week ${(w - 1) % 52 + 1}`, served = n => n < 9 ? `${n || 'less than one'} week${n > 1 || !n ? 's' : ''}`.replace('less than one weeks', 'less than a week') : n < 52 ? `${Math.round(n / 4.35)} months` : `${+(n / 52).toFixed(1)} years`;
-  const word = (x, a) => a[Math.min(a.length - 1, Math.floor(clamp(x, 0, 99.9) / 100 * a.length))], pts = n => `${+Math.abs(n).toFixed(1)} point${Math.abs(n) === 1 ? '' : 's'}`;
+  const date = w => `Year ${Math.ceil(w / 52)}, week ${(w - 1) % 52 + 1}`, served = n => { if (n < 9) return `${n || 'less than one'} week${n > 1 || !n ? 's' : ''}`.replace('less than one weeks', 'less than a week'); if (n < 52) { const m = Math.round(n / 4.35); return `${m} month${m === 1 ? '' : 's'}`; } const y = +(n / 52).toFixed(1); return `${y} year${y === 1 ? '' : 's'}`; };
+  const word = (x, a) => a[Math.min(a.length - 1, Math.floor(clamp(x, 0, 99.9) / 100 * a.length))], pts = n => { const v = +Math.abs(n).toFixed(1); return `${v} point${v === 1 ? '' : 's'}`; };
   // a bar, a word for it, and what it does for you today
   const bar = (n, at, w, fx) => `<div class="xbar"><div class="lab"><span>${n}</span><b>${w}</b></div>${meter(at)}<p>${fx}</p></div>`;
   const HELP = { coo: k => `Staff cost ${(k * .2).toFixed(1)}% less.`, cfo: () => 'The bank gives you a better rate.', cmo: () => 'More guests hear about you.', cto: () => 'Rooms and amenities work harder for you.', chro: k => `Works like a People team ${(k * .1).toFixed(1)} sizes bigger, so staff cost ${(k * .2).toFixed(1)}% less.` };

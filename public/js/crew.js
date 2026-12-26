@@ -2,9 +2,9 @@
 // h.crew[post] is a person or null. s.crew holds people looking for work, its own dice, and whether managers look after leads.
 // Its own dice (rnd(s.crew)) mean a game that never hires a lead plays out exactly as it would have without this file.
 const POST = {
-  desk: { n: 'Front desk lead', d: 'A better reputation.', fx: k => `Reputation ${(k * .6).toFixed(1)} points higher`, up: 'warm' },
+  desk: { n: 'Front desk lead', d: 'A better reputation.', fx: k => { const v = +(k * .6).toFixed(1); return `Reputation ${v.toFixed(1)} point${v === 1 ? '' : 's'} higher`; }, up: 'warm' },
   house: { n: 'Head housekeeper', d: 'Rooms wear out slower and supplies go further.', fx: k => `Rooms wear out ${Math.round(k * 3)}% slower, supplies cost ${Math.round(k * 1.5)}% less`, up: 'handy' },
-  chef: { n: 'Head chef', d: 'More food and bar income, and a better reputation.', fx: k => `Food and bar income up ${Math.round(k * 4)}%, reputation ${(k * .25).toFixed(1)} points higher`, up: 'social' } };
+  chef: { n: 'Head chef', d: 'More food and bar income, and a better reputation.', fx: k => { const v = +(k * .25).toFixed(1); return `Food and bar income up ${Math.round(k * 4)}%, reputation ${v.toFixed(1)} point${v === 1 ? '' : 's'} higher`; }, up: 'social' } };
 const KITCHEN = ['dine', 'roof', 'ball'], cooks = h => h.am.some(k => KITCHEN.includes(k)); // a chef needs somewhere to cook
 const PAST = {
   desk: ['Ran the desk on a cruise ship.', 'Speaks four languages, one of them loudly.', 'Used to direct school plays.', 'Has never forgotten a face.', 'Drove a night bus for six years.', 'Once found a guest\'s lost parrot.'],

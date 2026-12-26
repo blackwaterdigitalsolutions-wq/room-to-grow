@@ -520,7 +520,7 @@
   };
   // ---------- the market ----------
   const STK = y => STOCK[y] || { n: CO[RSYM[y]], sec: 'Hotels', d0: `Run by ${CEO[RSYM[y]].name}. ${mine(S, RSYM[y]).length} hotels` };
-  const chg = (y, n = 1) => { const h = S.mkt.q[y].h, a = h[Math.max(0, h.length - 1 - n)]; return a ? h[h.length - 1] / a - 1 : 0; }, sgn = x => `<b class="${x < 0 ? 'bad' : 'good'}">${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%</b>`, money2 = p => '$' + (p >= 100 ? p.toFixed(0) : p.toFixed(2));
+  const chg = (y, n = 1) => { const h = S.mkt.q[y].h, a = h[Math.max(0, h.length - 1 - n)]; return a ? h[h.length - 1] / a - 1 : 0; }, sgn = x => { const v = +(x * 100).toFixed(1) || 0; return `<b class="${v < 0 ? 'bad' : v > 0 ? 'good' : ''}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</b>`; }, money2 = p => '$' + (p >= 100 ? p.toFixed(0) : p.toFixed(2));
   const mini = h => { const a = h.slice(-26), lo = Math.min(...a), hi = Math.max(...a) || 1; return `<svg class="mini" viewBox="0 0 64 26" aria-hidden="true"><path fill="none" stroke-width="2" style="stroke:${a[a.length - 1] >= a[0] ? 'var(--good)' : 'var(--hot)'}" d="${a.map((v, i) => `${i ? 'L' : 'M'}${(a.length < 2 ? 0 : i / (a.length - 1) * 62 + 1).toFixed(1)} ${(24 - (hi === lo ? .5 : (v - lo) / (hi - lo)) * 22).toFixed(1)}`).join('')}"/></svg>`; };
   function pStocks() {
     const co = purse === 'co', m = co ? { cash: S.co.you.cash, port: S.fund.port } : S.me, mine_ = co ? 'Company cash' : 'Your cash', ys = [...Object.keys(STOCK), ...Object.keys(RSYM).filter(y => live(S, y) && (!co || coMay(S, y) || S.fund.port[y]))]; if (pickd && !ys.includes(pickd)) pickd = '';
