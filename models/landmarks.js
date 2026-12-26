@@ -279,7 +279,7 @@ export const SITES = {
   halden: { at: [398, 138], pad: [84, 60, 4, '#93a566', '#c2ab80'] },
   frost: { at: [272, 178], boat: [0, 32, 0, '#b3263a'], pad: [84, 60, 5, '#7d8f6a', '#3b4147'] },
   vine: { at: [448, 92], y: 2.8, pad: [84, 60, 6, '#b9bd62', '#cbb27c'] },
-  brisa: { at: [345, 232], boat: [0, 32, 0, '#2f6fb5'], pad: [84, 60, 3, '#e9d59c', '#fff1d6', '#7fe3df'] },
+  brisa: { at: [349, 232], y: 1.6, boat: [0, 32, 0, '#2f6fb5', 1], pad: [84, 60, 1.8, '#e9d59c', '#fff1d6', '#7fe3df'] },
   carrow: { at: [-216, -262], y: 13, pad: [76, 58, 15, '#8fae58', '#a89e88'] },
   silver: { at: [-75, 308], pad: [84, 60, 6, '#8fcb62', '#dfe3da'] },
   coral: { at: [330, 300], boat: [0, 32, 0, '#f08f7f', 1.6], pad: [84, 60, 3, '#f0dca8', '#f7ead0', '#8ff0e2'] },
@@ -287,7 +287,7 @@ export const SITES = {
 };
 HOUSE.avalon = halcyon;
 // the whole thing at one stage, standing at 0,0
-export function landmark(city, stage) { const k = new Kit(), s = SITES[city], p = s.pad; if (p) ground(k, p[0], p[1], 2, p[2], p[3], p[4], p[5]); HOUSE[city](k, stage); if (s.boat) landing(k, stage, ...s.boat); const work = stage === 1 || stage === 2; return { model: k.done('landmark'), lit: stage === 3 ? s.lit || LAWN : [], crane: work ? [-12, -26] : null }; }
+export function landmark(city, stage) { const k = new Kit(), s = SITES[city], p = s.pad; if (p) ground(k, p[0], p[1], 2, p[2], p[3], p[4], p[5]); HOUSE[city](k, stage); if (s.boat) landing(k, stage, ...s.boat); return { model: k.done('landmark'), lit: stage === 3 ? s.lit || LAWN : [] }; }
 // makes room for it: takes away whatever scenery stood on its spot. Land stays, and so does anything a city marks as fixed
 export function clearSite(city, town) {
   const { at: [cx, cz], pad } = SITES[city], a = (pad ? pad[0] : 80) / 2 + 2, b = (pad ? pad[1] : 56) / 2 + 2, z = cz + 2, also = SITES[city].also || [], inside = (x, y) => Math.abs(x - cx) < a && Math.abs(y - z) < b || also.some(q => x > q[0] && x < q[2] && y > q[1] && y < q[3]); if (city === 'avalon') return;

@@ -62,14 +62,14 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, [[-3, 16], [-5, 6], [-14, 0], [-5, -5], [0, -13], [5, -5], [14, 0], [5, 6], [3, 16]], .16, PALE); k.cyl(3.4, 3.6, .6, 0, .1, 0, WHITE, 12).cyl(3, 3, .1, 0, .65, 0, LAGOON, 12).cyl(.3, .5, 1.8, 0, .7, 0, WHITE, 6); for (const [x, z, c] of [[-11, -10, PINK], [11, -10, MANGO], [-11, 10, MANGO], [11, 10, PINK]]) { leafy(k, x, z, .95, .1); for (let i = 0; i < 6; i++) k.ball(.6, x + Math.cos(i) * 2, .3, z + Math.sin(i) * 2, i % 2 ? c : LEAF, 0); } },
   // the street plan above
   open: (globalThis.innerWidth || 0) > 700 ? [40, 30, 280] : [70, 30, 200],
-  lim: { x: [-290, 345], z: [-160, 250] },
+  lim: { x: [-290, 349], z: [-160, 250] },
   spots: () => ({ bank: [-148, -134, 15], hall: [-184, -8, 24], deals: [-146, -8, 11] }),
   gifts: () => ({ school: [-154, -82, 0], library: [-244, -134, 0], wing: [-244, -82, 0] }),
   plan: PLAN, build: P.replan(build, SPEC)
 };
 
 // ---------- the surf ----------
-// Lines of swell roll to the west, LONG apart, SPEED meters a second. Each one bends a little and breaks at its own place. The same sums run in the shader and for the surfers
+// Lines of swell roll to the west, LONG apart, SPEED meters a second. Each one bends a little and breaks at its own place. The water lies flat around the landmark's island. The same sums run in the shader and for the surfers
 const LONG = 36, SPEED = 4.5, ROUND = 16 * LONG / SPEED;
 const wob = (z, id) => 3.1 * Math.sin(z * .019 + id * 1.7) + 1.6 * Math.sin(z * .047 + id * 2.9);
 const SEA = `
@@ -79,7 +79,7 @@ float soft(float a, float b, float x) { return smoothstep(a, b, x); }
 float wob(float z, float id) { return 3.1 * sin(z * .019 + id * 1.7) + 1.6 * sin(z * .047 + id * 2.9); }
 // x: meters behind the crest, y: height of the crest, z: how much it has broken
 vec3 wave(vec2 p) { float q = (p.x + time * ${SPEED.toFixed(2)}) / ${LONG.toFixed(1)}, id = mod(floor(q), 16.), d = (fract(q) - .5) * ${LONG.toFixed(1)} - wob(p.y, id), at = p.x - d, reef = 262. + 13. * sin(p.y * .024 + id * 2.4) + 7. * sin(p.y * .061 + id * 1.3), b = 1. - soft(reef - 7., reef + 5., at);
-  float a = mix(.22, 1., 1. - soft(290., 345., at)) * mix(.12, 1., soft(207., 236., at)) * (1. - .4 * b); return vec3(d, 2.3 * a * big, b); }
+  float a = mix(.22, 1., 1. - soft(290., 345., at)) * mix(.12, 1., soft(207., 236., at)) * (1. - .4 * b); a *= max(soft(0., 10., 298. - p.x), soft(37., 60., abs(p.y - 234.))); return vec3(d, 2.3 * a * big, b); }
 float rise(vec3 w) { return w.y * exp(-w.x * w.x / (w.x < 0. ? 7. : 46.)); }
 `;
 function surf(town, sea) {
@@ -100,7 +100,7 @@ white = max(white, 1. - soft(.7, 1.9, p.x - edge + n)); white = max(white, .6 * 
 white *= .9 + .1 * n; diffuseColor.rgb = mix(c, vec3(.93, .98, .97), white);`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
 { vec3 h = wave(vSea.xz); float s = -2. * h.x / (h.x < 0. ? 7. : 46.) * rise(h), r = .1 * (cloud(vSea.xz * .35 + time * .4) - .5); normal = normalize((viewMatrix * vec4(-s * .75 + r, 1., r, 0.)).xyz); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += white * dark * vec3(.20, .30, .42);'); };
   mat.customProgramCacheKey = () => 'brisa-surf';
-  for (const [a, b] of [[0, 15], [15, 28], [28, 41], [41, zs.length - 1]]) { const pos = []; for (let j = a; j < b; j++) for (let i = 0; i < xs.length - 1; i++) { const [x, X, z, Z] = [xs[i], xs[i + 1], zs[j], zs[j + 1]]; pos.push(x, 0, z, x, 0, Z, X, 0, Z, x, 0, z, X, 0, Z, X, 0, z); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const m = new T.Mesh(g, mat); m.position.y = -.14; town.add(m); }
+  for (const [a, b] of [[0, 15], [15, 28], [28, 41], [41, zs.length - 1]]) { const pos = []; for (let j = a; j < b; j++) for (let i = 0; i < xs.length - 1; i++) { const [x, X, z, Z] = [xs[i], xs[i + 1], zs[j], zs[j + 1]]; pos.push(x, 0, z, x, 0, Z, X, 0, Z, x, 0, z, X, 0, Z, X, 0, z); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const m = new T.Mesh(g, mat); m.position.y = -.14; m.userData.fixed = 1; town.add(m); }
 }
 
 function build({ town, scene, streets, bag, seeded, block, calm }) {
@@ -248,7 +248,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
   let season = 2, night = false;
   function move(t, dt, x, z, busy) {
     const T0 = t % ROUND; sea.time.value = T0; breeze.value = t * 1.2; const w = SPEED * T0 / LONG, n = season ? season === 2 ? 9 : 6 : 2;
-    for (let i = 0; i < RIDERS; i++) { const g = i % 4, u = (302 / LONG - .5 + w - g) / 4, k = Math.floor(u), f = u - k, id = ((g + 4 * k) % 16 + 16) % 16, s = f * 4 * LONG, on = i < n, [z0, way] = LINES[i], ride = s < 66, pz = z0 + way * Math.min(s, 66) * .62, crest = 302 - Math.min(s, 66) + wob(pz, id), fall = i % 3 === 1 && s > 40 ? clamp((s - 40) / 9, 0, 1) : 0, gone = clamp((s - 58) / 8, 0, 1), y = 1.5 * sea.big.value;
+    for (let i = 0; i < RIDERS; i++) { const g = i % 4, u = (302 / LONG - .5 + w - g) / 4, k = Math.floor(u), f = u - k, id = ((g + 4 * k) % 16 + 16) % 16, s = f * 4 * LONG, on = i < n, [z0, way] = LINES[i], ride = s < 66, pz = z0 + way * Math.min(s, 66) * .62, crest = 302 - Math.min(s, 66) + wob(pz, id), fall = i % 3 === 1 && s > 40 ? clamp((s - 40) / 9, 0, 1) : 0, gone = clamp((s - 58) / 8, 0, 1), y = 1.5 * sea.big.value * (Math.abs(pz - 234) < 48 ? clamp((298 - crest) / 10, .1, 1) : 1);
       rider.set(i, crest - 1.7, .1 + y * (1 - fall * .7), pz, way > 0 ? -PI / 2 - .5 : PI / 2 + .5, on && ride ? 1.9 * (1 - gone) * (1 - fall * .35) : 0, fall * 2.4, way * .2);
       const back = clamp((s - 66) / (4 * LONG - 66), 0, 1), bx = 238 + back * 62; paddle.set(i, bx, .25, z0 + way * (1 - back) * 41, -way * .2 * (1 - back), on && !ride ? 1.8 * Math.min(1, back * 12, (1 - back) * 12) : 0, Math.sin(t * 1.4 + i) * .1); } rider.flush(); paddle.flush();
     const a = t * .09; rim.rotation.z = a; for (let i = 0; i < 12; i++) { const b = a + i * PI / 6; cabin.set(i, Math.cos(b) * RIM, HUB + Math.sin(b) * RIM, 0, 0, 1, t ? Math.sin(t * .9 + i) * .04 : 0); } cabin.flush(); joy.set(0, RIDE[0], .3, RIDE[1], -t * .4); joy.flush(); swing.set(0, SWING[0], .3, SWING[1], t * .55 + .1); swing.flush();
@@ -257,7 +257,7 @@ function build({ town, scene, streets, bag, seeded, block, calm }) {
     const beat = busy ? busy[1] : 1, floor = Math.round([10, 18, 24, 18][season]); for (let i = 0; i < 24; i++) { const pair = i >> 1, r = Math.sqrt((pair + .7) / 12) * 11.5, b = pair * 2.4, c = t * (1.1 + pair % 3 * .2) + pair + (i % 2) * PI; dance.set(i, WEST + 4 + Math.cos(b) * r + Math.cos(c) * .7, .4 + Math.abs(Math.sin(t * 5 + pair)) * .16 * beat, PZ + 1 + Math.sin(b) * r + Math.sin(c) * .7, -c, i < floor ? 1.4 : 0); } dance.flush();
     for (let i = 0; i < 12; i++) { const way = i % 2 ? 1 : -1, p = ((i * 77 + way * t * (9 + i % 3)) % 880 + 880) % 880, zz = -400 + p; cars.set(i, 134 - way * 3.4, .14, zz, way > 0 ? -PI / 2 : PI / 2, Math.min(1, p / 8, (880 - p) / 8) * 1.2); } cars.flush();
     const boats = [2, 6, 8, 5][season]; for (let i = 0; i < 8; i++) { const c = t * (.05 + i % 3 * .012) * (i % 2 ? 1 : -1) + i * 1.9, r = 5 + i % 3 * 3, home = i >= boats; birds.set(i, home ? DOCK[0] - 21 + (i - 2) * 4.4 : 44 + (i % 4) * 15 + Math.cos(c) * r, .2, home ? DOCK[1] - 12.4 : -203 - (i >> 2) * 14 + Math.sin(c) * r * .5, home ? PI / 2 : i % 2 ? -c - PI / 2 : -c + PI / 2, 1.25, 0, t ? Math.sin(t + i) * .04 : 0); } birds.flush();
-    const c = t * .035 + .55, ax = 352 + Math.cos(c) * 16, az = 90 + Math.sin(c) * 300; tow.set(0, ax, .1, az, Math.atan2(-Math.cos(c) * 300, -Math.sin(c) * 16), season > 0 ? 1.4 : 0, Math.sin(t * 2) * .03); tow.flush();
+    const c = t * .06 + .55, ax = 352 + Math.cos(c) * 16, az = 26 + Math.sin(c) * 150; tow.set(0, ax, .1, az, Math.atan2(-Math.cos(c) * 150, -Math.sin(c) * 16), season > 0 ? 1.4 : 0, Math.sin(t * 2) * .03); tow.flush();
     fire.scale.y = 1 + (t ? Math.sin(t * 7) * .02 : 0);
   }
   // crowds that keep to one place are skipped when that place is off screen
