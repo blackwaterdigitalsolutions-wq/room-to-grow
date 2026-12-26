@@ -972,3 +972,9 @@ Each city has one landmark. It can be restored once you own two hotels there: th
 - Advertising its secret brings 30% more tickets and 8% more vacationers but 10% fewer business guests. It pays in vacation cities, costs money in business cities (Kingsbridge, Fort Calder), and is about even in Port Avalon.
 - A new simulated player, `keeper`, plays like `full` and also restores landmarks. Over 40 pairs of games on the same seeds, its worth against `full` was 0.91 after 6 years, 0.96 after 8 and 1.04 (give or take 0.08) after 10. It wins less often inside the goal's time (75% against 85% on Standard, The Starlite), because the money is tied up early. So a landmark is a long investment, and ignoring it is never a mistake. Prices 30% lower or higher gave about the same.
 - Players who ignore it are not touched: five strategies on three seeds, 230 weeks, end the same as before.
+
+## Upgrades, and the builders you own (2026-12-26)
+
+An upgrade opens up more amenities, and most of its money comes from those. The Improve screen judged the building work alone, so it said "less a week" for upgrades that pay. Over 72 motels, kept up and with the amenities that pay, an upgrade returns a median 8.5% of its whole cost a year, and 51 of 72 leave the owner better off after five years. The screen now shows the upgrade with the amenities worth adding (`upgradePlan` in life.js) when that pays back within ten years. In 345 simulated upgrades it promised $3,200 a week on average and brought in $4,700, so it errs on the safe side. No numbers in the game changed.
+
+Harker and Daughters could be switched to "Only yours" for one bill and back again the same week, which gave the 20% discount and the profit of "Mostly others" together. They now keep to a choice for 13 weeks (HOLD in firms.js). The simulated players do not buy them, so the tables above do not move.
