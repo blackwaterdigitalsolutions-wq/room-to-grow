@@ -7,6 +7,11 @@ name: TestFlight external testers
 # uploaded a build; it waits for processing to finish.
 on:
   workflow_dispatch:
+    inputs:
+      expected_build:
+        description: Build number to wait for and submit (blank = newest)
+        required: false
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -28,4 +33,7 @@ jobs:
         run: python3 scripts/asc_write_key.py
 
       - name: External group, public link, beta info, review submission
+        env:
+          EXPECTED_BUILD: ${{ inputs.expected_build }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
         run: python3 scripts/asc_external_testflight.py
