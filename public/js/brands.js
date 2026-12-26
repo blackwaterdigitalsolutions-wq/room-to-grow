@@ -27,7 +27,8 @@ const BRAND_TIERS = {
 const cleanBrandName = x => String(x || '').replace(/<[^>]*>/g, '').replace(/[^\x20-\x7e]/g, '').trim().slice(0, BRANDNAME);
 
 function brandsStart(s) {
-  const src = s.brands && typeof s.brands === 'object' ? s.brands : {};
+  // The family belongs to the company. An old save from a lost company can still carry its tiers.
+  const src = s.brand && s.brands && typeof s.brands === 'object' ? s.brands : {};
   const list = {};
   for (const k of Object.keys(BRAND_TIERS)) {
     const b = src.list && src.list[k];
@@ -42,12 +43,13 @@ function brandsStart(s) {
   s.brands = { list };
   for (const h of s.hotels || []) {
     if (h.brandK !== undefined && !(Object.hasOwn(BRAND_TIERS, h.brandK) && list[h.brandK])) delete h.brandK;
+    if (!s.brand && h.flag) h.flag = null;
     if (h.flag && h.flag.k !== undefined && !(Object.hasOwn(BRAND_TIERS, h.flag.k) && list[h.flag.k])) delete h.flag.k;
   }
 }
 const brandsUnlocked = s => !!(s.brand && s.brand.str >= BRAND_UNLOCK);
 const activeBrands = s => {
-  if (!s.brands || !s.brands.list) return [];
+  if (!s.brand || !s.brands || !s.brands.list) return [];
   return Object.keys(BRAND_TIERS).filter(k => !!s.brands.list[k]).map(k => ({ k, ...BRAND_TIERS[k], ...s.brands.list[k] }));
 };
 function launchBrandTier(s, k, name) {
@@ -66,7 +68,7 @@ function setHotelBrand(s, h, k) {
   if (!h || h.o !== 'you') return false;
   if (!s.brands) brandsStart(s);
   if (!k || k === 'main') { delete h.brandK; return true; }
-  if (!Object.hasOwn(BRAND_TIERS, k) || !s.brands.list[k]) return false;
+  if (!s.brand || !Object.hasOwn(BRAND_TIERS, k) || !s.brands.list[k]) return false;
   h.brandK = k;
   return true;
 }
@@ -83,7 +85,7 @@ function bestFlagFor(s, h) {
 // the brand a franchise flies now
 const flagBrand = (s, h) => { const k = h.flag && h.flag.k, b = k && s.brands && s.brands.list[k]; return b ? { k, n: b.n, roy: BRAND_TIERS[k].roy, str: b.str } : { k: 'main', n: s.brand ? s.brand.n : '', roy: BRANDROY, str: s.brand ? s.brand.str : 0 }; };
 // what carrying an extra brand does for the guests of one of your hotels. 0 without one, so a game that skips this plays as before
-const brandPull = (s, h) => { const b = h.brandK && s.brands && s.brands.list[h.brandK]; return b && BRAND_TIERS[h.brandK].fit(h) ? b.str * BRANDDRAW : 0; };
+const brandPull = (s, h) => { const b = s.brand && h.brandK && s.brands && s.brands.list[h.brandK]; return b && BRAND_TIERS[h.brandK].fit(h) ? b.str * BRANDDRAW : 0; };
 // change in this hotel's weekly profit from carrying brand k, against carrying only the first brand
 function brandGain(s, h, k) {
   const was = h.brandK, at = x => { if (x) h.brandK = x; else delete h.brandK; return yearly(s, () => profitAt(s, h, h.rate)); }, gain = at(k) - at(null);
@@ -106,7 +108,14 @@ function brandsWeek(s) {
 const brandFees = (s, k) => flags(s).filter(h => h.flag.k === k).reduce((a, h) => a + (h.rev || 0) * BRAND_TIERS[k].roy, 0);
 function brandsView(s) {
   if (!s.brands) brandsStart(s);
-  const first = s.brand ? { k: 'main', n: s.brand.n, str: Math.round(s.brand.str), flags: flags(s).length, fees: Math.round(fees(s)) } : null;
+  // Classify by the same flag used by royalty(), not by the whole family's totals.
+  // Keep raw fees here; display formatting rounds dollars only at the screen.
+  const franch = flags(s), totals = k => {
+    const hs = franch.filter(h => flagBrand(s, h).k === k);
+    return { flags: hs.length, fees: hs.reduce((a, h) => a + royalty(s, h), 0) };
+  };
+  const first = s.brand ? { k: 'main', n: s.brand.n, str: Math.round(s.brand.str), ...totals('main') } : null;
+  const family = { flags: franch.length, max: flagMax(s), fees: fees(s) };
   const tiers = Object.keys(BRAND_TIERS).map(k => {
     const spec = BRAND_TIERS[k], cur = s.brands.list[k];
     const hs = brandHotels(s, k);
@@ -120,7 +129,7 @@ function brandsView(s) {
       hotels: hs.length,
       fits,
       miss: hs.length - fits,
-      flags: flags(s).filter(h => h.flag.k === k).length, fees: Math.round(brandFees(s, k)),
+      ...totals(k),
       on: cur ? hs.map(h => ({ id: h.id, name: h.name, fits: spec.fit(h), gain: brandGain(s, h, k) })) : [],
       can: cur ? mine(s).filter(h => !h.brandK && !shut(h) && spec.fit(h)).map(h => ({ id: h.id, name: h.name, gain: brandGain(s, h, k) })).sort((a, b) => b.gain - a.gain) : [],
     };
@@ -129,6 +138,7 @@ function brandsView(s) {
     unlocked: brandsUnlocked(s),
     needStr: BRAND_UNLOCK,
     first,
+    family,
     tiers,
   };
 }
