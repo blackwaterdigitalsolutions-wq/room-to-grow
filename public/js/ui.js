@@ -130,7 +130,7 @@
       ${TAB.promo.html(h)}
       ${h.con ? `${sec('money', 'Contract', wks(Math.max(0, h.con.until - S.week)) + ' left')}<p><b>${h.con.n}</b> has ${h.con.rooms} rooms for ${h.con.w} at $${h.con.rate} a night, ${wks(Math.max(0, h.con.until - S.week))} left. They leave if reputation drops under ${h.con.rep - 10}.</p>` : ''}
       ${TAB.desk.html(h)}
-      ${sec('house', 'What guests say')}${revs(h)}
+      ${sec('house', 'What guests say')}${revs(h)}${TAB.stars.html(h)}
       ${TAB.regulars.html(h)}`;
     }
     if (sub === 'fix') {
@@ -173,7 +173,7 @@
   const royal = h => usd((h.rev || 0) * .09);
   function pList() {
     const hs = mine(S).sort((a, b) => value(b) - value(a)), fl = flags(S), tot = hs.reduce((a, h) => a + h.last, 0), rooms = hs.reduce((a, h) => a + h.rooms, 0);
-    return ['Your hotels', figs([['Hotels', hs.length], ['Last week', usd(tot), tot < 0 ? 'bad' : ''], ['Rooms full', pc(hs.reduce((a, h) => a + h.occ * h.rooms, 0) / Math.max(1, rooms))]]) + lawAll() + (hs.length > 1 ? `<div class="row">${btn('Managers set every rate', 'allmgr')}${btn('Add 20% at every event', 'allsurge')}</div>` : '') + `${toggle('Refresh worn hotels automatically<small>Any hotel under 50 condition, when you have the cash.</small>', 'autofix', S.auto)}<div class="cards">` + hs.map(h => { const a = alerts(S, h)[0]; return hcard(h, `${S.cities.length > 1 ? CITY[cityOf(h)].n : D[h.d].name}. ${h.work ? JOB[h.work.k] : `${pc(h.occ)} full at $${Math.round(rt(S, h))}`}`, `<b class="${h.last < 0 ? 'bad' : ''}">${usd(h.last)}</b>`, a ? `<span class="${a[0] === 2 ? 'bad' : 'good'}">${h.work && !a[0] ? wks(h.work.w) + ' left' : a[1]}</span>` : ''); }).join('') + '</div>' + (fl.length ? `<h3>Flying your flag</h3>${fl.map(h => item(h.name, `${D[h.d].name}. Pays you ${royal(h)} a week.`, btn('Open', 'sel', h.id))).join('')}` : '')];
+    return ['Your hotels', figs([['Hotels', hs.length], ['Last week', usd(tot), tot < 0 ? 'bad' : ''], ['Rooms full', pc(hs.reduce((a, h) => a + h.occ * h.rooms, 0) / Math.max(1, rooms))]]) + lawAll() + (hs.length > 1 ? `<div class="row">${btn('Managers set every rate', 'allmgr')}${btn('Add 20% at every event', 'allsurge')}</div>` : '') + `${toggle('Refresh worn hotels automatically<small>Any hotel under 50 condition, when you have the cash.</small>', 'autofix', S.auto)}<div class="cards">` + hs.map(h => { const a = alerts(S, h)[0]; return hcard(h, `${S.cities.length > 1 ? CITY[cityOf(h)].n : D[h.d].name}. ${h.work ? JOB[h.work.k] : `${pc(h.occ)} full at $${Math.round(rt(S, h))}`}${h.plaque ? `. ${cap1(starWord_(h.plaque.n))}` : ''}`, `<b class="${h.last < 0 ? 'bad' : ''}">${usd(h.last)}</b>`, a ? `<span class="${a[0] === 2 ? 'bad' : 'good'}">${h.work && !a[0] ? wks(h.work.w) + ' left' : a[1]}</span>` : ''); }).join('') + '</div>' + (fl.length ? `<h3>Flying your flag</h3>${fl.map(h => item(h.name, `${D[h.d].name}. Pays you ${royal(h)} a week.`, btn('Open', 'sel', h.id))).join('')}` : '')];
   }
   function deal(h) {
     const out = !S.cities.includes(cityOf(h)), p = sellerOf(S, h), ind = h.o === 'ind'; let b = `<div class="who">${face({ ...p, c: OWN[h.o] }, 60)}<p><b>${p.name}</b><br><span class="soft">${ind ? 'The owner. ' : `Runs ${CO[h.o]}. `}${WHY[p.why].tip}</span></p></div>${two(stat('Condition', h.cond), stat('Reputation', h.rep))}`;
@@ -289,6 +289,7 @@
       if (h.flaw && h.flaw.known && !h.work) add(`${h.name} needs a repair`, `${FLAW[h.flaw.k].n}. It gets worse until you fix it.`, 'run', 'visit', h.id + ',run', thumb(h));
       else if (h.cond < 45 && !h.work) add(`${h.name} is worn out`, `Condition ${Math.round(h.cond)} of 100.`, 'fix', 'visit', h.id + ',fix', thumb(h));
       else if (h.last < 0 && !h.work) add(`${h.name} is losing money`, `${usd(-h.last)} last week.`, 'num', 'visit', h.id + ',num', thumb(h));
+      if (freshReport(S, h)) add(`${h.name} has ${starWord_(h.plaque.n)}`, 'Read what the critic wrote.', 'run', 'visit', h.id + ',run', thumb(h));
       if (h.gm && h.gm.mood < 36) add(`${h.gm.name} may quit`, `Manager at ${h.name}.`, 'crew', 'visit', h.id + ',crew', face(h.gm, 56));
       if (!handled(S, h)) for (const p of leads(h)) if (p.mood < LOWMOOD) add(`${p.name} may quit`, `${POST[p.r].n} at ${h.name}.`, 'crew', 'visit', h.id + ',crew', face(p, 56));
     }

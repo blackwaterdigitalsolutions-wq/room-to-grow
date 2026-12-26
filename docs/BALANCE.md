@@ -659,3 +659,46 @@ events or deals. Profit of the player's healthy hotels against no price list:
 Hotel by hotel, a chosen list adds 1.3% to 11.5%, half of them over 4.5%. The biggest gains are at
 motels that barely made money. A full motel on a business street can get away with high prices longest.
 The bots do not use extras, so the tables above still hold.
+
+## The star inspector (#190)
+
+A critic stays at each of the player's hotels about once a year (`stars.js`) and sets 1 to 5 official stars.
+The score is 100 points: condition 30, service 25, amenities 20, value 25. Stars come at 40, 55, 72 and 86.
+Every line is judged against what that kind of place should have, so a great motel can earn five.
+
+Stars move what guests pay by -3%, -1.5%, 0, +2% and +4%. Three stars change nothing. The visits use their
+own dice, so they never shift the rest of a game.
+
+What the bots end up with, 12 games each to week 208, as the average change in what guests pay:
+
+| Bot | Change | Bot | Change |
+|---|---|---|---|
+| tidy | -1.2% | reckless | -0.7% |
+| steady | +0.2% | builder | +0.8% |
+| full | +0.5% | chief | +0.7% |
+| person | +0.7% | | |
+
+Standard Starlite, 200 games each on the same seeds, main against this change:
+
+| Bot | Win, before | Win, after | Bust, before | Bust, after | Worth, before | Worth, after |
+|---|---|---|---|---|---|---|
+| steady | 92% | 92% | 1% | 1% | $17.0M | $17.6M |
+| full | 86% | 87% | 0% | 0% | $13.7M | $13.9M |
+| person | 43% | 41% | 3% | 3% | $9.0M | $8.9M |
+| reckless | 21% | 20% | 38% | 35% | $5.5M | $5.2M |
+| credit | 96% | 96% | 12% | 10% | $23.7M | $23.4M |
+
+Again after the regulars (#189) and the events desk (#191) were merged, 100 games each on the same seeds, main
+at 6d61a48 against main with this change:
+
+| Bot | Win, before | Win, after | Bust, before | Bust, after | Worth, before | Worth, after |
+|---|---|---|---|---|---|---|
+| steady | 91% | 90% | 0% | 0% | $18.0M | $18.9M |
+| full | 87% | 85% | 0% | 0% | $14.0M | $13.7M |
+| person | 47% | 42% | 1% | 2% | $9.3M | $9.1M |
+| reckless | 22% | 22% | 36% | 39% | $6.0M | $4.0M |
+| credit | 99% | 99% | 7% | 8% | $24.7M | $24.1M |
+
+Is chasing five stars worth it? In 20 games each (steady and full, year 3), against three stars the middle
+hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
+with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
