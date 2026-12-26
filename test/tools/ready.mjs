@@ -65,5 +65,5 @@ export function ready(opts = {}) {
   s.co.you.debt = debt;
   delete s.bk;
   G.moneyStart(s);
-  return s;
+  return G.migrate(JSON.parse(JSON.stringify(s)));
 }
