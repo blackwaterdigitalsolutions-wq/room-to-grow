@@ -37,6 +37,8 @@ const clubGate = (s, win) => (win ? 9e4 : 25e3) * TICKET[s.me.club.tix].m * (.6 
 const crowd = s => { const c = s.me.club; return clamp(50 + (clubOdds(s) - .53) * 130 + COACH[c.coach].fans + TICKET[c.tix].fans, 5, 100); };
 // what a year should bring in at today's settings, once the crowd has settled
 const clubYear = s => { const c = s.me.club, f = c.fans, p = clubOdds(s); c.fans = crowd(s); const x = GAMES * (p * clubGate(s, true) + (1 - p) * clubGate(s, false)) - ((52 - GAMES) * 3e4 + 52 * SQUAD[c.squad].c) * clubPart(s); c.fans = f; return Math.round(x); };
+// each choice for the club, with what it does from here: games won, how full the stands get, and your money in a year. Nothing is changed
+const clubView = (s, k) => { const c = s.me.club, was = c[k], out = ({ coach: COACH, squad: SQUAD, tix: TICKET })[k].map((x, i) => { c[k] = i; const r = { wins: Math.round(clubOdds(s) * GAMES), fans: Math.round(crowd(s)), year: clubYear(s) }; c[k] = was; return r; }); return out; };
 // the coach and the players are signed before the season. Ticket prices can change any week
 function setClub(s, k, i) { const o = { coach: COACH, squad: SQUAD, tix: TICKET }[k]; if (!o || !o[i] || !owns(s, 'team') || k !== 'tix' && inSeason(s)) return false; if (k === 'coach' && i !== s.me.club.coach) s.me.club.young = 0; s.me.club[k] = i; return true; }
 const parkCost = s => s.me.club.work ? 0 : Math.round((PARK[s.me.club.park] || 0) * clubPart(s));

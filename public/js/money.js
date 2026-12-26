@@ -8,7 +8,7 @@ const equity = b => b.cash + b.hotels + b.brand + b.biz + b.office + b.prop - b.
 const newBook = s => ({ w: s.week, ...Object.fromEntries([...LINES, ...MOVES, 'taken'].map(k => [k, 0])), start: sheet(s) });
 const book = (s, k, x) => { if (s.bk) s.bk.cur[k] += x; };
 // one hotel's week. The building line takes the cents, so the parts add up to its profit
-function tally(s, h, c) { if (!s.bk) return; const b = s.bk.cur; b.rev += h.rev; for (const k of ['staff', 'supplies', 'amen', 'ads', 'mgr', 'town']) b[k] += c[k]; b.building += h.rev - h.last - (c.staff + c.supplies + c.amen + c.ads + c.mgr + c.town); }
+function tally(s, h, c) { if (!s.bk) return; const b = s.bk.cur; b.rev += h.rev; for (const k of ['staff', 'supplies', 'amen', 'ads', 'mgr', 'town']) b[k] += c[k]; b.supplies += c.extras; b.building += h.rev - h.last - (c.staff + c.supplies + c.extras + c.amen + c.ads + c.mgr + c.town); }
 // a statement from what was added up, and the sheets at each end
 function statement(b, end) {
   const costs = b.staff + b.supplies + b.amen + b.ads + b.mgr + b.building + b.town, run = b.rev - costs + b.fee + b.inv + b.rent + b.firm - b.hq - b.int, d = k => end[k] - b.start[k];
