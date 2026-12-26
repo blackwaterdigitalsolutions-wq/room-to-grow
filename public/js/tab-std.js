@@ -1,4 +1,4 @@
-// Room to Grow: the company menu, opened from Your hotels, and the product cards for signatures. Drawing only: the rules are in std.js, and U is what ui.js lends it
+// Room to Grow: the company menu, opened from Your hotels, and the product cards for signatures. Drawing only: the rules are in std.js, the design page is tab-sigs.js, and U is what ui.js lends it
 TABS.std = U => {
   const { usd, btn, about, sfx, star } = U; let on = false, all = '';
   const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), n_ = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`, range = a => { const lo = Math.min(...a), hi = Math.max(...a); return lo === hi ? `$${lo}` : `$${lo} to $${hi}`; };
@@ -31,8 +31,8 @@ TABS.std = U => {
     drink: '<path d="M32 16h36l-5 34q-2 8-13 8t-13-8z" fill="#cfe8ee"/><path d="M34 28h32l-3 21q-2 6-13 6t-13-6z" fill="#e2604a"/><path d="M48 58h4v8h-4zM38 66h24v3H38z" fill="#9fb4b8"/><path d="M58 8l-8 34" stroke="#ffd34d" stroke-width="3"/><circle cx="66" cy="18" r="7" fill="#f2ab2e"/>',
     bath: '<path d="M14 40h72l-6 20q-2 5-8 5H28q-6 0-8-5z" fill="#fff"/><path d="M12 36h76v6H12z" fill="#b8c9b8"/><path d="M28 32q-5-5 0-10t0-9M50 30q-5-5 0-10t0-9M70 32q-5-5 0-10t0-9" stroke="#8fb7bd" stroke-width="3" fill="none" stroke-linecap="round"/>',
     hello: '<path d="M22 66V24l28-14 28 14v42z" fill="#c4604a"/><path d="M38 66V36h24v30z" fill="#ffe6a6"/><path d="M50 36v30" stroke="#c79a3a" stroke-width="2"/><circle cx="46" cy="52" r="2" fill="#7a4a2a"/><path d="M50 14l5 10H45z" fill="#ffd34d"/>' };
-  const card = x => { const used = topSigs(U.S).includes(x), up = x.q * .6 * (1 + dept(U.S, 'prod') * .15); return `<article class="prod ${used ? 'on' : ''}"><svg viewBox="0 0 100 72" aria-hidden="true">${PIC[x.k] || ''}</svg><div><small>${SIG[x.k] ? SIG[x.k].n.replace(/^(The|A) /, '').replace(/^./, c => c.toUpperCase()) : ''}</small><b>${esc(x.n)}</b>${star(x.q)}<span>${used ? `Rooms are worth ${up.toFixed(1)}% more` : 'Not on the menu'}</span></div></article>`; };
-  const sigs = a => a.length ? `<div class="prods">${a.map(card).join('')}</div>` : '';
+  const card = (x, foot = '') => { const used = topSigs(U.S).includes(x), up = x.q * .6 * (1 + dept(U.S, 'prod') * .15); return `<article class="prod ${used ? 'on' : ''}">${x.a ? sigArt(x) : `<svg viewBox="0 0 100 72" aria-hidden="true">${PIC[x.k] || ''}</svg>`}<div><small>${SIG[x.k] ? SIG[x.k].n.replace(/^(The|A) /, '').replace(/^./, c => c.toUpperCase()) : ''}</small><b>${esc(x.n)}</b>${star(Math.round(x.q))}${Number.isInteger(x.q) ? '' : `<small>${x.q} of 5</small>`}<span>${used ? `Rooms are worth ${up.toFixed(1)}% more` : x.off ? 'Off the menu' : 'Three others score higher'}</span></div>${foot}</article>`; };
+  const sigs = (a, foot = () => '') => a.length ? `<div class="prods">${a.map(x => card(x, foot(x))).join('')}</div>` : '';
   return {
     open: () => on && stdOpen(U.S), sigs,
     // one line on a hotel's Run page
@@ -42,7 +42,7 @@ TABS.std = U => {
       return `<button class="back" data-a="stdshow" data-v="" id="stdtop" tabindex="-1">Your hotels</button><div class="menucard"><h3 class="first">Company menu</h3><p>Set a price once, and every hotel that follows moves with it. ${set ? 'A hotel you change by hand becomes an exception, and the menu leaves it alone.' : 'Nothing is set yet, so every hotel decides for itself. Your hotels keep their own prices until you bring them in. Hotels you buy later follow the menu from the start.'}</p>
         <h3>Rooms</h3>${rate(s)}${(x => row('surge', seg('surge', [['Each hotel', ''], ['Same rate', 0], ['Add 20%', 20], ['Add 40%', 40]], x.v), x))(stdView(s, 'surge'))}${deal(s)}
         <h3>Extras</h3><p class="soft">Low, middle and high follow the size of the hotel. A hotel without a pool simply sells no pool passes.</p>${Object.keys(EXTRA).map(k => extra(s, k)).join('')}
-        <h3>Signatures<em>${top.length} of 3</em></h3><p class="soft">Your best three are on the menu at every hotel. Invent new ones under Supply at your office.</p>${sigs(top)}</div>`;
+        <h3>Signatures<em>${top.length} of 3</em></h3><p class="soft">Your best three are on the menu at every hotel. Design new ones under Supply at your office.</p>${sigs(top)}</div>`;
     },
     act: {
       stdshow: v => { on = !!v; all = ''; U.jump('stdtop'); }, stdmore: k => { all = k; },

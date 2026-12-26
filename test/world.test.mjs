@@ -23,7 +23,7 @@ test('older and broken saves are repaired', () => {
 });
 test('the ball club costs what a real one does, and is bought a share at a time', () => {
   const s = rich(6, 6e7), cash = s.me.cash, p = G.clubPrice(s); near(G.clubWorth(s), 1e9, 2e6); near(p, 5e7, 2e5); assert.ok(G.buyThing(s, 'team')); assert.equal(s.me.cash, cash - p); assert.equal(G.clubOwn(s), .05); assert.equal(G.buyThing(s, 'team'), false, 'not enough left for more');
-  const fair = own(rich(6), 'team'); near(G.clubYear(s) / G.clubYear(fair), .05 / .032, .01); // the money follows the share
+  const fair = copy(s); fair.me.things.team.own = .032; near(G.clubYear(s) / G.clubYear(fair), .05 / .032, .01); // the money follows the share
   s.me.cash = 2e9; const y = G.clubYear(s); assert.ok(G.buyThing(s, 'team')); near(G.clubYear(s), y * 2, 5); while (G.buyThing(s, 'team')); assert.equal(G.clubOwn(s), 1); assert.equal(G.buyThing(s, 'team'), false);
   // a new stand is in the price, so a small owner cannot build it cheaply and then buy the rest for less than it is worth
   const a = rich(7, 2e9); G.buyThing(a, 'team'); const w = G.clubPrice(a); assert.ok(G.growPark(a)); assert.ok(G.clubPrice(a) > w * 1.05); const t = G.meWorth(a); G.buyThing(a, 'team'); assert.ok(G.meWorth(a) < t); G.sellThing(a, 'team'); assert.equal(G.clubOwn(a), 0); assert.equal(a.me.club.park, 0);

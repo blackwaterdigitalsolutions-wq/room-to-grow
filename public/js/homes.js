@@ -6,7 +6,7 @@ const RESID = { floor: 10, homes: 4, big: 80, keep: 60, most: 4, land: 1.4, over
 const soldRooms = h => h.homes ? h.homes.n : 0, homesIn = n => n / RESID.floor * RESID.homes;
 // how many floors could still go: at most four in one hotel, and never so many that it stops being a big one
 const homeFloors = h => Math.max(0, Math.min(RESID.most - soldRooms(h) / RESID.floor, Math.floor((h.rooms - RESID.keep) / RESID.floor)));
-const homesWhy = (s, h, n = 1) => h.o !== 'you' ? 'This is not your hotel.' : h.t < 3 ? 'Only a grand hotel can sell homes.'
+const homesWhy = (s, h, n = 1) => h.o !== 'you' ? 'This is not your hotel.' : h.trustLease ? 'The property trust owns the building. You cannot sell its floors.' : h.t < 3 ? 'Only a grand hotel can sell homes.'
   : D[h.d].land < RESID.land ? 'People with this kind of money do not buy on this street.' : h.rooms + soldRooms(h) < RESID.big ? `It takes a hotel of ${RESID.big} rooms. This one has ${h.rooms}.`
   : homeFloors(h) < 1 ? soldRooms(h) >= RESID.most * RESID.floor ? 'Every floor that can be sold is sold.' : `The hotel needs its last ${RESID.keep} rooms.` : n > homeFloors(h) ? 'That is more floors than you can sell.'
   : h.work || h.redo ? 'Wait until the work here is finished.'

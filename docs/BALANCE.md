@@ -360,19 +360,19 @@ All of this is bought with personal money (world.js). A player who never touches
 
 | Coach, players, tickets | Money a year | Titles in 4 years | Fans |
 |---|---|---|---|
-| Steady, Regulars, Fair | $875k | 0.40 | 50 |
-| Steady, Rookies, Fair | $1.03M | 0.06 | 41 |
-| Steady, Stars, Fair | $649k | 1.61 | 62 |
-| Teacher, Regulars, Fair | $1.05M | 0.71 | 59 |
-| Showman, Regulars, Fair | $940k | 0.26 | 61 |
-| Steady, Regulars, Dear | $937k | 0.40 | 32 |
-| Teacher, Stars, Cheap | $670k | 2.05 | 87 |
+| Steady, Regulars, Fair | $909k | 1.24 | 50 |
+| Steady, Rookies, Fair | $1.08M | 0.35 | 41 |
+| Steady, Stars, Fair | $511k | 2.80 | 62 |
+| Teacher, Regulars, Fair | $1.04M | 1.70 | 59 |
+| Showman, Regulars, Fair | $971k | 0.89 | 61 |
+| Steady, Regulars, Dear | $971k | 1.24 | 32 |
+| Teacher, Stars, Cheap | $442k | 2.99 | 87 |
 
 Money includes title prizes. Fans also bring guests to Port Avalon hotels: 4% more at 50, 5.5% more at 87.
 
 ### The players
 
-Six key players (players.js, #280). Each point of average skill is worth 5% on the odds of every game. Their pay follows skill and is steeper at the top, set so that average skill 3.6, 5 and 6.8 give exactly the odds and the wages that Rookies, Regulars and Stars always had. An older club turns into six players with the same totals. The table above is about $75k a year lower than before the players, about 8%, which is what the general manager spends on swaps.
+Six key players (players.js, #280). Each point of average skill is worth 5% on the odds of every game. Their pay follows skill and is steeper at the top, set so that average skill 3.6, 5 and 6.8 give exactly the odds and the wages that Rookies, Regulars and Stars always had. An older club turns into six players with the same totals. The first row of the table was $941k a year before there were players. The general manager spends a little on swaps.
 
 - Skill grows until 25, holds until 30, then falls. Players retire at 37 and a free youngster takes the place.
 - A swap costs 105% of the new player's price, less 95% of the old one's. Nobody can be sold without a replacement, so free youngsters cannot be sold for money.
@@ -380,11 +380,20 @@ Six key players (players.js, #280). Each point of average skill is worth 5% on t
 
 | How you pick | Money a year | Titles in 12 years | Average skill |
 |---|---|---|---|
-| Never swap anybody | $26.8M | 0.82 | 4.6 |
-| Buy youngsters, trade them in at 26 | $33.5M | 1.27 | 5.0 |
-| Best player on the market, every time | -$1.6M | 7.63 | 8.2 |
+| Never swap anybody | $27.4M | 2.5 | 4.6 |
+| Buy youngsters, trade them in at 26 | $32.7M | 3.4 | 5.0 |
+| Best player on the market, every time | -$11.8M | 10.1 | 8.2 |
 
-The whole club costs $1.00B, so the best trading earns 3.4% a year on it.
+The whole club costs $1.00B, so the best trading earns 3.3% a year on it.
+
+### The leagues
+
+Twelve clubs in three sports (leagues.js, #281). The four clubs of a sport play each other nine times, 27 games, and the most wins takes the title. That replaced the old rule of 18 wins, so titles come about three times as often and the prize for a 3.2% share went from $1M to $400k. The table above has both changes in it.
+
+- Basketball is 1.4 times baseball's money and soccer 0.6 times, for the price, wages, gates, stands and prize. A first share is about $70M or $30M.
+- The other clubs' owners aim for an average skill of 4, 4.7, 5.3 and 6, dealt out at the start of each game.
+- A club gives your hotels in its own city 2% to 6% more guests, as the Gulls always did in Port Avalon. You can own one club in each sport.
+- The leagues roll dice of their own. A game without a club ends exactly the same with any set of leagues. A test checks this.
 
 ## When the money runs out
 
@@ -1038,3 +1047,72 @@ Twelve new executive jobs, and everyday calls answered by whoever runs that side
 | Snow, 12 | 9, then 9 | 0, then 0 | $13.0M, then $13.1M |
 
 Over the 70 Starlite games that is 50 wins, then 46, and one bust. The medians move both ways, so most of this looks like luck, but 70 games are too few to rule out a small cost to a company that hires early.
+
+## Starting cash in Tycoon (#276)
+
+The player picks tight, usual, comfortable or rich: 0.5, 1, 3 or 10 times the cash their level gives (`FUNDS` in modes.js). The loan stays the same. Story has no choice.
+
+100 Tycoon games each over five years, starting in Port Avalon. Busts, and the middle net worth at the end of year 4:
+
+| Player | Tight | Usual | Comfortable | Rich |
+|---|---|---|---|---|
+| Person, Relaxed | 3%, $8.6M | 0%, $12.2M | 0%, $16.9M | 2%, $26.9M |
+| Person, Standard | 26%, $3.5M | 2%, $9.5M | 1%, $12.2M | 0%, $20.4M |
+| Person, Tough | 55%, $0.1M | 35%, $3.4M | 1%, $9.4M | 7%, $14.1M |
+| Steady, Standard | 14%, $7.8M | 1%, $15.3M | 0%, $22.0M | 1%, $27.6M |
+| Person, The mess, Standard | 5%, $7.2M | 3%, $11.6M | 0%, $16.8M | 2%, $27.6M |
+
+- Tight on Standard plays a little easier than usual on Tough. Tight on Tough is for experts: more than half go bust.
+- More cash forgives early mistakes but does not finish the game: a rich start is worth about twice as much after four years, not ten times.
+- The badges for reaching a sum of money do not count on rich.
+- Usual is the game as it was: 24 games of three strategies in Story, Tycoon and classic, 160 weeks each, end on the same net worth, cash and seed as before.
+
+## Laws you can break (#277)
+
+Minimum pay, fire safety and recycling. They reach a company once city hall knows it and it owns three hotels: one letter, eight weeks of notice, 40 weeks between letters. Numbers are in `CODE` and `LAWS` in laws.js.
+
+- Following is the default. A law takes a few dollars a room each week (2.5% of the base staff cost, 3.5% of the building cost or 3.5% of supplies).
+- Ignoring one law gives a hotel about a 27% chance of being caught in a year, and half as much again for each warning. The fine is 50, 100, then 200 weeks of what that law costs there. The third time the hotel also shuts for a week, and for two weeks after that. A warning fades after two years.
+- Ten steady hotels over five years, 40 seeds. Ignoring one law came out ahead in 30 of 40 games, by a little. Ignoring all three came out behind in all 40, because the warnings are shared. Ignoring all three but going back to the law after a second warning came out behind in 39. So it is a real gamble: small and short can pay, a habit does not.
+- Meant to reach every game. `npm run balance 60`, before and after (the players answer each letter with a coin that favors following). Most moves are within what 60 games can tell apart:
+
+| Standard, The Starlite | Before: win, bust, worth | After |
+|---|---|---|
+| steady | 97%, 0%, $18.7M | 92%, 2%, $16.6M |
+| full | 85%, 0%, $14.1M | 85%, 0%, $13.6M |
+| chief | 73%, 0%, $12.8M | 67%, 0%, $12.2M |
+| person | 52%, 8%, $10M | 52%, 5%, $10.9M |
+| credit | 98%, 12%, $25.7M | 98%, 13%, $24.4M |
+| everything | 95%, 20%, $31.8M | 98%, 18%, $38.2M |
+
+- Outside Relaxed and The mess, which were not run again, the largest moves elsewhere were busts for credit and everything in First snow (20% to 35%, 25% to 33%) and chief on Tough (57% to 48% wins).
+- Eight years, 24 seeds, median worth with no laws, following all three, ignoring all three: full $77M, $69M, $47M. Chief $49M, $61M, $37M. Nobody went bust.
+
+## Property trust (#212)
+
+A late-game company may transfer the building portion (60% of its whole hotel appraisal) into a property trust. It retains 30% of the trust and sells the other 70%, less a 4% fee on the outside shares. The bank gets its proportional loan back, or more if necessary to keep the remaining collateral within its limit. The company continues operating the hotel, paying fixed annual rent of 7.5% of the transferred building value. The trust distributes 85% of rent; the remaining 15% covers trust costs. The company gets 30% of that distribution. Values on the balance sheet split the building and operating business; the building cannot still be pledged to the bank. Transfers cannot be reversed and a later sale of the business carries the lease to its new operator.
+
+The existing Standard/Starlite 12-game sample (`npm run balance -- 12 normal,starlite`) was identical before and after for all 14 strategies, including median worth, win week and bust rates. Steady: 92% win, 0% bust; full: 75% win, 0% bust; credit: 92% win, 8% bust; reckless: 17% win, 42% bust. The previously documented deviations from the target range are not changed here. Twelve exact paired runs (steady/full/reckless/credit, three seeds each, 220 weeks) also matched individual final worth, win and bust.
+
+In 12 matched deterministic late-game companies (four managed hotels, $8M in cash and $500k in loans at week 160), transferring up to two of the most valuable eligible buildings gave median $1.31M immediate cash, $61.9k fee, and $2.38k/week new net rent after dividends. Keeping the proceeds idle for one year was worse than holding the whole buildings in all 12 pairs: median company worth $847k lower (range $538k to $1.10M lower), including forgone appreciation. The immediate funding must earn its rent or pay for useful expansion; this is not a free-money trade.
+
+## Signatures you design (#278)
+
+A signature is a kind, two parts and the materials, made better in tasting rounds. Numbers are in sigs.js.
+
+- Score: 1, plus up to 2 for suiting your guests (`SIGFIT`), up to 1.2 for materials (`SIGMAT`) and up to 1.2 for the team (`SIGTEAM`), as far as the recipe has got. A first tasting costs 60% of the old price and takes 4 weeks. Each one after costs 20% and takes 2. So three cost and take what one test did before.
+- The best three count, at 0.6% for each point (`SIGPX`). That is the same ceiling of 9% as before, or more with a product lab, also as before.
+- Fine materials cost $0.25 a guest night at a standard hotel and the finest $0.70. The finest pay at grand hotels on dear streets and not at motels.
+- The simulated players who make signatures now pick the parts their guests like best and hold three tastings. 60 games each, wins and busts, before and after:
+
+| Story | Full before | Full now | Chief before | Chief now | Keeper before | Keeper now |
+|---|---|---|---|---|---|---|
+| Relaxed, The Starlite | 97%, 0% | 98%, 0% | 90%, 0% | 95%, 2% | 93%, 0% | 95%, 0% |
+| Standard, The Starlite | 85%, 0% | 85%, 0% | 73%, 0% | 78%, 0% | 75%, 0% | 77%, 0% |
+| Tough, The Starlite | 62%, 18% | 67%, 18% | 57%, 20% | 60%, 20% | 60%, 18% | 55%, 18% |
+| Standard, The mess | 78%, 2% | 83%, 2% | 58%, 5% | 62%, 3% | 63%, 2% | 50%, 2% |
+| Standard, First snow | 77%, 3% | 77%, 5% | 77%, 3% | 75%, 3% | 67%, 0% | 68%, 0% |
+
+- The two rows where the keeper fell were run again on 240 games with new seeds. The drops did not show up again: The mess won 68% before and 68% now, Tough 53% before and 55% now, with busts the same within a point. The other rows were only run on 60 games, where a gap of 10 points can be luck.
+- Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
+- Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.

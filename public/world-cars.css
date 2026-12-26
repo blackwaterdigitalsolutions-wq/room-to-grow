@@ -1,0 +1,13 @@
+/* The showroom, under Buy at your home. Follows docs/DESIGN.md. */
+.showroom{display:block;width:100%;max-width:620px;margin:0 auto 16px}
+.carrow{display:flex;gap:14px;margin:0 -18px;padding:0 18px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.carrow::-webkit-scrollbar{display:none}
+.carrow li{flex:0 0 min(86%,330px);box-sizing:border-box;display:flex;flex-direction:column;scroll-snap-align:center;padding:0 14px 14px;background:var(--zone);border-radius:8px;overflow:hidden}
+.carrow .own{box-shadow:inset 0 0 0 2.5px var(--good)}
+.carrow img{display:block;width:calc(100% + 28px);height:auto;margin:0 -14px}
+.carrow b{font-size:19px;line-height:1.3}
+.carrow .soft,.carrow .good{font-size:14px;line-height:1.35}
+.carrow button{width:100%;margin-top:auto}.carrow button:disabled{background:var(--bg)}
+.carrow .soft:nth-last-child(2){margin-bottom:10px}
+.carnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.cardots{display:flex;gap:6px}.cardots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.cardots i.on{background:var(--ink)}

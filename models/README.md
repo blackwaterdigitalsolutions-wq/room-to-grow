@@ -130,6 +130,10 @@ cart passes through it. To see one: `node test/tools/look.mjs avalon --mark=0,1,
 `{ k, c }`. What a pet can be is in `public/js/pets.js`, and a test checks the two lists match. The pictures
 on the Run tab are made from the same models: `node test/tools/pets.mjs`.
 
+`car-shapes.js` holds the sixteen cars you can own (#275), and `cars.js` is the little studio that photographs
+them. Neither is in the game: `node test/tools/cars.mjs` makes `public/img/car-*.webp`, one per car, and you can
+name the ones you changed. All are made up. Keep it that way: no real makes, badges or copies.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay
