@@ -114,7 +114,7 @@ function costs(s, h, n) {
   if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, town: 0 };
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) + (you && h.shop ? h.shop.c : 0),
-    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * dept(s, 'hr') - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
+    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
     supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? (1 - firmX(s, 'linen')) * crewSupply(h) * roomWare(h) : 1), extras: you && !c ? extraCost(s, h, n) : 0, amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n),
     ads: c ? 0 : ADS[h.ads].c + promoCost(s, h), mgr: you ? (h.gm ? h.gm.pay : h.mgr ? 350 : 0) + crewPay(h) : 0 };
 }

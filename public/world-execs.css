@@ -1,0 +1,8 @@
+/* An executive's page: their portrait in a frame, a brass nameplate, and three bars. See docs/DESIGN.md */
+.xdoor{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto 1fr;gap:10px 18px;padding:16px;margin:12px 0 0;border-radius:4px;background:light-dark(#e9dcc3,#26343a);border:1px solid var(--line)}
+.xface{grid-row:1/3;border:7px solid light-dark(#6d4a2c,#8a6a45);border-radius:3px;background:var(--zone);line-height:0;align-self:start}.xface svg{display:block;width:100%;height:auto;border-radius:0}
+.xname{align-self:start;background:linear-gradient(#e6c876,#cfa548);color:#33250a;border-radius:3px;padding:10px 14px;box-shadow:inset 0 0 0 1px #9a7526}.xname b{display:block;font-size:21px;font-weight:800;line-height:1.15}.xname span{font-size:15px;font-weight:600}
+.xdoor>p{margin:0;font-size:15px;line-height:1.4}.xdoor>p>span:not(.skill){display:block}
+.xbars{margin:18px 0 4px}.xbar{padding:12px 0}.xbar+.xbar{border-top:1px solid var(--line)}.xbar .lab{margin:0}.xbar p{margin:8px 0 0;font-size:15px;line-height:1.4}
+.say{margin:0;padding:5px 0;font-size:15px}
+@media(max-width:400px){.xdoor{grid-template-columns:104px minmax(0,1fr);gap:10px 12px;padding:12px}.xname{padding:9px 10px}.xname b{font-size:18px}.xname span{font-size:14px}}

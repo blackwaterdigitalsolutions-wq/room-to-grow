@@ -41,7 +41,7 @@ function because(s, h, k) {
   if (['bars', 'app', 'sold'].includes(k) && o && b.nights !== o.nights) moved.push(`${Math.abs(b.nights - o.nights)} ${b.nights > o.nights ? 'more' : 'fewer'} nights sold.`);
   if (k === 'staff') {
     out.push(`${STAFF[a.staff].n} staffing for ${a.size} rooms.`); if (off(a.wage)) out.push(`Wages are ${off(a.wage)}% ${a.wage > 1 ? 'above' : 'below'} where you started, after raises across the company.`);
-    if (h.gm) out.push(`${h.gm.name} saves ${Math.round(h.gm.k + (has(h, 'thrifty') ? 5 : 0))}% of it.`); if (dept(s, 'hr') || skill(s, 'ops')) out.push(`Your head office saves ${Math.round(2 * dept(s, 'hr') + 2 * skill(s, 'ops'))}% of it.`); if (empStaff(s) < 1) out.push('Running every hotel the same way saves 4% of it.');
+    if (h.gm) out.push(`${h.gm.name} saves ${Math.round(h.gm.k + (has(h, 'thrifty') ? 5 : 0))}% of it.`); if (hrSize(s) || skill(s, 'ops')) out.push(`Your head office saves ${Math.round(2 * hrSize(s) + 2 * skill(s, 'ops'))}% of it.`); if (empStaff(s) < 1) out.push('Running every hotel the same way saves 4% of it.');
     if (z) { if (a.staff !== z.staff) moved.push(`You went from ${STAFF[z.staff].n.toLowerCase()} to ${STAFF[a.staff].n.toLowerCase()} staffing.`); if (a.wage !== z.wage) moved.push('A raise across the company changed it.'); }
   }
   if (k === 'building') out.push(`Power, repairs, insurance and land for ${a.size} rooms on ${D[h.d].name}. It is the same with full rooms or empty ones.`, ...h.more ? ['Rooms you added share the lobby, so they cost less.'] : []);
@@ -79,7 +79,7 @@ function lifts(s, h, k) {
 function aboutOf(t) { for (const k in RV) if (k !== 'meh' && RV[k].some(x => { const [a, b] = x.split('@'); return b === undefined ? a === t : t.startsWith(a) && t.endsWith(b); })) return SAYS[k] || 'comfy'; return ''; }
 // ---------- a manager's pay ----------
 // where a manager's mood is heading at this pay. The same sum as in gmWeek
-const payAim = (s, h, pay = h.gm.pay) => clamp(55 + (pay / fairPay(h.gm.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + dept(s, 'hr') * 5 - (h.work ? 4 : 0), 0, 100);
+const payAim = (s, h, pay = h.gm.pay) => clamp(55 + (pay / fairPay(h.gm.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) - (h.work ? 4 : 0), 0, 100);
 const PAYCUT = { mood: 16, wait: 13, floor: .7 }, lessPay = g => Math.round(g.pay * .9 / 10) * 10, morePay = g => Math.round(g.pay * 1.1 / 10) * 10; // a cut hurts more than a raise pleases, so going back and forth never pays
 const cutWhy = (s, h) => { const g = h.gm; return !g ? 'Nobody to pay.' : g.cut && s.week - g.cut < PAYCUT.wait ? 'wait' : lessPay(g) < fairPay(g.k) * PAYCUT.floor ? 'floor' : ''; };
 function cutGm(s, h) { if (h.o !== 'you' || cutWhy(s, h)) return false; const g = h.gm; g.pay = lessPay(g); g.mood = Math.max(0, g.mood - PAYCUT.mood); g.cut = s.week; return true; }
