@@ -51,6 +51,9 @@ const HOST = (() => {
   // the player took the synced games. Only now does this device count as up to date
   const took = (updated, code) => { if (code) setSyncCode(code); set('rtg-sync-base', updated); };
   const syncDelete = () => syncCall('DELETE', syncCode());
+  // ask the browser not to clear saved games. Some browsers ask the player, so not on every visit
+  let kept = false;
+  function keep() { if (kept || APP) return; kept = true; const at = +get('rtg-keep') || 0; if (at && visit - at < 5 || !navigator.storage || !navigator.storage.persist) return; set('rtg-keep', visit); navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
   if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-  return { event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
+  return { app: APP, keep, event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();

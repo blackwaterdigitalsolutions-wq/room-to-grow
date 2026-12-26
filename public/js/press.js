@@ -1,7 +1,7 @@
 // Room to Grow: the weekly paper. It only prints what happened in this game, so every story starts from a line in s.feed.
 const PAPER = 'The Harbor Herald';
 const pressMe = s => s.founder.co || s.founder.n || `${(mine(s)[0] || { name: 'Starlite' }).name} owner`;
-const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name) => { const h = at_(s, name); return h ? `${h.rooms} rooms on ${D[h.d].name}` : ''; };
+const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name) => { const h = at_(s, name); return h ? `${h.rooms} rooms ${onSt(h.d)}` : ''; };
 const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2]}.` : `The price was ${m[2]}.`; };
 // pattern in the feed, how big the news is, the headline, the line under it, and the hotel in the picture.
 // Lines with no pattern are private business. They stay in the news list and never make the paper.
@@ -28,13 +28,13 @@ const STORY = [
   [/^You did not sell down in time\. (.+) fined you (.+)\.$/, 81, (m, me) => `${m[1]} fines ${me}`, m => `The bill is ${m[2]}.`],
   [/^You paid (.+) a (.+) fine\.$/, 81, (m, me) => `${m[1]} fines ${me}`, m => `The bill is ${m[2]}.`],
   [/^You bought (.+?) for (\$[\d,.]*\d[kM]?)/, 80, (m, me) => `${me} buys ${m[1]}`, (m, me, s) => cost_(s, m), 1],
-  [/^Price war: (.+) slashed its rates on (.+) for (\d+) weeks/, 78, m => `Price war on ${m[2]}`, m => `${m[1]} cuts its rates for ${m[3]} weeks.`, 1],
+  [/^Price war: (.+) slashed its rates (.+) for (\d+) weeks/, 78, m => `Price war ${m[2]}`, m => `${m[1]} cuts its rates for ${m[3]} weeks.`, 1],
   [/^The court sided with you/, 77, (m, me) => `${me} wins in court`, () => 'The city will not appeal.'],
   [/^The court sided with the city\. You paid a (.+) fine/, 77, (m, me) => `${me} loses in court`, m => `The fine is ${m[1]}.`],
   [/^You sold (.+?) for (\$[\d,.]*\d[kM]?)/, 76, (m, me) => `${me} sells ${m[1]}`, (m, me, s) => cost_(s, m), 1],
   [/^(Meridian|Crownline|Pikestaff|Marrowby) bought (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
   [/^(Meridian) now owns (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
-  [/^(.+) is building (.+) on (.+)\.$/, 72, m => `${m[1]} breaks ground on ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],
+  [/^(.+) is building (.+?) (downtown|(?:on|in|at|by) .+)\.$/, 72, m => `${m[1]} breaks ground ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],
   [/^The economy has settled down/, 71, () => 'The economy settles down', () => 'Travel is back to normal.'],
   [/^The Gulls finished (\d+) and (\d+)/, 70, m => `Gulls finish ${m[1]} and ${m[2]}`, m => +m[1] > +m[2] + 2 ? 'The city is in a good mood.' : 'There is always next season.', 'gulls'],
   [/^(.+) is open for business/, 68, m => `${m[1]} opens its doors`, (m, me, s) => `${where_(s, m[1])}.`, 1],
@@ -44,7 +44,7 @@ const STORY = [
   [/^(.+) closed (.+) to turn it into a (.+)\.$/, 64, m => `${m[1]} closes ${m[2]} for now`, m => `It comes back as a ${m[3]}.`, 2],
   [/^You won (.+) for (\$[\d,.]*\d[kM]?)/, 62, m => `${m[1]} sells for ${m[2]}`, (m, me, s) => `The winning bid came from ${s.founder.n || me}.`],
   [/^Bank rates went (up|down)/, 61, m => `Bank rates go ${m[1]} half a point`, m => m[1] === 'up' ? 'Loans cost more from this week.' : 'Loans cost less from this week.'],
-  [/^(.+) started on (.+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} on ${m[2]}` : `${m[1]} comes to ${m[2]}`, (m, me, s, f) => f.k === 'bad' ? 'Hotels there expect fewer guests.' : 'Hotels there expect a rush.', 'street'],
+  [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => f.k === 'bad' ? 'Hotels there expect fewer guests.' : 'Hotels there expect a rush.', 'street'],
   [/^Quarterly profit was (.+)\. Investors expected (.+)\.$/, 57, (m, me, s, f) => `${me} ${f.k === 'good' ? 'beats' : 'misses'} its target`, m => `Profit was ${m[1]}. Investors expected ${m[2]}.`],
   [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, m => `Sources say about ${m[3]} weeks.`],
   [/^(.+) dropped the (.+) flag/, 52, m => `${m[1]} drops the ${m[2]} name`, () => 'The owner wants out.', 1],
@@ -53,7 +53,7 @@ const STORY = [
   [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, () => 'Bidding is open.'],
   [/^(.+) on (.+) is for sale\.$/, 35, m => `For sale: ${m[1]}`, (m, me, s) => `${where_(s, m[1])}.`, 1]];
 function story(s, f) {
-  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : '', on: pic === 'street' ? D.findIndex(d => d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
+  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
   return null;
 }
 // a week with no big news still has a town in it

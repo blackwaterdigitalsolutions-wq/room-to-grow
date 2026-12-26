@@ -43,6 +43,7 @@ test('bad codes and bad bodies are refused, code itself is never stored', async 
   const e = env();
   assert.equal((await call(e, 'GET', 'nope')).status, 400);
   assert.equal((await call(e, 'PUT', CODE, { base: 'x', data: {} })).status, 400);
+  for (const slots of [undefined, 'x', { 4: { week: 1 } }, { 1: 'junk' }, { 1: { pad: 'x' } }, { 1: null, 2: { week: null } }]) assert.equal((await call(e, 'PUT', CODE, { base: 0, data: { slots } })).status, 400, 'only games are kept');
   await call(e, 'PUT', CODE, { base: 0, data: { slots: {} } });
   assert.equal([...e.DB.rows.keys()].some(k => k.includes('7K2P')), false);
 });

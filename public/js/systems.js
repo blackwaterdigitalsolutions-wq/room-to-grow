@@ -71,7 +71,7 @@ function seedCal(s, i) { for (const w of [3, 9]) { const d = i * 3 + (rnd(s) * 3
 function calendar(s) {
   s.cal = s.cal.filter(e => e.w + e.len > s.week); const far = Math.max(s.week, ...s.cal.map(e => e.w));
   if (s.cal.filter(e => e.w > s.week).length < 5) { const cs = s.cities.length < 3 ? [...s.cities, ...s.cities] : s.cities, d = cs[rnd(s) * cs.length | 0] * 3 + (rnd(s) * 3 | 0), bad = rnd(s) < .24; s.cal.push({ w: Math.max(far + 2 + (rnd(s) * 6 | 0), s.week + 4), d, len: bad ? 3 : 1 + (rnd(s) * 3 | 0), n: bad ? BADN[rnd(s) * 3 | 0] : festIn(s, d), up: bad ? .7 : +(1.35 + rnd(s) * .55).toFixed(2) }); }
-  s.boost = Array(s.towns * 3).fill(1); for (const e of s.cal) { if (e.w <= s.week && s.week < e.w + e.len) s.boost[e.d] *= e.up; if (e.w === s.week && s.cities.includes(Math.floor(e.d / 3))) say(s, `${e.n} started on ${D[e.d].name}.`, e.up > 1 ? 'good' : 'bad'); }
+  s.boost = Array(s.towns * 3).fill(1); for (const e of s.cal) { if (e.w <= s.week && s.week < e.w + e.len) s.boost[e.d] *= e.up; if (e.w === s.week && s.cities.includes(Math.floor(e.d / 3))) say(s, `${e.n} started ${onSt(e.d)}.`, e.up > 1 ? 'good' : 'bad'); }
 }
 // ---------- reviews ----------
 const RV = {
@@ -112,7 +112,7 @@ const TROUBLE = {
   wire: ['The lights at @ flicker when anyone uses a hair dryer. The wiring is not safe.', 'Half of @ went dark at dinner. The old wiring has given up on that side.'],
   boiler: ['The boiler at @ is failing. The showers are cold by seven.', 'The boiler at @ has quit twice this week. Guests are asking about the hot water.'],
   base: ['The foundation is moving under @. A marble rolls across the lobby by itself.', 'The crack in the lobby at @ is wide enough for a coin now.'],
-  damp: ['There is mold in the walls at @. The third floor smells like a wet dog.', 'The mold at @ has reached the breakfast room.'] };
+  damp: ['There is mold in the walls at @. The top floor smells like a wet dog.', 'The mold at @ has reached the breakfast room.'] };
 const EVI = t => EV.findIndex(e => e.t === t);
 const WALT = [
   [s => s.done.includes(0) && s.week > 3, s => s.scen === 'snow' ? '"They tell me you fixed up an inn in the snow. Sensible people buy boats. Watch the rate, kid. An empty room is a banana. It does not keep."' : '"They tell me the Starlite has new carpet. Your aunt picked the old one. She hated it by Tuesday. Watch the rate, kid. An empty room is a banana. It does not keep."'],
@@ -165,7 +165,8 @@ const SCEN = {
 const START = { starlite: 'one tired motel', mess: 'three tired hotels and a pile of debt', snow: 'one small inn in the snow' };
 // Goal hints are written for The Starlite. These are the ones that differ by story.
 function goalHint(s, i) {
-  const h = mine(s)[0];
+  const h = mine(s)[0], busy = (i === 0 || i === 2) && mine(s).find(x => x.work && x.work.k === (i ? 'amen' : 'refresh'));
+  if (busy) return `Work is under way at ${busy.name}, with ${busy.work.w} week${busy.work.w === 1 ? '' : 's'} left. Keep going.`;
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `The bank is backing your first hotel out of town, so you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash.` : `The bank wants ${Math.round(DOWN * 100)}% in cash until the slowdown is over.`} The one that takes the least is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
@@ -181,7 +182,7 @@ function setup(s, scen) {
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
   calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
 }
-function hydrate(s) { if (!(Number.isInteger(s.towns) && s.towns >= BASE && s.towns <= CITY.length)) s.towns = BASE; for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1); for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); for (const h of s.hotels) if (h.look !== undefined && !stylesIn(cityOf(h)).includes(h.look)) delete h.look; if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!Object.hasOwn(MODE, String(s.mode))) s.mode = 'classic'; if (!(Number.isInteger(s.heard) && s.heard >= 0 && s.heard <= PARTS.length)) s.heard = 0; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } capitalStart(s); if (s.towns < CITY.length) { const n = CITY.length - s.towns; allCities(s); hallStart(s); say(s, `${n} more cities are open for business. Find them under Deals.`, 'good'); } moneyStart(s); return s; }
+function hydrate(s) { if (!(Number.isInteger(s.towns) && s.towns >= BASE && s.towns <= CITY.length)) s.towns = BASE; for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1); for (const o of RIV) if (!s.co[o]) s.co[o] = noRival(); lifeStart(s); for (const h of s.hotels) if (h.look !== undefined && !stylesIn(cityOf(h)).includes(h.look)) delete h.look; if (s.ch === undefined) s.ch = 99; s.econ = s.econ || { k: 0, left: 40, v: 1 }; s.bids = s.bids || []; s.notes = s.notes || []; s.cal = s.cal || []; s.qtr = s.qtr || { net: 0, rev: 0, nw: stake({ ...s, notes: s.notes || [] }) }; s.walt = s.walt || []; s.scen = s.scen || 'starlite'; if (!Object.hasOwn(MODE, String(s.mode))) s.mode = 'classic'; if (!(Number.isInteger(s.heard) && s.heard >= 0 && s.heard <= PARTS.length)) s.heard = 0; if (!s.x3) { if (!s.hotels.some(h => h.seller)) s.hotels.forEach(h => { if (h.o === 'ind') meet(s, h); }); if (s.done.some(i => i >= 8) || s.done.length) s.done = s.done.map(i => i >= 8 ? i + 1 : i); if (s.ev) s.ev = null; s.x3 = 1; } capitalStart(s); if (s.towns < CITY.length) { const n = CITY.length - s.towns; allCities(s); hallStart(s); say(s, `${n} more cities are open for business. Find them at the property office, under Cities.`, 'good'); } moneyStart(s); return s; }
 // ---------- badges, kept across games ----------
 const BADGE = [
   ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0) || s.mode === 'tycoon' && best(s, h => h.cond) >= 85], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],

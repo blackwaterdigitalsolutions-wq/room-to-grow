@@ -1,0 +1,13 @@
+// The 3D street saves battery: it holds still when nobody touches it, and the drawn street steps in if the device takes the 3D away.
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+const p = await (await b.newContext({ viewport: { width: 360, height: 640 } })).newPage(); p.setDefaultTimeout(45000); p.on('pageerror', e => errs.push(e.message));
+// 45 seconds becomes 2, and every picture the 3D draws is counted
+await p.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, t === 45e3 ? 2000 : t, ...a); window.drawn = 0; const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArrays']) { const o = P[k]; P[k] = function (...a) { window.drawn++; return o.apply(this, a); }; } });
+await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('rtg-3d', 'on'); }); await p.reload(); await p.click('#title [data-a=play]'); while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click();
+const three = on => p.waitForFunction(on => document.getElementById('city').classList.contains('three') === on, on), moves = async () => { const a = await p.evaluate(() => window.drawn); await p.waitForTimeout(700); return await p.evaluate(() => window.drawn) > a; }, until = async (f, what) => { for (let i = 0; i < 40; i++) if (await f()) return; assert.fail(what); };
+await three(true); await until(moves, 'the street moves'); await until(async () => !await moves(), 'it holds still when left alone');
+await p.mouse.move(100, 300); await p.mouse.move(120, 310); assert.ok(await moves(), 'a touch starts it again'); await until(async () => !await moves(), 'and it rests again');
+await p.evaluate(() => { const g = document.querySelector('#city canvas').getContext('webgl2'); window.ext = g.getExtension('WEBGL_lose_context'); window.ext.loseContext(); }); await three(false); assert.ok(await p.locator('#city > svg').count(), 'the drawn street steps in'); await p.click('#next'); while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click();
+await p.evaluate(() => window.ext.restoreContext()); await three(true); assert.ok(await moves(), 'the 3D comes back'); if (process.env.SHOT) { await p.waitForTimeout(1500); await p.screenshot({ path: process.env.SHOT }); }
+await b.close(); assert.deepEqual(errs, []); console.log('The 3D street rests when left alone and survives losing the graphics.');
