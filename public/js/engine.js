@@ -351,7 +351,7 @@ const EV = [
     c: h => [[`Roll out the welcome for ${usd(h.rooms * 70)}`, s => { pay(s, h.rooms * 70); const g = h.cond > 60; h.rep += g ? 10 : 2; say(s, g ? `${h.name} got a glowing review.` : 'The review liked the staff, not the carpet.', g ? 'good' : ''); }], ['Treat them like anyone', s => { const g = h.cond + h.rep > 125; h.rep += g ? 6 : -6; say(s, g ? `${h.name} got a kind review.` : `${h.name} got a rough review.`, g ? 'good' : 'bad'); }]] },
   { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: h => `A private buyer will pay ${usd(value(h) * 1.12)} for ${h.name}. The bank values it at ${usd(value(h))}.`,
     c: h => [['Sell it', s => { pay(s, -value(h) * 1.12); book(s, 'hotels', Math.round(value(h) * 1.12)); h.o = 'ind'; release(h); h.cool = 26; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
-  { t: 'A big wedding', f: s => pick(s, h => h.t > 1 || h.am.includes('pool')), b: h => `A family wants all of ${h.name} for a wedding weekend. You'd have to move guests who already booked.`,
+  { t: 'A big wedding', f: () => null, b: h => `A family wants all of ${h.name} for a wedding weekend. You'd have to move guests who already booked.`,
     c: h => [[`Host it for ${usd(h.rooms * h.rate * 1.3)}`, s => { pay(s, -h.rooms * h.rate * 1.3); h.rep -= 5; }], ['Honor the bookings', () => { h.rep += 3; }]] },
   { t: 'Film crew in town', f: s => pick(s, h => h.cond > 55), b: h => `A film crew wants to shoot at ${h.name}. It would be noisy, but the place would be on screen.`,
     c: h => [['Let them shoot', () => { h.cond -= 5; h.rep += 8; }], ['Say no', () => { }]] },
@@ -361,7 +361,7 @@ const EV = [
     c: (h, s, x) => [[`Raise their pay to ${usd(s.team[x.r].pay * 1.25)} a week`, s => { s.team[x.r].pay = Math.round(s.team[x.r].pay * 1.25); }], ['Wish them well', s => { say(s, `${s.team[x.r].name} left for ${CO[recruiter(s)] || 'a rival'}.`, 'bad'); s.team[x.r] = null; }]] },
   { t: 'The bank has a deal', f: s => s.co.you.debt > 6e5 && s.base < .08 && !s.fixed && { r: 1 }, b: s => 'Your banker will lower your rate by a quarter point if you pay a fee now. It lasts for the rest of the game.', g: () => true,
     c: (h, s) => { const f = Math.round(s.co.you.debt * .006); return [[`Pay the ${usd(f)} fee`, s => { pay(s, f); s.base -= .0025; s.fixed = 1; }], ['Not now', () => { }]]; } },
-  { t: 'Conference needs a home', f: s => pick(s, h => h.am.includes('conf')), b: h => `A trade group wants ${h.name} for a three-day conference, and might come back every year.`,
+  { t: 'Conference needs a home', f: () => null, b: h => `A trade group wants ${h.name} for a three-day conference, and might come back every year.`,
     c: h => [[`Give them a deal, earn ${usd(h.rooms * 95)}`, s => { pay(s, -h.rooms * 95); h.rep += 5; }], [`Full price, earn ${usd(h.rooms * 170)}`, s => { if (rnd(s) < .55) { pay(s, -h.rooms * 170); say(s, 'The conference paid full price.', 'good'); } else say(s, 'The conference went somewhere cheaper.'); }]] },
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120)}`, s => { pay(s, h.rooms * 120); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
@@ -391,7 +391,7 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
-  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s);
+  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s);
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
@@ -438,7 +438,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }

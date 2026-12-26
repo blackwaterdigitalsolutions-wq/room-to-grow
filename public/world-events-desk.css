@@ -1,0 +1,14 @@
+/* Events desk board on the hotel Run tab. Follows docs/DESIGN.md: boards and awnings, <= 8px corners, light and dark. */
+.desk-list{display:grid;gap:10px}
+.desk-card{border:1.5px solid var(--line);border-left:5px solid var(--money,#b0841a);border-radius:6px;padding:12px;background:light-dark(#fff,#0f272e)}
+.desk-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.desk-top b{font-size:16px}
+.desk-left{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.desk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0;padding:8px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)}
+.desk-stats dt{font-size:12px;color:var(--soft)}
+.desk-stats dd{margin:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.desk-impact{margin:6px 0 10px;font-size:13.5px;line-height:1.35}
+.desk-acts{gap:8px}
+.desk-hist{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}
+.desk-hist p{margin:2px 0}
+@media(max-width:400px){.desk-stats{grid-template-columns:1fr 1fr}.desk-acts button{flex:1}}
