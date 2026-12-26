@@ -1,1 +1,21 @@
-/* The look of one world. Every rule starts with #app[data-world=crew] or a class only it uses. See docs/DESIGN.md */
+/* The staff room: a cork board with papers pinned to it and name badges on lanyards. Only #app[data-world=crew]. See docs/DESIGN.md */
+#app[data-world=crew]{--cork:light-dark(#d0a572,#2e2116);--speck:light-dark(#b98a55,#40301f);--note:light-dark(#fffdf6,#17323a);--pin:#c93a26;--tag:#7b3560}
+#app[data-world=crew] #sheet{background-color:var(--cork);background-image:radial-gradient(circle,var(--speck) 1.3px,transparent 1.8px),radial-gradient(circle,var(--speck) .9px,transparent 1.4px);background-size:23px 19px,13px 17px;background-position:0 0,7px 9px}
+#app[data-world=crew] .board{position:relative;background:var(--note);border-radius:2px;padding-top:26px;box-shadow:0 2px 0 light-dark(#00000026,#00000066);margin-bottom:34px}
+#app[data-world=crew] .board::before{content:'';position:absolute;left:50%;top:-8px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#ff9a85 0 3px,var(--pin) 4px);box-shadow:0 3px 0 -1px #00000040}
+#app[data-world=crew] .board:nth-of-type(even)::before{--pin:#2a55a5;background:radial-gradient(circle at 36% 34%,#a9c4ff 0 3px,var(--pin) 4px)}
+#app[data-world=crew] .board>h3{background:none;color:var(--ink);margin:0 0 16px;padding:0 0 8px;min-height:0;font-size:22px;border-bottom:3px solid light-dark(var(--tag),#d692bb)}#app[data-world=crew] .board>h3::after{display:none}#app[data-world=crew] .board>h3 em{color:var(--soft)}
+/* the manager's badge */
+.idcard{position:relative;display:grid;grid-template-columns:124px minmax(0,1fr);gap:0 16px;border:2px solid light-dark(var(--tag),#d692bb);border-radius:8px;overflow:hidden;margin:20px 0 14px;background:light-dark(#fff,#0f272e)}
+.idtop{grid-column:1/-1;background:#7b3560;color:#fff;font-weight:800;font-size:16px;padding:16px 14px 8px;position:relative;margin-bottom:12px}.idtop::before{content:'';position:absolute;left:50%;top:5px;width:46px;height:7px;margin-left:-23px;border-radius:4px;background:var(--note)}
+.idface{padding:0 0 12px 12px}.idface svg{display:block;width:112px;height:auto;border-radius:4px}.idname{padding:0 12px 12px 0;font-size:15px;line-height:1.35}.idname>b{display:block;font-size:22px;font-weight:800;line-height:1.15}.idname>span:not(.skill){display:block;color:var(--soft)}.idname>.good{color:var(--good)!important}
+.does{margin:0 0 10px}.does div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px dashed var(--line);font-size:15px}.does div:first-child{border-top:0}.does dt{color:var(--soft);flex:none}.does dd{margin:0;font-weight:600;text-align:right}
+#app[data-world=crew] .step{margin-bottom:8px}#app[data-world=crew] .step button{border:2px solid var(--line);background:none}
+/* team leads and people looking for work: smaller badges with a colored edge */
+#app[data-world=crew] .board .exec{border:1.5px solid var(--line);border-left:6px solid light-dark(var(--tag),#d692bb);border-radius:4px;padding:0 12px;margin:0 0 12px;background:light-dark(#fff,#0f272e)}#app[data-world=crew] .board .exec>.item:first-child{border-top:0;padding:12px 0}#app[data-world=crew] .board .exec>:last-child:not(.item){padding-bottom:12px}
+/* what guests say: scores, then comment cards */
+.cats{display:grid;gap:2px}.cat{display:grid;grid-template-columns:minmax(0,1fr) 89px 34px;gap:12px;align-items:center;min-height:40px;font-size:16px;font-weight:600}.cat+.cat{border-top:1px dashed var(--line)}.cat b{text-align:right;font-variant-numeric:tabular-nums}.cat .skill{margin:0}.cat.weak span:first-child,.cat.weak b{color:var(--low)}
+.lift{margin:14px 0 0;padding:12px 14px;border-left:6px solid var(--low);background:light-dark(#fbeee6,#10272e)}.lift p{margin:0;padding:3px 0;font-size:15px}.lift button{margin:4px 0 4px 6px;font-size:15px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:18px}.notes blockquote{margin:0;padding:14px 14px 10px;background:light-dark(#fff3c4,#3c351d);color:light-dark(#3b2f0c,#fff0c2);border-radius:2px;display:flex;flex-direction:column}.notes p{margin:8px 0 12px;font-size:16px;line-height:1.35}.notes footer{margin-top:auto;display:flex;justify-content:space-between;gap:10px;font-size:14px}.notes footer i{font-style:normal;font-weight:700}
+@media(max-width:400px){.idcard{grid-template-columns:100px minmax(0,1fr);gap:0 12px}.idface svg{width:90px}.idname>b{font-size:20px}}
+#app[data-world=crew] .item p b:has(.skill)+br{display:none}
