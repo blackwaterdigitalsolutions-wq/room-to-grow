@@ -322,7 +322,7 @@ function think(s, o, hs, dare) { // look for the next big move
 function rivals(s) {
   for (const o of RIV) {
     const c = s.co[o]; if (c.gone) continue; if (c.cool) c.cool--;
-    const hs = mine(s, o), v = WAYS[o], dare = v.dare * LEVEL[s.level].riv * (1 + 3 * clamp((stake(s) - 4e6) / 6e6, 0, 1)); // they take you more seriously the bigger you are
+    const hs = mine(s, o), v = WAYS[o], dare = v.dare * LEVEL[s.level].riv * (1 + 3 * clamp((stake(s) - 4e6) / 6e6, 0, 1)) * moodDare(s, o); // they take you more seriously the bigger you are
     if (!hs.length) { c.gone = 'closed'; c.plan = null; say(s, `${CO[o]} has closed its doors.`); continue; }
     c.cash += hs.reduce((a, h) => a + h.last, 0) - c.debt * (s.base + .015) / 52 - 1500 - 500 * hs.length;
     const worn = hs.find(h => h.cond < v.worn && !h.work); if (worn && v.loan && ltv(s, o) < v.max - .05) { const n = workCost(s, worn, 'refresh') * .7; c.debt += n; c.cash += n; if (!doWork(s, worn, 'refresh')) { c.debt -= n; c.cash -= n; } } else if (worn && c.cash > workCost(s, worn, 'refresh') + 1e5) doWork(s, worn, 'refresh');
@@ -332,7 +332,7 @@ function rivals(s) {
     } else if (c.cash > 2e6 && rnd(s) < .3) { const p = clamp(c.debt - port(s, o) * .4, 0, c.cash - 15e5); c.debt -= p; c.cash = Math.min(c.cash - p, 3e6); }
     if (rnd(s) < .02 * dare && c.cash > 4e5) { const h = hs[rnd(s) * hs.length | 0], a = Object.keys(AM).find(k => AM[k].t <= h.t && !h.am.includes(k)); if (a) doWork(s, h, 'amen', a); }
     if (c.plan && !planOk(s, o, c.plan)) c.plan = null;
-    if (!c.plan) { const p = !runs_(s, symOf(o)) && think(s, o, hs, dare); if (p) setPlan(s, o, p); }
+    if (!c.plan) { const p = !runs_(s, symOf(o)) && !moodFriendly(s, o) && think(s, o, hs, dare); if (p) setPlan(s, o, p); }
     else if (s.week >= c.plan.at && !(s.talk && s.talk.id === c.plan.h)) { const p = c.plan; c.plan = null; carryOut(s, o, p); }
   }
 }
@@ -390,7 +390,7 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
-  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); hoodWeek(s); brandsWeek(s); brandsWeek(s);
+  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); brandsWeek(s);
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
@@ -437,7 +437,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); hoodStart(s); brandsStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); brandsStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }
