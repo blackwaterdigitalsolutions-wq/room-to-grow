@@ -20,7 +20,9 @@ const block = d => [COL[CITY_COL[d]], ROW(back(d) * 2 + 1)];
 // A hotel keeps its style as it grows, whoever owns it: the one its owner picked (h.look), or the one the city gave it
 const STYLE = { starter: ['motelWorn', 'inn', 'business'], old: ['gatehouse', 'manor', 'grand'], modern: ['designMotel', 'stacked', 'skybridge'], city: ['walkUp', 'corner', 'deco'], resort: ['bungalows', 'palazzo', 'resort'], alpine: ['skiInn', 'lodge', 'summitLodge'] };
 const has = (o, k) => !!o && Object.hasOwn(o, k);
-export const modelOf = (h, c = def) => { const p = c.styles[h.d % 3], k = has(STYLE, h.look) || has(c.hotels, h.look) ? h.look : p[(h.id - 1) % p.length], own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
+export const lookOf = (h, c = def) => { const p = c.styles[h.d % 3]; return has(STYLE, h.look) || has(c.hotels, h.look) ? h.look : p[(h.id - 1) % p.length]; };
+export const lookIn = async (h, c) => lookOf(h, defs[c] || (await import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href)).city); // for a city that may not be on screen
+export const modelOf = (h, c = def) => { const k = lookOf(h, c), own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
 
 const SIN = DIR.y, HALF = Math.SQRT1_2;
 const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m); }); return o; };
