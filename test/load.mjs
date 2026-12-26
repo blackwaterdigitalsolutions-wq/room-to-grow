@@ -4,7 +4,7 @@ const NAMES = 'buildCost,LAND,LANDS,landOf,fits,usd,buyClub,clubPrice,clubWorth,
 // one line for each newer rules file, so branches do not clash
 const MORE = {
   rooms: 'openRooms,roomPull,roomRate,roomWare,roomRep,roomsStart,roomsWeek',
-  extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek',
+  extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek,EXTRA,extrasView,setExtra,setupExtra,extraOn,extraNeeds,extraPrice,extraSteps,extraTake,setupCost,NICKEL',
   promo: 'promoPull,promoCost,promoStart,promoWeek',
   voice: 'billWeek,voiceStart,voiceWeek',
 };

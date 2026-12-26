@@ -525,3 +525,30 @@ The old pre-cap chapter-5 median was week 203. The new week 199 restores
 that pace without restoring inflated collateral. Earlier chapters do not
 change. The appraisal cap stays at 2%. This calibrates Story's finish, not
 the general difficulty targets or the first-deal wait in chapter 1.
+
+## Amenities and extras (#163)
+
+Eight things a hotel can sell on top of the room (`extras.js`). Nothing is on the list until the player
+prices it, and a game that never does plays out to the dollar as before.
+
+How it works: each extra has "included" and three prices. Fewer rooms take it as the price rises. Including
+it lifts reputation and costs money. A price costs a little reputation, and the top one costs four times as much
+as the middle one. Past three prices guests feel nickel and dimed, .8 points for each one more. All of it grows
+with how much that street's guests care, so leisure streets reward free pools and dog beds.
+
+No income is counted twice. The breakfast room, pool, gym and spa have no income of their own in `AM`, only
+guests, and they keep bringing those. The garage does (`AM.park.inc`), so a parking price replaces it.
+
+Ten games (8 steady, 2 roam, to week 110), then two years of the market alone, with the season but no luck,
+events or deals. Profit of the player's healthy hotels against no price list:
+
+| Price list | First quarter | Year 1 | Year 2 |
+|---|---|---|---|
+| Chosen for each hotel | +4.0% | +4.4% | +5.0% |
+| Everything included | -0.3% | +1.3% | +1.2% |
+| Middle price for everything | +2.6% | +0.8% | -0.3% |
+| Top price for everything | -1.4% | -5.1% | -7.5% |
+
+Hotel by hotel, a chosen list adds 1.3% to 11.5%, half of them over 4.5%. The biggest gains are at
+motels that barely made money. A full motel on a business street can get away with high prices longest.
+The bots do not use extras, so the tables above still hold.
