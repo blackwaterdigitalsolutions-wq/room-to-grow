@@ -57,7 +57,7 @@ TABS.raid = U => {
       if (i === 'rbid') { bid[y] = +v; $('rbidlab').textContent = `${v}% of the price`; $('rbidsum').innerHTML = offerSum(s, y); }
     },
     act: {
-      rgo: v => { const [y, who] = v.split(','), f = at / 100; if (tradeGo(U.S, who, y, f)) { at = 0; sfx.deal(); U.goals(); } }, rrun: y => { if (takeControl(U.S, y)) { sfx.win(); U.goals(); } }, rbidgo: y => { const r = dealOffer(U.S, y, offerPct(y) / 100); if (r.ok) sfx.win(); else { U.toast(r.msg); sfx.down(); } U.goals(); },
+      rgo: v => { const [y, who] = v.split(','), f = at / 100; if (tradeGo(U.S, who, y, f)) { at = 0; sfx.deal(); U.goals(); } }, rrun: y => { if (takeControl(U.S, y)) { sfx.win(); U.goals(); } }, rbidgo: y => { const r = dealOffer(U.S, y, offerPct(y) / 100); if (r.ok) { sfx.win(); U.goals(); } else { U.toast(r.msg); sfx.down(); } },
       rrest: y => U.ask(`Buy the rest of ${nameOf(y)}?`, `The company pays ${usd(restCost(U.S, y))}, and your own shares go in with it.`, [['Not now', 'x', ''], ['Buy it', 'rrestok', y]]), rrestok: y => { U.free(); if (buyRest(U.S, y)) { sfx.win(); if (RSYM[y]) U.bought(RSYM[y]); U.goals(); } },
       rsell: y => U.ask(`Sell ${nameOf(y)}?`, `The company gets ${usd(ownWorth(U.S, y))}.`, [['Keep it', 'x', ''], ['Sell it', 'rsellok', y]]), rsellok: y => { U.free(); if (sellOwn(U.S, y)) sfx.deal(); }, rfoe: k => { if (foeMove(U.S, k)) sfx.deal(); },
     } };
