@@ -986,7 +986,7 @@ A signature is a kind, two parts and the materials, made better in tasting round
 - Score: 1, plus up to 2 for suiting your guests (`SIGFIT`), up to 1.2 for materials (`SIGMAT`) and up to 1.2 for the team (`SIGTEAM`), as far as the recipe has got. A first tasting costs 60% of the old price and takes 4 weeks. Each one after costs 20% and takes 2. So three cost and take what one test did before.
 - The best three count, at 0.6% for each point (`SIGPX`). That is the same ceiling of 9% as before, or more with a product lab, also as before.
 - Fine materials cost $0.25 a guest night at a standard hotel and the finest $0.70. The finest pay at grand hotels on dear streets and not at motels.
-- The simulated players who make signatures now pick the parts their guests like best and hold three tastings. 60 games each, wins and busts, before and after. The differences go both ways, so read them as luck:
+- The simulated players who make signatures now pick the parts their guests like best and hold three tastings. 60 games each, wins and busts, before and after:
 
 | Story | Full before | Full now | Chief before | Chief now | Keeper before | Keeper now |
 |---|---|---|---|---|---|---|
@@ -996,5 +996,6 @@ A signature is a kind, two parts and the materials, made better in tasting round
 | Standard, The mess | 78%, 2% | 83%, 2% | 58%, 5% | 62%, 3% | 63%, 2% | 50%, 2% |
 | Standard, First snow | 77%, 3% | 77%, 5% | 77%, 3% | 75%, 3% | 67%, 0% | 68%, 0% |
 
+- The two rows where the keeper fell were run again on 240 games with new seeds. The drops did not show up again: The mess won 68% before and 68% now, Tough 53% before and 55% now, with busts the same within a point. The other rows were only run on 60 games, where a gap of 10 points can be luck.
 - Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
 - Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
