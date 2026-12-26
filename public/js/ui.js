@@ -277,7 +277,7 @@
   }
   // ---------- the ballpark and city hall ----------
   // the scoreboard over center field, then a ticket stub for each share you can buy
-  const stub = () => { const p = clubPrice(S), m = S.me, first = !owns(S, 'team'), pcs = +(shareNext(S) * 100).toFixed(1); return shareNext(S) < 1e-6 ? '' : `<div class="stub"><div><small>${first ? 'Admit one owner' : `You own ${sharePc(S)}`}</small><b>${pcs}% of the Gulls</b><span>${first ? 'It puts you in charge of the coach, the players and the tickets.' : 'Your part of the money grows with it.'}</span></div>${priceBtn(p, 'buything', 'team', m.cash)}</div>`; };
+  const stub = () => { const p = clubPrice(S), m = S.me, first = !owns(S, 'team'), pcs = +(shareNext(S) * 100).toFixed(1); return shareNext(S) < 1e-6 ? '' : `<div class="admit"><div><small>${first ? 'Admit one owner' : `You own ${sharePc(S)}`}</small><b>${pcs}% of the Gulls</b><span>${first ? 'It puts you in charge of the coach, the players and the tickets.' : 'Your part of the money grows with it.'}</span></div>${priceBtn(p, 'buything', 'team', m.cash)}</div>`; };
   const board9 = a => `<div class="score9"><div class="gulls">${thingPic('team', {})}<b>Avalon Gulls</b><span>${inSeason(S) ? 'Season under way' : 'Between seasons'}</span></div><dl>${a.map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
   const pClub = () => ['The Gulls', owns(S, 'team') ? clubHtml() : `${board9([['Club worth', usd(clubWorth(S))], ['Games', GAMES], ['For the title', TITLE + ' wins']])}${sec('street', 'Buy into the club')}<p>Port Avalon's own ball club. A winning team fills hotels in town: ${pc(.02)} more guests for yours with an empty ballpark, ${pc(.06)} with a full one.</p>${stub()}`];
   const pGifts = () => ['Gifts', giftHtml()];
