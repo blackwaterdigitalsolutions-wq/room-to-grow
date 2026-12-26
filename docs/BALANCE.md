@@ -187,6 +187,8 @@ Pine Summit is First snow. Fort Calder, Lake Merrin and Red Mesa are the hard st
 
 The builder plays like steady, and also adds rooms and improves amenities that pay back within about three years.
 
+- Every lot is small, medium or large (LAND and LANDS in engine.js). A small lot holds 60 rooms, a medium one 120 and a large one 400, and only a large one takes a grand hotel. Hotels already bigger than that stay as they are. Building on a small lot is cheaper and on a large lot dearer, by up to a fifth on the dearest streets.
+- Lot sizes change little on the way to $10M. Over 24 four-year Starlite games each, half Standard and half Tough: steady wins 19 against 18 before, builder 12 against 12, person 10 against 10, and the middle results are the same.
 - Extra rooms share the front desk and lobby (SHARED, DRAW and ADD in engine.js). Before that, a wing lost money at 9 hotels in 10. Now it returns over 10% a year at about half of them.
 - The bank counts a new room at 40% of a full one. Without that, building 40 rooms and selling two months later made about $800k.
 - Payback figures include the profit lost while the hotel is closed. A builder who ignored it won 28% of games.
