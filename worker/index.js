@@ -54,24 +54,31 @@ export async function saveSync(req, env) {
   const hash = await codeHash(code);
   if (req.method === 'GET') {
     const row = await env.DB.prepare('SELECT data, updated FROM saves WHERE code_hash = ?').bind(hash).first();
-    return row ? Response.json({ data: JSON.parse(row.data), updated: row.updated }) : new Response('Not found', { status: 404 });
+    return row && row.data !== 'null' ? Response.json({ data: JSON.parse(row.data), updated: row.updated }) : new Response('Not found', { status: 404 });
   }
   if (req.method === 'DELETE') {
-    await env.DB.prepare('DELETE FROM saves WHERE code_hash = ?').bind(hash).run();
+    // Erase the games but retire the hashed code. Even a delayed first write must not revive it.
+    await env.DB.prepare("INSERT INTO saves (code_hash, data, updated) VALUES (?, 'null', ?) ON CONFLICT(code_hash) DO UPDATE SET data = 'null', updated = MAX(saves.updated + 1, excluded.updated) WHERE saves.data <> 'null'").bind(hash, Date.now()).run();
     return new Response(null, { status: 204 });
   }
   if (req.method !== 'PUT') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, PUT, DELETE' } });
   // three ten-year games with hotels in every city come to about 400 KB. The database holds 2 MB in one row
   if (!(Number(req.headers.get('content-length')) <= SAVE_MAX) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
   let b = null; try { b = await req.json(); } catch { /* bad JSON */ }
-  if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isFinite(b.base)) return new Response('Bad request', { status: 400 });
+  if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isSafeInteger(b.base) || b.base < 0) return new Response('Bad request', { status: 400 });
   // only games go in here: up to three slots, each empty or a game with a week
   const slots = b.data.slots, game = s => s === null || s && typeof s === 'object' && Number.isFinite(s.week);
   if (!slots || typeof slots !== 'object' || !Object.keys(slots).every(k => /^[123]$/.test(k) && game(slots[k]))) return new Response('Bad request', { status: 400 });
-  const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
-  if (row && row.updated !== b.base) return Response.json({ updated: row.updated }, { status: 409 });
-  const updated = Date.now();
-  await env.DB.prepare('INSERT INTO saves (code_hash, data, updated) VALUES (?,?,?) ON CONFLICT(code_hash) DO UPDATE SET data = excluded.data, updated = excluded.updated').bind(hash, JSON.stringify(b.data), updated).run();
+  // Never read then write: two devices could pass the same check. Base zero only creates
+  // a new code; a nonzero base only replaces that exact live revision. Deleted codes stay retired.
+  const updated = Math.max(Date.now(), b.base + 1), data = JSON.stringify(b.data);
+  const result = b.base === 0
+    ? await env.DB.prepare('INSERT INTO saves (code_hash, data, updated) VALUES (?,?,?) ON CONFLICT(code_hash) DO NOTHING').bind(hash, data, updated).run()
+    : await env.DB.prepare("UPDATE saves SET data = ?, updated = ? WHERE code_hash = ? AND updated = ? AND data <> 'null'").bind(data, updated, hash, b.base).run();
+  if (!result.meta.changes) {
+    const row = await env.DB.prepare('SELECT updated FROM saves WHERE code_hash = ?').bind(hash).first();
+    return Response.json({ updated: row?.updated ?? 0 }, { status: 409 });
+  }
   return Response.json({ updated });
 }
 
