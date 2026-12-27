@@ -3,7 +3,7 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid var(--line, rgba(0, 0, 0, .14));
   margin: 8px 0 10px;
 }
@@ -19,7 +19,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--card);
   border: 1px solid var(--line, rgba(0, 0, 0, .1));
 }
@@ -32,9 +32,17 @@
 .est-row b {
   font-size: 14px;
 }
-.est-row span.soft {
-  font-size: 12px;
+.est-row .est-gain {
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1.35;
+}
+.est-row span.soft {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.est-list {
+  margin-bottom: 14px;
 }
 .est-act {
   flex-shrink: 0;

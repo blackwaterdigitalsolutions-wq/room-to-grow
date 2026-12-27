@@ -37,6 +37,12 @@ test('operations plants for the season and has the app fixed', () => {
   const s = firm('coo'); for (const k of ['farm', 'app']) { G.startBiz(s, k); s.biz[k].w = 0; s.biz[k].lv = 2; } s.biz.app.down = 4; s.biz.app.crew = 0; for (const h of G.mine(s)) if (!h.am.includes('bfast')) h.am.push('bfast');
   s.week = 52 * 4 + 7; const x = run(s, 'coo', 'side', 4); assert.equal(s.biz.app.crew, 1); assert.ok(s.biz.farm.next === null || G.CROP[s.biz.farm.next].y[1] > 1); assert.ok(x.used.x >= 0);
 });
+test('operations runs the farm store inside the limit, and leaves it to a farm manager', () => {
+  const make = () => { const s = firm('coo'); G.startBiz(s, 'farm'); s.biz.farm.w = 0; s.biz.farm.lv = 2; for (const h of G.mine(s)) h.am = ['bfast', 'dine']; s.week = s.hq.exec.coo.used.w = 52 * 4 + 1; return s; };
+  let s = make(), f = s.biz.farm, x = run(s, 'coo', 'side', 4); assert.ok(G.storeOn(f)); assert.ok(f.breed); assert.ok(x.log.some(l => /farm store/.test(l.t))); const seed = f.next ? 1500 * f.lv : 0; assert.equal(x.used.x, G.breedCost(f, f.breed.k) + seed);
+  s = make(); f = s.biz.farm; s.hq.exec.coo.lim = 0; s.hq.exec.coo.used = { w: s.week, x: 25e4 }; const cash = s.co.you.cash; run(s, 'coo', 'side', 4); assert.equal(f.breed, null); assert.equal(f.next, null); assert.ok(s.co.you.cash >= cash);
+  s = make(); f = s.biz.farm; G.openStore(s); f.boss = 1; const was = JSON.stringify(f); run(s, 'coo', 'side', 4); assert.equal(JSON.stringify(f), was);
+});
 test('marketing books events that pay, turns down the rest, and leaves a manager who has the desk alone', () => {
   const s = firm('cmo'), [a, b] = G.mine(s), o = (id, h, pay, rooms) => ({ id, h: h.id, k: 'conf', tier: 1, who: 'Guild', rooms, days: 2, pay, until: s.week + 9 }); a.occ = b.occ = .5; b.evAuto = true;
   s.desk.offers = [o(1, a, 9000, 5), o(2, a, 10, a.rooms), o(3, b, 9000, 5)]; const c = s.co.you.cash; run(s, 'cmo', 'desk', 1); assert.deepEqual(s.desk.offers.map(x => x.id), [3]); assert.equal(s.co.you.cash - c, 9000);

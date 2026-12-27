@@ -19,10 +19,10 @@ const extras = s => { G.mine(s).forEach(h => { h.surge = 20; }); s.bids.slice().
 // uses the people, side businesses, interiors, salary and market
 const living = s => {
   for (const h of G.mine(s)) { const g = h.gm; if (!g) { const i = s.gms.findIndex(p => p.k >= 3 + h.t && p.pay < h.rooms * 22); if (i >= 0 && s.co.you.cash > 8e4) G.hireGm(s, h, i); } else { if (g.mood < 45) { G.raiseGm(s, h); G.bonusGm(s, h); } if (g.k < 8 && s.co.you.cash > 2e5) G.trainGm(s, h); } }
-  const c = s.co.you; if (G.mine(s).length > 3) for (const k in G.BIZ) if (c.cash > 6e5) G.startBiz(s, k); if (c.cash > 5e5 && G.mine(s).length > 2) G.startSig(s, Object.keys(G.SIG)[s.week % 5]);
+  const c = s.co.you; if (G.mine(s).length > 3) for (const k in G.BIZ) if (c.cash > 6e5) G.startBiz(s, k); if (c.cash > 5e5 && G.mine(s).length > 2) { const w = s.sig.w; if (!w) G.startSig(s, G.sigPlan(s, Object.keys(G.SIG)[s.week % 5])); else if (G.sigReady(s)) w.r < 3 ? G.tasteSig(s) : G.serveSig(s); } // three tastings each, which costs what one test did before
   if (c.cash > 5e5) for (const h of G.mine(s)) if (!h.deco) { G.setDeco(s, h, ['nord', 'sea', 'garden'][G.D[h.d].mix.indexOf(Math.max(...G.D[h.d].mix))]); break; }
   G.setPay(s, s.led && s.led.net > 3e4 ? 3 : s.led && s.led.net > 8e3 ? 2 : 1); if (s.week % 13 === 0 && G.mine(s).length > 3 && c.cash > 8e5) G.dividend(s, Math.min(c.cash * .1, G.divMax(s)));
-  for (const k of ['loft', 'cottage', 'conv', 'sail', 'house', 'chalet', 'pent', 'jet', 'team']) if (s.me.cash > G.THING[k].c * 1.15) G.buyThing(s, k); if (s.me.cash > 6e4 && s.week % 4 === 0) G.trade(s, 'TOWN', s.me.cash * .1); for (const o of s.vc.offers.slice()) if (o.team > 3 && o.idea > 3 && o.ask < s.me.cash * .15) G.backVc(s, o.id); if (s.auc && !s.auc.over && s.auc.price < s.auc.est * .8) G.bidUp(s);
+  for (const k of ['loft', 'cottage', 'conv', 'sail', 'house', 'chalet', 'pent', 'jet', 'team']) if (s.me.cash > G.THING[k].c * 1.15) G.buyThing(s, k); if (s.me.cash > 6e4 && s.week % 4 === 0) G.trade(s, 'TOWN', s.me.cash * .1); for (const o of s.vc.offers.slice()) if (o.team > 3 && o.idea > 3 && o.ask < s.me.cash * .15) G.backVc(s, o.id); if (s.auc && !s.auc.car && !s.auc.over && s.auc.price < s.auc.est * .8) G.bidUp(s);
 };
 // asks the seller to wait for a fifth of the price and borrows the rest: as little cash down as the rules allow
 const credit = s => {
@@ -40,6 +40,11 @@ const office = s => {
 const firstBuy = s => { if (!G.firstDeal(s) || s.week < 9) return; const o = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(G.cityOf(h))).map(h => ({ h, n: G.lowest(s, h) + .06 })).filter(x => x.n < 1.3 && G.noi(x.h) / G.value(x.h) > .05).map(x => ({ ...x, cash: G.plan(s, x.h, x.n, {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0]; if (o && o.cash < s.co.you.cash - 4e4) G.offer(s, o.h, o.n, 1); };
 // the next step of a landmark, once the company keeps a cushion after paying for it
 const landmark = s => { for (const c of s.cities) { if (!G.markWhy(s, c) && s.co.you.cash > G.markCost(c, G.markAt(s, c).st) * 1.3 + 2e5) G.markStart(s, c); if (G.markFound(s, c)) { const m = [0, 1, 2].reduce((a, i) => a + G.D[c * 3 + i].mix[1] - G.D[c * 3 + i].mix[0], 0); G.markAd(s, c, m > 0); } } };
+const far = (s, only) => {
+  const c = s.co.you; for (const k of G.DESTKEYS) if (G.destAt(s, k) && G.destAt(s, k).fix) G.destMend(s, k); if (!s.dest.on) return;
+  const at = G.destSite(s), free = G.DESTKEYS.filter(k => (!only || k === only) && !G.destAt(s, k)).sort((a, b) => G.destYear(s, b, []) / G.DEST[b].cost - G.destYear(s, a, []) / G.DEST[a].cost), k = at || free[0]; if (!k) return;
+  const v = G.destView(s, k), i = v.st, o = v.stages[i].o.map((x, j) => [x.year - x.cost * .13, j]).sort((a, b) => b[0] - a[0])[0][1]; if (!G.destWhy(s, k, o) && c.cash > v.stages[i].o[o].cost * 1.15 + 5e5) G.destStart_(s, k, o);
+};
 export const bots = {
   idle: () => { }, tidy: care,
   steady: s => { care(s); firstBuy(s); amenities(s); extras(s); buy(s, .5, 15e4, true); team(s); brand(s); },
@@ -66,6 +71,8 @@ export const bots = {
   },
   // full, plus a landmark whenever there is cash to spare for one, with every secret advertised where guests come for fun
   keeper: s => { bots.full(s); landmark(s); },
+  // full, plus the far places of destinations.js: the one that would earn most on its price, a stage whenever a cushion is left, and repairs at once
+  settler: s => { bots.full(s); far(s); },
   reckless: s => { care(s); buy(s, 1, 5e4); },
   // reckless, and spends a line of credit to its limit as well
   maxed: s => { if (!s.cl) G.openCredit(s); else { G.raiseCredit(s); if (s.co.you.cash < 3e5) G.drawCredit(s, G.creditFree(s)); } bots.reckless(s); },
@@ -73,8 +80,10 @@ export const bots = {
   // steady, plus better amenities and extra rooms that pay back within about three years, rooms only once there are three hotels
   builder: s => { bots.steady(s); if (s.week % 4) return; for (const h of G.mine(s)) { if (h.work || h.cond < 55) continue; const o = [...h.am.filter(k => G.amUp(h, k) === 1).map(k => ['better', k]), ['wing', 10], ['wing', 20], ['wing', 40]].map(([k, a]) => [k, a, G.workGain(s, h, k, a) * 52 / G.workBill(s, h, k, a)]).filter(x => x[2] > (x[0] === 'better' ? .4 : .3) && (x[0] === 'better' || G.mine(s).length > 2) && s.co.you.cash > G.workCost(s, h, x[0], x[1]) + 1e5).sort((a, b) => b[2] - a[2])[0]; if (o) G.doWork(s, h, o[0], o[1]); } },
   everything: s => { care(s); amenities(s); credit(s); buy(s, 1, 9e4); team(s); brand(s); extras(s); if (G.canList(s)) G.goPublic(s, .25); for (const o of G.RIV) if (!s.co[o].gone && !s.co[o].cool) { const q = G.groupNeed(s, o) + .01, p = G.takePlan(s, o, q); if (p.cash < s.co.you.cash - 2e5) G.takeover(s, o, q); } } };
-export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2, mode, at) {
-  const s = G.newGame(seed, level, story, n, mode, at); let win = 0, nw4 = null;
+export function run(bot, seed, level = 'normal', story = 'starlite', weeks = 260, watch, n = 2, mode, at, funds) {
+  const s = G.newGame(seed, level, story, n, mode, at, funds); let win = 0, nw4 = null;
   for (let w = 0; w < weeks; w++) { bots[bot](s); G.step(s); s.report = null; if (s.ev) G.resolve(s, Math.min(G.evView(s).c.length - 1, G.rnd(s) < .6 || G.evView(s).t === 'An offer for everything' ? 0 : 1)); if (watch) watch(s); if (w === 206) nw4 = G.stake(s); if (s.over === 'win') win = s.week; if (s.over === 'win' || s.over === 'time') s.over = null; if (s.over) break; }
   return { s, win, bust: s.over === 'bust', worth: nw4 ?? G.stake(s) };
 }
+// for tests of one far place on its own
+export const settle = far;

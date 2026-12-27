@@ -200,7 +200,7 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 /* ---------- audit fixes ---------- */
 #goal[hidden]{display:none}#app.intro #show,#app.intro .plane{display:none}a{color:inherit}
 .card{margin:0;width:100%;padding:12px 0}.cards{margin-top:18px}@media(hover:hover){.card:hover{box-shadow:-8px 0 0 var(--zone),8px 0 0 var(--zone)}}
-.seg.two{gap:9px;margin-top:9px}.pick+.item,.seg+.item{margin-top:14px}.nb{white-space:nowrap}
+.seg.two{gap:9px;margin-top:9px}.seg.cash{grid-auto-flow:row;grid-template-columns:1fr 1fr}dialog #cashh{margin:12px 0 8px}dialog .seg.cash~p{margin-top:12px}.pick+.item,.seg+.item{margin-top:14px}.nb{white-space:nowrap}
 .ledger .lab b,.goalrow .lab>b{flex:none}
 .ratehead{margin-bottom:4px}.ratehead label{display:block;font-size:24px;font-weight:800;line-height:1.2}.ratehead b{display:block;font-weight:400;color:var(--soft)}.ratehead b::first-letter{text-transform:uppercase}
 .item.wide{display:block}.item.wide .col2{flex-direction:row;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}

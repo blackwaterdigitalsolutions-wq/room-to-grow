@@ -3,8 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const copy = o => JSON.parse(JSON.stringify(o)), near = (a, b, d, m = '') => assert.ok(Math.abs(a - b) <= d, `${m} ${a} is not near ${b}`), avg = c => c.pl.reduce((a, p) => a + p.k, 0) / 6;
 // week 150 is between seasons, week 128 is in the middle of one
 const club = (o = {}) => { const s = ready({ seed: 11, week: 150, ...o }); s.me.cash = 1e9; assert.ok(G.buyClub(s)); return s; }, weeks = (s, n) => { for (let i = 0; i < n; i++) { s.week++; G.clubWeek(s); } };
-test('the first share brings six players, one for each position, and three offers for each', () => {
-  const s = club(), v = G.playersView(s); assert.deepEqual(v.list.map(p => p.pos), G.POS); assert.equal(v.gm, true); assert.ok(v.open); assert.ok(v.list.every(p => p.offers.length === 3)); const names = v.list.flatMap(p => [p.name, ...p.offers.map(o => o.b.name)]); assert.equal(new Set(names).size, names.length, 'nobody shares a name'); assert.equal(G.clubOdds(s), .53); assert.equal(G.squadCost(s.me.club), 0);
+test('the first share brings six players, one for each position, and five offers for each: a youngster and a star who are free, and one from each other club', () => {
+  const s = club(), v = G.playersView(s); assert.deepEqual(v.list.map(p => p.pos), G.SPORT.base.pos); assert.equal(v.gm, true); assert.ok(v.open); assert.ok(v.list.every(p => p.offers.length === 5 && p.offers.filter(o => o.from).length === 3)); const names = v.list.flatMap(p => [p.name, ...p.offers.map(o => o.b.name)]); assert.equal(new Set(names).size, names.length, 'nobody shares a name');
   const p = club({ week: 128 }); assert.equal(G.playersView(p).open, false); assert.ok(G.playersView(p).list.every(p => p.offers.length === 0));
 });
 test('an older club keeps its odds and its wage bill, whatever its squad level was', () => {
@@ -20,9 +20,9 @@ test('a save without a club gets no players, and a broken lineup is replaced', (
   const m = copy(club()); m.me.club.mk[2][0].name = '<b>'; m.me.club.log = [{ w: 1, in: '<b>', out: 'x' }, 7]; const s = G.migrate(m); assert.ok(G.playersView(s).list.every(p => p.offers.every(o => !/</.test(o.b.name)))); assert.deepEqual(s.me.club.log, []);
 });
 test('a swap costs what it says, does what it says, and waits for the end of the season', () => {
-  const s = club(); G.setClubGm(s, 0); const o = G.playersView(s).list[0].offers[2], cash = s.me.cash, odds = G.clubOdds(s), pay = G.squadCost(s.me.club); assert.equal(o.b.k > o.a.k, true); assert.ok(G.swapPlayer(s, 0, 2));
-  assert.equal(s.me.cash, cash - o.cost); near((G.clubOdds(s) - odds) * 27, o.wins, .06); near((G.squadCost(s.me.club) - pay) / .032 * 52 * G.clubOwn(s), o.pay, 100); assert.equal(s.me.club.pl[0].name, o.b.name); assert.equal(s.me.club.mk[0].length, 2); assert.match(s.feed.map(f => f.t).join(' '), new RegExp(`signed ${o.b.name}`));
-  for (const [i, j] of [[0, 9], [9, 0], [-1, 0], [0, 'x']]) assert.equal(G.swapPlayer(s, i, j), false); s.me.cash = -1e9; assert.equal(G.swapPlayer(s, 1, 2), false, 'no money'); s.me.cash = 1e9; s.week = 160; const back = copy(s.me.club); assert.ok(G.playersView(s).open === (160 % 52 <= 12)); s.week = 180; assert.equal(G.swapPlayer(s, 1, 1), false, 'the season is on'); assert.deepEqual(s.me.club, back);
+  const s = club(); G.setClubGm(s, 0); const o = G.playersView(s).list[0].offers.find(o => o.j === 1), cash = s.me.cash, odds = G.clubP(s, 'team'), pay = G.squadCost(s.me.club); assert.equal(o.b.name, s.me.club.mk[0][1].name); assert.ok(G.swapPlayer(s, 0, 1));
+  assert.equal(s.me.cash, cash - o.cost); near((G.clubP(s, 'team') - odds) * 27, o.wins, .06); near((G.squadCost(s.me.club) - pay) / .032 * 52 * G.clubOwn(s), o.pay, 100); assert.equal(s.me.club.pl[0].name, o.b.name); assert.equal(s.me.club.mk[0].length, 1); assert.match(s.feed.map(f => f.t).join(' '), new RegExp(`signed ${o.b.name}`));
+  for (const [i, j] of [[0, 9], [9, 0], [-1, 0], [0, 'x'], [0, 'team'], [0, 'stag']]) assert.equal(G.swapPlayer(s, i, j), false); s.me.cash = -1e9; assert.equal(G.swapPlayer(s, 1, 1), false, 'no money'); s.me.cash = 1e9; s.week = 160; const back = copy(s.me.club); assert.ok(G.playersView(s).open === (160 % 52 <= 12)); s.week = 180; assert.equal(G.swapPlayer(s, 1, 1), false, 'the season is on'); assert.deepEqual(s.me.club, back);
   delete s.me.things.team; assert.equal(G.raisePlayer(s, 0), false); assert.equal(G.setClubGm(s, 1), false);
 });
 test('swapping back and forth never makes money', () => { for (let k = 2; k <= 9; k++) for (const age of [19, 25, 31, 36]) { const f = G.plFee({ k, age }); assert.ok(f > 0 && f * G.PLBUY > f * G.PLSELL); } });
@@ -39,7 +39,7 @@ test('the general manager keeps the team near what you asked for, with fair pay,
   const poor = club(); G.setClub(poor, 'squad', 2); poor.me.cash = 1e5; for (let i = 0; i < 10; i++) { const cash = poor.me.cash, n = poor.me.club.pl.map(p => p.name).join(); G.playersWeek(poor); if (poor.me.club.pl.map(p => p.name).join() !== n) assert.ok(cash - poor.me.cash <= cash * .05 + 1); }
 });
 test('players roll dice of their own, so the same game goes on around them', () => {
-  const a = club(), b = club(); G.setClubGm(b, 0); G.swapPlayer(b, 0, 2); G.swapPlayer(b, 3, 0); weeks(a, 60); weeks(b, 60); assert.equal(a.seed, b.seed);
+  const a = club(), b = club(); G.setClubGm(b, 0); G.swapPlayer(b, 0, 1); G.swapPlayer(b, 3, 'dock'); weeks(a, 60); weeks(b, 60); assert.equal(a.seed, b.seed);
   const c = ready({ seed: 9 }), d = copy(c); d.me.club = undefined; const e = G.migrate(d); for (let i = 0; i < 60; i++) for (const s of [c, e]) { s.ev = null; G.step(s); } assert.equal(G.stake(c), G.stake(e)); assert.equal(c.seed, e.seed);
 });
 test('selling the club lets everybody go', () => { const s = club(); G.sellThing(s, 'team'); assert.equal(s.me.club.pl, null); assert.deepEqual(G.playersView(s).list, []); G.clubWeek(s); });

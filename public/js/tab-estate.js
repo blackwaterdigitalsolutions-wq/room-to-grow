@@ -1,7 +1,7 @@
 // Room to Grow: Your estate cutaway view (#215). Drawing only: rules live in estate.js.
 // Echoes the hotel interior cutaway style with warm walls, timber floors, rugs, frames, and your real cars, craft and art.
 TABS.estate = U => {
-  const { sec, btn, usd, wks, figs } = U;
+  const { sec, btn, priceBtn, usd, wks, figs } = U;
   const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/[<>"']/g, '');
 
   const box = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
@@ -10,7 +10,8 @@ TABS.estate = U => {
     const badge = wLeft > 0 ? `<rect x="${x + w - 62}" y="${y + 4}" width="58" height="12" rx="3" fill="#b86b24"/><text x="${x + w - 33}" y="${y + 13}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">BUILDING</text>` : '';
     return `<g>${box(x, y, w, h, wall)}${box(x, y + h - 18, w, 18, floor)}<path d="M${x} ${y + h - 18}h${w}" stroke="#6b4a33" stroke-width="1.5"/>` +
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#3b2f26" stroke-width="2.5"/>` +
-      `<text x="${x + 6}" y="${y + 13}" font-size="8.5" font-weight="800" fill="#2d2620">${esc(label)}</text>${badge}</g>`;
+      // the sky outside changes with the time of day, so a label out there gets a plate of its own
+      (wall.startsWith('var(') ? box(x + 3, y + 4, label.length * 4.7 + 6, 13, '#fff6e0', 'rx="2"') : '') + `<text x="${x + 6}" y="${y + 13}" font-size="8.5" font-weight="800" fill="#2d2620">${esc(label)}</text>${badge}</g>`;
   };
 
   const drawHall = (x, y, w, h, r, S) => {
@@ -55,39 +56,24 @@ TABS.estate = U => {
 
   const drawGarage = (x, y, w, h, r) => {
     let g = roomShell(x, y, w, h, '#d7dde0', '#737d82', 'Garage', r.doneLv, r.w);
-    const bays = Math.max(2, r.cap || 2), show = Math.min(bays, 4);
-    const gap = Math.floor((w - 16) / show);
-    for (let i = 0; i < show; i++) {
-      const bx = x + 8 + i * gap, k = r.items[i];
-      g += `<rect x="${bx + 2}" y="${y + 22}" width="${gap - 6}" height="${h - 42}" fill="none" stroke="#9aa5aa" stroke-width="1" stroke-dasharray="3 2" rx="2"/>`;
-      if (k && AUTO[k]) {
-        g += `<g transform="translate(${bx + Math.max(2, (gap - 66) / 2)} ${y + h - 42}) scale(.72)">${AUTO[k]()}</g>`;
-      } else {
-        g += `<text x="${bx + gap / 2 - 1}" y="${y + h - 32}" text-anchor="middle" font-size="7" fill="#5e686d">Empty bay</text>`;
-      }
-    }
-    if (r.items.length > show) {
-      g += `<text x="${x + w - 8}" y="${y + 13}" text-anchor="end" font-size="7.5" font-weight="700" fill="#2d2620">+${r.items.length - show} more</text>`;
+    // one row of bays, then a second floor of them, so a parked car keeps to its own bay
+    const bays = r.cap || 2, rows = bays > 2 ? 2 : 1, cols = bays / rows, bw = (w - 12) / cols, bh = (h - 22) / rows, z = Math.min(.8, (bw - 8) / 82, (bh - 5) / 51);
+    for (let i = 0; i < bays; i++) {
+      const bx = x + 6 + (i % cols) * bw, by = y + 18 + Math.floor(i / cols) * bh, k = r.items[i];
+      g += box(bx, by + bh - 3, bw, 2, '#9aa5aa');
+      if (k) g += `<g class="est-car" data-k="${k}" transform="translate(${aNum(bx + (bw - 82 * z) / 2)} ${aNum(by + bh - 3 - 44 * z)}) scale(${aNum(z)})">${AUTO[k]()}</g>`;
+      else g += box(bx + 3, by + 3, bw - 6, bh - 8, 'none', 'stroke="#9aa5aa" stroke-dasharray="3 2" rx="2"');
     }
     return g;
   };
 
   const drawGallery = (x, y, w, h, r) => {
     let g = roomShell(x, y, w, h, '#f4efe6', '#8d6642', 'Gallery', r.doneLv, r.w);
-    const slots = Math.min(4, Math.max(2, r.cap || 4));
-    const sw = Math.floor((w - 20) / slots);
+    const slots = r.cap || 4, rows = slots > 4 ? 2 : 1, cols = slots / rows, sw = (w - 14) / cols, sh = (h - 38) / rows;
     for (let i = 0; i < slots; i++) {
-      const fx = x + 10 + i * sw, fy = y + 24, fw = sw - 8, fh = 42, a = r.items[i];
-      if (a) {
-        g += box(fx, fy, fw, fh, '#b98f3c', 'rx="1"') + box(fx + 3, fy + 3, fw - 6, fh - 6, '#fff');
-        g += `<svg x="${fx + 3}" y="${fy + 3}" width="${fw - 6}" height="${fh - 6}" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid slice">${piece(a)}</svg>`;
-      } else {
-        g += `<rect x="${fx + 2}" y="${fy + 2}" width="${fw - 4}" height="${fh - 4}" fill="none" stroke="#c7b89c" stroke-width="1" stroke-dasharray="3 2" rx="2"/>`;
-        g += `<text x="${fx + fw / 2}" y="${fy + fh / 2 + 3}" text-anchor="middle" font-size="7" fill="#8b7d65">Open wall</text>`;
-      }
-    }
-    if (r.items.length > slots) {
-      g += `<text x="${x + w - 8}" y="${y + 13}" text-anchor="end" font-size="7.5" font-weight="700" fill="#2d2620">+${r.items.length - slots} more</text>`;
+      const fx = aNum(x + 9 + (i % cols) * sw), fy = aNum(y + 19 + Math.floor(i / cols) * sh), fw = aNum(sw - 4), fh = aNum(sh - 4), a = r.items[i];
+      if (a) g += box(fx, fy, fw, fh, '#b98f3c', 'rx="1"') + box(fx + 2, fy + 2, fw - 4, fh - 4, '#fff') + `<svg class="est-art" x="${fx + 2}" y="${fy + 2}" width="${fw - 4}" height="${fh - 4}" viewBox="0 0 120 100" preserveAspectRatio="xMidYMid slice">${piece(a)}</svg>`;
+      else g += box(fx + 1, fy + 1, fw - 2, fh - 2, 'none', 'stroke="#c7b89c" stroke-dasharray="3 2" rx="2"');
     }
     return g;
   };
@@ -150,32 +136,21 @@ TABS.estate = U => {
     return `<svg class="est-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(v.name)} cutaway">${body}</svg>`;
   };
 
+  const WHAT = { garage: ['car', 'cars'], gallery: ['piece', 'pieces'], deck: ['boat or jet', 'boats and jet'] };
+  // what is on show, and what waits for a bigger room
+  const shows = r => { if (!r.cap) return ''; const [one, many] = WHAT[r.k], n = r.items.length; return r.owned > n ? ` ${r.k === 'garage' ? `Your ${n} dearest cars are` : `The first ${n} ${n === 1 ? one : many} ${n === 1 ? 'is' : 'are'}`} on show. ${r.next ? 'A bigger room fits more.' : `The other ${r.owned - n} ${r.owned - n === 1 ? 'is' : 'are'} in storage.`}` : ` Holds ${r.cap}, and ${n || 'none'} in it now.`; };
+  // what the next level changes, in the rules' own numbers
+  const adds = r => { const a = r.gain, more = [a.fame ? `${aNum(a.fame)} fame` : '', a.cap ? `room for ${a.cap}${r.cap ? ' more' : ''}` : ''].filter(Boolean).join(' and '); return `<span class="est-gain">${r.next === 1 ? 'Building it' : `Level ${r.next}`} takes ${wks(r.weeks)}${more ? `, adds ${more}` : ''}, and costs ${usd(a.up)} more a week to keep.${a.fame ? '' : ' The house already has all the fame a house can bring.'}</span>`; };
   const roomRow = r => {
-    const status = r.w > 0
-      ? `<span class="soft">Builders in (${wks(r.w)})</span>`
-      : r.lv >= 3
-        ? '<span class="good">Max level</span>'
-        : btn(r.lv === 0 ? `Build, ${usd(r.cost)}` : `Level ${r.next}, ${usd(r.cost)}`, 'estbuild', r.k, !!r.why);
-    const detail = r.cap && r.doneLv > 0
-      ? ` Shows ${r.items.length} of ${r.cap}.`
-      : '';
-    const stats = r.doneLv > 0
-      ? ` Level ${r.doneLv}, +${r.fame} fame, ${usd(r.up)}/wk upkeep.`
-      : '';
-    return `<div class="est-row"><div><b>${esc(r.n)}</b><span class="soft">${esc(r.d)}${detail}${stats}</span></div><div class="est-act">${status}</div></div>`;
+    const act = r.w > 0 ? `<span class="soft">Builders are in for ${wks(r.w)}</span>` : r.next ? priceBtn(r.cost, 'estbuild', r.k, U.S.me.cash, false, r.next === 1 ? 'Build' : `Level ${r.next}`) : '<span class="good">Finished</span>';
+    const now = r.doneLv ? ` Level ${r.doneLv}, ${usd(r.up)} a week in upkeep.` : '';
+    return `<div class="est-row"><div><b>${r.n}</b><span class="soft">${r.d}${shows(r)}${now}</span>${r.next && !r.w ? adds(r) : ''}</div><div class="est-act">${act}</div></div>`;
   };
 
   const html = () => {
     const S = U.S, v = estateView(S);
-    if (!v.on) {
-      return `${sec('home', 'Your estate', usd(v.land))}<p class="soft">Buy hillside land with your personal cash and build a mansion room by room. Shows your cars, art, boats and jet.</p>${btn(`Buy estate land, ${usd(v.land)}`, 'estbuy', '', !v.canBuy)}`;
-    }
-    const showFigs = figs([
-      ['Estate value', usd(v.worth)],
-      ['Fame', '+' + v.fame],
-      ['Upkeep', usd(v.upkeep) + '/wk'],
-    ]);
-    return `${sec('home', v.name, `${usd(v.worth)}`)}${mansionSvg(v, S)}${showFigs}<p class="soft hint">Cars park in the garage, art hangs in the gallery, and boats and the jet rest at the boathouse. Selling an item removes it from the house.</p><div class="est-list">${v.rooms.map(roomRow).join('')}</div>`;
+    if (!v.on) return `${sec('build', 'Your estate', 'Not started')}<p class="soft">Buy land on the hill with your own cash and build a mansion room by room. It shows the cars, art, boats and jet you own.</p>${priceBtn(v.land, 'estbuy', '', S.me.cash, false, 'Buy the land')}`;
+    return `${sec('build', v.name, `Worth ${usd(v.worth)}`)}${mansionSvg(v, S)}${figs([['Fame', '+' + aNum(v.fame)], ['Upkeep a week', usd(v.upkeep)]])}<div class="est-list">${v.rooms.map(roomRow).join('')}</div><label for="estname">Name of the house</label><div class="row"><input type="text" id="estname" maxlength="${ESTATE_NAME_LEN}" autocomplete="off" value="${esc(v.name)}">${btn('Rename', 'estname')}</div>`;
   };
 
   return {
@@ -185,9 +160,10 @@ TABS.estate = U => {
         if (buyEstate(U.S)) {
           U.S.fresh = [];
           U.sfx.deal();
-          U.banner('Your estate', 'The main hall is ready. Build more rooms whenever you like.');
+          U.toast('The land is yours, and the main hall is ready.');
         }
       },
+      estname: () => { const e = document.getElementById('estname'); if (e) setEstateName(U.S, e.value); },
       estbuild: k => {
         if (buildEstateRoom(U.S, k)) {
           U.S.fresh = [];

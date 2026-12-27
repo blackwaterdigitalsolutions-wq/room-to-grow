@@ -384,6 +384,8 @@ function signArt(f, name) {
 // the picture in the paper: one hotel with the rest of its street around it, or whatever the story is about
 function paperPic(s, x) {
   const back = (l, w) => R(l, 0, w, 620, 'var(--s2)'), wrap = (l, t, w, body, label) => `<svg viewBox="${aNum(l)} ${aNum(t)} ${aNum(w)} ${aNum(w * .5)}" role="img" aria-label="${label}">${body}</svg>`;
+  if (x.pic === 'hoop') return [wrap(-20, -6, 120, aArena(), 'The arena'), 'The arena'];
+  if (x.pic === 'foot') return [wrap(-20, -4, 120, aPitch(), 'The stadium'), 'The stadium'];
   if (x.pic === 'gulls') return [wrap(-20, -4, 120, aStadium(), 'The ballpark'), 'The ballpark'];
   if (x.gift) return [wrap(130, 305, 268, back(100, 330) + P('M100 430q160-40 330 0v60H100z', 'var(--h1)') + giftArt(x.gift, giftName(s, x.gift), 264), giftName(s, x.gift)), ''];
   const h = s.hotels.find(h => h.id === x.id) || (x.on >= 0 && s.hotels.find(h => h.d === x.on)) || mine(s)[0] || s.hotels[0], pic = q => q.work && q.work.k === 'build' ? aBuild(q, slotX(q)) : tower(q, false), me = pic(h), H = 522 - me.top + 14, w = Math.max(230, H * 2), cx = slotX(h) + 46;

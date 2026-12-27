@@ -24,7 +24,8 @@ const estateCap = (s, k) => { const spec = ESTATE_ROOMS[k], lv = estateDoneLv(s,
 
 function estateCars(s) {
   if (!s || !s.me || !s.me.things) return [];
-  return ['gt', 'conv', 'coupe', 'truck'].filter(k => owns(s, k));
+  // every car in the game, so a new one never has to be added here. The dearest get the bays first
+  return Object.keys(THING).filter(k => THING[k].cat === 'car' && owns(s, k)).sort((a, b) => THING[b].c - THING[a].c);
 }
 
 function estateCraft(s) {
@@ -37,14 +38,9 @@ function estateArt(s) {
   return s.me.art;
 }
 
-function estateShown(s, k) {
-  const cap = estateCap(s, k);
-  if (!cap) return [];
-  if (k === 'garage') return estateCars(s).slice(0, cap);
-  if (k === 'gallery') return estateArt(s).slice(0, cap);
-  if (k === 'deck') return estateCraft(s).slice(0, cap);
-  return [];
-}
+// everything you own that belongs in a room. A room shows as much of it as its level has space for, see estateShown
+const estateOwned = (s, k) => k === 'garage' ? estateCars(s) : k === 'gallery' ? estateArt(s) : k === 'deck' ? estateCraft(s) : [];
+const estateShown = (s, k) => estateOwned(s, k).slice(0, estateCap(s, k));
 
 function estateUpkeep(s) {
   if (!estateOn(s)) return 0;
@@ -74,6 +70,14 @@ function estateFame(s) {
     if (lv > 0) f += ESTATE_ROOMS[k].f[lv - 1];
   }
   return Math.min(ESTATE_FAME_MAX, f);
+}
+
+// what the next level changes: fame (a house stops at ESTATE_FAME_MAX), weekly upkeep and how many more things fit
+function estateGain(s, k) {
+  const spec = ESTATE_ROOMS[k], next = estateNextLv(s, k), at = (a, lv) => lv > 0 ? a[lv - 1] : 0;
+  if (!estateOn(s) || next > 3) return null;
+  const all = ESTATE_ORDER.reduce((n, r) => n + at(ESTATE_ROOMS[r].f, estateDoneLv(s, r)), 0), up = a => at(a, next) - at(a, estateDoneLv(s, k));
+  return { fame: Math.min(ESTATE_FAME_MAX, all + up(spec.f)) - Math.min(ESTATE_FAME_MAX, all), up: up(spec.up), cap: spec.cap ? up(spec.cap) : 0 };
 }
 
 function estateBuyWhy(s) {
@@ -165,6 +169,8 @@ function estateView(s) {
       fame: doneLv > 0 ? spec.f[doneLv - 1] : 0,
       cap,
       items,
+      owned: estateOwned(s, k).length,
+      gain: estateGain(s, k),
       next,
       cost: next ? spec.c[next - 1] : 0,
       weeks: next ? spec.w[next - 1] : 0,

@@ -1,0 +1,29 @@
+// Your estate, on your own page: buy the land, build a room, see what you own in the right room, sell a car out of it and name the house. Needs Chrome and a running "npm run dev".
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], shots = process.env.SHOT;
+const base = () => { const s = ready({ seed: 7, week: 160, hotels: 3, cash: 1e7, debt: 0 }); G.setFounder(s, { n: 'Nora Marsh', co: 'Harborline' }); Object.assign(s, { fresh: [], ev: null, report: null }); return s; };
+// before the land: one dollar short, so the price says so
+const bare = base(); bare.me.cash = G.ESTATE_LAND - 5e5;
+// a house part of the way: six cars for four bays, one of them from the auction house, and builders at the boathouse
+const big = base(); big.me.cash = 2e8; G.buyEstate(big);
+for (const [k, lv] of [['wing', 2], ['garage', 2], ['gallery', 2], ['garden', 1], ['deck', 1]]) for (let i = 0; i < lv; i++) { G.buildEstateRoom(big, k); while (big.estate.rooms[k].w) G.estateWeek(big); }
+for (const k of ['moth', 'limo', 'gt', 'wagon', 'bubble', 'truck', 'yacht']) big.me.things[k] = { w: 150 };
+big.me.art = ['paint', 'paint', 'paint', 'sculpt', 'clock'].map((k, i) => ({ n: 'Lot ' + i, k, val: 1e5, paid: 8e4, seed: i + 3 })); G.buildEstateRoom(big, 'deck'); big.me.cash = 3e6; big.fresh = [];
+for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark'], [740, 360, 'dark']]) {
+  const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width, height }, colorScheme, deviceScaleFactor: shots ? 2 : 1 })).newPage(), at = `${width}-${colorScheme}`; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), you = async s => { await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.setItem('rtg-3d', 'off'); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=you]'); };
+  const ok = () => p.evaluate(() => { const y = document.querySelector('#body'); return y.scrollWidth <= y.clientWidth + 1 && [...document.querySelectorAll('.est-act button, [data-a=estbuy], [data-a=estname]')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.right <= innerWidth; }); });
+  const land = p.locator('[data-a=estbuy]'), cars = () => p.locator('.est-car').evaluateAll(l => l.map(e => e.dataset.k));
+  await you(bare); assert.ok(await land.isDisabled()); assert.match(await land.innerText(), /\$500k short/); assert.ok(await ok(), at);
+  await you({ ...bare, me: { ...bare.me, cash: 6e6 } }); await land.click(); assert.equal((await saved()).me.cash, 6e6 - G.ESTATE_LAND); assert.equal(await p.locator('.est-svg').count(), 1);
+  const garage = p.locator('[data-a=estbuild][data-v=garage]'); assert.match(await p.locator('.est-row', { hasText: 'Garage' }).innerText(), /takes 3 weeks, adds 1 fame and room for 2, and costs \$1,000 more a week to keep/); await garage.click(); assert.equal((await saved()).estate.rooms.garage.w, 3); assert.equal(await garage.count(), 0); assert.ok(await ok(), at);
+  await you(big); assert.deepEqual(await cars(), ['moth', 'limo', 'gt', 'wagon'].sort((x, y) => G.THING[y].c - G.THING[x].c)); assert.equal(await p.locator('.est-art').count(), 5); assert.ok(await ok(), at);
+  // a parked car stays inside its own bay, and nothing is written over it
+  assert.ok(await p.evaluate(() => { const c = [...document.querySelectorAll('.est-car')].map(e => e.getBoundingClientRect()), t = [...document.querySelectorAll('.est-svg text')].map(e => e.getBoundingClientRect()), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; return c.every((a, i) => c.every((b, j) => i === j || !hit(a, b)) && t.every(b => !hit(a, b))); }), 'cars and words apart ' + at);
+  // a section of its own, yellow when you can pay and short when you cannot
+  const look = await p.evaluate(() => { const e = document.querySelector('.est-svg').closest('.board'), q = [...e.querySelectorAll('.est-act button')], c = document.querySelector('.est-svg'); return { k: e.dataset.k, price: q.every(b => b.classList.contains('price')), short: q.some(b => b.disabled && /short/.test(b.textContent)), r: Math.max(...[c, ...e.querySelectorAll('.est-row')].map(x => parseFloat(getComputedStyle(x).borderRadius))) }; }); assert.deepEqual(look, { k: 'build', price: true, short: true, r: 8 }, at);
+  if (shots) { await p.locator('.est-svg').evaluate(e => e.closest('.board').scrollIntoView()); await p.screenshot({ path: `${shots}estate-${at}.png` }); await p.locator('.est-list').evaluate(e => e.scrollIntoView()); await p.screenshot({ path: `${shots}estate-rooms-${at}.png` }); }
+  await p.fill('#estname', 'Gull <b>Hill'); await p.click('[data-a=estname]'); assert.equal((await saved()).estate.name, 'Gull bHill'); assert.match(await p.locator('.board', { has: p.locator('.est-svg') }).locator('h3').first().innerText(), /Gull bHill/);
+  await p.click('#subs [data-v=shop]'); await p.locator('[data-a=unbuy][data-v=moth]').evaluate(e => e.click()); await p.click('dialog [data-a=unbuyok]'); await p.click('#subs [data-v=you]'); assert.ok(!(await cars()).includes('moth'), 'sold, so out of the garage'); assert.equal((await cars()).length, 4, 'and the next one parks there'); await p.context().close();
+}
+await b.close(); assert.deepEqual(errs, []); console.log('The estate can be bought, built, named and filled.');

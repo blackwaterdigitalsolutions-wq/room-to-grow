@@ -86,6 +86,25 @@ test('owned cars, art, boats and jet show in the right room and vanish when sold
   assert.deepEqual(G.estateShown(s, 'gallery'), []);
 });
 
+test('any car in the game parks in the garage, the dearest first, and leaves when it is sold', () => {
+  const all = Object.keys(G.THING).filter(k => G.THING[k].cat === 'car'), s = rich(8e7);
+  assert.ok(G.buyEstate(s)); s.estate.rooms.garage = { lv: 1, w: 0 };
+  for (const k of all) { s.me.things = { [k]: { w: s.week } }; assert.deepEqual(G.estateShown(s, 'garage'), [k], k); }
+  s.me.things = Object.fromEntries(['truck', 'moth', 'wagon'].map(k => [k, { w: s.week }]));
+  assert.deepEqual(G.estateShown(s, 'garage'), ['moth', 'wagon']); assert.equal(G.estateView(s).rooms.find(r => r.k === 'garage').owned, 3);
+  assert.ok(G.sellThing(s, 'moth')); assert.deepEqual(G.estateShown(s, 'garage'), ['wagon', 'truck']);
+});
+
+test('the change a level promises is the change you get, also at the fame limit', () => {
+  const s = rich(3e8); assert.ok(G.buyEstate(s)); let topped = false;
+  for (let lv = 0; lv < 3; lv++) for (const k of G.ESTATE_ORDER) {
+    const g = G.estateGain(s, k); if (!g) continue;
+    const was = [G.estateFame(s), G.estateUpkeep(s), G.estateCap(s, k)]; assert.ok(G.buildEstateRoom(s, k)); while (s.estate.rooms[k].w) G.estateWeek(s);
+    assert.deepEqual([G.estateFame(s) - was[0], G.estateUpkeep(s) - was[1], G.estateCap(s, k) - was[2]], [g.fame, g.up, g.cap], k); topped = topped || g.fame === 0;
+  }
+  assert.equal(G.estateFame(s), G.ESTATE_FAME_MAX); assert.ok(topped); assert.equal(G.estateGain(s, 'hall'), null);
+});
+
 test('old and damaged saves load cleanly and survive a step', () => {
   const s = rich(2e7);
   delete s.estate;
