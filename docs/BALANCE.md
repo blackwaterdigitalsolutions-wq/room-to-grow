@@ -1191,3 +1191,11 @@ A buyback can keep the shares instead of canceling them. The price, the size, th
 ## Negotiating at the table (#341)
 
 Repeating a rejected offer can still move the asking price closer to the seller's minimum, at the existing cost of patience. This is intentional: a player can hold firm, but risks the seller walking away. The purchase confirmation warns when an offer exceeds the displayed asking price on the chosen terms. No price, patience or financing values change.
+
+## Going private (#331)
+
+An owner of every share can take the company off the market. It saves $2,500 a week, ends the profit target and the board, and stops share sales and options until it lists again, a year later at the earliest.
+
+- **It never makes you richer.** The stake moves from the market price to net worth, so it has to wait while investors price the company under net worth. At the usual 110% it costs about 9% of the stake.
+- **Executives are paid in cash** for what their options and awards are worth that day, and treasury stock is canceled.
+- **The last bit can be bought.** The screen used to offer whole percents only, so an owner who started at 60% and bought the most each time stopped at 99.7%. Now the far end of the slider is everything that is left.
