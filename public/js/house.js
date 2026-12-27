@@ -44,7 +44,7 @@ function buyouts(s) {
   const f = Object.keys(OUTFIT).filter(k => !firmOf(s, k)).map(k => ({ k: 'firm', id: k, n: OUTFIT[k].n, full: firmPrice(s, k), have: 0, pay: firmPrice(s, k), cool: 0 })); return [...r, ...f].sort((a, b) => a.pay - b.pay);
 }
 // ---------- when it opens ----------
-const houseReady = s => s.pub.on || canList(s) || typeof bondWhy === 'function' && !['private', 'unrated', 'small'].includes(bondWhy(s));
+const houseReady = s => s.pub.on || canList(s) || s.bond.g >= 0 && (worth(s) >= BOND.open || s.bond.list.length > 0);
 function houseWeek(s) { if (s.house.on || !houseReady(s)) return; s.house.on = s.week; if (!s.pub.on) say(s, 'The investment house will see you now. It handles share sales and buyouts.', 'good'); }
 function houseStart(s) { const h = s.house && typeof s.house === 'object' ? s.house : {}; s.house = { on: Number.isInteger(h.on) && h.on > 0 ? Math.min(h.on, s.week) : s.pub && s.pub.on ? s.week : 0 }; }
 Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0, reit: s => OPEN.public(s) });
