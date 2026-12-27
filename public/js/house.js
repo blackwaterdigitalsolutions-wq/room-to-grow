@@ -2,23 +2,25 @@
 // s.house = { on: week it opened, or 0 }. Buyouts are engine.js (rivals) and firms.js (companies), and the board is board.js. This file adds no way around any of them
 // fee: what the house keeps. drop and lift: how far the price moves against you for each part of the company that changes hands. sag: what new shares do to the mood of investors
 // most: the largest part in one go. pace: weeks to wait for each part, never under 13. A tenth sold or a twentieth bought is the 13 weeks it always was
-const HOUSE = { sell: { fee: .04, drop: .3, sag: .45, most: .3, pace: 130 }, buy: { fee: .02, lift: .4, most: .2, pace: 260 }, step: .01, wait: 13 };
+const HOUSE = { sell: { fee: .04, drop: .3, sag: .45, most: .3, pace: 130 }, buy: { fee: .02, lift: .4, most: .2, pace: 260 }, kept: { fee: .02, drop: .3, sag: .225, most: .3, pace: 130 }, step: .01, wait: 13 };
 const ipoGet = (s, f) => Math.round(worth(s) * listMult(s) * f / (1 - f) * .94);
 const saleWeeks = (k, f) => Math.max(HOUSE.wait, Math.round(HOUSE[k].pace * f));
-// f is the part of the company the new shares will be
-function saleOfShares(s, f) { const H = HOUSE.sell, gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, own: s.pub.own * (1 - f), wait: saleWeeks('sell', f) }; }
+// f is the part of the company the shares will be. k is 'sell' for new shares or 'kept' for treasury stock, which costs less to sell because investors have seen it before
+function saleOfShares(s, f, k = 'sell') { const H = HOUSE[k], gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, own: s.pub.own * (1 - f), wait: saleWeeks(k, f) }; }
 // f is the part of the company bought. The last line of the price keeps a purchase from lifting every other share when the mood is already as low as it goes
 function buyOfShares(s, f) { const H = HOUSE.buy, m = mcap(s), price = Math.round(Math.max(m * f * (1 + H.lift * f), worth(s) - m * (1 - f) / .5)), fee = Math.round(price * H.fee); return { f, price, fee, cost: price + fee, own: Math.min(1, s.pub.own / (1 - f)), wait: saleWeeks('buy', f) }; }
-const sellMost = s => HOUSE.sell.most, backMost = s => Math.min(HOUSE.buy.most, Math.floor((1 - s.pub.own) * 100 + 1e-6) / 100 || 1 - s.pub.own);
+const sellMost = s => HOUSE.sell.most, keptMost = s => Math.min(HOUSE.kept.most, freePart(s)), backMost = s => Math.min(HOUSE.buy.most, Math.floor((1 - s.pub.own) * 100 + 1e-6) / 100 || 1 - s.pub.own);
 const partOk = (f, most) => Number.isFinite(f) && f > 0 && f <= most + 1e-9;
 const sellWhy = (s, f) => !s.pub.on ? 'private' : s.pub.cool ? 'soon' : !partOk(f, sellMost(s)) ? 'size' : !boardOk(s, 'sell') ? 'board' : '';
+const keptWhy = (s, f) => !s.pub.on ? 'private' : !(keptFree(s) > 0) ? 'none' : s.pub.cool ? 'soon' : !partOk(f, keptMost(s)) ? 'size' : !boardOk(s, 'sell') ? 'board' : '';
 const backShareWhy = (s, f) => !s.pub.on ? 'private' : s.pub.own >= 1 ? 'all' : s.pub.cool ? 'soon' : !partOk(f, backMost(s)) ? 'size' : s.co.you.cash < buyOfShares(s, f).cost ? 'cash' : !buyOk(s, buyOfShares(s, f).cost) ? 'board' : '';
 // a dollar in or out moves the price by a dollar (reprice, in life.js), so moving money in circles only ever loses the fee and the price it moves
-function sellShares(s, f) {
-  if (sellWhy(s, f)) return false; const p = saleOfShares(s, f); s.board.ok.sell = 0; reprice(s, p.get); s.co.you.cash += p.get; book(s, 'own', p.get); s.pub.own = p.own; reshare(s, 1 / (1 - f)); s.pub.sent = clamp(s.pub.sent - HOUSE.sell.sag * f, .5, 1.8); s.pub.cool = p.wait; say(s, `You sold new shares and raised ${usd(p.get)}.`); return true;
+function sellShares(s, f, k = 'sell') {
+  if ((k === 'kept' ? keptWhy : sellWhy)(s, f)) return false; const p = saleOfShares(s, f, k); if (k === 'kept') useKept(s, Math.min(keptFree(s), shares(s) * f / (1 - f))); s.board.ok.sell = 0; reprice(s, p.get); s.co.you.cash += p.get; book(s, 'own', p.get); s.pub.own = p.own; reshare(s, 1 / (1 - f)); s.pub.sent = clamp(s.pub.sent - HOUSE[k].sag * f, .5, 1.8); s.pub.cool = p.wait; say(s, `You sold ${k === 'kept' ? 'treasury stock' : 'new shares'} and raised ${usd(p.get)}.`); return true;
 }
-function buyShares(s, f) {
-  if (backShareWhy(s, f)) return false; const p = buyOfShares(s, f); reprice(s, -p.cost); s.co.you.cash -= p.cost; book(s, 'own', -p.cost); reshare(s, 1 - f); s.pub.own = p.own > .9999 ? 1 : p.own; s.pub.cool = p.wait; say(s, `You bought back shares for ${usd(p.cost)}.`); return true;
+// keep holds them as treasury stock. Otherwise they are gone for good, and investors like that
+function buyShares(s, f, keep = false) {
+  if (backShareWhy(s, f)) return false; const p = buyOfShares(s, f); reprice(s, -p.cost); s.co.you.cash -= p.cost; book(s, 'own', -p.cost); if (keep) { s.tre.n += shares(s) * f; s.tre.cost += p.cost; } else addTrust(s, f); reshare(s, 1 - f); s.pub.own = p.own > .9999 ? 1 : p.own; s.pub.cool = p.wait; say(s, `You bought back shares for ${usd(p.cost)}${keep ? ' and kept them' : ' and canceled them'}.`); return true;
 }
 // the two old sizes, for anything that still asks for them
 const issue = s => sellShares(s, .1), buyback = s => buyShares(s, Math.min(.05, 1 - s.pub.own));

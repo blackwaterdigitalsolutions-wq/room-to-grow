@@ -15,8 +15,8 @@ const hrSize = s => dept(s, 'hr') + boost(s, 'ppl');
 const staffCare = s => hrSize(s) * 5 + leadLift(s); // points of mood for everyone who runs a hotel or a post
 // loyalty: how unhappy they get before they quit, and how much it takes to keep them when a rival calls
 const quitAt = x => 20 - (x.loy - LOYMID) * .12, matchPay = x => 1.35 - (x.loy - LOYMID) * .003;
-// loyalty follows time with you, how they feel, and options they are still waiting for
-const loyAim = (s, x) => clamp(34 + Math.min(30, (s.week - x.since) / 52 * 8) + (x.mood - 55) * .6 + (waiting(s, x) ? 12 : 0), 0, 100);
+// loyalty follows time with you, how they feel, and shares or options they are still waiting for
+const loyAim = (s, x) => clamp(34 + Math.min(30, (s.week - x.since) / 52 * 8) + (x.mood - 55) * .6 + (waiting(s, x) || x.gift ? 12 : 0), 0, 100);
 function execGrow(s, x, on) { x.loy += (loyAim(s, x) - x.loy) * .03; if (on) x.lead = Math.min(10, x.lead + .008); } // people learn to lead by being given something to run
 // ---------- pay ----------
 // one step is 10% up or down. A cut hurts more than a raise pleases, so going up and down again only loses
