@@ -183,7 +183,7 @@ EV.push(
 EV.push(
   { t: 'A school trip', f: s => pick(s, h => h.occ < .85), b: h => `Forty children and two very tired teachers want three nights at ${h.name}. The coach is already on the road.`,
     c: h => [[`Take them in for ${usd(h.rooms * 80)}`, s => { pay(s, -h.rooms * 80); h.cond -= 3; h.rep -= 1; }], ['Say you are full', () => { }], ['Take them in for free', s => { pay(s, h.rooms * 20); h.rep += 5; say(s, `The whole school drew pictures of ${h.name}.`, 'good'); }]] },
-  { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: h => `Mr. Abernathy has had room 9 at ${h.name} every spring for eleven years. He turns eighty on Thursday, and he has not told anyone.`,
+  { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: (h, s) => { const n = FIRST[(s.week + h.id) % FIRST.length] + ' ' + LAST[(s.week * 7 + h.id) % LAST.length]; return `${n}, a regular at ${h.name}, has a birthday on Thursday and has not told anyone.`; },
     c: h => [[`Throw him a party, ${usd(h.rooms * 25)}`, s => { pay(s, h.rooms * 25); h.rep += 3; say(s, 'He cried a little. So did the cook.', 'good'); }], ['Leave a card in his room', () => { h.rep += 1; }]] },
   { t: 'The power is out', f: s => pick(s), b: h => `The whole street is dark, and ${h.name} has a lobby full of people holding phones up like candles.`,
     c: h => [[`Rent a generator for ${usd(h.rooms * 60)}`, s => { pay(s, h.rooms * 60); h.rep += 2; }], ['Hand out real candles and tell stories', s => { if (rnd(s) < .5) { h.rep += 4; say(s, 'Guests called it the best night of the trip.', 'good'); } else { h.rep -= 5; say(s, 'Someone set off the sprinklers.', 'bad'); } }]] },
