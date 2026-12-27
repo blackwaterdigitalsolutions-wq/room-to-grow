@@ -34,13 +34,17 @@ const boxes = (f, x, z, n = 3) => { for (let i = 0; i < n; i++) f.at(x + (i % 2)
 const star = (q, y, s) => { const pts = []; for (let i = 0; i < 10; i++) { const a = Q + i * Math.PI / 5, d = (i % 2 ? .42 : 1) * s; pts.push([Math.cos(a) * d, Math.sin(a) * d]); } q.slab(pts, .26, 0, y, 0, '#ffd34d', .04); for (let i = 0; i < 5; i++) { const a = Q + i * 1.2566; q.lamp(.07, Math.cos(a) * .78 * s, y + Math.sin(a) * .78 * s, .16); } };
 const HUE = ['#6a5a93', '#3f7f8c', '#a8542c', '#4d8a57', '#8c2f3c', '#31526e', '#b0762a'];
 // an executive's color, and what hangs behind the desk
-const COLOR = { coo: '#2f7f86', cfo: '#3f6a55', cmo: '#6b4a8a', cto: '#a8542c', chro: '#8c2f5c' };
+const COLOR = { coo: '#2f7f86', cfo: '#3f6a55', cmo: '#6b4a8a', cto: '#a8542c', chro: '#8c2f5c', cre: '#8a4a34', cio: '#2f5a4c', cdo: '#31526e' };
 const WALL = {
   coo: q => { q.box(3, 1.5, .08, 0, 0, .05, INK).box(2.8, 1.3, .06, 0, .1, .08, '#a9d9c8'); for (const [a, b] of [[-1, .5], [-.3, 1], [.4, .45], [1, .95], [.1, .7]]) q.cone(.09, .2, a, b, .16, '#c93a26', 6); },
   cfo: q => { q.box(3, 1.5, .08, 0, 0, .05, INK).box(2.8, 1.3, .06, 0, .1, .08, PAPER); for (let i = 0; i < 6; i++) q.box(.28, .2 + i * .17, .04, -1.05 + i * .42, .2, .12, i % 2 ? '#3f6a55' : '#d9a441'); },
   cmo: q => [-1.05, 0, 1.05].forEach((a, j) => q.at(a, 0, .02, 0, u => u.box(.92, 1.5, .06, 0, 0, .03, WHITE).box(.8, .9, .04, 0, .5, .06, ['#e2a93b', '#2f8a86', '#c9573f'][j]).box(.6, .08, .04, 0, .3, .06, INK).cone(.22, .4, 0, .7, .1, WHITE, 5))),
   cto: q => { q.box(3, 1.5, .06, 0, 0, .03, WHITE); for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) q.box(.4, .4, .05, -1.15 + i * .46, .1 + j * .46, .07, ['#d9764a', '#3f8f8c', '#e2a93b', '#a9474b', '#7f8f55', '#4a7a8c', '#efe1c0'][(i * 3 + j * 5) % 7]); },
   chro: q => { q.box(3, 1.5, .08, 0, 0, .04, '#d9b98a'); for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) q.box(.34, .4, .03, -1.15 + i * .46, .1 + j * .47, .1, PAPER).box(.22, .15, .03, -1.15 + i * .46, .13 + j * .47, .12, ['#e2604a', '#2a55a5', '#7b3560', '#2f8a86'][(i + j) % 4]).box(.13, .13, .03, -1.15 + i * .46, .3 + j * .47, .12, ['#f0c9a4', '#a86f4a', '#6f4630'][(i * 2 + j) % 3]); },
+  // a model street for the property chief, a board of prices for investments, a window on the sea for the far places
+  cre: q => { q.box(3, .1, .7, 0, 0, .35, '#7d5236').box(2.8, .06, .55, 0, .1, .35, '#7f8f55'); [[-1.05, .5, '#c9573f'], [-.5, .95, '#efe1c0'], [.05, .65, '#4a7a8c'], [.55, 1.3, '#d9a441'], [1.08, .8, '#a9474b']].forEach(([a, h, c]) => { q.box(.42, h, .36, a, .16, .35, c).box(.48, .06, .42, a, .16 + h, .35, INK); for (let n = 0; n < h / .25 - 1; n++) q.box(.28, .1, .02, a, .26 + n * .25, .54, '#ffe9a8'); }); },
+  cio: q => { q.box(3, 1.5, .08, 0, 0, .05, INK).box(2.8, 1.3, .06, 0, .1, .08, '#143029'); for (let j = 0; j < 4; j++) q.box(.7, .09, .03, -.95, .24 + j * .29, .13, '#d7e6dc').box(.38, .09, .03, -.1, .24 + j * .29, .13, '#d7e6dc').box(.3 + (j * 7 % 4) * .16, .12, .03, .72, .22 + j * .29, .13, j === 1 ? '#e2604a' : '#6fd39a'); },
+  cdo: q => { q.box(3, 1.5, .08, 0, 0, .05, BRASS).box(2.8, .75, .04, 0, .65, .08, '#a9d9e8').box(2.8, .56, .04, 0, .1, .08, '#2f7f9c').cone(.55, .6, -.85, .66, .1, '#dfe9ea', 4); q.slab([[-.15, 0], [1.15, 0], [1.3, .22], [-.3, .22]], .06, 0, .52, .12, WHITE).box(.85, .16, .06, .5, .74, .15, '#efe1c0').box(.16, .24, .06, .7, .9, .15, '#c93a26'); },
 };
 
 const DRAW = {
@@ -106,16 +110,18 @@ const DRAW = {
     for (const [x, z, ry, o] of [[4.5, .9, 0, { cup: true }], [6.1, .9, 0, { book: true }], [5.3, 4, Math.PI, {}]]) { f.at(x, 0, z, ry, q => chair(q, p.seat[1])); man(k, r, x, .02, z, ry, { pose: 'sit', ...o }); }  })); man(k, r, .4, 0, -1.6, -1.2, { arm: true, coat: '#31526e' });
     for (const x of [-7, -3.2]) f.at(x, 1.25, -7, 0, q => window_(q, 1.9, 1.55, p.cloth[0], v.night, '#9fb7bd')); fern(f, r, 9.1, 6.1, 1.1); fern(f, r, -9.1, 6.1, 1.1);
   },
-  top(k, f, v, p, r, F) { // one office for each seat, with a name on the front, and the boardroom before them
-    const W = SIZE.W, n = F.seats.length, w = W / n, tight = w < 6;
-    F.seats.forEach((e, i) => { const x = -W / 2 + (i + .5) * w, on = !!e.name, c = COLOR[e.r] || '#8b8478', door = tight ? 1.2 : 1.5, wide = w - door - .7; if (i) divide(f, p, x - w / 2, -7, -.6); f.at(x + (door + .3) / 2, 0, -.6, 0, q => { q.box(wide + .3, 1.05, .14, 0, 0, 0, p.low).box(wide + .4, .1, .2, 0, 1.05, 0, BRASS); });
-      f.at(x - w / 2 + door / 2 + .22, 0, -.6, 0, q => { for (const s of [-1, 1]) q.box(.12, 2.4, .14, s * door / 2, 0, 0, BRASS); q.box(door + .12, .12, .14, 0, 2.4, 0, BRASS); });
-      f.at(x + (door + .3) / 2, 0, -.5, 0, q => q.box(wide, .74, .06, 0, .16, 0, BRASS).sign(on ? e.name.toUpperCase() : 'SEAT FREE', wide - .16, .6, c, '#ffffff', 0, .53, .06));
-      rug(f, tight ? 3.8 : 4.4, 3.2, x, -3.4, on ? [c, '#f3e2b8'] : ['#b5a48a', '#cfc2a8']);
-      if (on) { desk(k, f, r, x, -4.1, 0, p, { coat: c, w: 2.7, deco: 1 }); f.at(x + 1.05, 0, -3.6, 0, q => lampshade(q, 0, .82, 0, 1, '#2f7a5c')); } else { f.box(2.7, .08, 1, x, .74, -3.85, p.wood).box(.08, .74, .9, x - 1.25, 0, -3.85, p.wood).box(.08, .74, .9, x + 1.25, 0, -3.85, p.wood).box(.7, .5, .55, x + .6, .82, -3.85, '#c99a62').box(.72, .04, .1, x + .6, 1.32, -3.85, '#e6cf9a'); f.at(x, 0, -4.8, .5, q => chair(q, '#b5a48a')); }
-      f.at(x, 1.35, -7, 0, q => (WALL[e.r] || ((u, z) => u.at(0, .1, .06, 0, o => picture(o, 'oil', 1.9, 1.1, z))))(q, r)); });
+  top(k, f, v, p, r, F) { // one office for each seat, with a name on the front, and the boardroom before them. Past five they sit in two rows, with a hall between
+    const W = SIZE.W, all = F.seats.length, rows = all > 5 ? 2 : 1, n = Math.ceil(all / rows), w = W / n, tight = w < 6, back = -SIZE.D / 2, used = F.seats.some(e => e.name);
+    F.seats.forEach((e, i) => { const row = Math.floor(i / n), z0 = row ? 1.4 : back, zf = z0 + 6.4, x = -W / 2 + (i % n + .5) * w, on = !!e.name, c = COLOR[e.r] || '#8b8478', door = tight ? 1.2 : 1.5, wide = w - door - .7; if (i % n) divide(f, p, x - w / 2, z0, zf); f.at(x + (door + .3) / 2, 0, zf, 0, q => { q.box(wide + .3, 1.05, .14, 0, 0, 0, p.low).box(wide + .4, .1, .2, 0, 1.05, 0, BRASS); });
+      if (!row) f.at(x - w / 2 + door / 2 + .22, 0, zf, 0, q => { for (const s of [-1, 1]) q.box(.12, 2.4, .14, s * door / 2, 0, 0, BRASS); q.box(door + .12, .12, .14, 0, 2.4, 0, BRASS); });
+      f.at(x + (door + .3) / 2, 0, zf + .1, 0, q => q.box(wide, .74, .06, 0, .16, 0, BRASS).sign(on ? e.name.toUpperCase() : 'SEAT FREE', wide - .16, .6, c, '#ffffff', 0, .53, .06));
+      rug(f, tight ? 3.8 : 4.4, 3.2, x, z0 + 3.6, on ? [c, '#f3e2b8'] : ['#b5a48a', '#cfc2a8']);
+      if (on) { desk(k, f, r, x, z0 + 2.9, 0, p, { coat: c, w: 2.7, deco: 1 }); f.at(x + 1.05, 0, z0 + 3.4, 0, q => lampshade(q, 0, .82, 0, 1, '#2f7a5c')); } else { const z = z0 + 3.15; f.box(2.7, .08, 1, x, .74, z, p.wood).box(.08, .74, .9, x - 1.25, 0, z, p.wood).box(.08, .74, .9, x + 1.25, 0, z, p.wood).box(.7, .5, .55, x + .6, .82, z, '#c99a62').box(.72, .04, .1, x + .6, 1.32, z, '#e6cf9a'); f.at(x, 0, z0 + 2.2, .5, q => chair(q, '#b5a48a')); }
+      if (row) f.box(w, .95, .14, x, 0, z0, p.low).box(w, .1, .22, x, .95, z0, p.trim); // low, so the row behind stays in view
+      f.at(x, row ? .5 : 1.35, z0 + (row ? .08 : 0), 0, q => (WALL[e.r] || ((u, z) => row ? 0 : u.at(0, .1, .06, 0, o => picture(o, 'oil', 1.9, 1.1, z))))(q, r)); });
+    if (rows > 1) { rug(f, W - 3, 1.7, 0, back + 8.1, p.cloth); if (used) { man(k, r, -6, 0, back + 8, 1.4, { coat: v.color, cup: true }); man(k, r, 5, 0, back + 8.3, -1.5, { bag: INK }); } side(f, -5.2, 1.25, q => window_(q, 2.6, 1.55, p.cloth[0], v.night, '#9fb7bd')); wins(f, p, v, [4.6]); return; }
     rug(f, 11, 4.4, 0, 3.7, p.cloth); f.cyl(1.05, 1.05, .12, -2.9, .74, 3.7, p.wood, 24).cyl(1.05, 1.05, .12, 2.9, .74, 3.7, p.wood, 24).box(5.8, .12, 2.1, 0, .74, 3.7, p.wood).box(5, .02, .5, 0, .86, 3.7, v.color); for (const a of [-2.2, 2.2]) f.box(.4, .74, 1.2, a, 0, 3.7, shade(p.wood, .2)); for (const a of [-2.4, 0, 2.4]) f.box(.42, .03, .3, a, .87, 3.1, PAPER).cyl(.07, .06, .15, a + .4, .87, 3.1, '#ffffff', 8); f.cyl(.22, .14, .3, 0, .88, 3.7, BRASS, 12).ball(.3, 0, 1.3, 3.7, '#e4586a', 1);
-    [-2.7, -.9, .9, 2.7].forEach((x, i) => { f.at(x, 0, 2.05, 0, q => chair(q, p.seat[0])); f.at(x, 0, 5.4, Math.PI, q => chair(q, p.seat[0])); if (i === 1 && F.seats.some(e => e.name)) man(k, r, x, .02, 2.05, 0, { pose: 'sit', book: true }); }); if (F.seats.some(e => e.name)) { man(k, r, 7, 0, 2.8, .6, { coat: v.color, cup: true }); man(k, r, 8, 0, 3.8, -2.4, { coat: '#6a5a93' }); }
+    [-2.7, -.9, .9, 2.7].forEach((x, i) => { f.at(x, 0, 2.05, 0, q => chair(q, p.seat[0])); f.at(x, 0, 5.4, Math.PI, q => chair(q, p.seat[0])); if (i === 1 && used) man(k, r, x, .02, 2.05, 0, { pose: 'sit', book: true }); }); if (used) { man(k, r, 7, 0, 2.8, .6, { coat: v.color, cup: true }); man(k, r, 8, 0, 3.8, -2.4, { coat: '#6a5a93' }); }
     wins(f, p, v, [3.6]); side(f, -3.6, 1.25, q => window_(q, 2.6, 1.55, p.cloth[0], v.night, '#9fb7bd')); f.at(-W / 2 + 1.3, 0, 5.4, 2.2, q => sofa(q, 1.5, p.seat[1])); fern(f, r, W / 2 - .9, 6.1, 1.1); fern(f, r, -W / 2 + .8, 1, 1.1);
   },
   let(k, f, v, p, r, F) { // somebody else's floor: their name, their colors and their work
@@ -170,7 +176,7 @@ const DRAW = {
   },
 };
 // how wide, deep and tall each floor is
-export const span = F => F.k === 'back' || F.k === 'shop' ? [14, 11, 3.6] : F.k === 'grand' ? [24, 16, 5] : F.k === 'hall' ? [25, 9, 4.6] : F.k === 'top' && F.seats.length > 3 ? [25, 14, 3.5] : [20, 14, 3.5];
+export const span = F => F.k === 'back' || F.k === 'shop' ? [14, 11, 3.6] : F.k === 'grand' ? [24, 16, 5] : F.k === 'hall' ? [25, 9, 4.6] : F.k === 'top' && F.seats.length > 3 ? [25, F.seats.length > 5 ? 17 : 14, 3.5] : [20, 14, 3.5];
 export const KINDS = Object.keys(DRAW);
 export function room(v, F) {
   v = { ...v, name: v.name || 'Head office', color: v.color || '#c93a26' }; const k = DRAW[F.k] ? F.k : 'bare', size = span(F), fix = new Kit(), who = new Kit(), r = random(77 + k.length * 13 + k.charCodeAt(0)), p = PAL[k === 'grand' ? 'lobby' : k];

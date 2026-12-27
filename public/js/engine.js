@@ -501,8 +501,8 @@ function step(s) {
     }
   }
   s.quiet = s.ev ? 0 : quiet + 1; if (!execTakes(s)) managerTakes(s); // an executive, else a local manager, may answer it for you
-  bigWeek(s);
-  creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
+  const rang = s.ev; bigWeek(s);
+  creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s); if (s.ev !== rang) execTakes(s); // and the calls that came in after that
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
   rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
