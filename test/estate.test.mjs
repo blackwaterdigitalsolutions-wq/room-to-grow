@@ -123,3 +123,11 @@ test('old and damaged saves load cleanly and survive a step', () => {
   G.step(fixed);
   assert.ok(!bad(fixed));
 });
+
+test('a house nobody pays for brings no fame until it is paid for again', () => {
+  const s = rich(8e7); assert.ok(G.buyEstate(s)); for (const k of ['wing', 'garden']) { assert.ok(G.buildEstateRoom(s, k)); while (s.estate.rooms[k].w) G.estateWeek(s); }
+  const full = G.estateFame(s); assert.ok(full > 0); s.me.things = {}; s.me.art = []; s.me.port = {}; s.me.pay = 0; s.me.cash = 0;
+  G.meWeek(s); assert.equal(s.me.cash, 0); assert.equal(s.estate.dark, 1); assert.equal(G.estateFame(s), 0); assert.ok(G.estateView(s).dark); const said = s.feed.filter(x => /lights are off/.test(x.t)).length; assert.equal(said, 1);
+  G.meWeek(s); assert.equal(s.feed.filter(x => /lights are off/.test(x.t)).length, said, 'said once, not every week'); assert.equal(G.migrate(copy(s)).estate.dark, 1, 'and it survives a save');
+  s.me.cash = 1e6; G.meWeek(s); assert.equal(s.estate.dark, undefined); assert.equal(G.estateFame(s), full);
+});

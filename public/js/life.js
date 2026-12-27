@@ -2,7 +2,7 @@
 // ---------- general managers ----------
 const TRAIT = {
   warm: { n: 'Warm', d: 'Guests adore them. Better reputation.' }, thrifty: { n: 'Thrifty', d: 'Staff costs 5% lower.' }, handy: { n: 'Handy', d: 'Rooms wear out a quarter slower.' },
-  sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: 'Brings in 4% more guests.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
+  sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: '4% more guests look at the hotel.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
 const fairPay = k => 260 + k * 115;
 function gmPerson(s) { const lift = Math.min(2, (s.me ? s.me.fame : 0) / 40 + (s.brand ? s.brand.str / 80 : 0)), k = clamp(1 + rnd(s) * 5 + rnd(s) * lift, 1, 8), keys = Object.keys(TRAIT); return { name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, r: 'ops', k: +k.toFixed(1), t: keys[rnd(s) * keys.length | 0], pay: Math.round(fairPay(k) * (.88 + rnd(s) * .28) / 10) * 10, mood: 65 }; }
 const newGms = s => { s.gms = rename(s, Array.from({ length: 4 }, () => gmPerson(s))); };
@@ -47,8 +47,8 @@ function careWeek(s) {
 }
 // ---------- side businesses ----------
 const BIZ = {
-  laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Breakfast rooms, restaurants and bars cost less to run.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
-  app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
+  laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Amenities cost less to run in all your hotels.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
+  app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests look at your hotels`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
 function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
@@ -70,7 +70,7 @@ const PAYS = [0, 1000, 3000, 8000, 20000, 50000], TAX = .3;
 const THING = {
   loft: { n: 'Room above the bakery', c: 45e3, up: 40, f: 1, cat: 'home', g: .03, d: 'Small, warm, and it smells like bread at five in the morning.' }, cottage: { n: 'Harbor cottage', c: 24e4, up: 250, f: 3, cat: 'home', g: .03, d: 'Two rooms and a view of the boats.' }, house: { n: 'Hillside house', c: 12e5, up: 900, f: 6, cat: 'home', g: .035, d: 'You can see all your signs from the porch.' }, chalet: { n: 'Ski chalet', c: 36e5, up: 2400, f: 10, cat: 'home', g: .035, d: 'Pine Summit, right on the slope.' }, pent: { n: 'Kingsbridge penthouse', c: 95e5, up: 6000, f: 16, cat: 'home', g: .04, d: 'Forty floors up. The elevator knows you.' }, isle: { n: 'Private island', c: 42e6, up: 26000, f: 28, cat: 'home', g: .04, d: 'It has a dock, a dog and no neighbors.' },
   truck: { n: 'Old pickup', c: 9e3, up: 20, f: 0, cat: 'car', g: 0, d: 'It starts most days. The radio only gets jazz.' }, coupe: { n: 'Electric coupe', c: 62e3, up: 60, f: 1, cat: 'car', g: -.12, d: 'Quiet and quick.' }, conv: { n: 'Vintage convertible', c: 19e4, up: 180, f: 3, cat: 'car', g: .05, d: 'Older than you. Better looking too.' }, gt: { n: 'Grand tourer', c: 46e4, up: 400, f: 5, cat: 'car', g: -.05, d: 'Built by eleven people in a shed.' },
-  sail: { n: 'Sailboat', c: 25e4, up: 300, f: 3, cat: 'craft', g: -.04, d: 'Sellers in Port Avalon like a sailor. Asking prices there soften a little.' }, yacht: { n: 'Yacht', c: 68e5, up: 11000, f: 14, cat: 'craft', g: -.05, d: 'Bankers come aboard. Your loan rate drops by a quarter point.' }, jet: { n: 'Private jet', c: 15e6, up: 24000, f: 18, cat: 'craft', g: -.05, d: 'You are everywhere at once. General managers stay happier.' },
+  sail: { n: 'Sailboat', c: 25e4, up: 300, f: 3, cat: 'craft', g: -.04, d: 'Sellers in Port Avalon like a sailor. Asking prices there soften a little.' }, yacht: { n: 'Yacht', c: 68e5, up: 11000, f: 14, cat: 'craft', g: -.05, d: 'Bankers come aboard. Your loan rate drops by a quarter point.' }, jet: { n: 'Private jet', c: 15e6, up: 24000, f: 18, cat: 'craft', g: -.05, d: 'You are everywhere at once. It turns heads, and that is all it does.' },
   team: { n: 'The Avalon Gulls', c: 5e7, up: 0, f: 24, cat: 'team', g: .04, d: 'The city ball club. A small share puts you in charge, and other owners hold the rest. Wins fill hotels in Port Avalon.' },
   bubble: { n: 'Bubble car', c: 14e3, up: 15, f: 0, cat: 'car', g: .02, d: 'Two seats and no trunk. It parks anywhere.' }, buggy: { n: 'Beach buggy', c: 28e3, up: 30, f: 0, cat: 'car', g: 0, d: 'There is sand in it. There will always be sand in it.' }, wagon: { n: 'Wood-sided wagon', c: 44e3, up: 50, f: 1, cat: 'car', g: .02, d: 'Room for nine suitcases, or one very good picnic.' }, camper: { n: 'Camper van', c: 78e3, up: 70, f: 1, cat: 'car', g: -.03, d: 'The smallest hotel you will ever own. One room, always full.' },
   rally: { n: 'Rally hatchback', c: 125e3, up: 140, f: 2, cat: 'car', g: -.06, d: 'Number 7. The mud is included.' }, safari: { n: 'Safari four-by-four', c: 165e3, up: 170, f: 2, cat: 'car', g: -.04, d: 'It has crossed two deserts and one hotel lawn.' }, limo: { n: 'Long limousine', c: 32e4, up: 380, f: 4, cat: 'car', g: -.08, d: 'Nobody can see in. Everybody tries.' },
@@ -95,14 +95,17 @@ const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || t.rare || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${thingName(k)}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
+// what your homes, cars, boats and estate cost you each week
+const meUpkeep = s => Object.keys(s.me.things).reduce((a, k) => a + THING[k].up, 0) + estateUpkeep(s);
 function meWeek(s) {
-  const m = s.me; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; m.cash -= estateUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  const m = s.me; let short = false; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
   m.glow *= .97; m.fame = fameOf(s);
   homesWeek(s); clubWeek(s); estateWeek(s);
   if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
   if (m.cash < 0 && Object.keys(m.port).length) { for (const y of Object.keys(m.port)) if (m.cash < 0) trade(s, y, -1e12); say(s, 'You were short on personal cash, so your broker sold some shares.', 'bad'); }
   while (m.cash < 0 && m.art.length) sellArt(s, 0);
-  while (m.cash < 0) { const ks = Object.keys(m.things).sort((a, b) => THING[a].c - THING[b].c); if (!ks.length) { m.cash = 0; break; } const k = ks.find(k => thingVal(s, k) >= -m.cash) || ks[0]; say(s, `You were short on personal cash and had to sell the ${thingName(k)}.`, 'bad'); sellThing(s, k); }
+  while (m.cash < 0) { const ks = Object.keys(m.things).sort((a, b) => THING[a].c - THING[b].c); if (!ks.length) { m.cash = 0; short = true; break; } const k = ks.find(k => thingVal(s, k) >= -m.cash) || ks[0]; say(s, `You were short on personal cash and had to sell the ${thingName(k)}.`, 'bad'); sellThing(s, k); }
+  estatePaid(s, short);
 }
 // ---------- the market ----------
 // b: how much it follows the economy, v: weekly swing, g: yearly growth, d: yearly dividend
@@ -183,8 +186,8 @@ EV.push(
 EV.push(
   { t: 'A school trip', f: s => pick(s, h => h.occ < .85), b: h => `Forty children and two very tired teachers want three nights at ${h.name}. The coach is already on the road.`,
     c: h => [[`Take them in for ${usd(h.rooms * 80)}`, s => { pay(s, -h.rooms * 80); h.cond -= 3; h.rep -= 1; }], ['Say you are full', () => { }], ['Take them in for free', s => { pay(s, h.rooms * 20); h.rep += 5; say(s, `The whole school drew pictures of ${h.name}.`, 'good'); }]] },
-  { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: h => `Mr. Abernathy has had room 9 at ${h.name} every spring for eleven years. He turns eighty on Thursday, and he has not told anyone.`,
-    c: h => [[`Throw him a party, ${usd(h.rooms * 25)}`, s => { pay(s, h.rooms * 25); h.rep += 3; say(s, 'He cried a little. So did the cook.', 'good'); }], ['Leave a card in his room', () => { h.rep += 1; }]] },
+  { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: (h, s) => { const j = Math.max(0, (s.birthdayCount || 1) - 1), n = FIRST[j % FIRST.length] + ' ' + LAST[Math.floor(j / FIRST.length) % LAST.length]; return `${n}, a regular at ${h.name}, has a birthday on Thursday and has not told anyone.`; },
+    c: h => [[`Throw a birthday party, ${usd(h.rooms * 25)}`, s => { pay(s, h.rooms * 25); h.rep += 3; say(s, 'The guest cried a little. So did the cook.', 'good'); }], ['Leave a card in the room', () => { h.rep += 1; }]] },
   { t: 'The power is out', f: s => pick(s), b: h => `The whole street is dark, and ${h.name} has a lobby full of people holding phones up like candles.`,
     c: h => [[`Rent a generator for ${usd(h.rooms * 60)}`, s => { pay(s, h.rooms * 60); h.rep += 2; }], ['Hand out real candles and tell stories', s => { if (rnd(s) < .5) { h.rep += 4; say(s, 'Guests called it the best night of the trip.', 'good'); } else { h.rep -= 5; say(s, 'Someone set off the sprinklers.', 'bad'); } }]] },
   { t: 'A new sofa supplier', f: s => pick(s, h => h.cond < 80 && !h.work), b: h => `A closing department store will sell you its lobby furniture for ${h.name}. It is very green.`,
@@ -195,10 +198,10 @@ GO.push(
   { t: 'Pay yourself', h: 'You own the place. Set a salary or take a payout.', r: 0, go: 'you', p: s => s.me && (s.me.paid || s.me.divs > 0) ? 1 : 0 },
   { t: 'Buy your first home', h: 'You have been sleeping above the lobby.', r: 0, go: 'shop', p: s => s.me ? (Object.keys(s.me.things).some(k => THING[k].cat === 'home') ? 1 : Math.min(.99, s.me.cash / THING.loft.c)) : 0 },
   { t: 'Win an auction', h: 'New lots arrive every nine weeks.', r: 0, go: 'auction', p: s => s.wins ? 1 : 0 },
-  { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper.', r: 0, go: 'stocks', p: s => Math.max(...foes(s).map(o => s.co[o].gone ? .1 : heldPct(s, o))) / .1 },
+  { t: 'Own 10% of a rival', h: 'At 25% they stop fighting you, and a buyout gets cheaper. Outlasting a rival counts too.', r: 0, go: 'stocks', p: s => Math.max(...foes(s).map(o => s.co[o].gone ? .1 : heldPct(s, o))) / .1 },
   { t: 'Reach the top 8 on the rich list', h: 'Orchards made Hollis Grange rich. Hotels can do better.', r: 0, go: 'rich', p: s => s.me ? clamp((12 - rankOf(s)) / 4, 0, 1) : 0 });
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
-BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16)], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
+BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
 function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
@@ -229,18 +232,28 @@ function roleSaves(s, r, k) {
   if (r === 'dev') return Math.round(mine(s).reduce((a, h) => a + h.rooms * T[h.t].ref * .6, 0) / 160 * .03 * k); // a refresh at every hotel about every three years
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
-// extra dollars a week from a finished job, averaged over a year, with the rate set well before and after
-// Same rate search as bestRate, but return the running cost at the winning rate.
-function bestRateCost(s, h) {
-  const f = fair(h); let b = -Infinity, rate = h.rate;
-  for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } }
-  return sum(costs(s, h, forecast(s, h, rate) * full(h)));
+// Same rate search as bestRate, but return the winning rate, or the running cost at it.
+const bestAsk = (s, h) => { const f = fair(h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } } return rate; };
+const bestRateCost = (s, h) => sum(costs(s, h, forecast(s, h, bestAsk(s, h)) * full(h)));
+// What your hotels on one street make a week over the coming year, with every job there finished. Each hotel of yours asks the rate that pays it best, and the other
+// managers move theirs, four weeks at a time. New rooms take guests from your own hotels as well, and the street cuts its rates to win them back. Played on copies, so nothing is changed
+const STREETSTEP = 4;
+function streetYear(s, d) {
+  const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h) }, hs = t.hotels.filter(h => h.d === d), own = hs.filter(h => h.o === 'you'); let x = 0, n = 0;
+  for (const h of hs) if (h.work) finish(t, h);
+  for (let w = 0; w < 52; w += STREETSTEP) {
+    t.week = s.week + w; for (const h of own) h.rate = bestAsk(t, h); for (const h of own) x += profitAt(t, h, h.rate); n++;
+    for (const [h, free] of alloc(t, d, 1)) h.occ = full(h) ? (free + conN(h)) / full(h) : 0;
+    for (const h of hs) if (h.o !== 'you') for (let i = 0; i < STREETSTEP; i++) if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
+  }
+  return x / n;
 }
+// extra dollars a week from a finished job, averaged over a year, with the rate set well before and after. New rooms are counted for all your hotels on the street
 function workGain(s, h, k, a, detail = false) {
   if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return detail ? { gross: 0, cost: 0, net: 0 } : 0;
-  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h)), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
+  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const at = k === 'wing' ? () => streetYear(s, h.d) : () => yearly(s, () => bestRate(s, h)), was = at(), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
-  const now = yearly(s, () => bestRate(s, h)), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
+  const now = at(), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
 }
 // an upgrade opens up more amenities, and that is where most of its money comes from. So: the hotel now with the amenities it could already have,
 // against the grander one with its own, each added only if it pays back within PAYSIN years. gain: extra dollars a week, cost: what those extra amenities add to the bill, add: which they are

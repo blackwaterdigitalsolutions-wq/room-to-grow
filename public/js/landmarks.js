@@ -44,7 +44,7 @@ function markWhy(s, c) {
 }
 function markStart(s, c) {
   if (!Number.isInteger(c) || c < 0 || c >= s.towns || markWhy(s, c)) return false; const m = s.marks[c] = { ...markAt(s, c) }, x = markCost(c, m.st);
-  s.co.you.cash -= x; book(s, 'work', -x); m.w = MARKSTEP[m.st].w; say(s, m.st ? `The crew is back at ${LEGENDS[c].n}.` : `Work has started on ${LEGENDS[c].n}. ${CITY[c].n} has waited a long time for this.`, 'good'); return true;
+  s.co.you.cash -= x; bookFar(s, -x); m.w = MARKSTEP[m.st].w; say(s, m.st ? `The crew is back at ${LEGENDS[c].n}.` : `Work has started on ${LEGENDS[c].n}. ${CITY[c].n} has waited a long time for this.`, 'good'); return true;
 }
 function markAd(s, c, on) { if (!markFound(s, c)) return false; s.marks[c].ad = on ? 1 : 0; return true; }
 function marksWeek(s) {

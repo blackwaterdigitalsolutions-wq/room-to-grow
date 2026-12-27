@@ -28,7 +28,7 @@ test('#395: seller principal changes the hole but not the recurring burn estimat
   const s = ready({ week: 120, hotels: 4, cash: -175e3 });
   const offer = () => G.rescues(s).find(x => x.k === 'shark').x;
   s.led = { net: 4e3 }; s.notePaid = 0; const normal = offer();
-  s.led.net -= 348e3; s.notePaid = 348e3; assert.equal(offer(), normal);
+  s.notePaid = 348e3; /* led.net leaves repaid loans out by itself, see leftovers.test.mjs */ assert.equal(offer(), normal);
   s.led.net -= 14e3; assert.ok(offer() > normal, 'real recurring losses still get a buffer');
 });
 test('#392: persistent rival overdraft forces a hotel sale and the last sale closes the group', () => {

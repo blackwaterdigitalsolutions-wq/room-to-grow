@@ -101,11 +101,89 @@ const fits = async (p, at) => {
   await p.close();
 }
 
-// a small company retires the way it always did
+// leaving the retirement card keeps the heir option in Saved games, and a new game never lands on the finished company (#391)
+const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][data-v=story]'); await p.click('dialog [data-a=reset][data-v=normal]'); if (sign) await p.click('dialog [data-a=fdok]'); };
+{
+  const p = await open({}, [s]), pass = '#body [data-a=passon][data-v="1"]';
+  await ends(p);
+  assert.match(await p.locator('dialog[open]').innerText(), /pass it on later, from Saved games/);
+  await p.click('dialog [data-a=title]');
+  await p.reload();
+  await p.click('#title [data-v=saves]');
+  assert.match(await p.locator('#body').innerText(), /Finished at week 640/);
+  await fits(p, 'a finished company in Saved games');
+  // changing your mind, by button and by Escape, leaves everything as it was
+  await p.click(pass);
+  await p.click('dialog [data-a=x]');
+  await p.click(pass);
+  await p.keyboard.press('Escape');
+  await p.locator(pass).waitFor();
+  assert.deepEqual([(await slot(p, 1)).retired, (await slot(p, 1)).heir, await slot(p, 2)], [1, undefined, null]);
+  await p.click('#x');
+  await p.click('#title [data-a=new]');
+  assert.match(await p.locator('dialog[open]').innerText(), /finished company stays in slot 1\. This one goes in slot 2/);
+  await start(p);
+  assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 1)).retired, (await slot(p, 2)).week, await slot(p, 3)], [640, 1, 1, null]);
+  // from inside the new game: not yet brings you back to it, and handing over goes in the last empty slot
+  await p.click('#menu');
+  await fits(p, 'Saved games while playing on');
+  await p.click(pass);
+  await p.click('dialog [data-a=x]');
+  assert.match(await p.locator('#body .slot').nth(1).innerText(), /Slot 2, playing now/);
+  await p.click(pass);
+  await p.click('dialog [data-a=heirgo]');
+  assert.match(await p.locator('dialog[open]').innerText(), /Harbor Star stays in slot 1[\s\S]*slot 3/);
+  await start(p, false);
+  const old = await slot(p, 1);
+  assert.deepEqual([old.week, !!old.heir, old.retired, (await slot(p, 2)).week, (await slot(p, 3)).week], [640, true, undefined, 1, 1]);
+  assert.equal((await slot(p, 3)).fam.a[0].n, 'Alma Reyes');
+  await p.close();
+}
+// with every slot full it asks, and says which one is finished
+{
+  const p = await open({}, [small, { ...s, retired: 1 }, small]);
+  await p.click('#menu');
+  await p.click('#body [data-a=new]');
+  assert.match(await p.locator('dialog[open]').innerText(), /All three slots are full/);
+  await start(p, false);
+  assert.match(await p.locator('dialog[open]').innerText(), /Which game goes[\s\S]*Slot 2, finished at week 640/);
+  await p.click('dialog [data-a=x]');
+  assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week, (await slot(p, 3)).week], [200, 640, 200]);
+  // a save code says which company it would replace
+  await p.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('no clipboard'); }; }); // so the code always lands in the box, whatever the browser allows
+  await p.click('#body [data-a=savecode]');
+  await p.waitForFunction(() => document.querySelector('#code').value.length > 99);
+  await p.click('#body [data-a=loadcode]');
+  assert.match(await p.locator('dialog[open]').innerText(), /replaces the finished company in slot 2/);
+  await p.click('dialog [data-a=x]');
+  await p.close();
+}
+
+// a small company has no heir. It keeps its slot all the same
 {
   const p = await open({}, [small]);
   await ends(p);
   assert.equal(await p.locator('dialog [data-a=heir]').count(), 0);
+  assert.doesNotMatch(await p.locator('dialog[open]').innerText(), /Saved games/);
+  await p.click('dialog [data-a=title]');
+  await p.click('#title [data-a=new]');
+  await start(p);
+  assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week], [200, 1]);
+  await p.click('#menu');
+  assert.equal(await p.locator('#body [data-a=passon]').count(), 0);
+  await p.close();
+}
+// a company the bank took has nothing to keep, so trying again uses its slot and says so
+{
+  const p = await (await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })).newPage();
+  p.setDefaultTimeout(15000);
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(x => { if (!localStorage.getItem('roomtogrow1')) localStorage.setItem('roomtogrow1', x); }, JSON.stringify({ ...small, over: 'bust' }));
+  await p.goto(process.env.URL || 'http://localhost:8787/');
+  await p.click('#title [data-a=new]');
+  assert.match(await p.locator('dialog[open]').innerText(), /takes the place of the company you lost, in slot 1/);
+  await start(p);
+  assert.deepEqual([(await slot(p, 1)).week, await slot(p, 2)], [1, null]);
   await p.close();
 }
 
@@ -141,6 +219,14 @@ const look = async (n, width, height, colorScheme) => {
 await look('narrow', 360, 740, 'light');
 await look('sideways', 740, 360, 'dark');
 if (process.env.SHOT) for (const c of ['light', 'dark']) { await look(`phone-${c}`, 390, 844, c); await look(`ipad-${c}`, 820, 1180, c); }
+
+// an owner who gave no name is only the founder in the first generation
+{
+  const t = structuredClone(later), was = s.founder; t.founder = G.founderOf({ n: '', co: '', p: 2, set: 1 });
+  t.fam = { gen: 3, k: 'name', a: [{ ...was, n: '', co: '', y: 9, w: 4e7, h: 5 }, { ...was, n: '', co: '', y: 6, w: 6e7, h: 7 }] };
+  const p = await open({}, [t]); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); await p.click('#body [data-a=hqin][data-v=mus]');
+  assert.deepEqual(await p.locator('.famwall b').allInnerTexts(), ['The founder', 'An heir', 'You']); await p.close();
+}
 
 await b.close();
 assert.deepEqual(errs, []);

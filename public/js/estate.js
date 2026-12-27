@@ -1,5 +1,5 @@
 // Room to Grow: your estate (#215). Build a mansion room by room with personal money. Rules only, no drawing.
-// s.estate = null until the land is bought, then { land: week, name: '', rooms: { hall: { lv: 1, w: 0 }, ... } }.
+// s.estate = null until the land is bought, then { land: week, name: '', rooms: { hall: { lv: 1, w: 0 }, ... }, dark: 1 after a week its upkeep was not paid }.
 // Ignoring the estate changes nothing: zero upkeep, zero fame, zero value, zero randomness.
 const ESTATE_LAND = 25e5;
 const ESTATE_FAME_MAX = 24;
@@ -63,7 +63,7 @@ function estateWorth(s) {
 }
 
 function estateFame(s) {
-  if (!estateOn(s)) return 0;
+  if (!estateOn(s) || s.estate.dark) return 0;
   let f = 0;
   for (const k of ESTATE_ORDER) {
     const lv = estateDoneLv(s, k);
@@ -126,6 +126,13 @@ function buildEstateRoom(s, k) {
   return true;
 }
 
+// short: the owner had nothing left to sell and still could not pay. An unpaid house brings no fame, or keeping one would be free for anybody who is broke
+function estatePaid(s, short) {
+  if (!estateOn(s) || !!s.estate.dark === short) return;
+  if (short) { s.estate.dark = 1; say(s, 'You could not pay for your estate this week. The lights are off.', 'bad'); }
+  else { delete s.estate.dark; say(s, 'The lights are on again at your estate.', 'good'); }
+}
+
 function estateWeek(s) {
   if (!estateOn(s)) return;
   for (const k of ESTATE_ORDER) {
@@ -182,6 +189,7 @@ function estateView(s) {
     land: ESTATE_LAND,
     canBuy: false,
     name: s.estate.name || `${youName(s)} Estate`,
+    dark: !!s.estate.dark,
     fame: estateFame(s),
     upkeep: estateUpkeep(s),
     worth: estateWorth(s),
@@ -206,5 +214,6 @@ function estateStart(s) {
     land: Number.isInteger(e.land) && e.land >= 0 ? Math.min(e.land, s.week) : s.week,
     name: tidy(e.name, ESTATE_NAME_LEN),
     rooms,
+    ...e.dark ? { dark: 1 } : {},
   };
 }
