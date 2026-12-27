@@ -33,7 +33,7 @@ function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if 
 function fundTrade(s, y, x) { // x is dollars, negative sells
   const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] && !(RSYM[y] && live(s, y) && (x < 0 || coMay(s, y))) || !(p > 0) || !Number.isFinite(x) || !x) return false;
   if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !coAsk(s, y, x)) return false; const q = order(s, y, x); if (!q) return false; c.cash -= q.pay; book(s, 'prop', -q.pay); s.fund.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + q.pay }; return true; }
-  if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; c.cash += n * p * (1 - FEE); book(s, 'prop', n * p * (1 - FEE)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
+  if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; const proceeds = n * p * (1 - FEE); c.cash += proceeds; book(s, 'prop', proceeds); realizedShares(s, proceeds, h.cost * (left * p < 1 ? 1 : n / h.n)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 // ---------- the week ----------
 // rent and dividends reach company cash and the books before anything else happens that week
@@ -74,7 +74,10 @@ function trustPlan(s, h) {
   // The bank releases the property title only once its proportional loan is repaid and the rest still fits the collateral limit.
   const bank = Math.min(c.debt, Math.max(0, Math.ceil(c.debt * building / Math.max(1, port(s))), Math.ceil(c.debt + owed(s) - left * limit)));
   const rent = Math.round(building * REIT.rent / 52), dividend = trustPay(rent);
-  return { building, stake, gross, fee, proceeds, bank, cash: proceeds - bank, rent, dividend, cost: rent - dividend, left, limit, ltv: (c.debt - bank + owed(s)) / Math.max(1, left) };
+  const before = c.debt * rateOf(s) / 52;
+  const hypothetical = { ...s, co: { ...s.co, you: { ...c, debt: c.debt - bank } }, hotels: s.hotels.map(x => x.id === h.id ? { ...x, trustLease: { rent } } : x) };
+  const interestSaved = Math.round(before - hypothetical.co.you.debt * rateOf(hypothetical) / 52);
+  return { building, stake, gross, fee, proceeds, bank, cash: proceeds - bank, rent, dividend, interestSaved, cost: rent - dividend - interestSaved, left, limit, ltv: (c.debt - bank + owed(s)) / Math.max(1, left) };
 }
 function trustWhy(s, h) {
   if (!h || !s.hotels.includes(h) || h.o !== 'you') return 'Only your own hotels can join.';

@@ -122,6 +122,7 @@ function brandsView(s) {
     const fits = hs.filter(h => spec.fit(h)).length;
     return {
       k, label: spec.n, cost: spec.cost, sup: spec.sup, roy: spec.roy, d: spec.d, need: spec.need,
+      eligible: mine(s).filter(h => !h.brandK && !shut(h) && spec.fit(h)).length,
       open: !!cur,
       n: cur ? cur.n : '',
       str: cur ? Math.round(cur.str) : 0,

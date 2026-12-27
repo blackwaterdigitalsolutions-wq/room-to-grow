@@ -38,7 +38,11 @@ function ventureGain(s, f, asIs) {
   try { s.biz = copy(); const now = run(); s.biz = copy(); f(s.biz); return Math.round(run() - now); } finally { s.biz = was; }
 }
 const fresh_ = () => ({ lv: 0, w: 0, paid: 0 });
-const growGain = (s, k) => ventureGain(s, z => { const b = z[k] = z[k] || tidyBiz(k, fresh_()); b.lv++; }), siteGain = (s, k, c) => ventureGain(s, z => { z[k].at.push({ c, w: 0 }); });
+const growGain = (s, k) => { if (k !== 'club') return ventureGain(s, z => { const b = z[k] = z[k] || tidyBiz(k, fresh_()); b.lv++; });
+  const t = { ...s, hotels: s.hotels.map(h => h.o === 'you' ? { ...h, rep: Math.min(100, h.rep + 3.5) } : h) };
+  const net = a => yearly(a, () => mine(a).filter(h => !shut(h)).reduce((n, h) => n + profitAt(a, h, h.rate), 0));
+  return Math.round(net(t) - net(s) - 700);
+}, siteGain = (s, k, c) => ventureGain(s, z => { z[k].at.push({ c, w: 0 }); });
 // a crew that lets the app break costs you what the app brings in, for the share of the year it is down
 const downCost = (s, i) => CREW[i].risk ? -ventureGain(s, z => { z.app.down = 1; }) * DOWNFOR / (DOWNFOR + 1 / CREW[i].risk) : 0;
 const optGain = (s, k, o, i) => ventureGain(s, z => { z[k][o] = i; }) - (o === 'crew' ? Math.round(downCost(s, i) - downCost(s, s.biz.app.crew)) : 0), fixGain = s => ventureGain(s, z => { z.app.down = 0; }, 1);

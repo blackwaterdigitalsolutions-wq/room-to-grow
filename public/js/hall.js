@@ -31,7 +31,7 @@ const newMayor = (s, w) => ({ ...candidate(s), w });
 const standGoal = (s, c) => { const hs = mine(s).filter(h => cityOf(h) === c); return hs.length ? clamp(5 + hs.reduce((a, h) => a + h.rep, 0) / hs.length * .5 + giftList(s, c).length * 12 + (s.law[c] && s.law[c].free ? 10 : 0) + Math.min(10, hs.length), 0, 100) : 0; };
 // ---------- votes ----------
 const passOdds = (s, c, v = hallOf(s, c).vote) => { const h = hallOf(s, c); return clamp(.5 + (BYLAW[v.k].w === h.mayor.w ? MAYORX : -MAYORX) + v.side * (STAND * h.st / 100 + v.paid * LOBBY + (v.asked ? FAVORX : 0)), .05, .95); };
-const lobbyCost = (s, c) => Math.round(clamp(cityVal(s, c) * .001, 1e4, 15e4) / 1e3) * 1e3;
+const lobbyCost = (s, c) => Math.round(clamp(cityVal(s, c) * .001, 1e4, s.week < 260 ? 15e4 : Infinity) / 1e3) * 1e3;
 // changing sides wastes what you spent, so take one and mean it
 function takeSide(s, c, side) { const h = hallOf(s, c), v = h && h.vote; if (!v || ![1, 0, -1].includes(side) || side === v.side) return false; Object.assign(v, { side, paid: 0, asked: 0 }); return true; }
 function lobby(s, c) { const h = hallOf(s, c), v = h && h.vote, x = lobbyCost(s, c); if (!v || !v.side || v.paid >= PUSHES || s.co.you.cash < x) return false; pay(s, x); v.paid++; return true; }

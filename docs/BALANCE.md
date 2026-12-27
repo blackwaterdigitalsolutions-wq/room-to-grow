@@ -1248,3 +1248,13 @@ clear systematic drift, not proof of equivalence: person and builder still
 have meaningful uncertainty. The pre-existing overly safe debt strategies
 and late wins remain outside target. Do not retune the whole economy on this
 issue. The final birthday name/copy cleanup does not change event effects.
+
+## Play-through repair batch (#437-#444)
+
+Four paired seeds on Standard, The Starlite (npm run balance -- 4 normal,starlite):
+all 14 strategies had identical win, median win week, bust and median worth
+before and after. Steady 75% wins / 0% bust, full 25% / 25%, credit
+100% / 0%, everything 100% / 0%, reckless 25% / 25%, idle 0% / 0%.
+The sample is a smoke comparison, not a new difficulty calibration; the
+larger existing play-through targets remain. The late-game event stakes are
+intentionally larger and share sales now count toward company income tax.

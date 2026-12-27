@@ -42,6 +42,15 @@ function execTakes(s) {
   const i = pick_(h, s, e.x), cost = callCost(s, i); if (cost && !may(s, x, cost)) return false;
   const t = say_(h, s, e.x), news = s.fresh; resolve(s, i); s.fresh = [...news, ...s.fresh]; spend(s, x, cost); note_(s, x, t, cost); say(s, `${s.hq.now.pop()}.`); return true;
 }
+// Large groups delegate routine local incidents to their own hotel manager.
+const LOCAL_CALLS = new Set(['Burst pipe', 'Guests found bedbugs', 'A school trip', 'The power is out', 'A new sofa supplier', 'A manager with a problem', 'The manager has an idea', 'A regular has a birthday']);
+function managerTakes(s) {
+  const e = s.ev, h = e && s.hotels.find(x => x.id === e.h), t = e && EV[e.i].t;
+  if (!h || h.o !== 'you' || !h.gm || s.week < 260 || mine(s).length < 20 || !LOCAL_CALLS.has(t)) return false;
+  const i = CALLS[t][2](h, s, e.x), cost = callCost(s, i);
+  if (evOverdraw(s, i) || cost > s.co.you.cash || cost > Math.max(0, operatingNet(s)) * .1) return false;
+  const news = s.fresh, line = CALLS[t][3](h, s, e.x); resolve(s, i); s.fresh = [...news, ...s.fresh]; say(s, `${h.gm.name} ${line}.`); return true;
+}
 // ---------- the weekly jobs ----------
 const DO = {
   coo: {
