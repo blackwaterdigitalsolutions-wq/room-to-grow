@@ -1194,7 +1194,7 @@ Repeating a rejected offer can still move the asking price closer to the seller'
 
 ## Going private (#331)
 
-An owner of every share can take the company off the market. It saves $2,500 a week, ends the profit target and the board, and stops share sales and options until it lists again, a year later at the earliest.
+An owner of every share can take the company off the market. It saves the $2,500 weekly public-company cost, less any office-cost perk, ends the profit target and the board, and stops share sales and options until it lists again, a year later at the earliest.
 
 - **It never makes you richer.** The stake moves from the market price to net worth, so it has to wait while investors price the company under net worth. At the usual 110% it costs about 9% of the stake.
 - **Executives are paid in cash** for what their options and awards are worth that day, and treasury stock is canceled.
