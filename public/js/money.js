@@ -2,7 +2,7 @@
 // ---------- the books ----------
 // s.bk.cur adds up the quarter so far. s.bk.q holds finished quarters, ten years of them.
 // Big cash moves say what they are with book(). Whatever is left over is one-off costs and rewards, so the three statements always agree.
-const LINES = ['rev', 'staff', 'supplies', 'amen', 'ads', 'mgr', 'building', 'town', 'ben', 'fee', 'inv', 'rent', 'firm', 'hq', 'int'], MOVES = ['hotels', 'work', 'biz', 'office', 'prop', 'notes', 'own'], KEEP_Q = 40;
+const LINES = ['rev', 'staff', 'supplies', 'amen', 'ads', 'mgr', 'building', 'town', 'ben', 'fee', 'inv', 'rent', 'firm', 'hq', 'int', 'tax'], MOVES = ['hotels', 'work', 'biz', 'office', 'prop', 'notes', 'own'], KEEP_Q = 40;
 const sheet = s => ({ cash: s.co.you.cash, hotels: port(s), brand: feeValue(s), biz: bizValue(s) + firmValue(s) + raidValue(s) + destValue(s), office: hqValue(s), prop: fundValue(s), debt: s.co.you.debt, notes: owed(s), tre: s.tre ? s.tre.cost : 0 });
 // tre is what treasury stock cost. That money is spent, so it is shown but never counted
 const equity = b => b.cash + b.hotels + b.brand + b.biz + b.office + b.prop - b.debt - b.notes;
@@ -14,7 +14,7 @@ const bookFar = (s, x) => { book(s, 'work', x); if (s.bk) s.bk.cur.far = (s.bk.c
 function tally(s, h, c) { if (!s.bk) return; const b = s.bk.cur; b.rev += h.rev; for (const k of ['staff', 'supplies', 'amen', 'ads', 'mgr', 'town', 'ben']) b[k] += c[k] || 0; b.supplies += c.extras; b.building += h.rev - h.last - (c.staff + c.supplies + c.extras + c.amen + c.ads + c.mgr + c.town + c.ben); }
 // a statement from what was added up, and the sheets at each end
 function statement(b, end) {
-  const costs = b.staff + b.supplies + b.amen + b.ads + b.mgr + b.building + b.town + b.ben, run = b.rev - costs + b.fee + b.inv + b.rent + b.firm - b.hq - b.int, d = k => end[k] - b.start[k];
+  const costs = b.staff + b.supplies + b.amen + b.ads + b.mgr + b.building + b.town + b.ben, run = b.rev - costs + b.fee + b.inv + b.rent + b.firm - b.hq - b.int - (b.tax || 0), d = k => end[k] - b.start[k];
   const loans = d('debt') - b.taken, invest = b.hotels + b.work + b.biz + b.office + b.prop, fund = loans + b.notes + b.own, once = d('cash') - run - invest - fund, profit = run + once, change = equity(end) - equity(b.start);
   return { ...b, end, costs, run, once, profit, loans, invest, fund, ops: run + once, cash: d('cash'), revalue: change - profit - b.own, change };
 }
@@ -62,5 +62,5 @@ function rescueWeek(s) {
   if (s.late && !s.called && !s.ev && mine(s).length) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
 }
 function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0;
-  for (const b of [s.bk.cur, ...s.bk.q]) { for (const k of ['rent', 'firm', 'prop', 'town', 'ben']) b[k] = b[k] || 0; for (const x of [b.start, b.end]) if (x) { x.prop = x.prop || 0; x.tre = x.tre || 0; } } // books from before the company could invest
+  for (const b of [s.bk.cur, ...s.bk.q]) { for (const k of ['rent', 'firm', 'prop', 'town', 'ben', 'tax']) b[k] = b[k] || 0; for (const x of [b.start, b.end]) if (x) { x.prop = x.prop || 0; x.tre = x.tre || 0; } } // books from before the company could invest
 }

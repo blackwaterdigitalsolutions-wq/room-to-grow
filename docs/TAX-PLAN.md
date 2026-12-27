@@ -1,6 +1,6 @@
 # Company income tax: plan and measurements
 
-For #218 and pull request #357. Nothing here is built on this branch; #357 builds it, held until Trevor lifts the final-pass gate. Numbers are from simulated players (test/tools/bots.mjs) in private copies of the game: 100 games each on Standard, The Starlite. Expect about 5 points of noise.
+For #218 and pull request #357. Built in #357; Trevor lifted the final-pass gate on 2026-12-27 and told Muse to handle it end to end. The pre-decision numbers below are from simulated players (test/tools/bots.mjs) in private copies of the game: 100 games each on Standard, The Starlite. Expect about 5 points of noise.
 
 ## Decided (Trevor, 2026-12-27)
 - Rate: 21% of profit. Losses carry forward.
@@ -12,7 +12,27 @@ For #218 and pull request #357. Nothing here is built on this branch; #357 build
 - No tax on selling a hotel, at first. Rivals pay nothing: taxing them made no difference we could measure.
 
 ## What was measured (win %, bust %)
-Pre-decision designs, kept as history. The decided design (21%, $250k cumulative allowance, quarterly set-aside) is not one of these rows; #357 carries its own balance evidence.
+Pre-decision designs, kept as history. The decided design (21%, $250k cumulative allowance, quarterly set-aside) is measured separately below.
+
+## Decided design as built (#357, 300 games each, Standard, The Starlite)
+Same seeds as test/tools/balance.mjs. Win %, bust %, median winning week, median worth at year 4. Targets are in docs/BALANCE.md.
+
+| Player | Win | Bust | Week | Worth |
+|---|---|---|---|---|
+| idle | 0% | 9% | - | $1.0M |
+| steady | 89% | 0% | 171 | $16.3M |
+| full | 84% | 0% | 175 | $13.4M |
+| credit | 96% | 10% | 158 | $23.5M |
+| everything | 96% | 15% | 154 | $32.1M |
+| reckless | 20% | 31% | 199 | $6.2M |
+| person | 43% | 3% | 197 | $9.1M |
+| builder | 82% | 0% | 173 | $14.6M |
+| keeper | 71% | 0% | 176 | $12.3M |
+| settler | 84% | 0% | 175 | $13.4M |
+| maxed | 20% | 63% | 199 | $4.8M |
+| tidy | 0% | 0% | - | $3.8M |
+
+Steady and full are back inside their 60 to 90% win target (steady was 97% before tax). Credit and everything win a point over target and bust far less than target, and reckless busts less than target; those were already off target before tax (docs/BALANCE.md) and stay with the balance pass (#346 to #349). Person drops from 58% (the corrected pre-tax figure in docs/BALANCE.md) to 43%, in line with the pre-decision designs below.
 | Version | Steady | Person | Reader | Builder | Credit | Everything |
 |---|---|---|---|---|---|---|
 | Today | 93, 1 | 46, 4 | 51, 0 | 86, 1 | 99, 15 | 98, 16 |
@@ -28,7 +48,7 @@ On Tough (60 games) the same designs leave person at 5 to 8% wins and reader at 
 Salary already counts as a company cost. With a 20% tax, a dollar of profit reaches the owner as 70 cents through salary or 68 cents through a payout. Today it is 70 against 85, so the tax also evens out that choice.
 
 ## Found in #357 (at 1a2c9a8; since fixed in #357 at 1d68c84)
-Ledger timing, weekly-challenge exemption, side income, non-bank interest, and investor/overdraft timing are all addressed in the revised #357. One open question for its review: an old save skips only the current partial quarter, so its first bill can come sooner than a full year after loading.
+Ledger timing, weekly-challenge exemption, side income, non-bank interest, and investor/overdraft timing are all addressed in the revised #357. An old save skips only the current partial quarter, so its first bill can come sooner than a full year after loading; it still gets the full $250k allowance. A new game is taxed from week 1 (taxStart in newGame).
 
 ## Order in the week
 Take the tax after fundPay, bondPay, firmsPay, raidPay, marksWeek and destsWeek, and before rivals(s). Then the investors, the overdraft count, the net worth list and the books all see it.
