@@ -16,12 +16,13 @@ for (const [width,height,colorScheme] of [[360,740,'light'],[390,844,'dark'],[39
   await p.click('#title [data-a=weeklyopen]'); assert.match(await p.locator('#title').innerText(),new RegExp(spec.date)); assert.match(await p.locator('#title').innerText(),new RegExp(G.CITY[spec.city].n));
   const start = await read(p); assert.equal(start.id,spec.id); assert.equal(start.game.seed,G.weeklyGame(spec).seed); assert.equal(start.game.week,1); assert.deepEqual(await normal(p),slots);
   assert.ok(await p.locator('#title').evaluate(e=>e.scrollWidth<=e.clientWidth+1)); if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-title-${width}-${colorScheme}.png`});
+  assert.equal(await p.locator('#title [data-a=weeklyrestart]').count(),0,'nothing to restart yet');
   await p.click('[data-a=weeklyplay]'); await p.click('#next'); assert.equal((await read(p)).game.week,2); assert.deepEqual(await normal(p),slots);
   // If an event opens, answer it before opening the menu.
   for(let i=0;i<4 && await p.locator('#dlg[open]').count();i++){const q=p.locator('#dlg [data-a=ev], #dlg [data-a=rok]');if(!await q.count())break;await q.first().click();}
   await p.click('#menu'); assert.match(await p.locator('#body').innerText(),/Your three games and sync code are untouched/); assert.equal(await p.locator('#body [data-a=savecode]').count(),0); assert.equal(await p.locator('#body [data-a=syncnow]').count(),0);
   await p.click('#body [data-a=weeklyleave]'); assert.deepEqual(await normal(p),slots); assert.equal(calls.length,before);
-  await p.click('#title [data-a=weeklyopen]'); assert.equal((await read(p)).game.week,2); await p.click('[data-a=weeklyrestart]'); await p.click('[data-a=weeklyreset]'); assert.equal((await read(p)).game.week,1); assert.deepEqual(await normal(p),slots);
+  await p.click('#title [data-a=weeklyopen]'); assert.equal((await read(p)).game.week,2); if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-begun-${width}-${colorScheme}.png`}); await p.click('[data-a=weeklyrestart]'); await p.click('[data-a=weeklyreset]'); assert.equal((await read(p)).game.week,1); assert.deepEqual(await normal(p),slots);
   await p.click('#title [data-a=weeklyleave]'); await p.evaluate(([key,value])=>localStorage.setItem(key,value),[key,G.weeklyEnvelope(spec,complete)]);
   await p.click('#title [data-a=weeklyopen]'); await p.click('[data-a=weeklyplay]'); assert.match(await p.locator('#dlg').innerText(),/Challenge complete/); assert.equal(await p.locator('#weeklyscore').inputValue(),G.weeklyScoreText(spec,complete));
   if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-result-${width}-${colorScheme}.png`}); await p.click('#dlg [data-a=weeklyleave]'); assert.deepEqual(await normal(p),slots); assert.equal(calls.length,before);

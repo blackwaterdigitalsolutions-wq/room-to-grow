@@ -11,7 +11,8 @@ test('the three statements agree every week, whatever the player does', () => {
   for (const bot of ['steady', 'full', 'chief', 'credit', 'everything', 'reckless', 'builder']) for (const story of ['starlite', 'mess']) for (let i = 0; i < 3; i++) run(bot, i * 7919 + 3, 'normal', story, 230, s => { const b = G.nowBook(s); agrees(s, b, `${bot} week ${s.week}`); near(G.equity(b.end), G.worth(s), 2); });
 });
 test('every quarter starts where the last one ended, and years add up', () => {
-  const s = run('full', 7922, 'normal', 'starlite', 230).s, q = G.periods(s), y = G.periods(s, true); assert.ok(q.length > 12); for (let i = 1; i < q.length; i++) near(q[i].end.cash, q[i - 1].start.cash, 2);
+  // seed 7922 now busts in week 132 under the #337 event cooldown; the books are what is on trial here
+  const s = run('full', 7925, 'normal', 'starlite', 230).s, q = G.periods(s), y = G.periods(s, true); assert.ok(q.length > 12); for (let i = 1; i < q.length; i++) near(q[i].end.cash, q[i - 1].start.cash, 2);
   for (const b of [...q, ...y]) agrees(s, b, `year ${b.year}`); const y2 = y.find(b => b.year === 2), qs = q.filter(b => b.year === 2); assert.equal(qs.length, 4); near(y2.run, qs.reduce((a, b) => a + b.run, 0), 5); near(y2.rev, qs.reduce((a, b) => a + b.rev, 0), 5);
 });
 test('big moves land on their own line, never under one-off costs', () => {

@@ -1,4 +1,4 @@
-// The four banks: compare them, change your mind, move the loan, and see the new one in charge. Needs Chrome and a running "npm run dev".
+// The four banks: compare them, change your mind, move the loan, and see the new one in charge. And what a new loan really costs. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
 const s = ready({ seed: 7922, week: 151, hotels: 4, away: 2 }); Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1, hold: 0 }); s.founder = { n: 'Ann Lee', co: 'Blackwater', p: 0, logo: 'bell', c: 'teal', set: 1 }; s.co.you.cash = 3e6;
@@ -11,4 +11,18 @@ for (const [width, colorScheme] of [[360, 'light'], [820, 'dark']]) {
   assert.equal(await p.locator('.lender').count(), 4); assert.equal(await p.locator('.lender.here').count(), 1); assert.match(await p.locator('.lender.here').innerText(), /Vale Savings/); assert.match(await p.locator('.lender.here').innerText(), /Total loan ceiling/); assert.match(await p.locator('.lender.here').innerText(), /Additional borrowing now/); assert.match(await p.locator('#body').innerText(), /existing loan rate for 2 years/); assert.match(await p.locator('#body').innerText(), /Maximum preset:/); await fits(); if (process.env.SHOT) { await p.locator('#banks').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.SHOT}banks-${width}.png` }); }
   await p.click('[data-a=bankask][data-v=moss]'); assert.equal((await saved()).bank.k, 'vale', 'asking moves nothing'); await p.click('.lender [data-a=bankask][data-v=""]'); assert.equal(await p.locator('[data-a=bankgo]').count(), 0); await p.click('[data-a=bankask][data-v=moss]'); await fits(); await p.click('[data-a=bankgo]'); const x = await saved(); assert.equal(x.bank.k, 'moss'); assert.equal(Math.round(x.co.you.debt), Math.round(s.co.you.debt)); assert.match(await p.locator('.lender.here').innerText(), /Mossgate Mutual/); assert.equal(await p.locator('[data-a=bankask][data-v=vale]').count(), 0, 'not again so soon'); await fits(); await p.close();
 }
-await b.close(); assert.deepEqual(errs, []); console.log('The loan moves to the bank you pick.');
+// the figure under a loan is what the week's interest really does, on the whole loan and not only the new part (#389)
+{
+  const s = ready({ seed: 3, hotels: 4, debt: 3e6 }); Object.assign(s, { ev: null, report: null, fresh: [] }); s.founder.set = 1;
+  const num = t => { const m = t.match(/\$([\d,.]+)([kMB]?)/); return +m[1].replace(/,/g, '') * ({ k: 1e3, M: 1e6 }[m[2]] || 1); }, week = x => G.rateOf(x) * x.co.you.debt / 52, rate = x => (G.rateOf(x) * 100).toFixed(2) + '%';
+  const p = await (await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.goto(process.env.URL || 'http://localhost:8787/');
+  await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); localStorage.setItem('rtg-3d', 'off'); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=bank]');
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), step = () => p.locator('#body .step p').innerText(), near = (a, c, at) => assert.ok(Math.abs(a - c) <= Math.max(2, Math.abs(c) * .01), `${at}: the page says ${a}, it is ${c}`);
+  const go = async (act, amount, word) => { while (!(await step()).startsWith(amount)) await p.click('#body [data-a=loan][data-v="1"]'); const say = await p.locator('#body .step + .hint').innerText(), was = await saved(); await p.click(`#body .full[data-a=${act}]`); const now = await saved(); assert.match(say, new RegExp(word)); near(num(say.split(word)[1]), Math.abs(week(now) - week(was)), act); assert.ok(say.includes(`from ${rate(was)} to ${rate(now)}`), say); return Math.abs(week(now) - week(was)); };
+  assert.ok(await go('borrow', '$1.00M', 'Adds about') > 3500, 'far more than the $1,565 on the new part alone');
+  await p.click('#subs [data-v=repay]'); await go('repay', '$1.00M', 'Saves about');
+  // the whole loan at once: all the interest goes, and there is no rate left to show
+  const was = await saved(), all = p.locator('#body .hint', { hasText: 'Saves about' }).last(); near(num(await all.innerText()), week(was), 'clearing it'); assert.doesNotMatch(await all.innerText(), /rate/); await p.click(`#body [data-a=repay][data-v="${was.co.you.debt}"]`); assert.equal((await saved()).co.you.debt, 0);
+  assert.equal(await p.evaluate(() => document.querySelector('#body').scrollWidth > document.querySelector('#body').clientWidth), false); await p.close();
+}
+await b.close(); assert.deepEqual(errs, []); console.log('The loan moves to the bank you pick, and a new one costs what the page says.');

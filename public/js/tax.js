@@ -24,17 +24,18 @@ function taxRawBase(s) {
 }
 
 function taxStart(s) {
-  const had = !!(s && s.tax && typeof s.tax === 'object');
+  const had = !!(s && s.tax && typeof s.tax === 'object' && !Array.isArray(s.tax));
+  const present = !!(s && s.tax !== undefined);
   const t = had ? s.tax : {};
-  const rawSkip = had ? t.skip : taxRawBase(s);
+  const rawSkip = had ? t.skip : present ? 0 : taxRawBase(s);
   s.tax = {
     loss: taxClamp(t.loss, 0, TAX_LOSS_MAX, 0),
-    free: taxClamp(t.free, 0, TAX_ALLOW, TAX_ALLOW),
+    free: taxClamp(t.free, 0, TAX_ALLOW, present ? 0 : TAX_ALLOW),
     acc: taxClamp(t.acc, 0, TAX_LAST_MAX, 0),
     paid: taxClamp(t.paid, 0, TAX_PAID_MAX, 0),
     last: taxClamp(t.last, 0, TAX_LAST_MAX, 0),
     skip: taxClamp(rawSkip, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
-    off: t.off ? 1 : 0,
+    off: t.off === 1 ? 1 : 0,
     on: 1,
   };
 }

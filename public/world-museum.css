@@ -9,7 +9,7 @@
 .mhall p{margin:0;max-width:210px;padding:7px 13px 8px;background:linear-gradient(#e9c878,#d3a94f);color:#33240a;border-radius:2px;text-align:center;line-height:1.25;box-shadow:0 2px 3px #0005}.mhall p b{display:block;font-size:15px}.mhall p span{display:block;font-size:14px}.mhall small{display:block;margin-top:1px;font-size:13px;font-weight:600}
 .mhall .yr b{writing-mode:vertical-rl;transform:rotate(180deg);font:700 30px/1 "Oleo Script",cursive;color:#e9c878}.mhall .yr{padding-inline:2px}
 .mhall .next i{width:120px;height:150px;border:2px dashed #e9c87899}.mhall .next p{background:none;box-shadow:none;color:#f0dcae;font-size:14px}
-.mgo{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:600}.mgo .pick{width:auto}
+.mgo{display:flex;align-items:center;gap:10px;margin:12px 0;font-weight:600}.mgo .pick{width:auto}
 /* a phone held sideways: the lower wall goes, so a whole piece fits */
 @media(max-height:460px){.mhall{height:330px;background:linear-gradient(var(--floor) 0 0) 0 100%/100% 12px no-repeat local,repeating-linear-gradient(90deg,var(--wall) 0 17px,var(--stripe) 17px 34px) local}.mhall li{padding:14px 0 26px}.mhall li:not(.yr,.next)::before{inset:0 -30px 12px}}
 @media(min-width:600px){.mhall{margin-inline:0;border-radius:8px}}

@@ -195,6 +195,29 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 - Extra rooms share the front desk and lobby (SHARED, DRAW and ADD in engine.js). Before that, a wing lost money at 9 hotels in 10. Now it returns over 10% a year at about half of them.
 - The bank counts a new room at 40% of a full one. Without that, building 40 rooms and selling two months later made about $800k.
 - Payback figures include the profit lost while the hotel is closed. A builder who ignored it won 28% of games.
+- The figure on Add rooms is for all your hotels on that street (#390, `streetYear` in life.js). It plays a year there, four weeks at a time: your hotels ask the rate that pays them best, the other managers move theirs as they do every week, and jobs already under way are done. Before, it looked at one hotel and froze every rival at the rate of that day, so rooms promised most just when rivals were dear.
+
+  Checked on 32 jobs in 6 `ready()` companies and 5 saved games, counting that street only, each played 24 times with and without the new rooms, the economy held and letters off:
+
+  | Dollars a week | Before | Now |
+  |---|---|---|
+  | Promised above what came, on average | 3,138 | -61 |
+  | Middle miss, up or down | 2,685 | 914 |
+  | Issue's Starlite, +40 rooms (came: -438) | 2,999 | -971 |
+  | Issue's Cedar Court, +10 rooms (came: -1,099) | 1,294 | -400 |
+  | Issue's Gull House, +40 rooms (came: 1,619) | 8,456 | 2,198 |
+
+  It is still a forecast. Single jobs can miss by a few thousand a week either way, mostly because rivals build, buy and start price wars.
+
+  Only the builder reads this figure. 60 games each, the same seeds, before and after (win, bust, middle worth after four years). The differences are within what 60 games can tell apart. The other 14 players end `npm run balance -- 6 normal,starlite` exactly as before.
+
+  | Builder | Before | After |
+  |---|---|---|
+  | Relaxed, Starlite | 97%, 0%, $16.2M | 98%, 0%, $18.3M |
+  | Standard, Starlite | 80%, 2%, $12.5M | 85%, 0%, $14.0M |
+  | Tough, Starlite | 42%, 23%, $9.1M | 47%, 23%, $9.5M |
+  | Standard, The mess | 82%, 2%, $13.5M | 78%, 2%, $14.0M |
+  | Standard, First snow | 78%, 2%, $14.3M | 78%, 2%, $14.2M |
 
 ## Debt
 
@@ -1199,3 +1222,27 @@ An owner of every share can take the company off the market. It saves the $2,500
 - **It never makes you richer.** The stake moves from the market price to net worth, so it has to wait while investors price the company under net worth. At the usual 110% it costs about 9% of the stake.
 - **Executives are paid in cash** for what their options and awards are worth that day, and treasury stock is canceled.
 - **The last bit can be bought.** The screen used to offer whole percents only, so an owner who started at 60% and bought the most each time stopped at 99.7%. Now the far end of the slider is everything that is left.
+
+## Random call cooldown (#337, 2026-12-27)
+
+The 40-week cooldown prefers fresh eligible calls, but lets a recent call through
+if no fresh one is possible. Keep a ledger of skipped draws to restore the mix.
+No call price, effect, or weekly call chance was changed. Paired Standard/Starlite
+comparison (300 seeds per strategy, 15 strategies, 9,000 games, baseline cf73a49,
+refined b26ec0b, [run 52115871895](https://github.com/blackwaterdigitalsolutions-wq/room-to-grow/actions/runs/52115871895)):
+
+| Strategy | Before win / bust | Refined win / bust |
+|---|---|---|
+| steady | 92.3% / 0.7% | 93.0% / 0.0% |
+| full | 85.3% / 0.0% | 90.0% / 0.7% |
+| person | 41.7% / 2.7% | 47.0% / 3.3% |
+| credit | 97.3% / 9.3% | 95.3% / 10.0% |
+| everything | 97.7% / 15.0% | 97.3% / 14.7% |
+| reckless | 23.7% / 29.0% | 25.7% / 29.3% |
+
+Largest win shift was person +5.3 points, then builder -5.0; all paired
+approximate 95% win/bust intervals included zero. The revised run found no
+clear systematic drift, not proof of equivalence: person and builder still
+have meaningful uncertainty. The pre-existing overly safe debt strategies
+and late wins remain outside target. Do not retune the whole economy on this
+issue. The final birthday name/copy cleanup does not change event effects.

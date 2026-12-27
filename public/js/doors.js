@@ -25,7 +25,7 @@ function buyDoor(s, h, k) {
   const p = h && h.o === 'you' && doorOf(s, h), shop = k === 'shop', pct = shop ? 1 - SHOPCUT : +k; if (!p || doorWait(s, h) || !(pct > 0 && pct <= 1) || shop && !canShop(h, p)) return { ok: 0, msg: '' };
   const c = Math.round(p.ask * pct); if (s.co.you.cash < c) return { ok: 0, msg: `You are ${usd(c - s.co.you.cash)} short in cash.` }; if (!buyOk(s, c)) return { ok: 0, msg: boardNo(s) };
   if (!shop && pct < p.low) { h.dcool = s.week + DOORCOOL; return { ok: 0, msg: `${p.name} turned you down, and will not talk for ${DOORCOOL} weeks.` }; }
-  s.co.you.cash -= c; book(s, 'work', -c); h.wide = (h.wide || 0) + 1; h.land = (h.land || 0) + Math.round(c * LANDW); h.val += Math.round(c * LANDW); if (shop) h.shop = { n: p.kind, c: shopRun(p) };
+  s.co.you.cash -= c; bookFar(s, -c); h.wide = (h.wide || 0) + 1; h.land = (h.land || 0) + Math.round(c * LANDW); h.val += Math.round(c * LANDW); if (shop) h.shop = { n: p.kind, c: shopRun(p) };
   say(s, `You bought the ${p.kind} next to ${h.name}. It now stands on ${/^[aeiou]/.test(p.to.n) ? 'an' : 'a'} ${p.to.n} lot.${shop ? ` The ${p.kind} moved into your lobby.` : ''}`, 'good'); return { ok: 1 };
 }
 // ---------- older and imported saves ----------

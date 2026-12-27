@@ -146,3 +146,28 @@ test('damaged saves are clamped to safe field bounds', () => {
   assert.equal(f.tax.last, 0);
   assert.equal(f.tax.skip, -G.TAX_SKIP_MAX);
 });
+
+test('a new game is taxed from week 1, with no silent skip', () => {
+  const s = G.newGame(5);
+  assert.equal(s.tax.free, G.TAX_ALLOW);
+  assert.equal(s.tax.skip, 0);
+  assert.equal(s.tax.off, 0);
+  s.week = 13;
+  s.bk.cur.rev = 3e5;
+  s.led = { op: 3e5, int: 0, hq: 0, fee: 0, inv: 0, net: 3e5 };
+  G.taxWeek(s);
+  assert.equal(s.tax.last, 10500, '($300k - $250k allowance) at 21%');
+});
+
+test('damaged tax fields never grant a fresh allowance or a permanent exemption', () => {
+  const s = ready({ seed: 3, week: 80, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
+  s.tax = { loss: 0, free: 'bad', acc: 0, paid: 0, last: 0, skip: 0, off: 'yes' };
+  const f = G.migrate(copy(s));
+  assert.equal(f.tax.free, 0);
+  assert.equal(f.tax.off, 0);
+  s.tax = 'junk';
+  const g = G.migrate(copy(s));
+  assert.equal(g.tax.free, 0);
+  assert.equal(g.tax.off, 0);
+  assert.equal(g.tax.skip, 0);
+});

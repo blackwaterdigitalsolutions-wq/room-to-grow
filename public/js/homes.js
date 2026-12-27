@@ -35,11 +35,13 @@ function sellHomes(s, h, n) {
 const homesHappy = h => h.cond >= RESID.cond && h.rep >= RESID.rep;
 // once a year the owners pay. In a hotel that has slipped they pay half, and tell their friends
 function residWeek(s) {
+  let got = 0;
   for (const h of s.hotels) if (h.homes && s.week >= h.homes.due) {
     h.homes = { ...h.homes, due: h.homes.due + 52 }; if (h.o !== 'you') continue;
-    const ok = homesHappy(h), x = Math.round(h.homes.fee * (ok ? 1 : .5)); s.co.you.cash += x; book(s, 'rent', x); if (!ok) h.rep = Math.max(0, h.rep - RESID.miss);
+    const ok = homesHappy(h), x = Math.round(h.homes.fee * (ok ? 1 : .5)); s.co.you.cash += x; got += x; book(s, 'rent', x); if (!ok) h.rep = Math.max(0, h.rep - RESID.miss);
     say(s, ok ? `The home owners at ${h.name} paid their yearly ${usd(x)}.` : `The home owners at ${h.name} are unhappy with the place. They paid half, ${usd(x)}, and people heard.`, ok ? 'good' : 'bad');
   }
+  return got;
 }
 function residStart(s) {
   for (const h of s.hotels || []) if (h.homes !== undefined) { const x = h.homes, n = x && Math.round(x.n / RESID.floor) * RESID.floor; if (!x || !(n >= RESID.floor && n <= RESID.most * RESID.floor) || !(Number.isFinite(x.fee) && x.fee >= 0)) delete h.homes; else h.homes = { n, fee: Math.round(x.fee), due: Number.isFinite(x.due) ? Math.min(Math.round(x.due), s.week + 52) : s.week + 52 }; }
