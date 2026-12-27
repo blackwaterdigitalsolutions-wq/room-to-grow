@@ -230,11 +230,17 @@ function roleSaves(s, r, k) {
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
 // extra dollars a week from a finished job, averaged over a year, with the rate set well before and after
-function workGain(s, h, k, a) {
-  if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return 0;
-  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h));
+// Same rate search as bestRate, but return the running cost at the winning rate.
+function bestRateCost(s, h) {
+  const f = fair(h); let b = -Infinity, rate = h.rate;
+  for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } }
+  return sum(costs(s, h, forecast(s, h, rate) * full(h)));
+}
+function workGain(s, h, k, a, detail = false) {
+  if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return detail ? { gross: 0, cost: 0, net: 0 } : 0;
+  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h)), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
-  const now = yearly(s, () => bestRate(s, h)); Object.assign(h, keep); return Math.round(now - was);
+  const now = yearly(s, () => bestRate(s, h)), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
 }
 // an upgrade opens up more amenities, and that is where most of its money comes from. So: the hotel now with the amenities it could already have,
 // against the grander one with its own, each added only if it pays back within PAYSIN years. gain: extra dollars a week, cost: what those extra amenities add to the bill, add: which they are

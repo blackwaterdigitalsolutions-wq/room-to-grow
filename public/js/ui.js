@@ -193,7 +193,11 @@
   const about = x => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(x))) - 1); return Math.round(x / k) * k; }; // a guess, so two figures are enough
   const weekly = x => Number.isFinite(x) && Math.abs(x) >= 1 ? usd(about(Math.abs(x))) : '';
   const roleNote = (r, k) => { const x = typeof roleSaves === 'function' ? roleSaves(S, r, k) : NaN; return weekly(x) ? ` <span class="good">Worth about ${weekly(x)} a week to you now.</span>` : ''; };
-  const workNote = (h, k, a) => { const c = h.work ? workCost(S, h, k, a) : workBill(S, h, k, a); const x = typeof workGain === 'function' ? workGain(S, h, k, a) : NaN; return !weekly(x) ? '' : x > 0 && c / x > 520 ? ' <span class="bad">Too little extra here to pay back within ten years.</span>' : x > 0 ? ` <span class="good">About ${weekly(x)} more a week, so it pays back in about ${c / x > 78 ? `${Math.round(c / x / 52)} years` : wks(Math.max(1, Math.ceil(c / x)))}.</span>` : ` <span class="bad">About ${weekly(x)} less a week on this street.</span>`; };
+  const amenityReturn = (p, c) => {
+    const delta = x => (x < 0 ? '-' : '+') + usd(Math.abs(x)), x = p.net;
+    return ' Estimated weekly change: revenue ' + delta(p.gross) + ', running costs ' + delta(p.cost) + '. ' + (x > 0 ? 'Net profit +' + usd(x) + '; ' + (c / x > 520 ? 'payback exceeds ten years.' : 'payback about ' + (c / x > 78 ? Math.round(c / x / 52) + ' years' : wks(Math.max(1, Math.ceil(c / x)))) + '.') : x < 0 ? 'Net loss ' + usd(-x) + ' a week; no payback at this forecast.' : 'No net gain; no payback at this forecast.');
+  };
+  const workNote = (h, k, a) => { const c = h.work ? workCost(S, h, k, a) : workBill(S, h, k, a); if (k === 'amen' || k === 'better') return amenityReturn(workGain(S, h, k, a, true), c); const x = typeof workGain === 'function' ? workGain(S, h, k, a) : NaN; return !weekly(x) ? '' : x > 0 && c / x > 520 ? ' <span class="bad">Too little extra here to pay back within ten years.</span>' : x > 0 ? ` <span class="good">About ${weekly(x)} more a week, so it pays back in about ${c / x > 78 ? `${Math.round(c / x / 52)} years` : wks(Math.max(1, Math.ceil(c / x)))}.</span>` : ` <span class="bad">About ${weekly(x)} less a week on this street.</span>`; };
   // what the grander hotel could make with the amenities it opens up, when that beats the building work alone
   const upNote = h => { const p = upgradePlan(S, h), x = workGain(S, h, 'upgrade'); if (!p || !p.add.length || !(p.gain > Math.max(0, x)) || !weekly(p.gain)) return ''; const bill = h.work ? workCost(S, h, 'upgrade') : workBill(S, h, 'upgrade'), c = bill + p.cost, y = c / p.gain / 52; return y > 10 ? '' : ` ${x > 0 && bill / x <= 520 ? '' : 'It earns too little on its own. '}<span class="good">With ${p.add.map(amA).join(', ').replace(/, ([^,]*)$/, ' and $1')} as well, about ${weekly(p.gain)} more a week. All of it costs ${usd(c)} and pays back in about ${y < 1.5 ? wks(Math.ceil(y * 52)) : `${Math.round(y)} years`}.</span>`; };
   const yearRate = h => { const x = typeof capRate === 'function' ? capRate(S, h) : NaN; return Number.isFinite(x) ? x : noi(h) / value(h); };
@@ -248,8 +252,8 @@
   const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0];
   const ams = (h, w) => {
     const can = Object.keys(AM).filter(k => AM[k].t <= h.t && !h.am.includes(k)), room = h.am.length < T[h.t].am, more = Object.keys(AM).filter(k => AM[k].t === h.t + 1);
-    return h.am.map(k => amUp(h, k) > 1 ? item(AM[k].n, AM[k].d + '.', '<span class="good">Improved</span>') : w('better', `Improve the ${AM[k].n.toLowerCase()}`, `Draws and earns 50% more. ${usd(AM[k].w * h.rooms * (BETTER - 1))} more a week to run.`, k)).join('')
-      + (room ? `<h4>Add one</h4><p class="soft">${mixText(h.d)}</p>${can.map(k => w('amen', AM[k].n, `${AM[k].d}. ${usd(AM[k].w * h.rooms)} a week to run.`, k)).join('')}` : `<p class="soft hint">No space for another.${fits(h, 'upgrade') ? ` A ${T[h.t + 1].n.toLowerCase()} has ${T[h.t + 1].am}, and can add ${and(more.map(amA))}.` : ''}</p>`)
+    return h.am.map(k => amUp(h, k) > 1 ? item(AM[k].n, AM[k].d + '.', '<span class="good">Improved</span>') : w('better', `Improve the ${AM[k].n.toLowerCase()}`, `Draws and earns 50% more.`, k)).join('')
+      + (room ? `<h4>Add one</h4><p class="soft">${mixText(h.d)}</p>${can.map(k => w('amen', AM[k].n, `${AM[k].d}.`, k)).join('')}` : `<p class="soft hint">No space for another.${fits(h, 'upgrade') ? ` A ${T[h.t + 1].n.toLowerCase()} has ${T[h.t + 1].am}, and can add ${and(more.map(amA))}.` : ''}</p>`)
       + (room && more.length && fits(h, 'upgrade') ? `<p class="soft hint">A ${T[h.t + 1].n.toLowerCase()} can also have ${and(more.map(amA))}.</p>` : '');
   };
   // one bar for each week, down for a loss
