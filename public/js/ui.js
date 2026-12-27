@@ -385,6 +385,7 @@
     const c = S.co.you, p = S.pub; let b = '';
     if (p.on) b += figs([['Your stake', pc(p.own)], ['Company value', usd(mcap(S))], ['Investor trust', Math.round(p.faith) + '%', p.faith < 35 ? 'bad' : '']]) + `<p>Investors expect ${usd(p.want)} this quarter. So far you have ${usd(p.q)}.</p>${TAB.house.shares(S)}` + boardHtml();
     else if (canList(S)) b += `<p>You can list the company. Investors would value it at ${pc(listMult(S))} of net worth today, based on your last six months of growth.</p><div class="lab"><label for="ipo">Sell to the public</label><b id="ipolab">${ipoText()}</b></div><input type="range" id="ipo" min="10" max="60" step="5" value="${ipo}">${hint('That is after the 6% the investment house keeps.')}${btn('Go public', 'ipo', '', false, 'go')}`;
+    else if (relistIn(S)) b += `<p>Your company is private, and every share is yours. You can list it again in ${wks(relistIn(S))}.</p>`;
     else b += `<p class="soft">You can go public with four hotels and ${usd(8e6)} in net worth. You have ${mine(S).length} and ${usd(worth(S))}.</p>`;
     return ['Go public', b];
   }

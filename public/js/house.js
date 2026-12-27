@@ -9,7 +9,7 @@ const saleWeeks = (k, f) => Math.max(HOUSE.wait, Math.round(HOUSE[k].pace * f));
 function saleOfShares(s, f, k = 'sell') { const H = HOUSE[k], gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, own: s.pub.own * (1 - f), wait: saleWeeks(k, f) }; }
 // f is the part of the company bought. The last line of the price keeps a purchase from lifting every other share when the mood is already as low as it goes
 function buyOfShares(s, f) { const H = HOUSE.buy, m = mcap(s), price = Math.round(Math.max(m * f * (1 + H.lift * f), worth(s) - m * (1 - f) / .5)), fee = Math.round(price * H.fee); return { f, price, fee, cost: price + fee, own: Math.min(1, s.pub.own / (1 - f)), wait: saleWeeks('buy', f) }; }
-const sellMost = s => HOUSE.sell.most, keptMost = s => Math.min(HOUSE.kept.most, freePart(s)), backMost = s => Math.min(HOUSE.buy.most, Math.floor((1 - s.pub.own) * 100 + 1e-6) / 100 || 1 - s.pub.own);
+const sellMost = s => HOUSE.sell.most, keptMost = s => Math.min(HOUSE.kept.most, freePart(s)), backMost = s => Math.min(HOUSE.buy.most, 1 - s.pub.own);
 const partOk = (f, most) => Number.isFinite(f) && f > 0 && f <= most + 1e-9;
 const sellWhy = (s, f) => !s.pub.on ? 'private' : s.pub.cool ? 'soon' : !partOk(f, sellMost(s)) ? 'size' : !boardOk(s, 'sell') ? 'board' : '';
 const keptWhy = (s, f) => !s.pub.on ? 'private' : !(keptFree(s) > 0) ? 'none' : s.pub.cool ? 'soon' : !partOk(f, keptMost(s)) ? 'size' : !boardOk(s, 'sell') ? 'board' : '';
@@ -24,6 +24,16 @@ function buyShares(s, f, keep = false) {
 }
 // the two old sizes, for anything that still asks for them
 const issue = s => sellShares(s, .1), buyback = s => buyShares(s, Math.min(.05, 1 - s.pub.own));
+// ---------- going private ----------
+// Own every share and the company can leave the market. Executives are paid for the options and awards they still hold, treasury stock is gone, and the board with it
+// Your stake then counts at net worth, so it has to wait while investors price the company under that. Otherwise one tap would make you richer
+const cashOut = s => Math.round(execs(s).reduce((a, x) => a + (x.opt ? optWorth(s, x.opt) : 0) + (x.gift ? x.gift.n * sharePrice(s) : 0), 0));
+const privateWhy = s => !s.pub.on ? 'private' : s.pub.own < 1 ? 'part' : s.ev ? 'busy' : s.pub.sent < 1 ? 'low' : s.co.you.cash < cashOut(s) ? 'cash' : '';
+const privatePlan = s => ({ now: firm(s), after: worth(s) - cashOut(s), owed: cashOut(s), run: Math.round(PUBRUN * (1 - perk(s, 'office'))) });
+function goPrivate(s) {
+  if (privateWhy(s)) return false; const x = cashOut(s); if (x) pay(s, x); for (const e of execs(s)) { e.opt = null; e.gift = null; }
+  s.pub = { on: false, own: 1, sent: 1, left: s.week }; s.tre = noKept(); s.bond.eq = 0; Object.assign(s.board, { seats: [], ok: {}, no: {}, next: 0, log: '' }); say(s, 'You took the company private. Every share is yours.', 'good'); return true;
+}
 // ---------- everything you could buy whole, in one list ----------
 // a rival's price is what you offer, and only its board knows what it would take, so the list starts from a usual offer. Your own shares in a rival come off the price
 const OFFER0 = 1.15;

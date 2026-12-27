@@ -38,3 +38,19 @@ test('older saves start with none, broken ones are cleaned, and a saved game pla
   const a = firm(); boss(a); G.buyShares(a, .1, true); G.award(a, 'coo', 1); const b = G.migrate(copy(a)); for (let i = 0; i < 60; i++) { a.ev = b.ev = a.report = b.report = null; G.step(a); G.step(b); } assert.equal(JSON.stringify(a), JSON.stringify(b)); assert.ok(a.tre.n > 0); agrees(a);
 });
 test('losing or selling the company leaves no treasury stock behind', () => { const s = firm(); G.buyShares(s, .1, true); s.raid.foe = { o: 'fund', pct: .3, friend: 0, w: s.week }; G.loseCompany(s); assert.deepEqual(s.tre, G.noKept()); });
+// ---------- going private (#331) ----------
+test('the last bit of the company can always be bought, from any start', () => {
+  for (const own of [.503, .6, .7, .953, .9973, .99999]) { const s = firm(own); let n = 0; while (s.pub.own < 1 && n++ < 9) { s.co.you.cash = 9e7; s.pub.cool = 0; s.pub.sent = 1.1; assert.ok(G.buyShares(s, G.backMost(s)), `${own}, ${s.pub.own}: ${G.backShareWhy(s, G.backMost(s))}`); } assert.equal(s.pub.own, 1); assert.ok(n < 5); }
+});
+test('going private needs every share, a fair price and cash for the executives', () => {
+  const s = firm(.99); assert.equal(G.privateWhy(s), 'part'); assert.equal(G.goPrivate(s), false); s.pub.own = 1; s.pub.sent = .99; assert.equal(G.privateWhy(s), 'low'); s.pub.sent = 1.2; assert.equal(G.privateWhy(s), ''); s.ev = { i: 0 }; assert.equal(G.privateWhy(s), 'busy'); s.ev = null;
+  const x = boss(s); s.tre = { n: 1e6, cost: 5 }; assert.ok(G.award(s, 'coo', 2)); assert.ok(G.grant(s, 'coo', 2)); x.opt.strike *= .5; assert.ok(G.cashOut(s) > 0); s.co.you.cash = 1; assert.equal(G.privateWhy(s), 'cash');
+});
+test('it pays the executives, clears the board and treasury stock, and never makes you richer', () => {
+  for (const sent of [1, 1.1, 1.8]) { const s = firm(1, sent), x = boss(s); s.tre = { n: 1e6, cost: 5e6 }; G.award(s, 'coo', 2); G.grant(s, 'coo', 2); x.opt.strike *= .5; const w = G.stake(s), c = s.co.you.cash, p = G.privatePlan(s); assert.ok(G.goPrivate(s)); near(c - s.co.you.cash, p.owed); near(G.firm(s), p.after); assert.ok(G.stake(s) <= w + 2); assert.deepEqual([s.pub.on, s.pub.own, x.opt, x.gift, s.board.seats.length], [false, 1, null, null, 0]); assert.deepEqual(s.tre, G.noKept()); agrees(s); }
+});
+test('it can list again after a year, and plays on and loads in between', () => {
+  const s = firm(1); assert.ok(G.canList(firm(1)) === false); G.goPrivate(s); assert.equal(G.canList(s), false); assert.equal(G.relistIn(s), 52); const b = G.migrate(copy(s)); for (let i = 0; i < 52; i++) { for (const g of [s, b]) { g.ev = g.report = null; g.over = null; G.step(g); g.co.you.cash = 9e7; } } assert.equal(JSON.stringify(s), JSON.stringify(b)); assert.equal(s.pub.on, false); assert.equal(s.raid.foe, null); s.ev = null; assert.equal(G.relistIn(s), 0); assert.ok(G.goPublic(s, .2)); assert.equal(s.board.seats.length, 4); assert.ok(s.pub.own < 1);
+  const n = firm(1); n.pub = { on: false, own: 1, sent: 1 }; assert.equal(G.relistIn(n), 0); assert.ok(G.canList(n), 'a company that never listed does not wait');
+});
+test('leaving and listing again in circles loses money', () => { const s = firm(1, 1), w = G.stake(s); G.goPrivate(s); s.week += 52; s.nw = [[G.stake(s)]]; assert.ok(G.goPublic(s, .1)); assert.ok(G.stake(s) <= w * 1.0001); });
