@@ -7,6 +7,8 @@ const sheet = s => ({ cash: s.co.you.cash, hotels: port(s), brand: feeValue(s), 
 const equity = b => b.cash + b.hotels + b.brand + b.biz + b.office + b.prop - b.debt - b.notes;
 const newBook = s => ({ w: s.week, ...Object.fromEntries([...LINES, ...MOVES, 'taken'].map(k => [k, 0])), start: sheet(s) });
 const book = (s, k, x) => { if (s.bk) s.bk.cur[k] += x; };
+// work the builders you can own give no discount on. It is in the work line too, and firmGain leaves it out
+const bookFar = (s, x) => { book(s, 'work', x); if (s.bk) s.bk.cur.far = (s.bk.cur.far || 0) + x; };
 // one hotel's week. The building line takes the cents, so the parts add up to its profit
 function tally(s, h, c) { if (!s.bk) return; const b = s.bk.cur; b.rev += h.rev; for (const k of ['staff', 'supplies', 'amen', 'ads', 'mgr', 'town', 'ben']) b[k] += c[k] || 0; b.supplies += c.extras; b.building += h.rev - h.last - (c.staff + c.supplies + c.extras + c.amen + c.ads + c.mgr + c.town + c.ben); }
 // a statement from what was added up, and the sheets at each end
@@ -46,7 +48,7 @@ function rescue(s, k) {
   if (k === 'sell') { sell(s, s.hotels.find(h => h.id === o.id)); return true; }
   if (k === 'own') return putIn(s, o.x);
   if (k === 'shark') { s.co.you.cash += o.x; book(s, 'notes', o.x); s.notes.push({ to: 'Last Harbor Lending', h: 'your rescue loan', amt: o.owe, due: s.week + SHARK.due, r: SHARK.rate, shark: 1 }); say(s, `Last Harbor Lending gave you ${usd(o.x)}. You owe ${usd(o.owe)} in a year.`); return true; }
-  s.hold = s.week + bankOf(s).hold; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${bankOf(s).hold} weeks. It adds your interest to the loan, and your salary stops.`); return true;
+  s.hold = s.week + bankOf(s).hold; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${bankOf(s).hold} weeks. It adds your interest to the loan, at 2 points more than usual, and your salary stops.`); return true;
 }
 const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
 const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%`, hold: (o, s) => `Ask the bank to wait ${bankOf(s).hold} weeks`, own: o => `Put in ${usd(o.x)} of your own` };

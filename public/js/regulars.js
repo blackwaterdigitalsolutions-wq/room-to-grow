@@ -142,7 +142,7 @@ function compRegular(s, id) {
   const c = regById(id), h = regPickHotel(s, c), cost = regCompCost(c, h);
   if (!h) return false;
   if (s.co.you.cash < cost) return false;
-  s.co.you.cash -= cost; book(s, 'work', -cost); m.comp = 1; m.used = 1;
+  s.co.you.cash -= cost; bookFar(s, -cost); m.comp = 1; m.used = 1;
   say(s, `Left an upgrade note for ${c.n}'s next visit.`);
   return true;
 }

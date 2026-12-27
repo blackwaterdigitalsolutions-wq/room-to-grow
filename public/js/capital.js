@@ -17,7 +17,7 @@ function closeCredit(s) { if (!s.cl || s.cl.used > 0) return false; s.cl = null;
 const creditCost = s => s.cl ? (s.cl.used * creditRate(s) + s.cl.lim * CL.keep) / 52 : 0;
 function creditWeek(s) {
   const l = s.cl, c = s.co.you; if (!l) return;
-  if (slump(s) && l.k !== 3 && bankOf(s).cut < 1) { l.lim = Math.max(CL.min, Math.floor(l.lim * bankOf(s).cut / CL.min) * CL.min); l.at = s.week; l.over = Math.max(0, l.used - l.lim); say(s, `The bank cut your line of credit to ${usd(l.lim)}.${l.over ? ` You have ${CL.weeks} weeks to pay back the ${usd(l.over)} above that.` : ''}`, 'bad'); }
+  if (slump(s) && l.k !== 3 && bankOf(s).cut < 1) { l.lim = Math.max(CL.min, Math.floor(l.lim * bankOf(s).cut / CL.min) * CL.min); l.at = s.week; l.over = Math.max(0, l.used - l.lim); say(s, `The bank cut your line of credit to ${usd(l.lim)}.${l.over ? ` It takes back the ${usd(l.over)} above that, a part each week.` : ''}`, 'bad'); }
   l.k = s.econ.k;
   if (l.used > l.lim && !s.hold) { const x = Math.round(Math.min(l.used - l.lim, Math.max(1e4, l.over / CL.weeks))); l.used -= x; c.cash -= x; book(s, 'notes', -x); }
   if (c.cash < 0) { const x = Math.min(Math.ceil(-c.cash + 1e4), creditFree(s)); if (drawCredit(s, x)) say(s, `Your line of credit covered ${usd(x)}. You have ${usd(creditFree(s))} left on it.`, 'bad'); }

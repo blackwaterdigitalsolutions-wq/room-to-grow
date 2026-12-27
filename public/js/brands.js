@@ -59,7 +59,7 @@ function launchBrandTier(s, k, name) {
   const spec = BRAND_TIERS[k], n = cleanBrandName(name) || `${s.brand.n} ${spec.n}`;
   if (s.co.you.cash < spec.cost) return false;
   s.co.you.cash -= spec.cost;
-  book(s, 'hq', -spec.cost);
+  book(s, 'hq', spec.cost);
   s.brands.list[k] = { n, str: 28, avg: -spec.sup };
   say(s, `Launched ${n} (${spec.n.toLowerCase()} brand).`, 'good');
   return true;

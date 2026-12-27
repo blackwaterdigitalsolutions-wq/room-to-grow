@@ -4,9 +4,9 @@
 // c: price in a normal economy, b: how hard the economy moves it. In pol, m: profit against normal, and x: what it does for you
 const OUTFIT = {
   linen: { n: 'Tidewater Linen', d: 'Washes sheets for half the hotels you know.', c: 18e5, b: .6, ask: 'Who comes first', pol: [{ n: 'Your hotels', x: .25, m: .75 }, { n: 'Everyone', x: .15, m: 1 }, { n: 'Big clients', x: .05, m: 1.25 }], fx: x => `Supplies cost ${Math.round(x * 100)}% less` },
-  tours: { n: 'Compass Coach Tours', d: 'Forty coaches and one very good map.', c: 35e5, b: 1.5, ask: 'Where the coaches go', get pol() { return CITY.map((y, c) => ({ n: y.n, x: .08, m: 1, c })); }, fx: (x, p) => `${Math.round(x * 100)}% more guests in ${p.n}` },
+  tours: { n: 'Compass Coach Tours', d: 'Forty coaches and one very good map.', c: 35e5, b: 1.5, ask: 'Where the coaches go', get pol() { return CITY.map((y, c) => ({ n: y.n, x: .08, m: 1, c })); }, fx: (x, p) => `${Math.round(x * 100)}% more guests look at your hotels in ${p.n}` },
   build: { n: 'Harker and Daughters', d: 'Builders. They turn up when they said they would.', c: 55e5, b: 1.8, ask: 'Whose jobs they take', pol: [{ n: 'Only yours', x: .2, m: .55 }, { n: 'Both', x: .12, m: 1 }, { n: 'Mostly others', x: .04, m: 1.25 }], fx: x => `Building work costs ${Math.round(x * 100)}% less` },
-  site: { n: 'Roomfinder', d: 'The travel site everyone checks first.', c: 12e6, b: 1.2, ask: 'What travelers see first', pol: [{ n: 'Best match', x: .02, m: 1 }, { n: 'Your hotels', x: .07, m: .9, risk: .012 }], fx: x => `${Math.round(x * 100)}% more guests everywhere` } };
+  site: { n: 'Roomfinder', d: 'The travel site everyone checks first.', c: 12e6, b: 1.2, ask: 'What travelers see first', pol: [{ n: 'Best match', x: .02, m: 1 }, { n: 'Your hotels', x: .07, m: .9, risk: .012 }], fx: x => `${Math.round(x * 100)}% more guests look at your hotels` } };
 const REINVEST = [{ n: 'Pay it all out', k: 0 }, { n: 'Half', k: .5 }, { n: 'Grow', k: 1 }], EARN = .09, RESALE = .92, BIGGEST = 2.5, CAUGHT = .02, HOLD = 13; // weeks the builders stick to what you told them, or you could switch for the length of one bill
 const firmOf = (s, k) => s.firms && Object.hasOwn(s.firms.own, k) ? s.firms.own[k] : null, firmsOwned = s => Object.keys(OUTFIT).filter(k => firmOf(s, k));
 const firmAt = (s, k, size = 1) => Math.round(OUTFIT[k].c * size * Math.pow(1.03, s.week / 52) * (1 + (econ(s) - 1) * OUTFIT[k].b) / 1e4) * 1e4;
@@ -18,7 +18,7 @@ const firmPull = (s, c) => { const t = firmOf(s, 'tours'); return (t && OUTFIT.t
 const newFirm = (s, k, pol) => ({ w: s.week, paid: 0, size: 1, pol: pol !== undefined ? pol : k === 'tours' ? s.cities.map(c => [c, firmGain(s, k, c)]).sort((a, b) => b[1] - a[1])[0][0] : k === 'site' ? 0 : 1, keep: 0 });
 // what it is worth to your hotels in an average week. The builder is judged on the work you paid for in the last year
 function firmGain(s, k, pol) {
-  if (k === 'build') { const f = firmOf(s, k), qs = [...s.bk.q.slice(-4), s.bk.cur], n = Math.max(13, s.week - qs[0].w); return Math.round(-qs.reduce((a, b) => a + b.work, 0) / n / (1 - firmX(s, k)) * OUTFIT.build.pol[pol ?? (f ? f.pol : 1)].x); }
+  if (k === 'build') { const f = firmOf(s, k), qs = [...s.bk.q.slice(-4), s.bk.cur], n = Math.max(13, s.week - qs[0].w); return Math.round(-qs.reduce((a, b) => a + b.work - (b.far || 0), 0) / n / (1 - firmX(s, k)) * OUTFIT.build.pol[pol ?? (f ? f.pol : 1)].x); }
   const own = s.firms.own, was = own[k], hs = mine(s).filter(h => !shut(h)), at = () => yearly(s, () => hs.reduce((a, h) => a + profitAt(s, h, h.rate), 0));
   own[k] = { ...(was || newFirm(s, k, pol)) }; if (pol !== undefined) own[k].pol = pol; const w = at(); delete own[k]; const wo = at(); if (was) own[k] = was; return Math.round(w - wo);
 }

@@ -5,7 +5,7 @@
 // foe: { o: rival or 'fund', pct, at, end: week of the vote, called, pill, friend: a friendly investor's part }
 // sh: shares, boss: who runs it, own: the boss's own block, debt and pe: against its value and its profit, k and x: the one lasting thing it does for you once it is yours to run
 const LISTED = {
-  WING: { sh: 32e5, boss: 'Isolde Farrant', face: 188, bg: '#2a55a5', own: .14, debt: .45, pe: 13, k: 'pull', x: .04, d: 'Its flights bring 4% more guests to all your hotels' },
+  WING: { sh: 32e5, boss: 'Isolde Farrant', face: 188, bg: '#2a55a5', own: .14, debt: .45, pe: 13, k: 'pull', x: .04, d: '4% more guests look at your hotels' },
   SNAX: { sh: 12e5, boss: 'Barnaby Pell', face: 402, bg: '#8a6a2f', own: .3, debt: .2, pe: 17, k: 'supplies', x: .1, d: 'Supplies cost 10% less' },
   VOLT: { sh: 26e5, boss: 'Greta Lindqvist-Moss', face: 256, bg: '#4a5a6a', own: .04, debt: .5, pe: 15, k: 'building', x: .15, d: 'Running the buildings costs 15% less' },
   CHIP: { sh: 25e5, boss: 'Theo Quill', face: 311, bg: '#3b3557', own: .24, debt: .05, pe: 28, k: 'office', x: .25, d: 'Your head office costs 25% less' },
@@ -17,7 +17,7 @@ const FOUNDER = { mer: .2, cro: .1, pik: .36, mar: .4 }, BACKERS = [['Ferrow Pen
 const RAID = { free: .05, slope: 1.4, fund: .2, boss: .4, half: .5, all: .995, merge: 1.08, runs: .04, resale: .95, stag: 26, wait: 5, luck: .11, most: 3, block: .15, talk: 13 };
 const canOwn = y => !!RSYM[y] || Object.hasOwn(LISTED, y), raidOf = (s, y) => s.raid && s.raid.t[y] || null, nameOf = y => RSYM[y] ? CO[RSYM[y]] : STOCK[y].n;
 const raidT = (s, y) => s.raid.t[y] || (s.raid.t[y] = { seen: 0, mood: '', sh: 1, def: {}, block: 0, next: 0, run: 0, quiet: 0, cool: 0, asked: 0 });
-const sharesOf = (s, y) => (RSYM[y] ? SHARES : LISTED[y].sh) * (raidOf(s, y) ? raidOf(s, y).sh : 1), capOf = (s, y) => priceOf(s, y) * sharesOf(s, y);
+const sharesOf = (s, y) => (RSYM[y] ? SHARES : LISTED[y].sh) * ((s.raid && s.raid.own[y] || raidOf(s, y) || {}).sh || 1), capOf = (s, y) => priceOf(s, y) * sharesOf(s, y);
 const heldBy = (s, y, who) => { const p = who === 'co' ? s.fund && s.fund.port[y] : s.me && s.me.port[y]; return p && canOwn(y) ? p.n / sharesOf(s, y) : 0; };
 const stakeOf = (s, y) => canOwn(y) ? Math.min(1, heldBy(s, y, 'me') + heldBy(s, y, 'co')) : 0, runs_ = (s, y) => !!(raidOf(s, y) && raidOf(s, y).run) || !!(s.raid && s.raid.own[y]);
 const bossOwn = y => RSYM[y] ? FOUNDER[RSYM[y]] : LISTED[y].own, floatOf = (s, y) => 1 - bossOwn(y) - BACKED, bossOf = y => RSYM[y] ? { ...CEO[RSYM[y]], bg: { mer: '#2a55a5', cro: '#a8322a', pik: '#6d7b2f', mar: '#5a3b6e' }[RSYM[y]] } : { name: LISTED[y].boss, face: LISTED[y].face, bg: LISTED[y].bg };
@@ -80,7 +80,7 @@ const buyRest = (s, y) => !mergeWhy(s, y) && mergeIn(s, y, RAID.merge);
 // it becomes part of your company, along with every share you or the company held in it. A rival group brings its hotels and its debt, as in any buyout. Any other company keeps its own debt and pays it from its own profit
 function mergeIn(s, y, pct) {
   if (RSYM[y]) { s.co[RSYM[y]].cool = 0; return !!takeover(s, RSYM[y], pct).ok; }
-  const x = restCost(s, y, pct), n = nameOf(y); s.co.you.cash -= x; book(s, 'biz', -x); s.raid.own[y] = { w: s.week }; delete s.me.port[y]; delete s.fund.port[y]; delete s.raid.t[y]; say(s, `${n} is all yours. ${LISTED[y].d}.`, 'good'); return true;
+  const x = restCost(s, y, pct), n = nameOf(y); s.co.you.cash -= x; book(s, 'biz', -x); const { sh } = raidT(s, y); s.raid.own[y] = { w: s.week, ...sh !== 1 ? { sh } : {} }; delete s.me.port[y]; delete s.fund.port[y]; delete s.raid.t[y]; say(s, `${n} is all yours. ${LISTED[y].d}.`, 'good'); return true;
 }
 // ---------- a friendly offer for the whole of a listed company ----------
 // for a rival group this is the buyout the game always had. The hidden number is fixed by the game's seed, and owning a quarter or talking nicely brings it down
@@ -148,7 +148,7 @@ function foeVote(s) { const f = s.raid.foe; if (!f) return; if (forYou(s) > .5) 
 function loseCompany(s) {
   const f = s.raid.foe, o = f.o !== 'fund' && !s.co[f.o].gone ? f.o : null, hs = mine(s), keep = [...hs].filter(h => !h.work).sort((a, b) => value(a) - value(b))[0] || hs[0], paid = foePrice(s), cash = Math.max(3e5, paid - value(keep)), n = foeName(f); let took = 0;
   for (const h of hs) if (h !== keep) { took += value(h); h.o = o || 'ind'; release(h); h.mgr = true; h.want = 1.15; h.cool = 26; if (!o) meet(s, h); } if (o) s.co[o].debt += took * .55;
-  s.hotels.forEach(h => { h.flag = null; }); Object.assign(s.co.you, { cash, debt: 0 }); s.pub = { on: false, own: 1, sent: 1 }; s.brand = null; brandsStart(s); s.biz = {}; s.notes = []; s.cl = null; s.lock = null; s.sur = s.weak = s.hold = s.late = 0; s.fund = s.firms = null; fundStart(s); firmsStart(s); s.raid.own = {}; s.raid.foe = null; s.raid.calm = s.week + FOE.calm; for (const y in s.raid.t) s.raid.t[y].run = 0; if (s.bond) { s.bond = null; bondStart(s); } s.team = { ops: null, fin: null, mkt: null, dev: null }; s.bids = []; s.me.pay = 0;
+  s.hotels.forEach(h => { h.flag = null; }); Object.assign(s.co.you, { cash, debt: 0 }); s.pub = { on: false, own: 1, sent: 1 }; s.brand = null; brandsStart(s); s.biz = {}; s.notes = []; s.cl = null; s.lock = null; s.sur = s.weak = s.hold = s.late = 0; s.fund = s.firms = null; fundStart(s); firmsStart(s); s.dest = { on: s.dest.on, p: {} }; s.marks = {}; s.raid.own = {}; s.raid.foe = null; s.raid.calm = s.week + FOE.calm; for (const y in s.raid.t) s.raid.t[y].run = 0; if (s.bond) { s.bond = null; bondStart(s); } s.team = { ops: null, fin: null, mkt: null, dev: null }; s.bids = []; s.me.pay = 0;
   Object.assign(s.hq, { lv: 0, w: 0, how: 'own', rent: 0, dep: 0, next: null, floors: [], dept: {} }); for (const k in s.hq.exec) s.hq.exec[k] = null; s.board.seats = []; shutAca(s); if (s.ben) s.ben.on = {}; if (s.cov) { s.cov.on = {}; s.cov.from = {}; } delete s.bk; moneyStart(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) }; setPx(s); say(s, `${n} won the vote and took the company. You got ${usd(paid)} for your part: ${keep.name}, and ${usd(cash)} in cash. Time to build another one.`, 'bad');
 }
 // ---------- the calls ----------
@@ -166,7 +166,7 @@ function raidStart(s) {
   const o = s.raid && typeof s.raid === 'object' ? s.raid : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, t = {}, own = {}, wk = x => num(x, 0, 1e6) ? x : 0;
   for (const y of [...Object.keys(RSYM), ...Object.keys(LISTED)]) {
     const a = o.t && typeof o.t === 'object' && Object.hasOwn(o.t, y) && o.t[y]; if (a && typeof a === 'object') { const d = {}; if (a.def && typeof a.def === 'object') for (const k of ['pill', 'back', 'stag', 'jewel', 'knight']) if (num(a.def[k], 0, 1e6)) d[k] = a.def[k]; t[y] = { seen: [0, 5, 10, 25].includes(a.seen) ? a.seen : 0, mood: ['calm', 'talk', 'war'].includes(a.mood) ? a.mood : '', sh: num(a.sh, .5, 2) ? a.sh : 1, def: d, block: num(a.block, 0, .3) ? a.block : 0, next: wk(a.next), run: wk(a.run), quiet: a.quiet ? 1 : 0, cool: wk(a.cool), asked: a.asked ? 1 : 0 }; }
-    const b = !RSYM[y] && o.own && typeof o.own === 'object' && Object.hasOwn(o.own, y) && o.own[y]; if (b && num(b.w, 0, s.week)) own[y] = { w: b.w };
+    const b = !RSYM[y] && o.own && typeof o.own === 'object' && Object.hasOwn(o.own, y) && o.own[y]; if (b && num(b.w, 0, s.week)) own[y] = { w: b.w, ...num(b.sh, .5, 2) && b.sh !== 1 ? { sh: b.sh } : {} };
   }
   const f = o.foe, ok = f && typeof f === 'object' && (f.o === 'fund' || RIV.includes(f.o)) && num(f.pct, 0, 1) && num(f.at, 0, 1e6) && num(f.end, 0, 1e6);
   s.raid = { seed: Number.isInteger(o.seed) ? o.seed : s.seed ^ 0x6e2b91, t, own, foe: ok ? { o: f.o, pct: f.pct, at: f.at, end: f.end, called: f.called ? 1 : 0, pill: wk(f.pill), friend: num(f.friend, 0, .5) ? f.friend : 0 } : null, calm: wk(o.calm) };

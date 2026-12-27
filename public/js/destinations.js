@@ -44,9 +44,9 @@ const destValue = s => s.dest ? DESTKEYS.reduce((a, k) => a + destHeld(s, k), 0)
 function destWhy(s, k, o = 0) { const x = destAt(s, k), at = destSite(s); return !s.dest.on ? 'small' : x && x.st > 2 ? 'open' : x && x.w ? 'busy' : at && at !== k ? 'other' : s.co.you.cash < destCost(k, x ? x.st : 0, o) ? 'cash' : ''; }
 function destStart_(s, k, o) {
   if (!Object.hasOwn(DEST, k) || o !== 0 && o !== 1 || destWhy(s, k, o)) return false; const x = destAt(s, k) || (s.dest.p[k] = { st: 0, w: 0, pick: [], paid: 0, in: 0, dry: 0, fix: 0, mend: 0 }), c = destCost(k, x.st, o);
-  s.co.you.cash -= c; book(s, 'work', -c); x.paid += c; x.pick[x.st] = o; x.w = DESTWK; say(s, x.st ? `The builders are back at ${DEST[k].n}.` : `Work has started on ${DEST[k].n}, your own ${DEST[k].kind.toLowerCase()}.`, 'good'); return true;
+  s.co.you.cash -= c; bookFar(s, -c); x.paid += c; x.pick[x.st] = o; x.w = DESTWK; say(s, x.st ? `The builders are back at ${DEST[k].n}.` : `Work has started on ${DEST[k].n}, your own ${DEST[k].kind.toLowerCase()}.`, 'good'); return true;
 }
-function destSell(s, k) { const x = destAt(s, k); if (!x) return false; const v = destHeld(s, k); s.co.you.cash += v; book(s, 'work', v); delete s.dest.p[k]; say(s, `You sold ${DEST[k].n} for ${usd(v)}.`); return true; }
+function destSell(s, k) { const x = destAt(s, k); if (!x) return false; const v = destHeld(s, k); s.co.you.cash += v; bookFar(s, v); delete s.dest.p[k]; say(s, `You sold ${DEST[k].n} for ${usd(v)}.`); return true; }
 const destBill = k => Math.round(DEST[k].cost * (DEST[k].bill || 0));
 function destMend(s, k) { const x = destAt(s, k); if (!x || !x.fix || s.co.you.cash < x.fix) return false; s.co.you.cash -= x.fix; x.fix = 0; x.mend = DEST[k].weeks; return true; }
 const destRuns = s => { const x = s.hq && s.hq.exec.coo; return !!x && !!x.on.dest; }; // the operating officer looks after them
