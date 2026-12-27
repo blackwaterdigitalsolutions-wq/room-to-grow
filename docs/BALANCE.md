@@ -1141,3 +1141,18 @@ Once the company is worth $25M it can build a ski lodge ($12M), a private island
   It costs a few points while it is being built and gets them back a few years after it opens. No busts in either group. The gains at year 14 are all under two standard errors, so read them as "no worse", not as proof of a win. The ski lodge opened in 17 of 20 games, the island in 16 and the ship in 11, usually around year 11 or 12.
 - **Stopping halfway.** Selling before it opens returns 70% of the finished stages and 50% of the one under way. Once open, a buyer pays 7.5 normal years of profit, less any repair bill.
 - **Leaving it alone changes nothing.** 18 games of 10 years (`full`, `steady` and `chief`, six seeds each) end every year at the same net worth, to the dollar, with and without this feature. The richest passed $286M. It rolls no dice until a place is open.
+
+## Your estate (#215)
+
+Land costs $2.5M of the player's own money. Six rooms have three levels each. Nothing comes from the company.
+
+| House | Total spent | Upkeep a week | Fame |
+|---|---|---|---|
+| Land and the main hall | $2.5M | $1,800 | 2 |
+| Every room at level 1 | $10.3M | $10,600 | 12.5 |
+| Every room at level 3 | $61.7M | $32,300 | 24 (36.5 without the limit) |
+
+- **It is a way to spend, not to earn.** 75% of what was spent on finished work counts toward what you own outside the company. The land and rooms cannot be sold. The top salary, $35k a week after tax, only just covers a finished house.
+- **Fame stops at 24**, about what the ball club brings. That is worth under 1 point of extra guests at hotels with your brand, plus slightly better job applicants.
+- **What fits.** The garage holds 2, 4 or 6 cars, the gallery 4, 8 or 12 pieces, the boathouse 1, 2 or 3. The dearest cars park first; art shows in the order it was won. Selling something makes room for the next.
+- **Leaving it alone changes nothing.** `npm run balance -- 6 normal,starlite` prints the same table, to the byte, with and without the feature, for all 15 players. It rolls no dice.

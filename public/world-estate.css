@@ -1,0 +1,65 @@
+/* Room to Grow: Your estate (#215) cutaway and room builder styles. */
+.est-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(0, 0, 0, .14));
+  margin: 8px 0 10px;
+}
+.est-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.est-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--card);
+  border: 1px solid var(--line, rgba(0, 0, 0, .1));
+}
+.est-row > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.est-row b {
+  font-size: 14px;
+}
+.est-row .est-gain {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.est-row span.soft {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.est-list {
+  margin-bottom: 14px;
+}
+.est-act {
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .est-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .est-act {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .est-svg * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
