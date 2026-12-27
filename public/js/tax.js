@@ -38,15 +38,23 @@ function taxStart(s) {
     skip: taxClamp(rawSkip, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
     shareGain: taxClamp(t.shareGain, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
     off: t.off === 1 ? 1 : 0,
+    saved: Number.isFinite(t.saved) ? taxClamp(t.saved, 0, TAX_LAST_MAX, 0) : null, // what tax planning took off the last bill. null until a bill has come
     on: 1,
     explained: t.explained === 1 || t.paid > 0 ? 1 : 0,
   };
 }
 
+// how far a finance chief this good can bring the rate down
+const taxSkill = x => clamp((x.k || 0) * .003, .01, TAX_CFO_MAX);
 function taxCfoCut(s) {
   const x = s && s.hq && s.hq.exec && s.hq.exec.cfo;
-  if (!x || !x.on || !x.on.tax) return 0;
-  return clamp((x.k || 0) * .003, .01, TAX_CFO_MAX);
+  return !x || !x.on || !x.on.tax ? 0 : taxSkill(x);
+}
+// the tax job for the screen: this person's own cut, and what it kept in the company last quarter beside what they cost (#429)
+function taxJob(s) {
+  const x = s && s.hq && s.hq.exec && s.hq.exec.cfo; if (!x) return null;
+  const cut = taxSkill(x), saved = s.tax ? s.tax.saved : null;
+  return { on: !!(x.on && x.on.tax), free: !!(s.tax && s.tax.off), cut, from: TAX_RATE, to: TAX_RATE - cut, saved, week: saved ? Math.round(saved / 13) : 0, pay: x.pay };
 }
 
 const taxRate = s => Math.max(0, TAX_RATE - taxCfoCut(s));
@@ -78,12 +86,13 @@ function taxWeek(s) {
   // Explain the first likely bill while the money is still in the account.
   if (!t.explained && (t.acc > 0 || taxBase(s) > 0 && s.week % 13 === 12)) {
     t.explained = 1;
-    say(s, `A note from ${s.hq && s.hq.exec.cfo ? s.hq.exec.cfo.name : s.mode === 'tycoon' ? 'the finance office' : 'Walt'}: the first $250k of company profit is tax-free once, then bills are paid every quarter. Keep cash for the next bill; the estimate is not put aside.`, 'bad');
+    say(s, `A note from ${s.hq && s.hq.exec.cfo ? s.hq.exec.cfo.name : s.mode === 'tycoon' ? 'the finance office' : 'Walt'}: the first $250k of company profit is tax-free once, then bills are paid every quarter. Keep cash for the next bill; the estimate is not put aside.`, 'bad', 4);
   }
   if ((nextWeek - 1) % 13 !== 0) return;
 
   const base = taxBase(s);
   let bill = 0;
+  t.saved = 0;
   if (base <= 0) {
     t.loss = Math.min(TAX_LOSS_MAX, t.loss + Math.round(-base));
   } else {
@@ -93,7 +102,7 @@ function taxWeek(s) {
     const usedFree = Math.min(t.free, afterLoss);
     t.free = Math.max(0, Math.round(t.free - usedFree));
     const taxable = afterLoss - usedFree;
-    if (taxable > 0) bill = Math.round(taxable * taxRate(s));
+    if (taxable > 0) { bill = Math.round(taxable * taxRate(s)); t.saved = Math.min(TAX_LAST_MAX, Math.round(taxable * TAX_RATE) - bill); }
   }
   if (bill > 0) {
     s.co.you.cash -= bill;

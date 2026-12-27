@@ -1258,3 +1258,12 @@ before and after. Steady 75% wins / 0% bust, full 25% / 25%, credit
 The sample is a smoke comparison, not a new difficulty calibration; the
 larger existing play-through targets remain. The late-game event stakes are
 intentionally larger and share sales now count toward company income tax.
+
+## Late calls, the tax job and the weekly message (#427, #429 to #432, 2026-12-27)
+
+Same seeds, same games: 20 games of each of the 15 strategies on Standard, The Starlite, give the same table as before, win for win and bust for bust. In a pair of 208 week checks on 60 games, 59 ended the same to the dollar. The other one was asked about two cities at once, where it used to get two letters.
+
+- **Inquiries.** Cities that are over the limit at the same time send one letter, and the next letter is at least 13 weeks later. Each city keeps its own park, fine and court case, at the old prices.
+- **Trouble in the building.** Up to 20 hotels nothing changed. Over 20, a new fault is a line in the news and a row in Go to, and the repair costs the same. Only one left alone for 16 weeks calls, and at most once in 13 weeks.
+- **Six late calls** come from week 312 on, with 20 hotels or more, 30 to 45 weeks apart, and none comes back within three years. They roll their own dice, so they never change the rest of the game.
+- **The tax job** was not changed, only shown. A finance chief costs about $2,830 a week at skill 4.8 and takes 1.4 points off the tax rate, so tax planning alone pays for them at about $10M of taxable profit a year. At skill 10 it is 3 points, and about $8M.
