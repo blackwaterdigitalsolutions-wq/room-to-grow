@@ -269,7 +269,7 @@ const HOUSE = {
 // where each one stands. at: x, z. y: how high the land is there. also: more ground to clear of scenery. boat: its landing. pad: [width, depth, how far the edge goes down, grass, stone, shallows]. lit: pools of light at night
 const LAWN = [[-5.4, 14, 8, '#ffc873'], [5.4, 14, 8, '#ffc873'], [-5.4, 26, 8, '#ffc873'], [5.4, 26, 8, '#ffc873'], [-22, 8, 11, '#6b4c22', 2.1], [22, 8, 11, '#6b4c22', 2.1]];
 export const SITES = {
-  avalon: { at: [35.4, 448.3], lit: [[-9, 12.6, 9, '#ffd9a0'], [9, 12.6, 9, '#ffd9a0'], [-16.4, 26, 8, '#ffc873'], [16.4, 26, 8, '#ffc873'], [0, 19, 13, '#2c7f86', .65], [-24, 2, 12, '#6b4c22', 2.1], [24, 2, 12, '#6b4c22', 2.1]] },
+  avalon: { at: [-292, 342], lit: [[-9, 12.6, 9, '#ffd9a0'], [9, 12.6, 9, '#ffd9a0'], [-16.4, 26, 8, '#ffc873'], [16.4, 26, 8, '#ffc873'], [0, 19, 13, '#2c7f86', .65], [-24, 2, 12, '#6b4c22', 2.1], [24, 2, 12, '#6b4c22', 2.1]] },
   pine: { at: [-240, 10], y: 4.6, also: [[-252, -54, -214, -20]], pad: [84, 60, 8, '#7fb35c', '#a39c8d'] },
   kings: { at: [205, 288], pad: [84, 60, 4, '#8fc257', '#d3c8b2'] },
   millbrook: { at: [150, 292], y: 7.8, pad: [84, 60, 9, '#86bb50', '#c9bda6'] },

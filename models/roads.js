@@ -56,9 +56,10 @@ export function ground(N, land) {
   const take = (x, z, w, d, ry = 0) => { taken.push(spot(x, z, w, d, ry)); return [x, z, ry]; };
   // the free place on a street nearest to [u, v], for something w wide and d deep that looks at the street
   const on = (name, uv, w, d, { gap = .5, reach = 60, set = WALK + .6, dry } = {}) => { const r = N.roads[name], [, u0] = N.near(r, ...U(...uv)); for (let k = 0; k <= reach; k++) for (const e of k ? [1, -1] : [1]) for (let more = 0; more < 12; more += 1.5) { const u = u0 + e * k; if (u < 2 || u > r.len - 2) continue; const [x, z, ry] = N.face(r, u, set + d / 2 + more); if (free(x, z, w, d, ry, { gap, dry })) return take(x, z, w, d, ry); } if (globalThis.LOOSE) { console.log('NO ROOM', name, uv.join(), w, d); const [x, z, ry] = N.face(r, u0, set + d / 2); return [x, z, ry, 1]; } throw Error(`no room on ${name} at ${uv} for ${w} x ${d}`); };
+  const maybe = (...a) => { try { return on(...a); } catch { return null; } }; // the same, or nothing when it is full
   // a lot for a hotel and the shops beside it. The hotel stands left of the middle, the way cell() in street.js wants it
   const lot = (name, uv, o) => { const [x, z, ry] = on(name, uv, 88.4, 37.6, { gap: .8, reach: 40, ...o }), [a, b] = off([x, z], ry, -8, 0); return [a, b, ry]; };
-  return { taken, free, take, on, lot };
+  return { taken, free, take, on, maybe, lot };
 }
 // Rows of ordinary buildings along every street, each facing its own street. zone(u, v) says what kind belongs there, or null for none
 export function fronts(B, r, N, G, zone, rows = 1) {
