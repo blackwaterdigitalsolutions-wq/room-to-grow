@@ -15,6 +15,23 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
   const one = G.newGame(3, 'normal', 'starlite', 2, 'story'); G.setFounder(one, { n: 'Ann Lee' }); await load(one); await p.click('#goto'); if (!await p.locator('#body [data-a=sel]').count()) await p.click('#body .tile[data-v=hotel]'); else await p.locator('#body [data-a=sel]').first().click();
   assert.match(await p.locator('#body .figs').first().innerText(), /Expected this week/); assert.doesNotMatch(await p.locator('#body').innerText(), /Made last week/); await fits(); await shot('week1');
 
+  // Forecasts are not historical earnings, including during a first-week refresh (#433).
+  assert.ok(G.doWork(one,G.mine(one)[0],'refresh')); await load(one); await p.click('#goto');
+  assert.match(await p.locator('#body').innerText(), /Forecast/); await p.locator('#body [data-a=sel]').first().click();
+  const first = await p.locator('#body .figs').first().innerText();
+  assert.match(first, /Available rooms expected full/);
+  const forecast = await p.locator('#ratefc').innerText();
+  assert.ok(first.includes(forecast.match(/\$[\d,.]+[kM]?/)[0]), first + ' vs ' + forecast);
+  await fits();
+
+  // Current-quarter allowance, cash and due week agree with the estimated bill (#425).
+  const tx = base({week:104}); tx.tax.free=250000; tx.tax.loss=4542; tx.bk.cur.rev=268542;
+  await load(tx); await go('money');
+  const tax = await p.locator('#body p').filter({hasText:'Company tax ('}).innerText();
+  assert.match(tax, /estimated for this quarter/); assert.match(tax, /Bill due in 1 week/);
+  assert.match(tax, /money is still in company cash/); assert.match(tax, /company's life/);
+  assert.doesNotMatch(tax, /allowance remains|earlier losses still to use|set aside/); await fits();
+
   // two purchases in a row: each message is about its own press, and badges share one line (#402)
   const s = base(); await load(s, false); await go('public', 'buyouts'); const firms = (await p.locator('[data-a=hpick][data-v^=firm]').evaluateAll(a => a.map(x => x.dataset.v.split(',')[1]))).slice(0, 2), said = [];
   for (const k of firms) { await p.click(`[data-a=hpick][data-v="firm,${k}"]`); if (k === firms[0]) assert.doesNotMatch(await p.locator('#body').innerText(), /Full price/); await p.click('[data-a=hfirm]'); said.push(await toast()); if (k === firms[0]) await shot('message'); }

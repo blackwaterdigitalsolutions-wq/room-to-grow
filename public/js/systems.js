@@ -214,6 +214,30 @@ function mendSave(s) {
   if (s.ev && !(obj(s.ev) && int(s.ev.i, EV.length))) s.ev = null;
   if (!obj(s.pub) || s.pub.on && !(s.pub.on === true && ok(s.pub.own, 0, 1) && ['sent', 'faith', 'q', 'want', 'since'].every(k => ok(s.pub[k])))) s.pub = { on: false, own: 1, sent: 1 };
   for (const o of RIV) if (s.co[o] !== undefined) { if (!obj(s.co[o])) s.co[o] = noRival(); need(s.co[o], 'cash', 0); need(s.co[o], 'debt', 0); fix(s.co[o], 'cool', 0); fix(s.co[o], 'want', 1.2, .5, 5); }
+  // Missing mandatory multipliers and damaged people/contract records must not feed NaN into the books.
+  if (!ok(s.wage, .1, 1e4)) s.wage = 1;
+  if (s.hold !== undefined && !ok(s.hold, 0, 1e6)) s.hold = 0;
+  if (s.awards !== undefined && !ok(s.awards, 0)) s.awards = 0;
+  if (s.brand) {
+    if (!obj(s.brand)) s.brand = null;
+    else { if (!ok(s.brand.str, 0, 100)) s.brand.str = 22; if (!ok(s.brand.avg)) s.brand.avg = 0; if (!ok(s.brand.camp, 0)) s.brand.camp = 0; }
+  }
+  if (!obj(s.team)) s.team = {};
+  for (const r of Object.keys(ROLE)) {
+    const x = s.team[r];
+    if (!obj(x)) { if (x !== null) s.team[r] = null; continue; }
+    if (!ok(x.k, 0, 10)) x.k = 1;
+    if (!ok(x.pay, 0)) x.pay = 250 + 330 * x.k;
+  }
+  if (obj(s.hq)) {
+    if (!obj(s.hq.exec)) s.hq.exec = {};
+    for (const r of Object.keys(EXEC)) {
+      const x = s.hq.exec[r];
+      if (!obj(x)) { if (x !== undefined && x !== null) s.hq.exec[r] = null; continue; }
+      if (!ok(x.k, 0, 10)) x.k = 1;
+      if (!ok(x.pay, 0)) x.pay = execPay(x.k);
+    }
+  }
   if (obj(s.me)) { need(s.me, 'glow', 0); need(s.me, 'fame', 0); if (!int(s.me.pay, PAYS.length)) s.me.pay = 0; }
   // the books, the market and the people looking for work start over when a part of them is broken
   const sums = b => obj(b) && ok(b.w) && obj(b.start) && [...LINES, ...MOVES, 'taken', 'far'].every(k => b[k] === undefined || ok(b[k])) && [b.start, b.end].every(x => x === undefined || obj(x) && Object.values(x).every(y => ok(y))); if (s.bk !== undefined && !(obj(s.bk) && sums(s.bk.cur) && Array.isArray(s.bk.q) && s.bk.q.every(sums))) delete s.bk;
@@ -222,6 +246,8 @@ function mendSave(s) {
   if (obj(s.emp)) { fix(s.emp, 'n', 0); fix(s.emp, 'on', 0); fix(s.emp, 'next', 0); fix(s.emp, 'rate', 0); if (Array.isArray(s.emp.due)) s.emp.due = s.emp.due.filter(x => obj(x) && ok(x.w)); } if (obj(s.hq)) { fix(s.hq, 'w', 0); list(s.hq, 'pool', p => obj(p) && typeof p.name === 'string' && Object.hasOwn(EXEC, String(p.r)) && ok(p.k) && ok(p.pay)); if (Array.isArray(s.hq.floors)) s.hq.floors = s.hq.floors.map(f => obj(f) && typeof f.n === 'string' && ok(f.r) && ok(f.until) ? f : null); }
   if (s.vc !== undefined && !(obj(s.vc) && Array.isArray(s.vc.offers) && Array.isArray(s.vc.held))) delete s.vc; else if (s.vc) { s.vc.offers = s.vc.offers.filter(o => obj(o) && ok(o.id) && ok(o.ask, 0) && ok(o.q) && ok(o.until)); s.vc.held = s.vc.held.filter(o => obj(o) && ok(o.in) && ok(o.q) && ok(o.due)); }
   for (const h of s.hotels) {
+    fix(h, 'more', 0, 0, Math.max(0, h.rooms - 1)); fix(h, 'px', 0);
+    if (h.con && !(obj(h.con) && ok(h.con.rooms, 1, h.rooms) && ok(h.con.rate, 0) && ok(h.con.until) && ok(h.con.rep))) h.con = null;
     fix(h, 'cool', 0, 0, 1e4); fix(h, 'war', 0, 0, 1e4); fix(h, 'rep', 50, -1e3, 1e3); fix(h, 'cond', 50, -1e3, 1e3); list(h, 'hist', x => ok(x)); if (!int(h.staff, STAFF.length)) h.staff = 1;
     if (h.gm && !(obj(h.gm) && typeof h.gm.name === 'string' && ok(h.gm.k) && ok(h.gm.pay) && ok(h.gm.mood))) h.gm = null; if (h.past !== undefined && !(obj(h.past) && Array.isArray(h.past.r) && Array.isArray(h.past.p) && h.past.p.every(x => ok(x)) && h.past.r.every(x => x === null || ok(x)))) delete h.past;
   }
