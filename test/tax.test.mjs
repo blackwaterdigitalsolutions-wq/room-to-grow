@@ -13,8 +13,9 @@ test('no tax bill is charged before week 52 or without cumulative profit', () =>
 });
 
 test('quarterly tax charges 21% after interest and building work, and carries losses forward', () => {
-  const s = ready({ seed: 5, week: 66, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
-  // (66 - 1) % 13 === 0 -> quarter close
+  const s = ready({ seed: 5, week: 65, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
+  // taxWeek runs before s.week++, so week 65 -> nextWeek 66, (66 - 1) % 13 === 0
+  s.tax.from = 1;
   s.tax.yr = 5e5;
   s.tax.q = 1e5;
   s.bk.cur.work = -4e4; // building work deducted
@@ -44,6 +45,48 @@ test('quarterly tax charges 21% after interest and building work, and carries lo
   // taxable = 60k - 50k = 10k -> 21% = 2,100
   assert.equal(s.tax.last, 2100);
   assert.equal(s.tax.paid, 14700);
+});
+
+test('weekly challenge is never taxed, including in its last week', () => {
+  const s = ready({ seed: 5, week: 52, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
+  s.tax.from = 1;
+  s.tax.off = 1;
+  s.tax.yr = 1e6;
+  s.tax.q = 2e5;
+  s.led = { op: 5e4, int: 0, hq: 0, fee: 0, inv: 0, net: 5e4 };
+  const cash0 = s.co.you.cash;
+  G.taxWeek(s);
+  assert.equal(s.tax.paid, 0);
+  assert.equal(s.tax.acc, 0);
+  assert.equal(s.co.you.cash, cash0);
+});
+
+test('old save loaded at week 60 waits 52 weeks before its first tax bill', () => {
+  const s = ready({ seed: 5, week: 60, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
+  delete s.tax;
+  const m = G.migrate(copy(s));
+  assert.equal(m.tax.from, 60);
+  m.week = 65; // first quarter end after load (nextWeek = 66 < 112)
+  m.tax.yr = 1e6;
+  m.tax.q = 1e5;
+  m.led = { op: 0, int: 0, hq: 0, fee: 0, inv: 0, net: 0 };
+  G.taxWeek(m);
+  assert.equal(m.tax.paid, 0, 'must not bill in week 66');
+  m.week = 117; // nextWeek = 118 >= 112
+  m.tax.q = 1e5;
+  G.taxWeek(m);
+  assert.equal(m.tax.paid, 21000, 'bills once a full year has passed since load');
+});
+
+test('Why net worth moved matches real cash change in a tax week', () => {
+  const s = ready({ seed: 7, week: 65, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
+  s.tax.from = 1;
+  s.tax.yr = 5e5;
+  s.tax.q = 3e5;
+  const cash0 = s.co.you.cash;
+  G.step(s);
+  assert.ok(s.tax.last > 0, 'expected a tax bill in quarter-close week');
+  near(s.led.why.cash, Math.round(s.co.you.cash - cash0), 1);
 });
 
 test('CFO tax planning job lowers the effective company tax rate by up to 3 points', () => {
@@ -77,6 +120,7 @@ test('old and damaged saves load with nothing owed', () => {
   const m = G.migrate(copy(s));
   assert.equal(m.tax.paid, 0);
   assert.equal(m.tax.loss, 0);
+  assert.equal(m.tax.from, 80);
   assert.equal(m.bk.cur.tax, 0);
   const junk = copy(s);
   junk.tax = { loss: -99, q: NaN, paid: 'bad', yr: Infinity };
