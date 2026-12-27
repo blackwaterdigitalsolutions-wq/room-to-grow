@@ -1,5 +1,5 @@
 /* The company menu: one long printed card, with exceptions pencilled in at the side. Signatures are product cards. See docs/DESIGN.md */
-.menucard>h3{margin-top:26px}
+.menucard>h3{margin-top:26px}#body .menucard>h3:has(em){display:flex;justify-content:space-between;gap:12px;align-items:baseline}.menucard>h3 em{font-style:normal;font-weight:600;font-size:14px;color:var(--soft)}
 .mrow{padding:16px 0;border-top:1px solid var(--line)}#body .mrow h4{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:18px;font-weight:800;margin:0 0 10px}.mrow h4 em{font-style:normal;font-weight:600;font-size:14px;color:var(--soft)}
 .mrow .seg button{font-size:15px}.mrow p{margin:10px 0 0;font-size:15px;line-height:1.4}.mrow .step{margin:12px 0 0}.mrow .fol{font-weight:600}
 .excs{margin-top:10px;padding:4px 12px 8px;border-left:4px solid #c98a1e;background:light-dark(#fff6da,#332c16);border-radius:3px}.exh,.exc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;font-size:15px}.exc{border-top:1px dashed var(--line)}.exc span{min-width:0}.exc button,.exh button{flex:none;min-height:44px}

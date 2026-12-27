@@ -59,7 +59,7 @@ function hallWeek(s) {
   if (s.hall.c.length < s.towns) hallStart(s); const H = s.hall; if (!H.on) { if (stake(s) < NOTICED) return; hallOpen(s); }
   for (const c of s.cities) {
     const h = H.c[c]; h.st += (standGoal(s, c) - h.st) * .04;
-    for (const l of h.laws) if (s.week >= l.until) say(s, `${BYLAW[l.k].n} in ${CITY[c].n} has run its two years.`); h.laws = h.laws.filter(l => s.week < l.until);
+    for (const l of h.laws) if (s.week >= l.until) say(s, `The two years are up for ${lawA(l.k)} in ${CITY[c].n}.`); h.laws = h.laws.filter(l => s.week < l.until);
     if (h.vote && s.week >= h.vote.until) { const v = h.vote, yes = rnd(H) < passOdds(s, c), once = yes ? lawOnce(s, c, v.k) : 0; h.vote = null; h.next = s.week + 18 + (rnd(H) * 12 | 0); if (yes) passLaw(s, c, v.k); say(s, `The council in ${CITY[c].n} said ${yes ? 'yes' : 'no'} to ${lawA(v.k)}.${once ? ` It cost you ${usd(once)}.` : ''}`, v.side ? (v.side > 0) === yes ? 'good' : 'bad' : ''); }
     if (h.race && s.week >= h.race.until) elect(s, c); else if (!h.race && s.week >= h.elect - RACE) { h.race = { a: newMayor(s, h.mayor.w === 'open' ? 'quiet' : 'open'), until: s.week + RACE, back: null }; say(s, `${h.race.a.n} is running against ${h.mayor.n} for mayor of ${CITY[c].n}.`); }
     if (!h.vote && s.week >= h.next) propose(s, c);

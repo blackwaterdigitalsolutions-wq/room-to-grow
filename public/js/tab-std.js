@@ -34,7 +34,7 @@ TABS.std = U => {
   const card = (x, foot = '') => { const used = topSigs(U.S).includes(x), up = x.q * .6 * (1 + dept(U.S, 'prod') * .15); return `<article class="prod ${used ? 'on' : ''}">${x.a ? sigArt(x) : `<svg viewBox="0 0 100 72" aria-hidden="true">${PIC[x.k] || ''}</svg>`}<div><small>${SIG[x.k] ? SIG[x.k].n.replace(/^(The|A) /, '').replace(/^./, c => c.toUpperCase()) : ''}</small><b>${esc(x.n)}</b>${star(Math.round(x.q))}${Number.isInteger(x.q) ? '' : `<small>${x.q} of 5</small>`}<span>${used ? `Rooms are worth ${up.toFixed(1)}% more` : x.off ? 'Off the menu' : 'Three others score higher'}</span></div>${foot}</article>`; };
   const sigs = (a, foot = () => '') => a.length ? `<div class="prods">${a.map(x => card(x, foot(x))).join('')}</div>` : '';
   return {
-    open: () => on && stdOpen(U.S), sigs,
+    open: () => on && stdOpen(U.S), close: () => { on = false; all = ''; }, sigs,
     // one line on a hotel's Run page
     here: h => { const s = U.S, set = stdSet(s); if (!set.length) return ''; const off = stdOff(s, h); return `<div class="mhere"><p><b>${off.length ? `Breaks from the company menu: ${off.map(k => nameOf(k).toLowerCase()).join(', ')}.` : 'Follows the company menu.'}</b> ${off.length ? 'The company never changes these here.' : 'Change a price here and this hotel becomes an exception.'}</p>${off.length ? btn('Follow the menu', 'stdback', h.id + ',') : ''}</div>`; },
     html: () => {

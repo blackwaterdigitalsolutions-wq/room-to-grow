@@ -37,6 +37,8 @@ function goPrivate(s) {
 // ---------- everything you could buy whole, in one list ----------
 // a rival's price is what you offer, and only its board knows what it would take, so the list starts from a usual offer. Your own shares in a rival come off the price
 const OFFER0 = 1.15;
+// what people in town think the board of a rival would settle for, in steps of 5%. The top of the range is always enough
+function boardRange(s, o) { const lo = Math.floor(groupNeed(s, o) * 20 + 1e-9); return [lo * 5, lo * 5 + 5]; }
 function buyouts(s) {
   const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0), have: heldPct(s, o), pay: p.price, cool: s.co[o].cool || 0 }; });
   const f = Object.keys(OUTFIT).filter(k => !firmOf(s, k)).map(k => ({ k: 'firm', id: k, n: OUTFIT[k].n, full: firmPrice(s, k), have: 0, pay: firmPrice(s, k), cool: 0 })); return [...r, ...f].sort((a, b) => a.pay - b.pay);
@@ -46,4 +48,6 @@ const houseReady = s => s.pub.on || canList(s) || typeof bondWhy === 'function' 
 function houseWeek(s) { if (s.house.on || !houseReady(s)) return; s.house.on = s.week; if (!s.pub.on) say(s, 'The investment house will see you now. It handles share sales and buyouts.', 'good'); }
 function houseStart(s) { const h = s.house && typeof s.house === 'object' ? s.house : {}; s.house = { on: Number.isInteger(h.on) && h.on > 0 ? Math.min(h.on, s.week) : s.pub && s.pub.on ? s.week : 0 }; }
 Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0, reit: s => OPEN.public(s) });
-Object.assign(LOCK, { public: 'The investment house opens when you own four hotels and are worth $8M.', buyouts: 'The investment house opens when you own four hotels and are worth $8M.', reit: 'The investment house opens when you own four hotels and are worth $8M.' });
+// the words follow houseReady above, so change them together
+const HOUSELOCK = `The investment house opens once lenders have rated your company and it is worth ${usd(BOND.open)}, or sooner if you own four hotels and are worth $8M.`;
+Object.assign(LOCK, { public: HOUSELOCK, buyouts: HOUSELOCK, reit: HOUSELOCK });
