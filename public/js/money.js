@@ -23,7 +23,7 @@ function periods(s, year) {
   for (const b of all) { const p = out[out.length - 1]; if (year && p && yr(p[0]) === yr(b)) p.push(b); else out.push([b]); }
   return out.map(a => ({ ...join(a), open: a[a.length - 1].open, year: yr(a[0]) + 1, q: Math.floor((a[0].w - 1) % 52 / 13) + 1 })).reverse();
 }
-function closeBooks(s) { if (!s.bk || (s.week - 1) % 13) return; const r = x => typeof x === 'number' ? Math.round(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)])), end = sheet(s); s.bk.q.push(r1({ ...s.bk.cur, end }, r)); if (s.bk.q.length > KEEP_Q) s.bk.q.shift(); s.bk.cur = newBook(s); }
+function closeBooks(s) { if (!s.bk || (s.week - 1) % 13) return; const r = x => typeof x === 'number' ? Math.round(x) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, Math.round(v)])), end = sheet(s); s.bk.q.push(r1({ ...s.bk.cur, end }, r)); if (s.bk.q.length > KEEP_Q) s.bk.q.shift(); annualClose(s); s.bk.cur = newBook(s); }
 const r1 = (b, r) => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, r(v)]));
 // ---------- when the money runs out ----------
 const HOLD_AGAIN = 400, SHARK = { fee: .1, rate: .18, due: 52 };
