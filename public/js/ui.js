@@ -230,11 +230,11 @@
       ${sec('street', `Rates ${onSt(h.d)}`, near.length > 1 ? `${near.indexOf(h) < 0 ? '' : `${near.indexOf(h) + 1} of ${near.length}`}` : '')}${near.map(x => `<div class="bar own ${x === h ? 'me' : ''}" style="--own:${OWN[x.o]}">${mark(x.o)}<span>${x.name}</span><div class="meter"><i style="width:${x.rate / mx * 100}%"></i></div><b>$${x.rate}</b></div>`).join('')}
       ${TAB.hood.html(h)}${TAB.yours.html(h)}
       ${sec('money', 'During events')}${seg('surge', ['Same rate', 'Add 20%', 'Add 40%'], h.surge || 0, [0, 20, 40])}<p class="soft hint">${nextOn(h.d)}</p>
-      ${TAB.std.here(h)}${TAB.promo.html(h)}
+      ${TAB.std.here(h)}<span id="ads" tabindex="-1"></span>${TAB.promo.html(h)}
       ${h.con ? `${sec('money', 'Contract', wks(Math.max(0, h.con.until - S.week)) + ' left')}<p><b>${h.con.n}</b> has ${h.con.rooms} rooms for ${h.con.w} at $${h.con.rate} a night, ${wks(Math.max(0, h.con.until - S.week))} left. They leave if reputation drops under ${h.con.rep - 10}.</p>` : ''}
       ${TAB.desk.html(h)}
       ${TAB.pets.html(h)}
-      ${sec('house', 'What guests say')}${revs(h)}${TAB.stars.html(h)}
+      ${sec('house', 'What guests say')}${revs(h)}<span id="stars" tabindex="-1"></span>${TAB.stars.html(h)}
       ${TAB.regulars.html(h)}`;
     }
     if (sub === 'fix') {
@@ -407,14 +407,19 @@
     if (i === 5) return usd(s.led ? s.led.net : 0) + ' of ' + usd(15000) + ' this week';
     if (i === 6 || i === 9 || i === 10 || i === 13) return usd(stake(s)) + ' of ' + usd(i === 6 ? 2e6 : i === 13 ? 50e6 : storyWorth(s, i));
     if (i === 7) return count(new Set(mine(s).map(cityOf)).size, 2, 'cities');
+    if (GO[i].step && GO[i].at === 'amens') return count(best(s, h => h.am.length), 2, 'amenities');
+    if (GO[i].step && GO[i].go === 'deals') return usd(s.co.you.cash) + ' of ' + usd(15e4);
+    if (GO[i].step && GO[i].at === 'ads') return 'None running';
+    if (GO[i].step) return 'No visit yet';
     return pc(clamp(GO[i].p(s), 0, 1)) + ' complete';
   };
   const goalRow = (g, i) => `<div class="goalrow"><div class="lab"><span><b>${goalName(S, i)}</b></span><b>${g.r ? usd(g.r) : ''}</b></div>${meter(g.p(S) * 100)}<p class="soft hint"><b>${goalProgress(S, i)}.</b> ${goalHint(S, i)}</p></div>`;
   let allGoals = false;
   const opens = p => and(p.o.map(c => CITY[c].n));
-  // Story: the chapter you are in, what finishes it, and what the rest will open
-  const partHtml = k => { const p = PARTS[k]; return `<h3 class="first">Chapter ${k + 1} of ${PARTS.length}: ${p.n}</h3><p class="soft">Finish it to open ${opens(p)}.</p>${p.g.map(i => S.done.includes(i) ? `<div class="lab"><span>${goalName(S, i)}</span><b class="good">Done</b></div>` : goalRow(GO[i], i)).join('')}${k + 1 < PARTS.length ? `<h3>Still to come</h3>${PARTS.slice(k + 1).map((q, i) => `<div class="lab"><span>Chapter ${k + i + 2}: ${q.n}<br><span class="soft">Opens ${opens(q)}</span></span></div>`).join('')}` : ''}`; };
-  const pGoals = () => { if (S.mode === 'tycoon') return ['Badges', badgeHtml().replace('<h3>', '<h3 class="first">')]; const part = S.mode === 'story' && partOf(S) < PARTS.length ? partOf(S) : -1, g = nextGoal(S), left = GO.map((x, i) => i).filter(i => i !== g && !S.done.includes(i) && !(part >= 0 && PARTS.some(p => p.g.includes(i)))); return ['Goals', `${part >= 0 ? partHtml(part) : GO[g] ? `<h3 class="first">Next, ${S.done.length} of ${GO.length} done</h3>${goalRow(GO[g], g)}` : empty('Every goal is done.')}${aimHtml()}${left.length ? `<h3>${part >= 0 ? `Side goals, ${left.length}` : `Later, ${left.length} more`}</h3>${left.slice(0, allGoals ? 99 : 5).map(i => goalRow(GO[i], i)).join('')}${left.length > 5 && !allGoals ? btn(`Show all ${left.length}`, 'allgoals') : ''}` : ''}${badgeHtml()}`]; };
+  const doneOr = i => S.done.includes(i) ? `<div class="lab"><span>${goalName(S, i)}</span><b class="good">Done</b></div>` : goalRow(GO[i], i);
+  // Story: the chapter you are in, what finishes it, any small steps on the way, and what the rest will open
+  const partHtml = k => { const p = PARTS[k]; return `<h3 class="first">Chapter ${k + 1} of ${PARTS.length}: ${p.n}</h3><p class="soft">Finish it to open ${opens(p)}.</p>${p.g.map(doneOr).join('')}${stepsOn(S) ? `<h3>On the way to your second hotel</h3><p class="soft">Worth doing, but you can skip any of them.</p>${STEPGOALS.map(doneOr).join('')}` : ''}${k + 1 < PARTS.length ? `<h3>Still to come</h3>${PARTS.slice(k + 1).map((q, i) => `<div class="lab"><span>Chapter ${k + i + 2}: ${q.n}<br><span class="soft">Opens ${opens(q)}</span></span></div>`).join('')}` : ''}`; };
+  const pGoals = () => { if (S.mode === 'tycoon') return ['Badges', badgeHtml().replace('<h3>', '<h3 class="first">')]; const part = S.mode === 'story' && partOf(S) < PARTS.length ? partOf(S) : -1, g = nextGoal(S), left = GO.map((x, i) => i).filter(i => i !== g && !GO[i].step && !S.done.includes(i) && !(part >= 0 && PARTS.some(p => p.g.includes(i)))); return ['Goals', `${part >= 0 ? partHtml(part) : GO[g] ? `<h3 class="first">Next, ${mainDone(S)} of ${MAINGOALS} done</h3>${goalRow(GO[g], g)}` : empty('Every goal is done.')}${aimHtml()}${left.length ? `<h3>${part >= 0 ? `Side goals, ${left.length}` : `Later, ${left.length} more`}</h3>${left.slice(0, allGoals ? 99 : 5).map(i => goalRow(GO[i], i)).join('')}${left.length > 5 && !allGoals ? btn(`Show all ${left.length}`, 'allgoals') : ''}` : ''}${badgeHtml()}`]; };
   // ---------- Go to: what needs you, then every place ----------
   const CLUBTAB = { base: 'club', hoop: 'hoop', foot: 'foot' };
   const destPic = k => `<img src="img/dest-${k}${isNight() ? '-night' : ''}.webp" alt="" width="64" height="44">`;
@@ -455,9 +460,9 @@
     deals: () => { const n = S.hotels.filter(h => h.ask && h.o !== 'you' && S.cities.includes(cityOf(h))).length; return n ? `${n} hotel${n === 1 ? '' : 's'} for sale` : 'Nothing listed this week'; },
     exchange: () => { const v = stockVal(S); return v ? `You hold ${usd(v)} in shares` : `The economy: ${ECON[S.econ.k].n.toLowerCase()}`; }, home: () => `${usd(S.me.cash)} of your own cash`,
     auction: () => S.auc ? S.auc.over ? 'Your lot is ready' : `${S.auc.n}, ${wks(Math.max(0, S.auc.until - S.week))} left` : `Next lot in ${wks(nextLot(S))}`,
-    club: () => TAB.clubs.say(S), hall: () => S.mode === 'tycoon' ? 'Votes, gifts and badges' : S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1} of ${PARTS.length}` : `${S.done.length} of ${GO.length} goals done` };
+    club: () => TAB.clubs.say(S), hall: () => S.mode === 'tycoon' ? 'Votes, gifts and badges' : S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1} of ${PARTS.length}` : `${mainDone(S)} of ${MAINGOALS} goals done` };
   let moreNeeds = false;
-  const partSay = () => S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1}: ${PARTS[partOf(S)].n}` : '';
+  const partSay = () => GO[nextGoal(S)]?.step ? 'On the way to your second hotel' : S.mode === 'story' && partOf(S) < PARTS.length ? `Chapter ${partOf(S) + 1}: ${PARTS[partOf(S)].n}` : '';
   function pGoto() {
     const n = needs(), hs = mine(S).slice().sort((a, b) => value(b) - value(a)), g = nextGoal(S), G = GO[g], ks = Object.keys(PLACE).filter(k => k !== 'hotel'), card = x => `<div class="gocard">${x}</div>`, KP = { office: 'people', bank: 'money', invest: 'money', exchange: 'money', auction: 'money', deals: 'street', club: 'street', mark: 'street', dest: 'street' };
     return ['Go to', `${n.length ? `${sec('people', 'Needs you', n.length)}${card((moreNeeds ? n : n.slice(0, 4)).map(x => goRow(x.act, x.v, x.pic || picOf(placeOf(x.k) || 'office'), x.t, x.d)).join(''))}${n.length > 4 && !moreNeeds ? `<div class="row" style="margin-top:10px">${btn(`Show ${n.length - 4} more`, 'moreneeds')}</div>` : ''}` : ''}
@@ -844,7 +849,7 @@
   let was_ = null, cheer = null;
   function moments() {
     const n = { S, part: S.mode === 'story' ? partOf(S) : 0, done: S.done.length, marks: Object.keys(S.marks).filter(c => markOpen(S, +c)), dests: DESTKEYS.filter(k => destOpen(S, k)), open: Object.keys(TIP).filter(k => OPEN[k](S)) }, p = was_; was_ = n; if (!p || p.S !== S || intro) return;
-    if (n.done > p.done) { S.done.slice(p.done).forEach(i => banner('Goal done', `${goalName(S, i)}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`, () => { sfx.win(); party(); })); }
+    if (n.done > p.done) { const won = () => { sfx.win(); party(); }; S.done.slice(p.done).forEach(i => GO[i].step ? banner('Goal done', `Uncle Walt: ${GO[i].w(S)}`, won) : banner('Goal done', `${goalName(S, i)}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`, won)); }
     for (const c of n.marks) if (!p.marks.includes(c)) banner(`${LEGENDS[c].n} is open`, `${CITY[c].n} has its landmark back.`, () => { sfx.win(); party(120); });
     for (const k of n.dests) if (!p.dests.includes(k)) banner(`${DEST[k].n} is open`, `Your ${DEST[k].kind.toLowerCase()} has its first guests.`, () => { sfx.win(); party(140); });
     if (n.part > p.part) banner(`Chapter ${n.part} finished`, `${opens({ o: PARTS.slice(p.part, n.part).flatMap(x => x.o) })} are open to you.`);
@@ -866,7 +871,7 @@
     moments(); if (open) visit(tab);
     const c = S.co.you, wk = (S.week - 1) % 52, at = spot();
     $('stats').innerHTML = [[`Year ${Math.ceil(S.week / 52)}, ${['winter', 'spring', 'summer', 'fall'][Math.floor(wk / 13)]}`, 'Week ' + S.week], ['Company cash', usd(c.cash), 'cash'], ['Net worth', usd(stake(S)), 'worth']].map(([a, b, n]) => `<div><dt>${a}</dt><dd${n ? ` data-n="${n}"` : ''}>${n && shown[n] !== undefined ? usd(shown[n]) : b}</dd>${n === 'cash' && Math.abs(df) >= 1 ? `<i class="delta ${df > 0 ? 'up' : 'dn'}" aria-hidden="true">${df > 0 ? '+' : ''}${usd(df)}</i>` : ''}</div>`).join(''); glide({ cash: c.cash, worth: stake(S) });
-    const g = nextGoal(S), G = GO[g], vow = !G && S.emp.aim ? aimSteps(S).find(x => x.p < 1) : null; $('goal').classList.toggle('walt', g >= 0 && g < 5 && G); const gp_ = G ? clamp(G.p(S), 0, 1) : 1; $('goal').innerHTML = (g >= 0 && g < 5 && G ? face({ ...CEO.walt, c: '#7d6234' }, 48) : '') + '<div>' + (G ? `${partSay() ? `<span class="part">${partSay()}</span>` : ''}<b class="gt"><span>${goalName(S, g)}</span><i>${pc(gp_)}</i></b><span class="gh">${goalHint(S, g)}${G.r ? ` Pays ${usd(G.r)}.` : ''}</span>${meter(gp_ * 100)}` : vow ? `<b class="gt"><span>${vow.t}</span><i>${pc(vow.p)}</i></b><span class="gh">Your promise to Walt.</span>${meter(vow.p * 100)}` : '') + '</div>'; $('goal').hidden = !G && !vow; if (challenge) { $('goal').hidden = false; $('goal').innerHTML = `<div><b class="gt"><span>Weekly challenge</span><i>${Math.min(S.week - 1, 52)}/52</i></b><span class="gh">${challenge.n}. Finish with the highest net worth you can.</span>${meter((S.week - 1) / 52 * 100)}</div>`; }
+    const g = nextGoal(S), G = GO[g], vow = !G && S.emp.aim ? aimSteps(S).find(x => x.p < 1) : null; const early = G && (g < 5 || G.step); $('goal').classList.toggle('walt', !!early); const gp_ = G ? clamp(G.p(S), 0, 1) : 1; $('goal').innerHTML = (early ? face({ ...CEO.walt, c: '#7d6234' }, 48) : '') + '<div>' + (G ? `${partSay() ? `<span class="part">${partSay()}</span>` : ''}<b class="gt"><span>${goalName(S, g)}</span><i>${pc(gp_)}</i></b><span class="gh">${goalHint(S, g)}${G.r ? ` Pays ${usd(G.r)}.` : ''}</span>${meter(gp_ * 100)}` : vow ? `<b class="gt"><span>${vow.t}</span><i>${pc(vow.p)}</i></b><span class="gh">Your promise to Walt.</span>${meter(vow.p * 100)}` : '') + '</div>'; $('goal').hidden = !G && !vow; if (challenge) { $('goal').hidden = false; $('goal').innerHTML = `<div><b class="gt"><span>Weekly challenge</span><i>${Math.min(S.week - 1, 52)}/52</i></b><span class="gh">${challenge.n}. Finish with the highest net worth you can.</span>${meter((S.week - 1) / 52 * 100)}</div>`; }
     const nx = S.cal.filter(e => S.cities.includes(Math.floor(e.d / 3)) && e.w > S.week).sort((a, b) => a.w - b.w)[0]; $('soon').hidden = !nx || !OPEN.deals(S); if (nx) { $('soon').dataset.a = 'eventdetail'; $('soon').dataset.v = String(S.cal.indexOf(nx)); $('soon').innerHTML = `<b>${nx.w - S.week} wk</b><span>${esc(nx.n)}, ${D[nx.d].name}</span>`; }
     $('app').dataset.g = g; $('app').dataset.tab = tab; $('app').dataset.world = tab === 'hotel' && !lot && !list && !S.talk && H().o === 'you' ? sub : '';
     $('where').innerHTML = cityPick('city', '', towns(S), city, 'pickcity', noOffice);

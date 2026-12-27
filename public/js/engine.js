@@ -426,9 +426,9 @@ const GO = [
   { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'public', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6, mine(s).length / 4) },
   { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => s.co[o].gone === 'bought') ? 1 : 0 },
   { t: 'Be worth $50M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 50e6 }];
-function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${goalName(s, i)}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
-// in Story the goals of the chapter come first. Tycoon has none
-const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode === 'story' && PARTS[partOf(s)], i = (p ? p.g : ORDER).find(i => !s.done.includes(i)); return i === undefined ? -1 : i; };
+function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && (!g.step || stepsOn(s)) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${goalName(s, i)}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
+// in Story the goals of the chapter come first, with small steps on the way to the second hotel. Tycoon has none
+const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode === 'story' && PARTS[partOf(s)], i = (p ? p.g : ORDER).find(i => !s.done.includes(i)); return i === undefined ? -1 : i === 3 ? stepNow(s) ?? i : i; };
 // ---------- the week ----------
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
