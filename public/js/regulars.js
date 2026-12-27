@@ -124,7 +124,7 @@ function regsWeek(s) {
       if (m.l >= REG_MAX) {
         m.st = 'won';
         if (m.used) m.perkOn = 1;
-        say(s, `${c.n} is now a loyal regular. Perk${m.perkOn ? '' : ' ready'}: ${c.perk.d}.`, 'good');
+        say(s, `${c.n} is now a loyal regular. Perk${m.perkOn ? '' : ' ready'}: ${regPerkText(s, c)}.`, 'good');
       }
     } else {
       m.l = Math.max(0, m.l - 1);
@@ -157,7 +157,7 @@ function acceptRegPerk(s, id) {
   if (!m || m.perkOn) return false;
   const c = regById(id);
   m.perkOn = 1; m.used = 1;
-  say(s, `Accepted ${c.n}'s perk: ${c.perk.d}.`, 'good');
+  say(s, `Accepted ${c.n}'s perk: ${regPerkText(s, c)}.`, 'good');
   return true;
 }
 // ---------- small lasting perks from won regulars ----------
@@ -181,6 +181,7 @@ function regRep(s, h) {
   }
   return b;
 }
+const regPerkText = (s, c) => c.perk.d + (c.perk.city !== undefined && !s.cities.includes(c.perk.city) ? ' (once that city opens)' : '');
 function regsView(s, h) {
   if (!s.regs) regsStart(s);
   const r = s.regs, hereCity = h ? cityOf(h) : -1;
@@ -190,7 +191,7 @@ function regsView(s, h) {
     return {
       id: c.id, n: c.n, job: c.job, line: c.line, city: c.city, cityName: CITY[c.city].n,
       bud: regBudget(c, targetH), want: want.n, wantDesc: want.d,
-      perk: c.perk.d, perkOn: !!m.perkOn, l: m.l, max: REG_MAX, st: m.st,
+      perk: regPerkText(s, c), perkOn: !!m.perkOn, l: m.l, max: REG_MAX, st: m.st,
       at: m.at, wait: Math.max(0, m.at - s.week), visits: m.visits, comp: m.comp, retry: !!m.retry,
       rival: m.rival ? CO[m.rival] : '', last: m.last,
       here: c.city === hereCity, ok: check.ok, why: check.why,
