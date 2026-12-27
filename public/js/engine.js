@@ -60,7 +60,7 @@ const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'R
 const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpiper', 'The Marlow', 'Lantern House', 'Seabright', 'The Linden', 'Foxglove', 'Copper Gate', 'The Ellery', 'Swan House', 'Northlight', 'The Quill'];
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const usd = x => { const a = Math.abs(x), g = x < 0 ? '-$' : '$'; return g + (a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
+const usd = x => { const a = Math.abs(x), g = x < 0 ? '-$' : '$'; return g + (a >= 9995e8 ? (a / 1e12).toFixed(a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2) + 'T' : a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
 // Hypothetical event previews use isolated dice; real games never enter this map.
 const eventPreviewDice = new WeakMap();
 function rnd(s) { if (eventPreviewDice.has(s)) return eventPreviewDice.get(s); s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ s.seed >>> 15, 1 | s.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
@@ -500,7 +500,7 @@ function step(s) {
       if (EV[chosen].t === 'A regular has a birthday') s.birthdayCount = (s.birthdayCount || 0) + 1;
     }
   }
-  s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
+  s.quiet = s.ev ? 0 : quiet + 1; if (!execTakes(s)) managerTakes(s); // an executive, else a local manager, may answer it for you
   bigWeek(s);
   creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');

@@ -1249,6 +1249,16 @@ have meaningful uncertainty. The pre-existing overly safe debt strategies
 and late wins remain outside target. Do not retune the whole economy on this
 issue. The final birthday name/copy cleanup does not change event effects.
 
+## Play-through repair batch (#437-#444)
+
+Four paired seeds on Standard, The Starlite (npm run balance -- 4 normal,starlite):
+all 14 strategies had identical win, median win week, bust and median worth
+before and after. Steady 75% wins / 0% bust, full 25% / 25%, credit
+100% / 0%, everything 100% / 0%, reckless 25% / 25%, idle 0% / 0%.
+The sample is a smoke comparison, not a new difficulty calibration; the
+larger existing play-through targets remain. The late-game event stakes are
+intentionally larger and share sales now count toward company income tax.
+
 ## Late calls, the tax job and the weekly message (#427, #429 to #432, 2026-12-27)
 
 Same seeds, same games: 20 games of each of the 15 strategies on Standard, The Starlite, give the same table as before, win for win and bust for bust. In a pair of 208 week checks on 60 games, 59 ended the same to the dollar. The other one was asked about two cities at once, where it used to get two letters.

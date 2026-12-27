@@ -8,6 +8,7 @@ TABS.brands = U => {
         <div class="br-top"><b>${esc(t.label)}</b><span class="soft">${(t.roy * 100).toFixed(1)}% royalty</span></div>
         <p>${esc(t.d)}</p>
         <p class="soft">Standards: ${esc(t.need)} Weekly cost ${usd(t.sup)}.</p>
+        <p class="soft">${t.eligible ? t.eligible + " of your hotels meet these standards." : "None of your hotels meets these standards yet."}</p>
         ${v.unlocked ? priceBtn(t.cost, 'brlaunch', t.k, U.S.co.you.cash, false, 'Launch,') : `<p class="soft">Opens when ${esc(v.first ? v.first.n : 'your first brand')} reaches strength ${v.needStr}.</p>`}
       </article>`;
     }

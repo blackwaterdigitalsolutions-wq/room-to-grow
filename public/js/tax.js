@@ -1,6 +1,7 @@
 // Room to Grow: company income tax (#218). Rules only, no drawing.
 // 21% of quarterly profit after all interest (bank and non-bank) and building work.
 // Taxes all operating and side income (hotels, fees, interest earned, rent, companies, landmarks, destinations).
+// Realized company share gains and losses count at sale, not mark-to-market.
 // First $250k of taxable profit is tax-free (cumulative allowance, no free first year).
 // Losses carry forward across quarters. Set-aside estimate updates weekly; bill is paid quarterly.
 // Old saves start with $250k allowance and skip weeks already in the current quarter. Weekly challenges are never taxed.
@@ -35,6 +36,7 @@ function taxStart(s) {
     paid: taxClamp(t.paid, 0, TAX_PAID_MAX, 0),
     last: taxClamp(t.last, 0, TAX_LAST_MAX, 0),
     skip: taxClamp(rawSkip, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
+    shareGain: taxClamp(t.shareGain, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
     off: t.off === 1 ? 1 : 0,
     saved: Number.isFinite(t.saved) ? taxClamp(t.saved, 0, TAX_LAST_MAX, 0) : null, // what tax planning took off the last bill. null until a bill has come
     on: 1,
@@ -59,7 +61,7 @@ const taxRate = s => Math.max(0, TAX_RATE - taxCfoCut(s));
 
 function taxBase(s) {
   if (!s || !s.tax) return 0;
-  return taxRawBase(s) - (s.tax.skip || 0);
+  return taxRawBase(s) - (s.tax.skip || 0) + (s.tax.shareGain || 0);
 }
 
 function taxPosition(s) {
@@ -72,6 +74,8 @@ function taxEstimate(s) {
 }
 
 // Runs inside step() after destsWeek(s) and before rivals(s) / s.week++ so s.pub.q, overdraft checks, and s.led.why all include the tax bill.
+function realizedShares(s, proceeds, basis) { if (s.tax && !s.tax.off) s.tax.shareGain = Math.round((s.tax.shareGain || 0) + proceeds - basis); }
+
 function taxWeek(s) {
   if (!s || !s.led) return;
   if (!s.tax) taxStart(s);
@@ -111,5 +115,6 @@ function taxWeek(s) {
     say(s, `Company income tax for the quarter: ${usd(bill)}.`, 'bad');
   }
   t.skip = 0;
+  t.shareGain = 0;
   t.acc = 0;
 }

@@ -76,10 +76,10 @@ test('#394 and #392: old and damaged saves get bounded defaults', () => {
   const b = G.migrate(copy(a)); assert.deepEqual(b.opsHistory,[3,4,5,6]); assert.equal(b.co.cro.overdrawn, 0);
 });
 test('#397: annual earnings copy explicitly describes a forecast and its yield uses that figure', () => {
-  const s = ready({ hotels: 1 }), h = G.mine(s)[0], code = read('ui').match(/  const yearly = h => [^\n]+/)[0];
-  const show = new Function('yearRate','usd','value',code+';return yearly;')(() => .08,G.usd,G.value);
+  const s = ready({ hotels: 1 }), h = G.mine(s)[0], code = read('ui').match(/  const sellerYearly = h => [^\n]+/)[0];
+  const show = new Function('yearRate','usd','value',code+';return sellerYearly;')(() => .08,G.usd,G.value);
   assert.match(show(h), /At today's room rate it is forecast to earn/);
   assert.ok(show(h).includes(G.usd(G.value(h)*.08))); assert.match(show(h), /8\.0%/);
-  const loss = new Function('yearRate','usd','value',code+';return yearly;')(() => -.02,G.usd,G.value);
+  const loss = new Function('yearRate','usd','value',code+';return sellerYearly;')(() => -.02,G.usd,G.value);
   assert.match(loss(h), /forecast to lose/); assert.ok(loss(h).includes(G.usd(G.value(h)*.02)));
 });

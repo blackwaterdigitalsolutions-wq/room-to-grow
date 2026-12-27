@@ -116,7 +116,7 @@ const STOCK = {
 const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
-function newMarket(s) { s.mkt = { q: {}, hot: null }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) if (s.co[RSYM[y]].gone !== 'none') { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
+function newMarket(s) { s.mkt = { q: {}, hot: null, phase: s.econ ? s.econ.k : 0 }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) if (s.co[RSYM[y]].gone !== 'none') { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
 const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
 const heldPct = (s, o) => stakeOf(s, symOf(o)); // your own shares and the company's, counted once. See raid.js
@@ -130,13 +130,16 @@ function trade(s, y, x) { // x is dollars, negative sells
 }
 const MNEWS = { up: ['beat every forecast', 'landed a huge contract', 'is the talk of the market', 'raised its outlook'], down: ['missed its numbers', 'lost its biggest customer', 'is under investigation', 'recalled its newest product'] };
 function marketWeek(s) {
-  const k = s.mkt, e = econ(s);
+  const k = s.mkt, phase = s.econ.k, changed = k.phase !== phase;
+  k.phase = phase; // the outlook is already priced in; only surprises drive the next return
   if (k.hot && s.week > k.hot.to) k.hot = null;
   if (!k.hot && rnd(s) < .09) { const ys = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund'), y = ys[rnd(s) * ys.length | 0], up = rnd(s) < .54; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][rnd(s) * 4 | 0]}.` }; const j = up ? 1.07 : .92; k.q[y].f *= j; k.q[y].p *= j; }
-  for (const y in STOCK) { const c = STOCK[y], q = k.q[y]; q.f *= Math.exp((c.g - c.v * c.v * 5) / 52 + bell(s) * c.v * .45); const goal = q.f * (1 + (e - 1) * c.b * 1.1); q.p = Math.max(.5, +(q.p * Math.exp(Math.log(goal / q.p) * .12 + bell(s) * c.v * .8)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
+  for (const y in STOCK) { const c = STOCK[y], q = k.q[y]; const shock = bell(s), news = bell(s); // unchanged number of random draws
+    const vol = c.v * (changed ? 1 + Math.abs(c.b) * .45 : 1);
+    q.p = Math.max(.5, +(q.p * Math.exp((c.g - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3)); q.f = q.p; q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.me.cash += x; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
-  for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, h.cost); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
   if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { s.me.cash += d * .85; if (d > 500) say(s, `Your shares paid ${usd(d * .85)} in dividends.`, 'good'); } }
 }
 // ---------- startups ----------
@@ -218,13 +221,31 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); if (!Number.isInteger(s.mkt.phase) || s.mkt.phase < 0 || s.mkt.phase > 3) s.mkt.phase = s.econ ? s.econ.k : 0; return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
 function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(s.towns * 3).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
 const bestRate = (s, h) => { const f = fair(h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r))); return b; };
 const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
+function buyerForecast(s, h) {
+  if (shut(h)) return null;
+  if (h.o === 'you') return yearProfit(s, h);
+  const hotel = { ...h, o: 'you', flag: null, brandK: undefined, surge: 0, war: 0, con: null, gm: null, crew: null, shop: null, deco: null, px: 0, care: null, kept: null, mgr: false };
+  const t = { ...s, hotels: s.hotels.map(x => x.id === h.id ? hotel : x) };
+  return yearProfit(t, hotel);
+}
+// Forecast a new hotel at its settled condition and reputation, with a managed rate.
+// Compare the existing street with and without the extra supply, no live state changes.
+function lotForecast(s, d, slot, type) {
+  const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 70, staff: 1, ads: 0, mgr: true, rate: 0 };
+  const t = { ...s, week: s.week + WEEKS.build, boost: Array(s.towns * 3).fill(1), hotels: [...s.hotels, h] };
+  h.rate = bestAsk(t, h); h.rep = repAim(t, h); h.rate = bestAsk(t, h);
+  const weekly = Math.round(yearProfit(t, h) / 52), nearby = mine(s).filter(x => x.d === d && !shut(x));
+  const total = x => yearly(x, () => nearby.reduce((n, a) => n + profitAt(x, a, a.mgr ? bestAsk(x, a) : a.rate), 0));
+  const displaced = Math.max(0, Math.round(total({ ...t, hotels: s.hotels }) - total(t)));
+  return { cost, weekly, displaced, net: weekly - displaced, payback: weekly > displaced ? cost / (weekly - displaced) / 52 : null };
+}
 const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };
 // what a department head of skill k is worth each week against an empty chair, before their pay
 function roleSaves(s, r, k) {
