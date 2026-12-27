@@ -20,7 +20,7 @@ const last = (s, k, c, x, w) => { s.emp[k].push({ c, x, until: s.week + w }); };
 // ---------- which call comes next ----------
 const homeCity = s => towns(s).reduce((a, c) => cityVal(s, c) > cityVal(s, a) ? c : a, 0), leaning = s => cityVal(s, homeCity(s)) / Math.max(1, port(s));
 const roomsIn = (s, c) => roomsOf(inCity(s, c).filter(h => h.o === 'you')), allRooms = s => roomsOf(mine(s));
-const topExec = s => execs(s).sort((a, b) => b.k - a.k)[0], livingFoes = s => foes(s).filter(o => !s.co[o].gone && mine(s, o).length);
+const topExec = s => execs(s).sort((a, b) => b.k - a.k)[0], livingFoes = s => foes(s).filter(o => rivalHostile(s, o) && mine(s, o).length);
 const trio = s => s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.cool && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b)).slice(0, 3);
 const trioPlan = (s, hs) => { const price = Math.round(hs.reduce((a, h) => a + value(h), 0) * .95), loan = Math.min(Math.round(price * .5), room(s, hs)); return { price, loan, cash: price - loan }; };
 const exitPrice = s => Math.round(firm(s) * 1.15), fundCash = s => Math.round(Math.max(2e6, port(s) * .02));
