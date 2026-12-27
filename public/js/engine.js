@@ -1,7 +1,7 @@
 // Room to Grow: game rules. No drawing here. State is one plain JSON object.
 const CITY = [
   { n: 'Port Avalon', fee: 1e5, blurb: 'A seaside city. Busy in summer.' },
-  { n: 'Pine Summit', fee: 90e3, blurb: 'A ski town. Winter pays for the whole year.' },
+  { n: 'Pine Summit', fee: 260e3, blurb: 'A ski town. Winter pays for the whole year.' },
   { n: 'Kingsbridge', fee: 300e3, blurb: 'The capital. High rates and strong business travel.' }];
 // Every city is in every game. Story opens them by chapter (modes.js); otherwise all are open from the start. The rest are in cities.js. s.towns is how many this save has met
 const BASE = 3, towns = s => [...Array(s.towns || BASE).keys()], cityLook = c => CITY[c].look ?? c;
@@ -10,9 +10,9 @@ const D = [
   { name: 'Airport Road', ref: 100, dem: 1120, amp: .05, pk: 20, mix: [.6, .2, .2], land: 1, motel: 1 },
   { name: 'Downtown', ref: 138, dem: 1540, amp: .12, pk: 40, mix: [.5, .25, .25], land: 1.4, motel: .8 },
   { name: 'Waterfront', ref: 170, dem: 1170, amp: .3, pk: 28, mix: [.1, .75, .15], land: 1.7, motel: .72 },
-  { name: 'Highway Exit', ref: 108, dem: 760, amp: .15, pk: 3, mix: [.35, .5, .15], land: 1, motel: 1 },
-  { name: 'Old Village', ref: 152, dem: 800, amp: .3, pk: 3, mix: [.1, .75, .15], land: 1.5, motel: .85 },
-  { name: 'Slopeside', ref: 200, dem: 640, amp: .42, pk: 3, mix: [.05, .8, .15], land: 1.8, motel: .7 },
+  { name: 'Highway Exit', ref: 108, dem: 760, amp: .15, pk: 3, mix: [.35, .5, .15], land: 1.3, motel: 1 },
+  { name: 'Old Village', ref: 152, dem: 800, amp: .3, pk: 3, mix: [.1, .75, .15], land: 1.7, motel: .85 },
+  { name: 'Slopeside', ref: 200, dem: 640, amp: .42, pk: 3, mix: [.05, .8, .15], land: 2.2, motel: .7 },
   { name: 'Station Quarter', ref: 142, dem: 1290, amp: .06, pk: 45, mix: [.5, .35, .15], land: 1.4, motel: .85 },
   { name: 'Financial District', ref: 192, dem: 1010, amp: .1, pk: 42, mix: [.75, .05, .2], land: 1.9, motel: .65 },
   { name: 'Embassy Park', ref: 222, dem: 730, amp: .12, pk: 24, mix: [.35, .4, .25], land: 2.1, motel: .6 }];
