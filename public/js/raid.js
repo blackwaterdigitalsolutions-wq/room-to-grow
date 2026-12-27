@@ -48,8 +48,8 @@ function raidWeek(s) {
     const t = raidT(s, y), n = nameOf(y);
     if (a < .02) { if (t.run) { t.run = 0; } if (t.cool <= s.week && !t.block && t.sh === 1 && !defs(t)) delete r.t[y]; else if (t.seen) { t.seen = 0; t.mood = ''; t.asked = t.quiet = 0; } continue; }
     if (t.run && a <= RAID.half) { t.run = 0; t.asked = 0; say(s, `You no longer own most of ${n}, so it runs itself again.`, 'bad'); }
-    if (a >= .05 && t.seen < 5) { t.seen = 5; say(s, `You own ${(a * 100).toFixed(1)}% of ${n}, and now everybody knows it.`); }
-    if (a >= .1 && t.seen < 10 && ring(s, 'call', { y })) t.seen = 10;
+    if (!t.run && a >= .05 && t.seen < 5) { t.seen = 5; say(s, `You own ${(a * 100).toFixed(1)}% of ${n}, and now everybody knows it.`); }
+    if (!t.run && a >= .1 && t.seen < 10 && ring(s, 'call', { y })) t.seen = 10;
     if (a >= .25 && t.seen === 10 && !t.run) { t.seen = 25; say(s, `You own a quarter of ${n}. ${RSYM[y] ? 'They stop fighting you in the street. ' : ''}${t.mood === 'talk' ? 'They will take a fair offer.' : 'Their board has called its lawyers.'}`, 'good'); }
     if (a >= RAID.all && t.run) { mergeIn(s, y, 1); continue; }
     if (a > RAID.half && !t.run && !t.quiet) { if (hasD(t, 'stag') && s.week < t.def.stag + RAID.stag) { /* only part of their board can be voted out this year */ } else if (!t.asked && ring(s, 'half', { y })) t.asked = 1; }

@@ -60,7 +60,7 @@ const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0)
 // each one runs jobs for you, three here and the rest in duties.js. You choose which, how much they may spend in a year, and how much cash they must leave
 const EXEC = {
   coo: { n: 'Chief operating officer', s: 'COO', r: 'ops', d: 'Runs the hotels day to day.', jobs: { care: ['Repairs and refreshes', 'Even where there is no manager.'], staff: ['Hiring managers', 'Fills empty desks, trains people and keeps them happy.'], rates: ['Room rates', 'Turns on managed rates everywhere.'] } },
-  cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'Whenever you owe more than 45% of what your hotels are worth. The credit line comes first.'], lock: ['Locking good rates', 'When bank rates are low, or the bank offers you a deal.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
+  cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'When the last four weeks and the latest week made money. The credit line comes first, then bank debt over 45% of hotel value. Pauses while a rescue loan is outstanding.'], lock: ['Locking good rates', 'When bank rates are low, or the bank offers you a deal.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'] } },
   cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand. Also picks which hotels carry your other brands.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
   cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Designs them, holds the tastings and serves the good ones, until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } },
   chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before somebody walks out, and answers when a rival wants your people.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
@@ -79,6 +79,8 @@ function setKeep(s, i) { if (!KEEP[i]) return false; s.hq.keep = i; return true;
 const execSpent = (s, x) => s.week - x.used.w < 52 ? x.used.x : 0;
 const execLeft = (s, x) => Math.max(0, LIM[x.lim].y - execSpent(s, x));
 const spare = s => s.co.you.cash - KEEP[s.hq.keep];
+const profitableWeeks = s => s.opsHistory.length === 4 && s.opsHistory.reduce((a, n) => a + n, 0) > 0 && s.opsHistory.at(-1) > 0;
+const canPayExtraDebt = s => !s.hold && !hasShark(s) && profitableWeeks(s);
 const may = (s, x, c) => c <= execLeft(s, x) && c <= spare(s);
 const spend = (s, x, c) => { if (s.week - x.used.w >= 52) x.used = { w: s.week, x: 0 }; x.used.x += c; };
 const boost = (s, r) => { if (!s.hq) return 0; const x = s.hq.exec[Object.keys(EXEC).find(k => EXEC[k].r === r)]; return x ? x.k * .1 : 0; };
@@ -98,8 +100,8 @@ const RUN = {
   },
   cfo(s, x) {
     const c = s.co.you;
-    if (x.on.notes) { const i = s.notes.findIndex(n => n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } }
-    if (x.on.debt && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
+    if (x.on.notes && !s.hold) { const i = s.notes.findIndex(n => (!hasShark(s) || n.shark && profitableWeeks(s)) && n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } }
+    if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
     if (x.on.lock && !s.lock && c.debt > 5e5 && s.base <= .055 - (10 - x.k) * .0012 && lockRate(s)) note_(s, x, 'locked your loan rate for two years');
   },
   cmo(s, x) {

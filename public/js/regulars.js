@@ -83,8 +83,8 @@ function regPickHotel(s, c) {
   return [...pool].sort((a, b) => (regHappy(b, c).ok ? 1 : 0) - (regHappy(a, c).ok ? 1 : 0) || b.rep - a.rep || b.cond - a.cond || a.id - b.id)[0];
 }
 function regLostTo(s) {
-  const list = foes(s);
-  return list.length ? list[(rnd(s.regs) * list.length) | 0] : 'mer';
+  const list = foes(s).filter(o => rivalHostile(s, o));
+  return list.length ? list[(rnd(s.regs) * list.length) | 0] : null;
 }
 function regsWeek(s) {
   if (!s.regs) regsStart(s);
@@ -135,7 +135,7 @@ function regsWeek(s) {
         say(s, `${c.n} will give you another chance.`);
       } else if (m.l <= 0) {
         m.st = 'lost'; m.rival = regLostTo(s);
-        say(s, `${c.n} moved their stays to ${CO[m.rival]}.`);
+        say(s, m.rival ? `${c.n} moved their stays to ${CO[m.rival]}.` : `${c.n} is staying somewhere else now.`);
       }
     }
   }

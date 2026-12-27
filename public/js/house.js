@@ -38,7 +38,7 @@ function goPrivate(s) {
 // a rival's price is what you offer, and only its board knows what it would take, so the list starts from a usual offer. Your own shares in a rival come off the price
 const OFFER0 = 1.15;
 function buyouts(s) {
-  const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0), have: heldPct(s, o), pay: p.price, cool: s.co[o].cool || 0 }; });
+  const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0) + p.overdraft, have: heldPct(s, o), pay: p.total, overdraft: p.overdraft, cool: s.co[o].cool || 0 }; });
   const f = Object.keys(OUTFIT).filter(k => !firmOf(s, k)).map(k => ({ k: 'firm', id: k, n: OUTFIT[k].n, full: firmPrice(s, k), have: 0, pay: firmPrice(s, k), cool: 0 })); return [...r, ...f].sort((a, b) => a.pay - b.pay);
 }
 // ---------- when it opens ----------
