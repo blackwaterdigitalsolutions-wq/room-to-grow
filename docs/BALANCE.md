@@ -1199,3 +1199,27 @@ An owner of every share can take the company off the market. It saves the $2,500
 - **It never makes you richer.** The stake moves from the market price to net worth, so it has to wait while investors price the company under net worth. At the usual 110% it costs about 9% of the stake.
 - **Executives are paid in cash** for what their options and awards are worth that day, and treasury stock is canceled.
 - **The last bit can be bought.** The screen used to offer whole percents only, so an owner who started at 60% and bought the most each time stopped at 99.7%. Now the far end of the slider is everything that is left.
+
+## Random call cooldown (#337, 2026-12-27)
+
+The 40-week cooldown prefers fresh eligible calls, but lets a recent call through
+if no fresh one is possible. Keep a ledger of skipped draws to restore the mix.
+No call price, effect, or weekly call chance was changed. Paired Standard/Starlite
+comparison (300 seeds per strategy, 15 strategies, 9,000 games, baseline cf73a49,
+refined b26ec0b, [run 52115871895](https://github.com/blackwaterdigitalsolutions-wq/room-to-grow/actions/runs/52115871895)):
+
+| Strategy | Before win / bust | Refined win / bust |
+|---|---|---|
+| steady | 92.3% / 0.7% | 93.0% / 0.0% |
+| full | 85.3% / 0.0% | 90.0% / 0.7% |
+| person | 41.7% / 2.7% | 47.0% / 3.3% |
+| credit | 97.3% / 9.3% | 95.3% / 10.0% |
+| everything | 97.7% / 15.0% | 97.3% / 14.7% |
+| reckless | 23.7% / 29.0% | 25.7% / 29.3% |
+
+Largest win shift was person +5.3 points, then builder -5.0; all paired
+approximate 95% win/bust intervals included zero. The revised run found no
+clear systematic drift, not proof of equivalence: person and builder still
+have meaningful uncertainty. The pre-existing overly safe debt strategies
+and late wins remain outside target. Do not retune the whole economy on this
+issue. The final birthday name/copy cleanup does not change event effects.

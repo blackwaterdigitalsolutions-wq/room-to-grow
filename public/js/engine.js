@@ -450,7 +450,41 @@ function step(s) {
   empireCall(s, true); deeper(s); lifeWeek(s); checkGoals(s);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;
-  if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) { const i = DRAWN[rnd(s) * DRAWN.length | 0], x = EV[i].f(s); if (x && i !== s.lastEv) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; } }
+  if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) {
+    for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) {
+      const i = DRAWN[rnd(s) * DRAWN.length | 0];
+      if (i === s.lastEv) continue;
+      const x = EV[i].f(s);
+      if (!x) continue;
+      // Keep track of the original draws minus delivered calls. A cooldown
+      // substitution owes its original type a turn; repay that debt when
+      // eligible instead of systematically overplaying rare fresh events.
+      const due = s.evDue ||= {}, seen = s.evSeen ||= {};
+      due[i] = (due[i] || 0) + 1;
+      let chosen = i, target = x, score = seen[i] > s.week - 40 ? -Infinity : due[i], ties = 1;
+      // Eligibility callbacks only read state and may draw a target. Probe on
+      // a separate seed so the normal weekly random stream is not advanced.
+      const probe = { ...s };
+      for (const k of DRAWN) {
+        if (k === i || k === s.lastEv || seen[k] > s.week - 40) continue;
+        const owed = due[k] || 0;
+        // Prefer the original draw on a tie; otherwise break ties uniformly.
+        if (owed < score || (owed === score && chosen === i)) continue;
+        const y = EV[k].f(probe);
+        if (!y) continue;
+        if (owed > score) { score = owed; ties = 1; chosen = k; target = y; }
+        else if (rnd(probe) < 1 / ++ties) { chosen = k; target = y; }
+      }
+      due[chosen] = (due[chosen] || 0) - 1;
+      if (!due[chosen]) delete due[chosen];
+      if (!due[i]) delete due[i];
+      // If every eligible type is recent, keep the decision rather than
+      // suppressing calls and leaving the player without anything to do.
+      s.ev = { i: chosen, h: target.id, x: target.id ? undefined : target };
+      s.lastEv = chosen; (s.evSeen ||= {})[chosen] = s.week;
+      if (EV[chosen].t === 'A regular has a birthday') s.birthdayCount = (s.birthdayCount || 0) + 1;
+    }
+  }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
   creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
@@ -482,7 +516,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
   setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
-  track(s); return s;
+  s.evSeen = {}; s.evDue = {}; s.birthdayCount = 0; track(s); return s;
 }
 // who competes with you. Two is the classic game and must stay exactly as it was
 function cast(s, n, seed) {
