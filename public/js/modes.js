@@ -10,6 +10,27 @@ for (const i of [9, 10]) GO[i].p = s => stake(s) / storyWorth(s, i);
 // a goal for chapter 4. This file loads after crew.js so the goals in saves keep their places. Never add one above it
 GO.push({ t: 'Put your brand on another owner\'s hotel', h: 'Open Brand, then ask an owner. A stronger brand gets more yeses, and a campaign builds it.', r: 0, go: 'brand', p: s => flags(s).length ? 1 : 0 });
 ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);
+// ---------- small steps between the first amenity and the second hotel (#345) ----------
+// They only count in that stretch of a Story game, never finish or hold up a chapter, and pay nothing. Buy the second hotel early and the rest fall away.
+// w: what Walt says when it is done. till: the week the card moves on from one you would rather not do. It can still be done, from the Goals page. They are not in ORDER, so older games never show them
+const bestStars = s => best(s, h => h.plaque ? h.plaque.n : 0), advertised = s => mine(s).some(h => h.ads || h.promo && Object.values(h.promo).some(e => e.l)) || !!s.promo && Object.values(s.promo.on).some(e => e.l);
+GO.push(
+  { step: 1, till: 26, t: 'Run your first marketing campaign', h: 'Pick one under Marketing. It shows what each one costs and what it should bring in.', r: 0, go: 'run', at: 'ads', p: s => advertised(s) ? 1 : 0, w: () => '"I once put up a billboard. It said ROOMS. Yours is better."' },
+  { step: 1, till: 36, t: 'Add a second amenity', h: 'Even a motel has space for two. Match this one to your guests as well.', r: 0, go: 'fix', at: 'amens', p: s => best(s, h => h.am.length) / 2, w: () => '"Two amenities! We had an ice machine, and it was mostly a noise."' },
+  { step: 1, t: 'Save $150k toward your second hotel', h: 'Keep it in the company, and look at what is for sale while you save.', r: 0, go: 'deals', p: s => Math.max(0, s.co.you.cash) / 15e4, w: () => '"That is more than I ever had in one drawer. Go and spend it on a hotel."' },
+  { step: 1, t: 'Earn official stars from the hotel critic', h: '', r: 0, go: 'run', at: 'stars', p: s => bestStars(s) ? 1 : best(s, h => Math.min(.99, critNow(s, h).sum / STARAT[2])), w: s => bestStars(s) > 3 ? '"Four stars and up! I am telling the whole bus."' : bestStars(s) > 2 ? '"Three stars. The critic never even gave me a chair."' : '"She is hard to please. Fix what she wrote down and she will be back."' });
+const STEPGOALS = GO.map((g, i) => i).filter(i => GO[i].step), MAINGOALS = GO.length - STEPGOALS.length;
+const stepsOn = s => s.mode === 'story' && [0, 1, 2].every(i => s.done.includes(i)) && !s.done.includes(3) && mine(s).length === 1;
+const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s.week >= GO[i].till)) : undefined; // the one on the goal card
+const mainDone = s => s.done.filter(i => !GO[i].step).length; // steps are extra, so "done" counts leave them out
+// the hotel in your cities that takes the least of your cash today, at its asking price or a fair guess at one
+const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, h.ask || 1.12, {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
+const saveHint = s => { const f = nearPick(s); return f ? `${f.h.name} takes the least cash today, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}. The bank lends more as your own hotel gains value and profit, so that should come down.` : GO[STEPGOALS[2]].h; };
+// the critic comes when she comes, so the hint says what a visit today would find and where the most points are
+function starHint(s) {
+  const h = mine(s)[0]; if (!h) return 'You need a hotel first.'; const r = critNow(s, h), low = r.parts.slice().sort((a, b) => (b.of - b.got) - (a.of - a.got))[0];
+  return `${h.insp && h.insp.said ? 'The critic is due any week now.' : s.week < FIRSTVISIT ? `The critic comes some time after week ${FIRSTVISIT}.` : 'The critic could come any month now.'} A visit today would score ${r.sum} of 100, or ${starWord_(r.n)}.${r.n < 4 ? ` 4 stars takes ${STARAT[2]}.` : ''} Most to gain: ${low.n.toLowerCase()}.`;
+}
 // g: the goals that finish the chapter, by their place in GO. o: the cities it opens. t: what Walt writes then
 const PARTS = [
   { n: 'The Starlite', g: [0, 1, 2, 3], o: [3, 4, 5], t: '"Two hotels, and guests who come back. Port Avalon was only ever the front porch. Try Millbrook, Fort Calder or Lake Merrin. I have a friend with a spare desk in each, so your first office is free. The bank will back your first hotel there too, while times are good."' },
