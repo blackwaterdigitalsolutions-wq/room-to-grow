@@ -5,7 +5,7 @@ const two = () => ready({ seed: 3, week: 60, hotels: 2, cash: 6e6, debt: 1e6 }),
 const best = (s, h) => { const f = G.fair(h); let b = [h.rate, -Infinity]; for (let x = .5; x < 1.4; x += .05) { const r = Math.round(f * x), v = G.profitAt(s, h, r); if (v > b[1]) b = [r, v]; } h.rate = b[0]; };
 const year = s => { let x = 0; for (let i = 0; i < 82; i++) { s.econ.left = 99; s.co.you.cash = Math.max(s.co.you.cash, 3e6); s.ev = s.report = s.over = null; for (const h of G.mine(s)) if (!h.work) best(s, h); G.step(s); if (i >= 30) x += G.mine(s).reduce((a, h) => a + h.last, 0) / 52; } return x; };
 for (const [name, rooms] of [['Starlite', 40], ['Cedar Court', 10]]) test(`${rooms} more rooms at ${name}: the promise is close to what all hotels together gain`, () => {
-  const s = two(), says = G.workGain(s, named(s, name), 'wing', rooms); let real = 0; const N = 12;
+  const s = two(), says = G.workGain(s, named(s, name), 'wing', rooms); let real = 0; const N = 48;
   for (let i = 0; i < N; i++) { const a = two(), b = two(); for (const q of [a, b]) q.seed = 1000 + i * 7919; assert.ok(G.doWork(a, named(a, name), 'wing', rooms)); real += (year(a) - year(b)) / N; }
   assert.ok(Math.abs(says - real) < 1000, `says ${says} a week, the company gains ${Math.round(real)}`); // it was 4,200 and 1,500 out
 });
