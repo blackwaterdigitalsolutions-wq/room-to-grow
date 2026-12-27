@@ -134,6 +134,9 @@ on the Run tab are made from the same models: `node test/tools/pets.mjs`.
 them. Neither is in the game: `node test/tools/cars.mjs` makes `public/img/car-*.webp`, one per car, and you can
 name the ones you changed. All are made up. Keep it that way: no real makes, badges or copies.
 
+`benefits.js` holds the thirteen scenes on the staff benefits cards (#452), built from the parts in `indoor.js`. It is
+not in the game either: `node test/tools/benefits.mjs` makes `public/img/ben-*.webp`, and you can name the ones you changed.
+
 ## Keeping it light
 
 - The camera never turns, so `faceCamera()` skips the faces it can never see. They stay

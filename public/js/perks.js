@@ -44,7 +44,7 @@ const moodAim = (s, h, pay) => clamp(payAim(s, h, pay) + benMood(s, h), 0, 100);
 const repWorth = s => mine(s).reduce((a, h) => { if (shut(h)) return a; const was = h.rep, at = x => { h.rep = clamp(was + x, 0, 100); return yearly(s, () => bestRate(s, h)); }, x = (at(1) - at(-1)) / 2; h.rep = was; return a + x; }, 0);
 // stock options: a sliver of new shares each quarter, out of treasury stock first, as in capital.js
 const optShares = s => Math.round(shares(s) * OPTQ);
-function optWeek(s) {
+function benOptWeek(s) {
   if (s.week % 13 || !benAt(s, 'options')) return; const n = optShares(s), was = s.pub.own; s.pub.own = ownAfter(s, n); s.pub.sh = shares(s) + n; useKept(s, Math.min(n, keptFree(s)));
   if (was >= .5 && s.pub.own < .5) say(s, `Staff stock options took you to ${(s.pub.own * 100).toFixed(1)}%. That is under half, so the board has the last word.`, 'bad');
 }
@@ -52,7 +52,7 @@ function optWeek(s) {
 function benWeek(s) {
   if (!bens(s).length) return; const up = (p, b, r) => { p.mood = clamp(p.mood + b * r, 0, 100); }, g = benGrow(s);
   for (const h of mine(s)) { const b = benMood(s, h); for (const p of [h.gm, ...leads(h)]) if (p) { up(p, b, .07); p.k = Math.min(10, p.k + .014 * g * (1 - p.k / 11)); } }
-  for (const x of execs(s)) up(x, benMood(s), .05); optWeek(s);
+  for (const x of execs(s)) up(x, benMood(s), .05); benOptWeek(s);
 }
 // saves from before had three steps for six benefits, in s.ben.on. Each becomes the amount that costs about the same
 const BENWAS = { health: [2, 3, 6], retire: [1, 3, 5], leave: [2, 4, 7], learn: [2, 4, 6], share: [1, 1, 2], stays: [2, 4, 6] };

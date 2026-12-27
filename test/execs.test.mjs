@@ -7,7 +7,7 @@ const seat = (s, r) => { assert.ok(G.hireExec(s, s.hq.pool.findIndex(p => p.r ==
 const only = (x, j) => { for (const k in x.on) x.on[k] = k === j ? 1 : 0; }, weeks = (s, n = 8) => { for (let i = 0; i < n; i++) { s.week++; G.hqWeek(s); } };
 
 test('the tower has a fifth seat, and the chief people officer can take it', () => {
-  const s = firm(); assert.equal(G.seats(s), 5); for (const r of Object.keys(G.EXEC)) seat(s, r); assert.equal(G.execs(s).length, 5); assert.equal(s.hq.exec.chro.r, 'chro'); assert.deepEqual(Object.keys(s.hq.exec.chro.on), ['posts', 'glad', 'grow', 'heads', 'school']);
+  const s = firm(); assert.equal(G.seats(s), 5); for (const r of Object.keys(G.EXEC)) seat(s, r); assert.equal(G.execs(s).length, 5); assert.equal(s.hq.exec.chro.r, 'chro'); assert.deepEqual(Object.keys(s.hq.exec.chro.on), ['posts', 'glad', 'grow', 'heads', 'school', 'perks']);
 });
 test('the fifth seat uses its own dice, so the other four people are the ones you would have met before', () => {
   const a = firm(), b = copy(a); b.hq.die.seed = 99; G.newExecs(a); G.newExecs(b); const four = s => s.hq.pool.filter(p => p.r !== 'chro').map(p => [p.r, p.k, p.face, p.pay]); assert.deepEqual(four(a), four(b)); assert.equal(a.seed, b.seed); assert.notEqual(a.hq.pool.at(-1).face, b.hq.pool.at(-1).face);
