@@ -4,14 +4,14 @@ import { game as G } from './load.mjs';
 import { ready } from './tools/ready.mjs';
 
 test('old saves hydrate event history; recent events repeat only when no fresh eligible type remains',()=>{
-  const s=ready({week:25,hotels:4,cash:1e8,cond:55,rep:75});delete s.evSeen;
-  const t=G.migrate(JSON.parse(JSON.stringify(s)));assert.deepEqual(t.evSeen,{});
+  const s=ready({week:25,hotels:4,cash:1e8,cond:55,rep:75});delete s.evSeen;delete s.evDue;
+  const t=G.migrate(JSON.parse(JSON.stringify(s)));assert.deepEqual(t.evSeen,{});assert.deepEqual(t.evDue,{});
   let seen=0;for(let w=0;w<130;w++){t.ev=null;t.over=null;t.co.you.cash=1e8;const before={...t.evSeen},last=t.lastEv;G.step(t);for(const [i,at] of Object.entries(t.evSeen)){if(before[i]===at)continue;if(before[i]!==undefined&&at-before[i]<40){
       const fresh=G.EV.filter((e,k)=>!e.skip&&k!==Number(i)&&k!==last&&!(before[k]>at-40)&&e.f({...t}));
       assert.equal(fresh.length,0,'recent event replaced an eligible fresh one');
-    }seen++;}}
+    }seen++;}assert.equal(Object.values(t.evDue).reduce((a,b)=>a+b,0),0);}
   assert.ok(seen>=3,'several random events drawn');
-  const restored=G.migrate(JSON.parse(JSON.stringify(t)));assert.deepEqual(restored.evSeen,t.evSeen);
+  const restored=G.migrate(JSON.parse(JSON.stringify(t)));assert.deepEqual(restored.evSeen,t.evSeen);assert.deepEqual(restored.evDue,t.evDue);
 });
 test('birthday card no longer gives the same named guest a fixed age or room',()=>{
   const s=ready({week:40,hotels:2}),h=G.mine(s)[0],i=G.EVI('A regular has a birthday');s.ev={i,h:h.id};
@@ -33,4 +33,20 @@ test('exhausted event history allows a call; a fresh possible type takes priorit
     assert.equal(picked.length,1,'forced quiet-week decision');
     if(fresh) assert.equal(Number(picked[0][0]),i);
   }
+});
+
+test('cooldown substitutions repay underrepresented eligible types before overplayed ones',()=>{
+  const s=ready({week:25,hotels:4,cash:1e8,cond:55,rep:75});
+  s.ev=null; s.quiet=6;
+  s.evSeen=Object.fromEntries(G.EV.map((_,i)=>[i,s.week]));
+  const owed=G.EVI('The power is out'), other=G.EVI('A travel writer checked in');
+  s.lastEv=G.EVI('A school trip');
+  delete s.evSeen[owed]; delete s.evSeen[other];
+  s.evDue={[owed]:3,[other]:-3};
+  G.step(s);
+  assert.equal(s.lastEv,owed);
+  assert.equal(Object.values(s.evDue).reduce((a,b)=>a+b,0),0);
+  assert.ok((s.evDue[owed] || 0)<=3);
+  const invalid=G.migrate({...JSON.parse(JSON.stringify(s)),evDue:{[owed]:2,[other]:-2,999:3,foo:4}});
+  assert.deepEqual(invalid.evDue,{[owed]:2,[other]:-2});
 });

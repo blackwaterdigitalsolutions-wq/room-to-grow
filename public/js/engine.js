@@ -417,18 +417,28 @@ function step(s) {
       if (i === s.lastEv) continue;
       const x = EV[i].f(s);
       if (!x) continue;
-      let chosen = i, target = x;
-      if (s.evSeen && s.evSeen[i] > s.week - 40) {
-        // Eligibility callbacks only read state and may draw a target. Probe on
-        // a separate seed so the normal weekly random stream is not advanced.
-        const probe = { ...s }, start = rnd(probe) * DRAWN.length | 0;
-        for (let j = 0; j < DRAWN.length; j++) {
-          const k = DRAWN[(start + j) % DRAWN.length];
-          if (k === s.lastEv || s.evSeen[k] > s.week - 40) continue;
-          const y = EV[k].f(probe);
-          if (y) { chosen = k; target = y; break; }
-        }
+      // Keep track of the original draws minus delivered calls. A cooldown
+      // substitution owes its original type a turn; repay that debt when
+      // eligible instead of systematically overplaying rare fresh events.
+      const due = s.evDue ||= {}, seen = s.evSeen ||= {};
+      due[i] = (due[i] || 0) + 1;
+      let chosen = i, target = x, score = seen[i] > s.week - 40 ? -Infinity : due[i], ties = 1;
+      // Eligibility callbacks only read state and may draw a target. Probe on
+      // a separate seed so the normal weekly random stream is not advanced.
+      const probe = { ...s };
+      for (const k of DRAWN) {
+        if (k === i || k === s.lastEv || seen[k] > s.week - 40) continue;
+        const owed = due[k] || 0;
+        // Prefer the original draw on a tie; otherwise break ties uniformly.
+        if (owed < score || (owed === score && chosen === i)) continue;
+        const y = EV[k].f(probe);
+        if (!y) continue;
+        if (owed > score) { score = owed; ties = 1; chosen = k; target = y; }
+        else if (rnd(probe) < 1 / ++ties) { chosen = k; target = y; }
       }
+      due[chosen] = (due[chosen] || 0) - 1;
+      if (!due[chosen]) delete due[chosen];
+      if (!due[i]) delete due[i];
       // If every eligible type is recent, keep the decision rather than
       // suppressing calls and leaving the player without anything to do.
       s.ev = { i: chosen, h: target.id, x: target.id ? undefined : target };
@@ -465,7 +475,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
   setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
-  s.evSeen = {}; track(s); return s;
+  s.evSeen = {}; s.evDue = {}; track(s); return s;
 }
 // who competes with you. Two is the classic game and must stay exactly as it was
 function cast(s, n, seed) {
