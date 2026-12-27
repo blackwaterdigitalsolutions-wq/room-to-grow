@@ -1,6 +1,6 @@
 // The city map: a tap on the middle of any sign picks that city, on small phones held either way and on a tablet, and no sign is hidden by another. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ seed: 7922, week: 151, hotels: 3 }); Object.assign(s, { ev: null, report: null, over: null, talk: null, bids: [], notes: [], fresh: [], cl: null });
 const p = await (await b.newContext({ reducedMotion: 'reduce', hasTouch: true, viewport: { width: 360, height: 640 } })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
 await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.tap('[data-a=play]'); if (await p.locator('#app.open').count()) await p.tap('#x');

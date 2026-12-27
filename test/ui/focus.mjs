@@ -1,6 +1,6 @@
 // Keyboard players keep their place when the page redraws, and pop-ups have names. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 // A new game takes its seed from the clock, so stop the clock. Game 2 has no pop-up in its first weeks. Game 5 has one in week 3
 const open = async (width, seed) => { const p = await (await b.newContext({ viewport: { width, height: 740 }, reducedMotion: 'reduce' })).newPage(); await p.addInitScript(n => { Date.now = () => n; }, seed); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_);
   const at = () => p.evaluate(() => { const e = document.activeElement; return e.id || [e.dataset.a, e.dataset.v].join(' '); }), press = async (sel, want) => { await p.focus(sel); await p.keyboard.press('Enter'); assert.equal(await at(), want, `${width} ${sel}`); };

@@ -29,7 +29,7 @@ export const modelOf = (h, c = def) => { const k = lookOf(h, c), own = c.hotels 
 const SIN = DIR.y, HALF = Math.SQRT1_2;
 const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m); }); return o; };
 
-export async function create({ calm, onReady, onSlow }) {
+export async function create({ calm, onReady, onMiss = () => { } }) {
   setFont('Figtree, sans-serif'); await document.fonts.load('800 40px Figtree').catch(() => { });
   const el = document.createElement('div'); el.className = 'street3'; el.innerHTML = '<canvas aria-hidden="true"></canvas><div class="tags"></div><div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">&minus;</button></div>';
   const [canvas, tags, zoomBox] = el.children, R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
@@ -52,7 +52,7 @@ export async function create({ calm, onReady, onSlow }) {
     return curb; }
   // each city is built the first time it is shown, and the ones not seen for a while are let go
   const cities = [], sets = [], walkers = {}, loading = {}; let recent = [];
-  const load = c => loading[c] = loading[c] || import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href).then(m => { defs[c] = m.city; for (const k in m.city.hotels) addHotels(m.city.hotels[k]); onReady(); }).catch(() => { delete loading[c]; });
+  const load = c => loading[c] = loading[c] || import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href).then(m => { defs[c] = m.city; for (const k in m.city.hotels) addHotels(m.city.hotels[k]); onReady(); }).catch(() => { delete loading[c]; onMiss(c); });
   const free = o => { scene.remove(o); drop(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); };
   function enter(c) {
     if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];
@@ -136,7 +136,7 @@ export async function create({ calm, onReady, onSlow }) {
     if (moved && ready && mounted) { const h = d.hotels.find(h => h.mine); calmly(() => h ? look(h.id) : open()); }
     label(); wake();
   }
-  // ---------- name tags are real buttons, so taps, keys and screen readers use the same code as the drawn street ----------
+  // ---------- name tags are real buttons, so taps, keys and screen readers all use the same code ----------
   function label() { for (const t of things.values()) { const g = t.tag; if (!g) { if (t.btn) { t.btn.remove(); t.btn = null; } continue; } if (!t.btn || (t.btn.tagName === 'BUTTON') !== !!g.a) { if (t.btn) t.btn.remove(); t.btn = document.createElement(g.a ? 'button' : 'span'); tags.append(t.btn); t.sig = ''; } const sig = JSON.stringify(g); if (t.sig === sig) continue; t.sig = sig; const b = t.btn; b.style.background = g.cls === 'mine' ? g.color : ''; b.className = 'tag ' + (g.cls || '') + (g.on ? ' on' : ''); if (g.a) { b.dataset.a = g.a; b.dataset.v = g.v; b.setAttribute('aria-label', g.say); } b.replaceChildren(); if (g.icon) { b.insertAdjacentHTML('beforeend', g.icon); b.firstElementChild.style.background = g.color; } const n = document.createElement('b'); n.textContent = g.name; b.append(n); if (g.sub) { const s = document.createElement('small'); s.textContent = g.sub; b.append(s); } if (g.pop && !calm) { const p = document.createElement('i'); p.className = 'pop3 ' + (g.pop[0] === '-' ? 'dn' : 'up'); p.textContent = g.pop; b.append(p); } b.w = 0; } dirty = true; }
   const v = new T.Vector3();
   function pins() {
@@ -159,7 +159,7 @@ export async function create({ calm, onReady, onSlow }) {
   const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); if (def.plan) return go(...def.plan.view[i], Math.max(n, 1.2)); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
   const open = () => { const o = def.open || 0; if (!Array.isArray(o)) return dist(o); const [lo, hi] = lim(), n = clamp(Math.min(W / o[2], Math.max((Hh - pad) / o[2] / 1.25, 2)), lo, hi), k = pad && W < 700 ? (def.rise || 0) / n / SIN * HALF : 0; go(o[0] - k, o[1] - k, n); }; // rise: on a phone, how many pixels to lower the picture so the landmark clears the cards. A short screen never opens so far out that the names are hidden (see arrange)
-  function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }
+  function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(lean ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }
 
   const fingers = new Map(); let moved = 0, gap = 0, last2 = 0;
   const mid = () => { const a = [...fingers.values()]; return [a.reduce((n, p) => n + p[0], 0) / a.length, a.reduce((n, p) => n + p[1], 0) / a.length]; }, spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
@@ -195,22 +195,22 @@ export async function create({ calm, onReady, onSlow }) {
   function shot(w, h) {
     if (!ready || here !== at || !W) return null; const was = ring.visible, c = document.createElement('canvas'); c.width = w; c.height = h; fly = null; vel = [0, 0];
     while (queue.length) build(queue.shift()); ring.visible = false; R.setPixelRatio(1); R.setSize(w, h, false); aim(); paint(0); c.getContext('2d').drawImage(canvas, 0, 0, w, h);
-    ring.visible = was; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); paint(0); return c;
+    ring.visible = was; R.setPixelRatio(lean ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); paint(0); return c;
   }
 
   // ---------- drawing ----------
-  let then = 0, slow = 0, frames = 0, still = false, guard = true;
+  let then = 0, slow = 0, frames = 0, still = false, guard = true, lean = false; // lean: a device that cannot keep up gets a softer picture, not a slower one
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if (t.kind === 'hotel' && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
   function tick(now) {
     if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted && film.length) { film.shift()(); paint(0); then = now; } else if (mounted) {
       const dt = Math.min(.1, (now - then) / 1000), live = !calm && !still; if (live && !fly && !fingers.size && now - then < 30) return requestAnimationFrame(tick);
-      if (live) { move(dt); if (guard && ++frames > 20) { slow += now - then > 90 ? 1 : 0; if (slow > 40 && slow > (frames - 20) * .6) { guard = false; onSlow(); } } }
+      if (live) { move(dt); if (guard && ++frames > 20) { slow += now - then > 90 ? 1 : 0; if (slow > 40 && slow > (frames - 20) * .6) { guard = false; lean = true; size(); } } }
       if (!fingers.size && (Math.abs(vel[0]) > .3 || Math.abs(vel[1]) > .3)) { slide(...vel); vel = vel.map(x => x * .92); } if (live || dirty || fly) paint(dt); then = now;
     }
     if (document.hidden || !queue.length && (!mounted || !film.length) && (!mounted || (calm || still) && !dirty && !fly)) { running = false; return; } requestAnimationFrame(tick);
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
-  document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onSlow(); });
+  document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
   el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
   return { el, data, look, pics, shot, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }

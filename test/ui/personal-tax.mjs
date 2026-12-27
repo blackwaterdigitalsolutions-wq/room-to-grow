@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] });
 const s = G.newGame(4); s.week = 52; s.done = [0]; s.me.cash = 1e6; s.co.you.cash = 1e7; s.co.you.debt = 0; s.base = .025; s.me.pay = 3;
 G.meWeek(s); G.dividend(s, 100000); G.personalSale(s, 0, 1000);
 const errs = [];

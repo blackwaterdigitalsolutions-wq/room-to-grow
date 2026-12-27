@@ -2,7 +2,7 @@
 // Then checks that the things players could not find or read before are where they should be.
 import { chromium } from 'playwright-core'; import assert from 'node:assert/strict'; import { bots } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', errs = [];
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] });
 const s = G.newGame(777, 'normal', 'starlite');
 for (let i = 0; i < 110; i++) { if (i % 26 === 0) { s.co.you.cash += 9e6; s.me.cash += 1e6; } if (i > 30) for (const c of [1, 2, 5]) G.openCity(s, c); bots.full(s); G.step(s); s.report = null; if (s.ev) G.resolve(s, 0); s.over = null; }
 Object.assign(s, { ev: null, report: null, over: null, fresh: [] }); s.founder = { ...s.founder, set: 1, n: 'Sam Lee', co: 'Lee Hotels' };

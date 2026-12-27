@@ -1,6 +1,6 @@
 // The first deal: the cash you need and the loan add up to the price, and messages stay off the page on a computer. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], s = G.newGame(1); for (let i = 0; i < 9; i++) { while (s.ev) G.resolve(s, G.evView(s).c.length - 1); s.report = null; G.step(s); } Object.assign(s, { ev: null, report: null, told: 1, fresh: [] }); assert.ok(G.firstDeal(s));
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [], s = G.newGame(1); for (let i = 0; i < 9; i++) { while (s.ev) G.resolve(s, G.evView(s).c.length - 1); s.report = null; G.step(s); } Object.assign(s, { ev: null, report: null, told: 1, fresh: [] }); assert.ok(G.firstDeal(s));
 const num = t => { const m = t.match(/\$([\d,.]+)([kMB]?)/); return +m[1].replace(/,/g, '') * ({ k: 1e3, M: 1e6, B: 1e9 }[m[2]] || 1); };
 for (const [width, height] of [[360, 740], [1280, 800], [1920, 1000]]) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', colorScheme: process.env.DARK ? 'dark' : 'light', viewport: { width, height } })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));

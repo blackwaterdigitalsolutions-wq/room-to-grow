@@ -1,6 +1,6 @@
 // A new player names the company, picks a portrait, logo and color, and finds them on signs, the rich list and after a reload. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 for (const scheme of ['light', 'dark']) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', colorScheme: scheme, viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); const shot = async n => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}${scheme}-${n}.png` }); }, saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).founder);
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.locator('#fname').waitFor(); assert.equal(await p.evaluate(() => document.activeElement.id), 'dlgt', 'the keyboard stays down until a field is tapped'); await shot('blank');

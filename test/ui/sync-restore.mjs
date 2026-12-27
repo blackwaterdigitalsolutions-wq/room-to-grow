@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] });
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] });
 const errors = [], code = 'RTG-7K2P-9QX4-M3ND', game = week => {
   const s = G.newGame(week); Object.assign(s, { week, fresh: [], ev: null, over: null });
   s.founder = { n: 'Ada Bell', co: 'Bay', p: 0, logo: 'bell', c: 'teal', set: 1 };

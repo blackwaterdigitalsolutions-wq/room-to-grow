@@ -1,6 +1,6 @@
 // Three save slots: an old save opens in slot 1, a new game never overwrites it, switching and deleting work.
 import { pick as pickCity } from '../tools/pick.mjs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const old = run('steady', 11, 'normal', 'starlite', 60).s; old.ev = null; old.over = null; delete old.ch;
 const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 360, height: 740 } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message));
 await p.goto(URL_); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('roomtogrow1', s); }, JSON.stringify(old)); await p.reload();

@@ -1,4 +1,4 @@
-// Room to Grow: the fifteen landmarks as flat drawings (#210), for the drawn street and the landmark screen. The 3D ones are in models/landmarks.js.
+// Room to Grow: the fifteen landmarks as flat drawings (#210), for the landmark screen. The 3D ones are in models/landmarks.js.
 // Each is a short list of parts, in meters, with y counted up from the ground and x from the middle. A part: [x, y, width, height, options].
 // options: r roof kind, rh its height, v [columns, rows] of windows, a arched, lost fallen until the second step is done, c the color of its wall, z drawn without windows
 const MARKLOOK = [
@@ -75,11 +75,5 @@ const MARKEXTRA = [
   ({ st, ruin }) => ruin ? aLine('M-2-25v7M2-25v7M-2-28l4-3M2-28l-4-3M-2-25v-7M2-25v-7', '#8a4a35', .6) : aLine(`M-2.500-35L0-${st === 3 ? 58 : 46} 2.500-35M-2-40h4M-1.500-46h3M-2.500-35l4-5M2.500-35l-4-5M-1.600-40l2.800-6`, st === 3 ? '#cf4a30' : '#8a4a35', .7) + (st === 3 ? aCirc(0, -59, 1.2, '#ff6a50') + aLine('M-7-47a7 2 0 1014 0 7 2 0 10-14 0M-5-53a5 1.500 0 1010 0 5 1.500 0 10-10 0', '#1f8f8a', .6) : ''),
   ({ st, ruin, tile, L }) => { const a = tile, b = mixHex(tile, '#ffffff', .4); return aShell(0, 12, 15, a, b, ruin ? 7 : 9) + aShell(-21, 10, 7, a, b, 7) + (ruin ? '' : aShell(21, 10, 7, a, b, 7)) + (st === 3 ? aCirc(0, -14, 2.4, '#ffffff') : ''); },
   ({ st, ruin }) => { const y = ruin ? 20 : 27, f = st === 3 ? MARKGOLD : '#a08a5a'; return aRay(0, y, 3, 8, ruin ? 13 : 24, f, .7, ruin ? -1.6 : 0, ruin ? 2.6 : 2 * Math.PI) + aCirc(0, -y, 3.8, st === 3 ? '#ffd65c' : '#a08a5a') + (st === 3 ? aLine(aDots([-1, 1].flatMap(e => aSpan(6, i => [e * (12 + i * 5), -12]))), MARKGOLD, 1.4) : ''); }];
-// where each stands behind the drawn street, on a rise of its own, clear of the tall things in the background and of most first hotels
-const MARKX = [220, 400, 590, 740, 830, 640, 640, 740, 830, 640, 830, 640, 740, 640, 830];
-function markSpot(c, st, busy, name) {
-  const look = cityLook(c), x = MARKX[c], k = 2.35, y = 352;
-  return `<g role="button" tabindex="0" data-a="go" data-v="mark" class="marked" aria-label="${name}">${P(`M${x - 250} 500Q${x - 170} ${y + 40} ${x - 96} ${y}H${x + 96}Q${x + 170} ${y + 40} ${x + 250} 500z`, look === 1 && (artQ === 0 || artQ === 3) ? 'var(--snow)' : 'var(--h3)')}<g transform="translate(${x} ${y}) scale(${k})">${markArt(c, st, busy)}</g></g>`;
-}
 // the picture on the landmark's own screen, with a sky behind it
 const markPic = (c, st, busy, name) => `<svg viewBox="-56 -66 112 76" ${name ? `role="img" aria-label="${name}"` : 'aria-hidden="true"'}><rect x="-400" y="-66" width="800" height="76" fill="var(--s2)"/>${aCirc(38, -48, 6, 'var(--sun)')}${P('M-400 0V-8Q-330-15-250-9T-110-10Q-70-9-40-12T20-9T90-12Q150-15 220-9T400-9V0z', 'var(--h1)')}${P('M-400 0H400V10H-400z', MARKLOOK[c].water ? 'var(--sea1)' : 'var(--h3)')}${markArt(c, st, busy)}</svg>`;
