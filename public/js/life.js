@@ -94,7 +94,7 @@ function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(
 // what your homes, cars, boats and estate cost you each week
 const meUpkeep = s => Object.keys(s.me.things).reduce((a, k) => a + THING[k].up, 0) + estateUpkeep(s);
 function meWeek(s) {
-  const m = s.me; let short = false; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  const m = s.me; let short = false; m.cash += personalIncome(s, 'salary', PAYS[m.pay]); if (m.pay) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += personalIncome(s, 'interest', m.cash * Math.max(0, s.base - .025) / 52);
   m.glow *= .97; m.fame = fameOf(s);
   homesWeek(s); clubWeek(s); estateWeek(s);
   if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
@@ -122,7 +122,7 @@ const costOf = (s, y, x) => { const q = x > 0 && order(s, y, x / (1 - FEE)); ret
 function trade(s, y, x) { // x is dollars, negative sells
   const m = s.me, p = priceOf(s, y); if (!(p > 0) || !live(s, y) || !Number.isFinite(x) || !x) return false; const h = m.port[y];
   if (x > 0) { x = Math.min(x, m.cash); if (x < 100) return false; const q = order(s, y, x); if (!q) return false; const pay = Math.min(m.cash, q.pay); m.cash -= pay; m.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + pay }; return true; }
-  if (!h) return false; const n = Math.min(h.n, -x / p); m.cash += n * p * (1 - FEE); const left = h.n - n; if (left * p < 1) delete m.port[y]; else m.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
+  if (!h) return false; const n = Math.min(h.n, -x / p); const left = h.n - n; m.cash += personalSale(s, n * p * (1 - FEE), h.cost * (left * p < 1 ? 1 : n / h.n)); if (left * p < 1) delete m.port[y]; else m.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 const MNEWS = { up: ['beat every forecast', 'landed a huge contract', 'is the talk of the market', 'raised its outlook'], down: ['missed its numbers', 'lost its biggest customer', 'is under investigation', 'recalled its newest product'] };
 function marketWeek(s) {
@@ -134,16 +134,16 @@ function marketWeek(s) {
     const vol = c.v * (changed ? 1 + Math.abs(c.b) * .45 : 1);
     q.p = Math.max(.5, +(q.p * Math.exp((c.g - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3)); q.f = q.p; q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
-  for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.me.cash += x; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); const net = personalSale(s, x, h.cost); s.me.cash += net; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(net)} after tax.`, x > 0 ? '' : 'bad'); }
   for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, h.cost); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
-  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { s.me.cash += d * .85; if (d > 500) say(s, `Your shares paid ${usd(d * .85)} in dividends.`, 'good'); } }
+  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { const net = personalIncome(s, 'dividends', d); s.me.cash += net; if (d > 500) say(s, `Your shares paid ${usd(net)} in dividends after tax.`, 'good'); } }
 }
 // ---------- startups ----------
 const VCN = [['Pillow', 'Key', 'Lobby', 'Porter', 'Snooze', 'Harbor', 'Tandem', 'Kite', 'Maple', 'Orbit'], ['ly', 'Works', 'Loop', 'Nest', 'Post', 'Grid', 'Kit', 'Lane']];
 const VCD = ['An app that finds lost luggage by smell.', 'Self-making beds. The demo bed is very confident.', 'Keys you cannot lose, because they follow you.', 'Room service by drone, windows permitting.', 'Turns old hotel soap into new hotel soap.', 'A translator for people who mumble.', 'Tiny saunas for tiny apartments.', 'Rents out empty lobbies at night.', 'Maps of every quiet place in a city.', 'Umbrellas that text you when it rains.'];
 function vcWeek(s) {
   const v = s.vc; v.offers = v.offers.filter(o => o.until > s.week); if (v.offers.length < 2 && rnd(s) < .14) { const q = rnd(s), size = clamp(Math.round(s.me.cash * (.08 + rnd(s) * .2) / 1e4) * 1e4, 25e3, 5e6); v.offers.push({ id: s.nid++, n: VCN[0][rnd(s) * 10 | 0] + VCN[1][rnd(s) * 8 | 0], d: VCD[rnd(s) * VCD.length | 0], ask: size, q, team: clamp(Math.round(1 + q * 3 + rnd(s) * 1.6), 1, 5), idea: clamp(Math.round(1 + q * 2 + rnd(s) * 2.4), 1, 5), until: s.week + 6 }); }
-  for (const x of v.held) if (s.week >= x.due) { const r = rnd(s), m = r < .66 - x.q * .24 ? 0 : r < .9 - x.q * .18 ? .3 + rnd(s) * 1.2 : r < .985 - x.q * .05 ? 2 + rnd(s) * 2 : 7 + rnd(s) * 6, out = Math.round(x.in * m); s.me.cash += out; x.done = 1; say(s, m === 0 ? `${x.n} shut down. Your ${usd(x.in)} is gone.` : `${x.n} was sold. Your ${usd(x.in)} came back as ${usd(out)}.`, m > 1 ? 'good' : 'bad'); if (m > 7) s.me.glow += 10; }
+  for (const x of v.held) if (s.week >= x.due) { const r = rnd(s), m = r < .66 - x.q * .24 ? 0 : r < .9 - x.q * .18 ? .3 + rnd(s) * 1.2 : r < .985 - x.q * .05 ? 2 + rnd(s) * 2 : 7 + rnd(s) * 6, out = Math.round(x.in * m); const net = personalSale(s, out, x.in); s.me.cash += net; x.done = 1; say(s, m === 0 ? `${x.n} shut down. Your ${usd(x.in)} is gone.` : `${x.n} was sold. Your ${usd(x.in)} came back as ${usd(net)} after tax.`, m > 1 ? 'good' : 'bad'); if (m > 7) s.me.glow += 10; }
   v.held = v.held.filter(x => !x.done);
 }
 function backVc(s, id) { const o = s.vc.offers.find(x => x.id === id); if (!o || s.me.cash < o.ask) return false; s.me.cash -= o.ask; s.vc.held.push({ n: o.n, in: o.ask, q: o.q, due: s.week + 35 + (rnd(s) * 70 | 0) }); s.vc.offers = s.vc.offers.filter(x => x !== o); say(s, `You put ${usd(o.ask)} into ${o.n}.`); return true; }
@@ -165,7 +165,7 @@ const aucStep = a => Math.max(1000, Math.round(a.price * .08 / 1e3) * 1e3);
 const lookCost = a => Math.max(500, Math.round(a.est * .02));
 function look2(s) { const a = s.auc; if (!a || a.looked || s.me.cash < lookCost(a)) return false; s.me.cash -= lookCost(a); a.looked = true; return true; }
 function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && s.co[k].gone) && !(jump > 1 && a.caps[k] < my * 1.2 && rnd(s) < .5)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; if (a.k === 'car') s.me.things[a.car] = { w: s.week }; else s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
-function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; s.me.cash += x.val * .92; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(x.val * .92)}.`); return true; }
+function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; const proceeds = x.val * .92, net = personalSale(s, proceeds, Number.isFinite(x.paid) && x.paid >= 0 ? x.paid : proceeds); s.me.cash += net; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(net)} after tax.`); return true; }
 // ---------- the rich list ----------
 // real fortunes at the top, so nobody gets to number one. Each step near the bottom is about four times the one below it
 const RICH = [['Augusta Finch', 'Shipping', 184e9, .05], ['Leopold Strand', 'Chips', 121e9, .07], ['Wilhelmina Oyelaran', 'Medicine', 46e9, .06], ['Cassius Roe', 'Concrete', 17e9, .05], ['Ottoline Park', 'Perfume', 64e8, .05], ['Barnaby Quill', 'Elevators', 23e8, .05], ['Ximena Duarte', 'Coffee carts', 62e7, .05], ['Hollis Grange', 'Orchards', 11e7, .04], ['Petra Lindholm', 'Ferries', 32e6, .04], ['Gus Mallory', 'Parking lots', 9e6, .04], ['Dot Whitaker', 'Laundromats', 2e6, .03]];

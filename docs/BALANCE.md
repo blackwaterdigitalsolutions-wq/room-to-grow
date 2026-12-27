@@ -1304,3 +1304,41 @@ Three of five votes decide each proposal; refused proposals of that type
 wait 13 weeks. A full dividend cut reduces sentiment by 0.06 (a partial
 cut scales proportionally). The first public policy starts at zero
 until voted in. A missed payment does not silently change the policy.
+
+## Personal withholding and gain losses (#455)
+
+Salary and home rent and savings interest cost 30%; dividends (including
+founder payouts) and realized investment gains cost 15%. The tax comes
+out immediately, not from a later bill. Share purchase and sale fees
+count in the cost basis and proceeds; startup failures and art sale
+losses add to the same carry-forward pool. Only future realized gains
+use the pool; the game never refunds earlier withholding. The tax year
+changes every 52 weeks, resetting the tax breakdown but retaining losses.
+Company tax is unchanged. Existing saves start with an empty tax ledger.
+
+Paired smoke comparison, `npm run balance -- 4 normal,starlite`, 60 games
+per version, same seeds, against current main after #450:
+
+| Strategy | Win before/after | Week before/after | Bust before/after | Worth $M before/after |
+| --- | --- | --- | --- | --- |
+| idle | 0% / 0% | - / - | 0% / 0% | 1.5 / 1.5 |
+| tidy | 0% / 0% | - / - | 0% / 0% | 4.4 / 4.4 |
+| steady | 75% / 75% | 178 / 178 | 0% / 0% | 18.2 / 18.2 |
+| full | 25% / 50% | 171 / 193 | 25% / 0% | 7.6 / 13.3 |
+| roam | 75% / 75% | 191 / 191 | 0% / 0% | 13.5 / 13.5 |
+| chief | 25% / 50% | 175 / 196 | 25% / 0% | 8.0 / 13.4 |
+| person | 50% / 50% | 205 / 205 | 0% / 0% | 10.7 / 10.7 |
+| reader | 75% / 75% | 192 / 192 | 0% / 0% | 13.5 / 13.5 |
+| keeper | 25% / 50% | 167 / 194 | 25% / 0% | 7.5 / 13.9 |
+| settler | 25% / 50% | 171 / 193 | 25% / 0% | 7.6 / 13.3 |
+| reckless | 25% / 25% | 207 / 207 | 25% / 25% | 8.8 / 8.8 |
+| maxed | 25% / 25% | 193 / 193 | 75% / 75% | 8.9 / 8.9 |
+| credit | 100% / 100% | 154 / 154 | 0% / 0% | 21.4 / 21.4 |
+| builder | 100% / 100% | 190 / 190 | 0% / 0% | 14.0 / 14.0 |
+| everything | 100% / 100% | 150 / 150 | 0% / 0% | 41.5 / 41.5 |
+
+Eleven strategies have identical aggregate results. The four related
+personal-spending strategies change their paths. Four seeds per strategy
+are too few to claim the tax improves win rates or change the balance
+targets. As intended, even a player who avoids trading can pay tax on
+savings interest; this is not an opt-in feature.
