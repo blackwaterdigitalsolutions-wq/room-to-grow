@@ -3,11 +3,11 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const copy = s => JSON.parse(JSON.stringify(s));
 const grown = ready({ seed: 7922, week: 160, hotels: 6, city: 0, cash: 2e6, debt: 5e5, cond: 80, rep: 65 });
 Object.assign(grown.bond, { g: 3, at: grown.week - 13, hist: 12, cool: 0, riv: {}, held: {} });
-const firm = (x = {}) => { const s = copy(grown); s.co.you.cash = 2e6; Object.assign(s.co.cro, { cash: 1e6, debt: G.port(s, 'cro') * .55 }); Object.assign(s.bond, { cool: 0, hist: 12, riv: {}, held: {} }, x); delete s.bk; G.moneyStart(s); return s; }, near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
+const firm = (x = {}) => { const s = copy(grown); s.co.you.cash = 2e6; s.pub = { on: true, own: 1, sent: 1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; s.house.on = s.week; G.boardSeat(s); Object.assign(s.co.cro, { cash: 1e6, debt: G.port(s, 'cro') * .55 }); Object.assign(s.bond, { cool: 0, hist: 12, riv: {}, held: {} }, x); delete s.bk; G.moneyStart(s); return s; }, near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const agrees = s => { const b = G.nowBook(s); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); near(G.equity(b.end), G.worth(s), 3); return b; }, issued = (x = 1e6, t = 5, cov = 0) => { const s = firm(); assert.ok(G.sellBond(s, x, t, cov), G.bondWhy(s) || 'no'); return s; };
 const weeks = (s, n, f = () => { }) => { for (let i = 0; i < n; i++) { s.ev = s.ev && G.evView(s).t === 'Your bonds are due' ? s.ev : null; if (s.ev) return s; s.over = null; s.report = null; f(s); G.step(s); } return s; };
 test('the rating comes after half a year, moves with what you owe, and says what holds it back', () => {
-  const t = G.newGame(5); assert.equal(t.bond.g, -1); assert.equal(G.gradeRate(t), 0); assert.equal(G.bondWhy(t), 'unrated'); weeks(t, G.RATED); assert.ok(t.bond.g >= 0);
+  const t = G.newGame(5); assert.equal(t.bond.g, -1); assert.equal(G.gradeRate(t), 0); assert.equal(G.bondWhy(t), 'private'); weeks(t, G.RATED); assert.ok(t.bond.g >= 0);
   const s = firm(), a = G.ratingScore(s), g = G.gradeNow(s); s.co.you.debt = 0; assert.ok(G.ratingScore(s) > a); assert.ok(G.gradeNow(s) <= g); s.co.you.debt = G.port(s) * .85; assert.ok(G.ratingScore(s) < a); assert.equal(G.holdsBack(s).k, 'lev'); assert.equal(G.ratingParts(s).reduce((x, p) => x + p.max, 0), 100);
 });
 test('the rating prices the bank loan, a little either way', () => { const s = firm(); const at = g => { s.bond.g = g; return G.rateOf(s); }; assert.ok(at(0) < at(3) && at(3) < at(6)); assert.ok(at(6) - at(0) < .01); assert.equal(at(3), at(-1)); });
@@ -33,7 +33,7 @@ const dueShort = (cash = 1e5) => { const s = issued(1e6, 3), b = s.bond.list[0];
 test('short on the day: more time at a higher rate', () => { const s = dueShort(), r = s.bond.list[0].r; choice(s, /Two more years/); assert.equal(s.over, null); near(s.bond.list[0].r, r + .03, 1e-9); assert.equal(s.bond.list[0].due, s.week + 104); });
 test('short on the day: hand over hotels, and never the last one', () => { const s = dueShort(), n = G.mine(s).length, c = s.co.you.cash; choice(s, /Hand over/); assert.ok(G.mine(s).length < n && G.mine(s).length > 0); assert.equal(s.bond.list.length, 0); assert.ok(s.co.you.cash >= c); agrees(s); const t = dueShort(); G.mine(t).slice(1).forEach(h => { h.o = 'ind'; }); assert.equal(G.handSet(t, 1e6), null); });
 test('short on the day: give up a share, private or public, and going public carries it along', () => {
-  const s = dueShort(), w = G.worth(s), f = G.shareFor(s, 1e6); choice(s, /Give up/); near(G.worth(s), w + 1e6); near(s.bond.eq, f, 1e-9); near(G.firm(s), G.worth(s) * (1 - f)); assert.ok(G.own1(s) < 1); agrees(s); const back = G.migrate(copy(s)); assert.equal(back.bond.eq, s.bond.eq);
+  const s = dueShort(); s.pub.on = false; const w = G.worth(s), f = G.shareFor(s, 1e6); choice(s, /Give up/); near(G.worth(s), w + 1e6); near(s.bond.eq, f, 1e-9); near(G.firm(s), G.worth(s) * (1 - f)); assert.ok(G.own1(s) < 1); agrees(s); const back = G.migrate(copy(s)); assert.equal(back.bond.eq, s.bond.eq);
   const p = dueShort(); p.pub = { on: true, own: .8, sent: 1, faith: 70, q: 0, want: 5e4, since: p.week, cool: 0 }; G.boardSeat(p); const m = G.mcap(p), g = G.shareFor(p, 1e6); G.settle(p, p.bond.list[0].id, 'share'); near(p.pub.own, .8 * (1 - g), 1e-9); near(G.mcap(p), m + 1e6, 5);
 });
 test('there is always a way out, so a bond never ends the game by itself', () => { const s = dueShort(0); for (const h of G.mine(s).slice(1)) h.o = 'ind'; s.co.you.debt = G.port(s) * 2; const c = G.evView(s).c; assert.ok(c.length >= 1); G.resolve(s, 0); assert.equal(s.over, null); });
@@ -50,3 +50,50 @@ test('older saves start unrated with nothing owed, broken ones load, and a saved
   for (const b of [null, 'x', { g: 99, hist: -4, eq: 7, list: [{ id: 1, amt: 'a' }, null, { id: 2, amt: 5, r: 9 }], held: { cro: { f: -1 }, zzz: { f: 5, c: 5 } }, riv: { cro: { px: NaN } } }]) { const x = copy(grown); x.bond = b; const y = G.migrate(x); assert.equal(y.bond.list.length, 0); assert.deepEqual(y.bond.held, {}); assert.ok(y.bond.eq === 0 && y.bond.g < 7); G.step(y); assert.ok(isFinite(y.co.you.cash)); }
   const a = issued(1e6, 3, 1); G.buyDebt(a, 'cro', 3e5); const b = G.migrate(copy(a)); for (let i = 0; i < 20; i++) { a.ev = b.ev = null; G.step(a); G.step(b); } assert.equal(JSON.stringify(a), JSON.stringify(b));
 });
+test('private companies cannot sell bonds, and old bonds stay valid if a company goes private again', () => {
+  const s = copy(grown); s.co.you.cash = 2e6; s.pub = { on: false, own: 1, sent: 1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 };
+  assert.equal(G.bondWhy(s), 'private'); assert.equal(G.sellBond(s, 5e5, 5, 0), false);
+  const p = issued(1e6, 3); const id = p.bond.list[0].id; p.pub.on = false;
+  assert.equal(G.bondWhy(p), 'private'); assert.equal(G.sellBond(p, 5e5, 5, 0), false);
+  p.week += G.BOND.keep; p.co.you.cash = 5e6; assert.ok(G.buyBond(p, id, 1)); assert.equal(p.bond.list.length, 0);
+});
+test('a missed loan payment lowers the credit rating right away and reports it in the news', () => {
+  const s = firm({ g: 2, at: grown.week - 5 }); s.hold = s.week + 4; s.fresh = [];
+  G.bondWeek(s);
+  assert.equal(s.bond.g, 3); assert.equal(s.bond.at, s.week);
+  assert.ok(s.feed.some(f => /Missed loan payment lowered your credit rating from A to BBB\./.test(f.t)));
+  const t = firm({ g: 2, at: grown.week - 5 }); t.co.you.cash = -1e4; t.fresh = [];
+  G.bondWeek(t);
+  assert.equal(t.bond.g, 3);
+  assert.ok(t.feed.some(f => /Missed loan payment lowered your credit rating from A to BBB\./.test(f.t)));
+});
+test('a missed bond payment lowers the credit rating right away once and reports it in the news', () => {
+  const s = issued(5e5, 5, 1), b = s.bond.list[0]; s.bond.g = 2; s.bond.at = s.week - 5; s.co.you.debt = G.port(s) * .8;
+  for (let i = 0; i < G.BOND.grace - 1; i++) G.bondWeek(s);
+  assert.equal(s.bond.g, 2);
+  G.bondWeek(s);
+  assert.equal(s.bond.g, 3); assert.equal(b.bad, 1);
+  assert.ok(s.feed.some(f => /Missed bond payment lowered your credit rating from A to BBB\./.test(f.t)));
+  const d = issued(1e6, 3), db = d.bond.list[0]; d.bond.g = 2; d.week = db.due; d.bond.at = d.week - 5; d.co.you.cash = 1e4; d.ev = null;
+  G.bondWeek(d);
+  assert.equal(d.bond.g, 3); assert.equal(db.missed, 1);
+  assert.ok(d.feed.some(f => /Missed bond payment lowered your credit rating from A to BBB\./.test(f.t)));
+  d.ev = null; G.bondWeek(d);
+  assert.equal(d.bond.g, 3, 'does not double-drop while waiting');
+  const m = G.migrate(copy(d)); assert.equal(m.bond.list[0].missed, 1);
+});
+test('CFO bond job is registered and buys back due-soon bonds within reserve and yearly limits', () => {
+  assert.ok(G.DUTY.cfo.bonds); assert.equal(G.EXEC.cfo.jobs.bonds, G.DUTY.cfo.bonds);
+  const s = issued(1e6, 3), b = s.bond.list[0];
+  s.week = b.due - 20; s.co.you.cash = 5e6;
+  s.hq = { keep: 0, exec: { cfo: { r: 'cfo', name: 'Pat Cole', on: { bonds: 1 }, lim: 3, used: { w: s.week, x: 0 }, log: [] } }, did: 0, now: [], sum: 0 };
+  const cost = G.redeemCost ? G.redeemCost(s, b, b.amt) : 1e6;
+  s.co.you.cash = G.KEEP[0] + cost + 1e5;
+  G.DO.cfo.bonds(s, s.hq.exec.cfo);
+  assert.equal(s.bond.list.length, 1, 'waits when cash buffer above reserve is under 250k');
+  s.co.you.cash = G.KEEP[0] + cost + 5e5;
+  G.DO.cfo.bonds(s, s.hq.exec.cfo);
+  assert.equal(s.bond.list.length, 0, 'buys back due-soon bond when buffer and limit allow');
+  assert.ok(s.hq.exec.cfo.log.some(l => /bought back/.test(l.t)));
+});
+
