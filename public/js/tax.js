@@ -38,6 +38,7 @@ function taxStart(s) {
     off: t.off === 1 ? 1 : 0,
     saved: Number.isFinite(t.saved) ? taxClamp(t.saved, 0, TAX_LAST_MAX, 0) : null, // what tax planning took off the last bill. null until a bill has come
     on: 1,
+    explained: t.explained === 1 || t.paid > 0 ? 1 : 0,
   };
 }
 
@@ -61,13 +62,13 @@ function taxBase(s) {
   return taxRawBase(s) - (s.tax.skip || 0);
 }
 
+function taxPosition(s) {
+  const t = s.tax || { loss: 0, free: TAX_ALLOW }, base = taxBase(s);
+  const afterLoss = Math.max(0, base - t.loss), taxable = Math.max(0, afterLoss - t.free);
+  return { estimate: t.off ? 0 : Math.round(taxable * taxRate(s)), lossLeft: Math.max(0, t.loss - base), freeLeft: Math.max(0, t.free - afterLoss), nextBill: 13 - (s.week - 1) % 13 };
+}
 function taxEstimate(s) {
-  if (!s || !s.tax || s.tax.off) return 0;
-  const base = taxBase(s);
-  if (base <= 0) return 0;
-  const afterLoss = Math.max(0, base - s.tax.loss);
-  const taxable = Math.max(0, afterLoss - s.tax.free);
-  return taxable > 0 ? Math.round(taxable * taxRate(s)) : 0;
+  return !s || !s.tax || s.tax.off ? 0 : taxPosition(s).estimate;
 }
 
 // Runs inside step() after destsWeek(s) and before rivals(s) / s.week++ so s.pub.q, overdraft checks, and s.led.why all include the tax bill.
@@ -78,6 +79,11 @@ function taxWeek(s) {
   if (t.off) { t.acc = 0; return; }
   t.acc = taxEstimate(s);
   const nextWeek = s.week + 1;
+  // Explain the first likely bill while the money is still in the account.
+  if (!t.explained && (t.acc > 0 || taxBase(s) > 0 && s.week % 13 === 12)) {
+    t.explained = 1;
+    say(s, `A note from ${s.hq && s.hq.exec.cfo ? s.hq.exec.cfo.name : s.mode === 'tycoon' ? 'the finance office' : 'Walt'}: the first $250k of company profit is tax-free once, then bills are paid every quarter. Keep cash for the next bill; the estimate is not put aside.`, 'bad', 4);
+  }
   if ((nextWeek - 1) % 13 !== 0) return;
 
   const base = taxBase(s);
@@ -99,6 +105,7 @@ function taxWeek(s) {
     book(s, 'tax', bill);
     s.led.tax = bill;
     s.led.net -= bill;
+    if (s.qtr) s.qtr.net -= bill;
     t.paid = Math.min(TAX_PAID_MAX, t.paid + bill);
     t.last = Math.min(TAX_LAST_MAX, bill);
     say(s, `Company income tax for the quarter: ${usd(bill)}.`, 'bad');

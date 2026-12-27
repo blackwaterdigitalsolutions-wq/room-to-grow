@@ -49,5 +49,5 @@ function houseWeek(s) { if (s.house.on || !houseReady(s)) return; s.house.on = s
 function houseStart(s) { const h = s.house && typeof s.house === 'object' ? s.house : {}; s.house = { on: Number.isInteger(h.on) && h.on > 0 ? Math.min(h.on, s.week) : s.pub && s.pub.on ? s.week : 0 }; }
 Object.assign(OPEN, { public: s => s.mode === 'tycoon' || s.house.on > 0, buyouts: s => s.mode === 'tycoon' || s.house.on > 0, reit: s => OPEN.public(s) });
 // the words follow houseReady above, so change them together
-const HOUSELOCK = `The investment house opens once lenders have rated your company and it is worth ${usd(BOND.open)}, or sooner if you own four hotels and are worth $8M.`;
+const HOUSELOCK = `The investment house opens once lenders have rated your company and it is worth ${usd(BOND.open)}, or without waiting for a rating if you own four hotels and are worth $8M.`;
 Object.assign(LOCK, { public: HOUSELOCK, buyouts: HOUSELOCK, reit: HOUSELOCK });

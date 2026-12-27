@@ -239,7 +239,18 @@ const WEEKS = { refresh: 4, upgrade: 9, wing: 10, amen: 3, better: 2, build: 14 
 function doWork(s, h, k, a) { if (!fits(h, k, a)) return false; const c = workCost(s, h, k, a), co = s.co[h.o]; if (h.work || co.cash < c || k === 'amen' && (h.am.includes(a) || h.am.length >= T[h.t].am) || k === 'better' && (!h.am.includes(a) || amUp(h, a) > 1)) return false; co.cash -= c; if (h.o === 'you') book(s, 'work', -c); h.work = { k, a, w: workWeeks(k, a), paid: c, counted: 1 }; h.val += c * KEEPS[k]; return true; }
 const buildCost = (s, t, d, slot, you = true) => Math.round(60 * T[t].repl * (.8 + .2 * D[d].land * landOf(d, slot).x * hoodPrice(s, d)) * (you ? (1 - skill(s, 'dev') * .03) * (1 - firmX(s, 'build')) * (1 - perk(s, 'build')) : 1) * townX(s, Math.floor(d / 3), 'build'));
 function build(s, o, d, slot, t, name) { if (s.hotels.some(h => h.d === d && h.slot === slot) || t > landOf(d, slot).t) return null; const c = buildCost(s, t, d, slot, o === 'you'); if (s.co[o].cash < c || o === 'you' && !buyOk(s, c)) return null; s.co[o].cash -= c; if (o === 'you') book(s, 'hotels', -c); const h = mk(s, name, o, d, slot, t, 60, 100, 58); h.val = c * .85; h.occ = 0; h.work = { k: 'build', w: WEEKS.build, paid: c }; if (o === 'you') hangHotel(s, 'built', h); return h; }
-const freeName = s => NAMES.find(n => !s.hotels.some(h => h.name === n)) || 'Hotel ' + s.nid;
+// Keep the original names first, then combine distinctive stems with the rival naming suffixes.
+// The pool exceeds the number of hotel lots in all cities; naming does not advance the game seed.
+const HOTEL_STEMS = ['Alder', 'Bracken', 'Copperleaf', 'Driftwood', 'Elm', 'Fernhill', 'Gullwing', 'Heather', 'Ironwood', 'Juniper', 'Kestrel', 'Larkspur', 'Moonlit', 'Northwind', 'Oakmere', 'Pebble', 'Quill', 'Reed', 'Silverleaf', 'Thistle'];
+function freeName(s) {
+  const used = new Set(s.hotels.map(h => h.name)), first = NAMES.find(n => !used.has(n));
+  if (first) return first;
+  for (const end of [...ENDS, ...MORE_ENDS]) for (const stem of HOTEL_STEMS) {
+    const name = stem + ' ' + end;
+    if (!used.has(name)) return name;
+  }
+  return 'Hotel ' + s.nid; // defensive fallback for an imported state beyond the map's capacity
+}
 // ---------- team ----------
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round((250 + k * 330) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
 // nobody looking for work shares a name with anyone else you might meet. Uses no luck, so a seed still replays the same
