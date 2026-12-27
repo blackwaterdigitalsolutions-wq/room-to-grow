@@ -13,6 +13,8 @@ const bankOf = s => BANKS[s.bank && s.bank.k] || BANKS.vale, goodAt = (s, k) => 
 // a year of borrowing and paying on time is worth a tenth of a point, up to three
 const loyalOff = (s, k = s.bank ? s.bank.k : 'vale') => Math.min(GOODMAX, Math.floor(goodAt(s, k) / 52) * GOODYEAR), bankRate = s => { const b = bankOf(s); return b.spread + (slump(s) ? b.slump : 0) - loyalOff(s); };
 const pts_ = x => ({ .005: 'half a point', .01: 'a point', .015: 'a point and a half', .02: 'two points', .025: 'two and a half points' })[x] || `${+(x * 100).toFixed(1)} points`;
+// what borrowing x, or paying back when x is below zero, does to a week of interest. More debt lifts the rate on the whole loan, and on a credit line in use, so the new part alone says too little. Tried on and put back, so nothing changes
+function loanMove(s, x) { const c = s.co.you, was = c.debt, at = () => [rateOf(s), c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52 + creditCost(s)], a = at(); c.debt = Math.max(0, was + x); const b = at(); c.debt = was; return { r0: a[0], r1: b[0], was: Math.round(a[1]), now: Math.round(b[1]) }; }
 // ---------- comparing and moving ----------
 // what your company looks like to another bank. Tried on and put back, so nothing changes
 function atBank(s, k, f) { const was = { bank: s.bank, sur: s.sur, lock: s.lock }; if (k !== s.bank.k) { s.bank = { ...s.bank, k }; s.sur = 0; s.lock = null; } const x = f(); Object.assign(s, was); return x; }
