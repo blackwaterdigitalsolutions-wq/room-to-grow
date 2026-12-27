@@ -6,6 +6,9 @@ const LIT = 'var(--lit)', DARK = 'var(--pane)';
 const R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
 const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`;
 const slotX = h => h.d % 3 * 520 + 18 + h.slot * 99;
+// A street is drawn with room for five lots. One with more is drawn a little smaller, so all of it fits (#448). lotMid is where the middle of a lot ends up
+const lotK = d => Math.min(1, 5 / lotsOn(d)), lotMid = h => { const x = h.d % 3 * 520 + 18; return x + (h.slot * 99 + 46) * lotK(h.d); };
+const lotFit = (d, s) => { const k = lotK(d), x = d % 3 * 520 + 18; return k === 1 ? s : `<g transform="translate(${aNum(x * (1 - k))} ${aNum(500 * (1 - k))}) scale(${k.toFixed(4)})">${s}</g>`; };
 const aCirc = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
 const aLine = (d, c, w = 2, o = '') => P(d, 'none', `stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}`);
 const aNum = n => +n.toFixed(1);
@@ -389,6 +392,6 @@ function paperPic(s, x) {
   if (x.pic === 'gulls') return [wrap(-20, -4, 120, aStadium(), 'The ballpark'), 'The ballpark'];
   if (x.gift) return [wrap(130, 305, 268, back(100, 330) + P('M100 430q160-40 330 0v60H100z', 'var(--h1)') + giftArt(x.gift, giftName(s, x.gift), 264), giftName(s, x.gift)), ''];
   const h = s.hotels.find(h => h.id === x.id) || (x.on >= 0 && s.hotels.find(h => h.d === x.on)) || mine(s)[0] || s.hotels[0], pic = q => q.work && q.work.k === 'build' ? aBuild(q, slotX(q)) : tower(q, false), me = pic(h), H = 522 - me.top + 14, w = Math.max(230, H * 2), cx = slotX(h) + 46;
-  const near = s.hotels.filter(q => q !== h && cityOf(q) === cityOf(h) && Math.abs(slotX(q) - slotX(h)) < w / 2 + 60);
+  const near = s.hotels.filter(q => q !== h && cityOf(q) === cityOf(h) && (q.d === h.d || lotsOn(q.d) + lotsOn(h.d) < 11) && Math.abs(slotX(q) - slotX(h)) < w / 2 + 60);
   return [wrap(cx - w / 2, 522 - w / 2, w, back(cx - w / 2, w) + `<g opacity=".55">${near.map(q => pic(q).s).join('')}</g>` + R(cx - w / 2, 500, w, 60, 'var(--walk)') + R(cx - w / 2, 500, w, 3, 'var(--kerb)') + me.s, h.name), `${h.name}, ${D[h.d].name}`];
 }

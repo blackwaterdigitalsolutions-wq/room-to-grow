@@ -75,3 +75,5 @@ export function pools(to, list, strength = .5) {
 
 // a city's own street plan
 export * from './plan.js';
+// streets that curve, and what stands along them
+export * from './roads.js';

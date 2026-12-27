@@ -86,11 +86,13 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
 // ---------- demand ----------
 const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0)) * starPay(h);
 // Every lot has a size, and the size says how big the hotel on it can get: the most rooms, the best type, and how much of the
-// street's land price a new build pays. LANDS has one letter for each of a street's five lots, street by street. A hotel that is
+// street's land price a new build pays. LANDS has one letter for each lot, street by street. Port Avalon's streets have six, the others five (#448).
+// Saves store a lot by its position, so a new one goes at the end. A hotel that is
 // already too big for its lot stays as it is. It just cannot grow there
 const LAND = { S: { n: 'small', r: 60, t: 2, x: .7 }, M: { n: 'medium', r: 120, t: 2, x: 1 }, L: { n: 'large', r: 400, t: 3, x: 1.4 } };
-const LANDS = ('SLMML SLSSM LSLSM MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
+const LANDS = ('SLMMLM SLSSMM LSLSMS MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
   + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
+const lotsOn = d => LANDS[d].length, ALLLOTS = LANDS.reduce((n, x) => n + x.length, 0);
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;
 const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);
 // what guests are really asked for a rate: more while an event is on, if you chose that
@@ -339,7 +341,7 @@ function think(s, o, hs, dare) { // look for the next big move
     const top = mine(s).filter(h => !shut(h) && h.rep > 55).sort((a, b) => b.rep - a.rep)[0]; if (top && heldPct(s, o) < .25 && !moodFriendly(s, o) && rnd(s) < .022 * dare) return { k: 'woo', h: top.id };
     const up = idle.filter(h => fits(h, 'upgrade')); if (up.length && r < v.max - .1 && rnd(s) < .012 * dare) return { k: 'lift', h: any(up).id };
   }
-  if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < 5; i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push(...Array(s.cities.includes(Math.floor(d / 3)) ? NEAR : 1).fill([d, i])); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
+  if (s.week > 34 && rnd(s) < .0055 * dare && r < v.max - .12) { const spots = []; for (let d = 0; d < s.towns * 3; d++) for (let i = 0; i < lotsOn(d); i++) if (!s.hotels.some(h => h.d === d && h.slot === i)) spots.push(...Array(s.cities.includes(Math.floor(d / 3)) ? NEAR : 1).fill([d, i])); if (spots.length) { const [d, i] = any(spots); return { k: 'build', d, i }; } }
   return null;
 }
 function rivals(s) {
