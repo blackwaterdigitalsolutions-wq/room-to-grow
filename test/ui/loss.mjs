@@ -6,6 +6,13 @@ const phone = async (set, scheme = 'light') => { const c = await b.newContext({ 
 const clear = async p => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); }, get = (p, k) => p.evaluate(k => localStorage.getItem(k), k), week = async (p, n = 1) => JSON.parse(await get(p, 'roomtogrow' + n)).week, play = async p => { await p.click('#title [data-a=play]'); await clear(p); }, next = async p => { await clear(p); if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#next'); };
 const fits = async p => assert.ok(await p.evaluate(() => [...document.querySelectorAll('#title, #body, dialog[open]')].every(e => e.scrollWidth <= e.clientWidth + 1)));
 
+// a save that loads but cannot be drawn used to leave a blank page for good. Now it goes aside too, whether the check on names catches it or the drawing itself fails
+for (const check of [true, false]) {
+  const odd = JSON.stringify({ ...s, hotels: s.hotels.map(h => ({ ...h, name: 7 })) }), c = await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce', serviceWorkers: 'block' }), p = await c.newPage(), n0 = errs.length; p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
+  if (!check) await p.route('**/js/ui.js*', async r => { const x = await r.fetch(), was = await x.text(), now = was.replace("typeof h.name === 'string' && ", ''); assert.notEqual(now, was); await r.fulfill({ response: x, body: now }); });
+  await p.goto(URL_); await p.evaluate(([x, y]) => { localStorage.clear(); localStorage.setItem('rtg-3d', 'off'); localStorage.setItem('roomtogrow1', x); localStorage.setItem('roomtogrow2', y); }, [odd, good]); await p.reload(); assert.match(await p.locator('#title').innerText(), /would not open/, `check ${check}`); assert.equal(await get(p, 'roomtogrow-bad1'), odd); assert.equal(await week(p, 2), W); await play(p); await next(p); assert.equal(errs.length, n0); await c.close();
+}
+
 // a save that will not open is kept, not replaced, and comes back once it opens. Good games in other slots are untouched
 for (const broken of [good.slice(0, -60), good.replace(/"week":\d+/, '"week":null'), '{"hotels":5}']) {
   const p = await phone({ roomtogrow1: broken, roomtogrow2: good }); assert.match(await p.locator('#title').innerText(), /would not open/); await fits(p); await play(p); await next(p); await clear(p);
