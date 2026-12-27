@@ -23,7 +23,7 @@ TABS.house = U => {
   };
   // ---------- buyouts ----------
   const pctOf = o => bid[o] || Math.round(OFFER0 * 100);
-  const rivSum = (s, o) => { const g = group(s, o), p = takePlan(s, o, pctOf(o) / 100), full = Math.round(g.eq * pctOf(o) / 100), h = heldPct(s, o); return line(`Full price, ${pctOf(o)}% of net worth`, usd(full)) + line(h > .0005 ? `Less your ${pct1(h)} of the shares` : 'Shares you own', h > .0005 ? '-' + usd(full - p.price) : 'none') + line('You pay', usd(p.price), 'tot') + line('Bank loan', usd(p.loan)) + line('Company cash', usd(p.cash)) + line('Debt you take on', usd(p.debt)); };
+  const rivSum = (s, o) => { const g = group(s, o), p = takePlan(s, o, pctOf(o) / 100), full = Math.round(g.eq * pctOf(o) / 100), h = heldPct(s, o); return line(`Full price, ${pctOf(o)}% of net worth`, usd(full)) + line(h > .0005 ? `Less your ${pct1(h)} of the shares` : 'Shares you own', h > .0005 ? usd(full - p.price) : 'none') + line('You pay', usd(p.price), 'tot') + line('Bank loan', usd(p.loan)) + line('Company cash', usd(p.cash)) + line('Debt you take on', usd(p.debt)); };
   const offerLabel = (s, o) => { const p = takePlan(s, o, pctOf(o) / 100); return s.co[o].cool ? `No talks for ${wks(s.co[o].cool)}` : p.cash > s.co.you.cash ? `Short ${usd(p.cash - s.co.you.cash)} in company cash` : 'Make the offer'; };
   const offerBlocked = (s, o) => !!s.co[o].cool || takePlan(s, o, pctOf(o) / 100).cash > s.co.you.cash;
   const sheet = s => {

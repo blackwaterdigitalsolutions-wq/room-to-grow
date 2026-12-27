@@ -185,7 +185,7 @@ function regsView(s, h) {
   if (!s.regs) regsStart(s);
   const r = s.regs, hereCity = h ? cityOf(h) : -1;
   const list = r.met.map(m => {
-    const c = regById(m.id), want = REG_WANT[c.want], targetH = h && h.o === 'you' ? h : regPickHotel(s, c);
+    const c = regById(m.id), want = REG_WANT[c.want], targetH = regPickHotel(s, c) || h; // the hotel they will really choose, not the one on screen
     const check = regHappy(targetH, c);
     return {
       id: c.id, n: c.n, job: c.job, line: c.line, city: c.city, cityName: CITY[c.city].n,
@@ -194,7 +194,7 @@ function regsView(s, h) {
       at: m.at, wait: Math.max(0, m.at - s.week), visits: m.visits, comp: m.comp, retry: !!m.retry,
       rival: m.rival ? CO[m.rival] : '', last: m.last,
       here: c.city === hereCity, ok: check.ok, why: check.why,
-      cost: regCompCost(c, targetH),
+      to: targetH ? targetH.name : '', cost: regCompCost(c, targetH),
     };
   });
   return {
