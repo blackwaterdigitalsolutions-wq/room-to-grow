@@ -23,3 +23,10 @@ test('pay: the mood it heads for is the one the week uses, a cut costs more than
   g2.mood = 60; const pay = g2.pay; assert.ok(G.raiseGm(s, h)); assert.ok(G.cutGm(s, h)); assert.ok(g2.mood < 60); assert.ok(g2.pay <= pay); assert.equal(G.cutGm(s, h), false, 'once a quarter'); s.week += 13; for (let i = 0; i < 9; i++) { g2.cut = 0; G.cutGm(s, h); } assert.ok(g2.pay >= (260 + g2.k * 115) * .69); assert.equal(G.cutGm(s, s.hotels.find(x => x.o !== 'you')), false);
 });
 test('older saves get a history to add to', () => { const s = makeReady({ seed: 9, week: 30, hotels: 2 }); s.hotels.forEach(h => { delete h.past; delete h.bill; delete h.bill0; }); const m = G.migrate(copy(s)), h = G.mine(m)[0]; assert.equal(h.past, undefined); assert.equal(G.pastNow(h).p.length, h.hist.length); assert.equal(G.lastBill(m, h), null); m.ev = null; G.step(m); assert.equal(h.past.p.length, h.past.r.length); assert.ok(G.lastBill(m, h)); });
+test('a new game has no bill from before you owned the place', () => {
+  for (const [mode, story, at] of [['story', 'starlite'], ['classic', 'mess'], ['classic', 'snow'], ['tycoon', 'starlite', 6]]) for (const seed of [1, 2, 3, 42]) {
+    const s = G.newGame(seed, 'normal', story, 2, mode, at), h = G.mine(s)[0]; assert.equal(G.lastBill(s, h), null, `${mode} ${story}`); assert.equal(h.bill, undefined);
+    // a game saved in week 1 before this was fixed still carries the old bill
+    h.bill = { w: 0, rooms: 12262, mgr: 350 }; assert.equal(G.lastBill(s, h), null); G.step(s); assert.equal(h.bill0, null, 'and it is not what week 1 is compared with'); assert.equal(G.income(h.bill) - G.outgo(h.bill), h.last); assert.equal(G.lastBill(s, h), h.bill);
+  }
+});

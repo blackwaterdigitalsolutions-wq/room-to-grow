@@ -12,5 +12,5 @@ test('regulars due now and a first visit due now never display zero weeks',()=>{
   s.regs={...s.regs,met:[],pool:['clara'],next:s.week};
   assert.match(v.html(h),/First this week/);assert.doesNotMatch(v.html(h),/0 wk|0 week/);
   h.cond=30;h.style='';s.regs.met=[{id:'clara',l:2,st:'here',at:s.week,visits:1,last:'Loved Starlite: a quiet room.'}];
-  assert.match(v.html(h),/Due this week/);assert.match(v.html(h),/Next visit: missing a quiet room/);assert.doesNotMatch(v.html(h),/Would miss: missing|0 wk|0 week/);
+  assert.match(v.html(h),/Due this week/);assert.match(v.html(h),/Next visit to Starlite: missing a quiet room/);assert.doesNotMatch(v.html(h),/Would miss: missing|0 wk|0 week/);
 });

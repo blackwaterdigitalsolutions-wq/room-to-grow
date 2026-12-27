@@ -15,12 +15,12 @@ function billWeek(s, h, free, q, n, cs) {
   const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
   b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), code: codeBill(s, h, n), shut: !shut(h) ? 0 : h.work.k === 'shut' ? 2 : 1 };
-  h.bill0 = h.bill && h.bill.w === s.week - 1 ? h.bill : null; h.bill = b;
+  h.bill0 = lastBill(s, h); h.bill = b;
 }
 const income = b => BILLIN.reduce((a, k) => a + (b[k] || 0), 0), outgo = b => BILLOUT.reduce((a, k) => a + (b[k] || 0), 0);
 function voiceWeek(s) { for (const h of mine(s)) { const b = h.bill, p = h.past = h.past || newPast(h); if (!b || b.w !== s.week) continue; p.r.push(income(b)); p.p.push(h.last); while (p.r.length > TREND) p.r.shift(); while (p.p.length > TREND) p.p.shift(); } }
 // last week's bill, or null when this hotel was not yours then
-const lastBill = (s, h) => h.bill && h.bill.w === s.week - 1 ? h.bill : null;
+const lastBill = (s, h) => h.bill && h.bill.w > 0 && h.bill.w === s.week - 1 ? h.bill : null; // week 0 is the year the city warms up in, before anybody plays
 // A read-only snapshot of what the Run screen forecasts, compared with the bill actually booked.
 // Keep it separate from economic rules: no dice, no charges, and no changes to any hotel's bill.
 function weekForecast(s) {

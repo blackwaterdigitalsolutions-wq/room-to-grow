@@ -2,20 +2,20 @@
 // Echoes the hotel interior cutaway style with warm walls, timber floors, rugs, frames, and your real cars, craft and art.
 TABS.estate = U => {
   const { sec, btn, priceBtn, usd, wks, figs } = U;
-  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/[<>"']/g, '');
+  const esc = x => String(x || '').replace(/&/g, '&amp;').replace(/[<>"]/g, '');
 
   const box = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${extra}/>`;
-  const roomShell = (x, y, w, h, wall, floor, title, lv, wLeft) => {
-    const label = lv > 0 ? `${title} Lv ${lv}` : title;
-    const badge = wLeft > 0 ? `<rect x="${x + w - 62}" y="${y + 4}" width="58" height="12" rx="3" fill="#b86b24"/><text x="${x + w - 33}" y="${y + 13}" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">BUILDING</text>` : '';
+  // the list under the picture has the levels, so the label is only the name, large enough to read on a phone
+  const roomShell = (x, y, w, h, wall, floor, title, wLeft) => {
+    const badge = wLeft > 0 ? `<rect x="${x + w / 2 - 38}" y="${y + h - 17}" width="76" height="16" rx="3" fill="#8f4e14"/><text x="${x + w / 2}" y="${y + h - 5}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">BUILDING</text>` : '';
     return `<g>${box(x, y, w, h, wall)}${box(x, y + h - 18, w, 18, floor)}<path d="M${x} ${y + h - 18}h${w}" stroke="#6b4a33" stroke-width="1.5"/>` +
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#3b2f26" stroke-width="2.5"/>` +
       // the sky outside changes with the time of day, so a label out there gets a plate of its own
-      (wall.startsWith('var(') ? box(x + 3, y + 4, label.length * 4.7 + 6, 13, '#fff6e0', 'rx="2"') : '') + `<text x="${x + 6}" y="${y + 13}" font-size="8.5" font-weight="800" fill="#2d2620">${esc(label)}</text>${badge}</g>`;
+      (wall.startsWith('var(') ? box(x + 3, y + 3, title.length * 6.9 + 8, 16, '#fff6e0', 'rx="2"') : '') + `<text x="${x + 6}" y="${y + 15}" font-size="12.5" font-weight="800" fill="#2d2620">${esc(title)}</text>${badge}</g>`;
   };
 
   const drawHall = (x, y, w, h, r, S) => {
-    let g = roomShell(x, y, w, h, '#f0dfc4', '#a87b4c', 'Main hall', r.doneLv || 1, r.w);
+    let g = roomShell(x, y, w, h, '#f0dfc4', '#a87b4c', 'Main hall', r.w);
     // Warm tall window, chandelier, rug, portrait
     g += box(x + 10, y + 20, 32, 42, '#fff') + box(x + 13, y + 23, 26, 36, 'var(--s2)');
     g += `<path d="M${x + 26} ${y + 23}v36M${x + 13} ${y + 41}h26" stroke="#fff" stroke-width="2"/>`;
@@ -34,7 +34,7 @@ TABS.estate = U => {
   };
 
   const drawWing = (x, y, w, h, r) => {
-    let g = roomShell(x, y, w, h, '#e8d7c5', '#9e7348', 'Living wing', r.doneLv, r.w);
+    let g = roomShell(x, y, w, h, '#e8d7c5', '#9e7348', 'Living wing', r.w);
     // Bookshelf
     g += box(x + 12, y + 22, 34, 52, '#6b4a33');
     for (let row = 0; row < 3; row++) {
@@ -55,7 +55,7 @@ TABS.estate = U => {
   };
 
   const drawGarage = (x, y, w, h, r) => {
-    let g = roomShell(x, y, w, h, '#d7dde0', '#737d82', 'Garage', r.doneLv, r.w);
+    let g = roomShell(x, y, w, h, '#d7dde0', '#737d82', 'Garage', r.w);
     // one row of bays, then a second floor of them, so a parked car keeps to its own bay
     const bays = r.cap || 2, rows = bays > 2 ? 2 : 1, cols = bays / rows, bw = (w - 12) / cols, bh = (h - 22) / rows, z = Math.min(.8, (bw - 8) / 82, (bh - 5) / 51);
     for (let i = 0; i < bays; i++) {
@@ -68,7 +68,7 @@ TABS.estate = U => {
   };
 
   const drawGallery = (x, y, w, h, r) => {
-    let g = roomShell(x, y, w, h, '#f4efe6', '#8d6642', 'Gallery', r.doneLv, r.w);
+    let g = roomShell(x, y, w, h, '#f4efe6', '#8d6642', 'Gallery', r.w);
     const slots = r.cap || 4, rows = slots > 4 ? 2 : 1, cols = slots / rows, sw = (w - 14) / cols, sh = (h - 38) / rows;
     for (let i = 0; i < slots; i++) {
       const fx = aNum(x + 9 + (i % cols) * sw), fy = aNum(y + 19 + Math.floor(i / cols) * sh), fw = aNum(sw - 4), fh = aNum(sh - 4), a = r.items[i];
@@ -79,7 +79,7 @@ TABS.estate = U => {
   };
 
   const drawDeck = (x, y, w, h, r) => {
-    let g = roomShell(x, y, w, h, 'var(--s2)', '#4898a6', 'Boathouse and pad', r.doneLv, r.w);
+    let g = roomShell(x, y, w, h, 'var(--s2)', '#4898a6', 'Boathouse and pad', r.w);
     // Pier strip
     g += box(x, y + h - 22, w, 5, '#8a5d38');
     const slots = Math.min(3, Math.max(1, r.cap || 1));
@@ -91,14 +91,14 @@ TABS.estate = U => {
         const dy = k === 'jet' ? y + 26 : y + 32;
         g += `<g transform="translate(${bx + 4} ${dy}) scale(${sc})">${CRAFT[k]()}</g>`;
       } else {
-        g += `<text x="${bx + sw / 2}" y="${y + h - 30}" text-anchor="middle" font-size="7" fill="#1d444d">Open berth</text>`;
+        g += box(bx + 3, y + 30, sw - 6, h - 56, 'none', 'stroke="#1d444d" stroke-dasharray="3 2" rx="2"');
       }
     }
     return g;
   };
 
   const drawGarden = (x, y, w, h, r) => {
-    let g = roomShell(x, y, w, h, 'var(--s1)', '#5e9664', 'Grounds and garden', r.doneLv, r.w);
+    let g = roomShell(x, y, w, h, 'var(--s1)', '#5e9664', 'Grounds and garden', r.w);
     // Clipped hedges, fountain, stone path, lamps
     g += `<ellipse cx="${x + w / 2}" cy="${y + h - 22}" rx="28" ry="8" fill="#dfe6e6" stroke="#8a9ba0" stroke-width="1.5"/>`;
     g += `<ellipse cx="${x + w / 2}" cy="${y + h - 23}" rx="21" ry="5" fill="#5fb3bd"/>`;
@@ -149,8 +149,8 @@ TABS.estate = U => {
 
   const html = () => {
     const S = U.S, v = estateView(S);
-    if (!v.on) return `${sec('build', 'Your estate', 'Not started')}<p class="soft">Buy land on the hill with your own cash and build a mansion room by room. It shows the cars, art, boats and jet you own.</p>${priceBtn(v.land, 'estbuy', '', S.me.cash, false, 'Buy the land')}`;
-    return `${sec('build', v.name, `Worth ${usd(v.worth)}`)}${mansionSvg(v, S)}${figs([['Fame', '+' + aNum(v.fame)], ['Upkeep a week', usd(v.upkeep)]])}<div class="est-list">${v.rooms.map(roomRow).join('')}</div><label for="estname">Name of the house</label><div class="row"><input type="text" id="estname" maxlength="${ESTATE_NAME_LEN}" autocomplete="off" value="${esc(v.name)}">${btn('Rename', 'estname')}</div>`;
+    if (!v.on) return `${sec('build', 'Your estate', 'Not started')}<p class="soft">Buy land on the hill with your own cash and build a mansion room by room. It shows the cars, art, boats and jet you own. Every room costs money to keep, and the house cannot be sold.</p>${priceBtn(v.land, 'estbuy', '', S.me.cash, false, 'Buy the land')}`;
+    return `${sec('build', v.name, `Worth ${usd(v.worth)}`)}${mansionSvg(v, S)}${v.dark ? '<p class="bad">You could not pay the upkeep last week. The lights are off, so the house brings no fame until you can.</p>' : ''}${figs([['Fame', '+' + aNum(v.fame)], ['Upkeep a week', usd(v.upkeep)]])}<div class="est-list">${v.rooms.map(roomRow).join('')}</div><label for="estname">Name of the house</label><div class="row"><input type="text" id="estname" maxlength="${ESTATE_NAME_LEN}" autocomplete="off" value="${esc(v.name)}">${btn('Rename', 'estname')}</div>`;
   };
 
   return {
