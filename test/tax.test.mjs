@@ -171,3 +171,21 @@ test('damaged tax fields never grant a fresh allowance or a permanent exemption'
   assert.equal(g.tax.off, 0);
   assert.equal(g.tax.skip, 0);
 });
+
+test('a quarterly tax bill does not inflate the rescue loan or poison opsHistory (#423)', () => {
+  const s = ready({ seed: 3, week: 118, hotels: 12, cash: 2e6 });
+  G.step(s);
+  s.tax.free = 0;
+  while (s.week < 131) { G.step(s); s.ev = null; }
+  assert.ok(s.led.tax > 0, 'expected a tax bill in quarter-close week');
+  assert.equal(s.opsHistory.at(-1), s.led.net + s.led.tax, 'opsHistory excludes the quarterly tax bill');
+  s.co.you.cash = -50e3;
+  const withTax = G.rescues(s)[0];
+  const noTax = copy(s);
+  noTax.led.net += noTax.led.tax;
+  noTax.led.tax = 0;
+  const withoutTax = G.rescues(noTax)[0];
+  assert.equal(withTax.x, withoutTax.x, 'rescue loan sized the same with or without the tax bill');
+  assert.equal(withTax.owe, withoutTax.owe);
+});
+
