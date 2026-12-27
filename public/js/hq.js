@@ -78,7 +78,7 @@ function setJob(s, r, j) { const x = s.hq.exec[r]; if (!x || !EXEC[r].jobs[j]) r
 function setLim(s, r, i) { const x = s.hq.exec[r]; if (!x || !LIM[i]) return false; x.lim = i; return true; }
 function setKeep(s, i) { if (!KEEP[i]) return false; s.hq.keep = i; return true; }
 const execSpent = (s, x) => s.week - x.used.w < 52 ? x.used.x : 0;
-const execLeft = (s, x) => Math.max(0, LIM[x.lim].y - execSpent(s, x));
+const execLeft = (s, x) => Math.max(0, LIM[x.lim].y - execSpent(s, x) - benHeld(s, x));
 const spare = s => s.co.you.cash - KEEP[s.hq.keep];
 const profitableWeeks = s => s.opsHistory.length === 4 && s.opsHistory.reduce((a, n) => a + n, 0) > 0 && s.opsHistory.at(-1) > 0;
 const canPayExtraDebt = s => !s.hold && !hasShark(s) && profitableWeeks(s);

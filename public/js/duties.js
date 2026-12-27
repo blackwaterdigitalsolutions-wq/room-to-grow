@@ -1,7 +1,7 @@
 // Room to Grow: the rest of the hands-on work, handed to executives (#274). Rules only, no drawing.
 // hq.js has the first three jobs of each executive. These are the ones that still landed on a player who had hired everybody.
 // Every job keeps to the same limits: what they may spend in a year, and the cash they must leave. What does not fit comes to the player, as before.
-// What stays with the player on purpose: buying, building and selling, upgrades and wings, cities, city hall, the board, rivals, loans and bonds, benefits, who the executives are, and their own life.
+// What stays with the player on purpose: buying, building and selling, upgrades and wings, cities, city hall, the board, rivals, loans and bonds, who the executives are, and their own life.
 const DUTY = {
   coo: { calls: ['Everyday calls', 'Burst pipes, inspectors, school trips and questions from your people.'], level: ['Staffing levels', 'Sets each hotel to what earns the most, and never cuts to lean.'], side: ['Farm, laundry and app', 'Runs the farm store, fixes the app and stops outside washing when your own hotels wait.'] },
   cfo: { cover: ['Insurance and lawsuits', 'Buys cover where you have none, and settles when somebody sues.'] },
