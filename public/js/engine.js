@@ -347,7 +347,7 @@ const pick = (s, f = () => true) => { const a = mine(s).filter(h => !shut(h) && 
 const pay = (s, x) => { s.co.you.cash -= Math.round(x); };
 const EV = [
   { t: 'Burst pipe', f: s => pick(s, h => h.cond < 70), b: h => `A pipe burst at ${h.name}. Six rooms are soaked and guests are in the lobby.`,
-    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope', () => { h.cond -= 9; h.rep -= 7; }]] },
+    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope (no cash cost; condition -9, reputation -7)', () => { h.cond -= 9; h.rep -= 7; }]] },
   { t: 'Housekeeping wants a raise', f: s => s.week > 10 && s.wage < 1.25 && pick(s), b: () => 'Your housekeeping staff want 5% more across every hotel.',
     c: () => [['Agree to it', s => { s.wage *= 1.05; mine(s).forEach(h => h.rep += 3); }], ['Turn them down', s => mine(s).forEach(h => h.rep -= 8)]] },
   { t: 'Tour company calls', f: s => pick(s, h => h.occ < .82), b: h => `A tour company will pay upfront for a block of rooms at ${h.name}. Their groups are hard on the place.`,
@@ -396,10 +396,11 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
+  const expected = weekForecast(s);
   const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) + destValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); yoursWeek(s); residWeek(s); brandsWeek(s);
   const hs = mine(s); annualWeek(s, hs); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
-  s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
+  s.led = { op, int, am, hq, fee, note, inv, wait, compare: weekComparison(s, expected), net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
   fundPay(s); bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); rivals(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);

@@ -13,7 +13,7 @@ TABS.regulars = U => {
       ? `<p class="reg-perk good">${x.perkOn ? 'Perk active' : 'Perk ready'}: ${esc(x.perk)}.</p>`
       : x.st === 'lost'
         ? `<p class="soft">Staying with ${esc(x.rival)}. Never hurts your hotel.</p>`
-        : `<p class="reg-fit ${x.ok ? 'good' : 'soft'}">${x.ok ? 'Ready for their visit' : `Next visit: ${esc(x.why)}`}. Wants ${esc(x.want.toLowerCase())}, budget $${x.bud}.</p>`;
+        : `<p class="reg-fit ${x.ok ? 'good' : 'soft'}">${x.ok ? 'Ready for their visit' : `Next visit: ${esc(x.why)}`}. Wants ${esc(x.want.toLowerCase())}, budget $${x.bud}.${x.retry && x.l === 0 ? ' One last chance: meet their wish and budget, or upgrade the next stay.' : ''}</p>`;
     const act = x.st === 'here'
       ? (x.comp
         ? `<span class="good reg-comp">Stay upgraded</span>`
