@@ -24,11 +24,13 @@ const lastBill = (s, h) => h.bill && h.bill.w === s.week - 1 ? h.bill : null;
 // A read-only snapshot of what the Run screen forecasts, compared with the bill actually booked.
 // Keep it separate from economic rules: no dice, no charges, and no changes to any hotel's bill.
 function weekForecast(s) {
-  return mine(s).map(h => {
+  const planned = s.boost; s.boost = streetNow(s);
+  const rows = mine(s).map(h => {
     const occ = forecast(s, h, h.rate), n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
     const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h);
     return { id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost };
   });
+  s.boost = planned; return rows;
 }
 function weekComparison(s, expected) {
   const rows = expected.flatMap(p => {
