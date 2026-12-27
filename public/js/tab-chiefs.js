@@ -5,7 +5,7 @@ TABS.chiefs = U => {
   const sheet = a => {
     const s = U.S, cash = Math.max(0, s.co.you.cash), few = a.cash > cash, left = ASKFOR - (s.week - a.w);
     return `<article class="memo"><div class="from">${face(a.x, 48)}<p><b>${a.x.name}</b><br>${EXEC[a.r].n}</p></div><h4 class="ask">${a.n}</h4><p>${a.why}</p>
-      <p class="sum">${a.in ? `Brings in <b>${usd(a.size)}</b>` : `Takes <b>${usd(a.cash)}</b> of our ${usd(cash)}`}</p><div class="sign">${a.in ? btn('Yes, sell', 'askyes', a.r, false, 'go') : btn(few ? `Yes<small>${usd(a.cash - cash)} short</small>` : 'Yes, go ahead', 'askyes', a.r, few)}${btn('No', 'askno', a.r)}</div>${left > 8 ? '' : `<p class="soft">They drop it in ${wks(Math.max(1, left))}.</p>`}</article>`;
+      <p class="sum">${a.wk ? `Costs <b>${usd(a.wk)}</b> a week` : a.in ? `Brings in <b>${usd(a.size)}</b>` : `Takes <b>${usd(a.cash)}</b> of our ${usd(cash)}`}</p><div class="sign">${a.in ? btn(a.k === 'borrow' ? 'Yes, borrow' : 'Yes, sell', 'askyes', a.r, false, 'go') : btn(few ? `Yes<small>${usd(a.cash - cash)} short</small>` : 'Yes, go ahead', 'askyes', a.r, few)}${btn('No', 'askno', a.r)}</div>${left > 8 ? '' : `<p class="soft">They drop it in ${wks(Math.max(1, left))}.</p>`}</article>`;
   };
   // some of them stop sooner, because their whole year is smaller than the line
   const under = s => execs(s).filter(x => soloMax(s, x) < s.hq.big), line = s => { const few = under(s); return few.length ? `${few.length === execs(s).length ? 'All of them stop' : `${few.map(x => x.name).slice(0, 3).join(', ')}${few.length > 3 ? ` and ${few.length - 3} more` : ''} stop${few.length === 1 ? 's' : ''}`} sooner, at the yearly limit you set on their page.` : ''; };

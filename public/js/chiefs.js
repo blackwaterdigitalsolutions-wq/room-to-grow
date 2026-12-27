@@ -81,7 +81,7 @@ function bring(s, x, k, ...a) {
   if (size > soloMax(s, x)) return file(s, x, k, a) && 'asked'; if (c > execLeft(s, x)) return false;
   const t = DECIDE[k].did(s, x, ...a); if (!DECIDE[k].go(s, x, ...a)) return false; if (c > 0) spend(s, x, c); note_(s, x, t, DECIDE[k].in ? 0 : size); if (s.hq.asks[x.r] && !okOf(s, x, s.hq.asks[x.r].k, s.hq.asks[x.r].a)) delete s.hq.asks[x.r]; return true;
 }
-const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) ? { r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in } : null; };
+const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) ? { r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in, wk: DECIDE[q.k].wk ? DECIDE[q.k].wk(s, x, ...q.a) : 0 } : null; };
 const asksNow = s => s.hq ? Object.keys(EXEC).map(r => askOf(s, r)).filter(Boolean) : [];
 // what you say yes to yourself does not use up their year
 function sayYes(s, r) {
