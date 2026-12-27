@@ -830,11 +830,15 @@ half is left for hiring and training. They raise nothing while cash is under wha
 weeks that lost money in all. A raise that adds more in a year than they may decide alone ($1M to start with) waits on
 your desk with their advice.
 
-No player in `npm run balance` hires a people chief or uses benefits, so every table in this file holds. The `chief`
+No player in `npm run balance` hires a people chief or uses benefits, so those tables hold. The `chief`
 player was run again to check: 60 games on Standard and 60 on Tough end the same as before. As a trial, seven of its
 companies were given a people chief at week 240 and played three more years with and without this job. The middle
 result was 0.5% lower with it and the average 4.8% higher, with single games from -33% to +82%, so luck decides far
 more than the job does.
+
+With all eight executives and a yes to everything (`node test/tools/delegate.mjs all 3,11 10`), the company is worth
+$1,005M and $1,189M after ten years, against $970M and $943M just before benefits were set in amounts. Never looking at
+the desk gives $296M and $277M, against $301M and $292M. Two games each, so read the direction and not the size.
 
 ## Insurance and lawsuits (#205)
 
