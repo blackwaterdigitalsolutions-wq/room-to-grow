@@ -142,6 +142,14 @@ await look('narrow', 360, 740, 'light');
 await look('sideways', 740, 360, 'dark');
 if (process.env.SHOT) for (const c of ['light', 'dark']) { await look(`phone-${c}`, 390, 844, c); await look(`ipad-${c}`, 820, 1180, c); }
 
+// an owner who gave no name is only the founder in the first generation
+{
+  const t = structuredClone(later), was = s.founder; t.founder = G.founderOf({ n: '', co: '', p: 2, set: 1 });
+  t.fam = { gen: 3, k: 'name', a: [{ ...was, n: '', co: '', y: 9, w: 4e7, h: 5 }, { ...was, n: '', co: '', y: 6, w: 6e7, h: 7 }] };
+  const p = await open({}, [t]); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); await p.click('#body [data-a=hqin][data-v=mus]');
+  assert.deepEqual(await p.locator('.famwall b').allInnerTexts(), ['The founder', 'An heir', 'You']); await p.close();
+}
+
 await b.close();
 assert.deepEqual(errs, []);
 console.log('The keys change hands, and the old company is still there.');

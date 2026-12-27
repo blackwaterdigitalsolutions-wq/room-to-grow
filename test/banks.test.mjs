@@ -30,3 +30,8 @@ test('a weak company loses Thimblewick first and Mossgate last', () => {
 });
 test('a broken or invented bank in a save is put right', () => { const s = fresh(40); for (const b of [null, 5, { k: 'constructor', good: { vale: -3, x: 9 } }, { k: 'moss', since: 1e9, good: { moss: 1.5 } }]) { const t = copy(s); t.bank = b; const l = G.migrate(copy(t)); assert.ok(Object.hasOwn(G.BANKS, l.bank.k)); assert.ok(l.bank.since <= l.week); for (const k in l.bank.good) assert.ok(Object.hasOwn(G.BANKS, k) && l.bank.good[k] > 0); G.step(l); assert.ok(isFinite(l.co.you.cash)); } });
 test('a saved game and an unsaved one play on the same', () => { const a = fresh(150); a.co.you.cash += 1e6; G.moveBank(a, 'moss'); const b = G.migrate(copy(a)); for (let i = 0; i < 12; i++) { G.step(a); G.step(b); a.ev = b.ev = null; } assert.equal(JSON.stringify(a), JSON.stringify(b)); });
+test('what each bank says about its price is true, whatever you owe', () => {
+  const s = fresh(60), rate = (k, x, slump) => { s.bank = { k: 'vale', since: 1, good: {} }; s.sur = 0; s.econ.k = slump ? 3 : 0; s.co.you.debt = G.port(s) * x; return G.bankTerms(s, k).rate; }, all = Object.keys(G.BANKS), dear = (x, sl) => all.slice().sort((a, b) => rate(b, x, sl) - rate(a, x, sl))[0], cheap = (x, sl) => all.slice().sort((a, b) => rate(a, x, sl) - rate(b, x, sl))[0];
+  for (const x of [.1, .3]) { assert.equal(cheap(x), 'thim'); assert.equal(dear(x), 'quik'); assert.ok(rate('moss', x) > rate('vale', x)); }
+  for (const x of [.7, .85]) assert.equal(dear(x), 'thim'); assert.ok(rate('quik', .3, true) > rate('quik', .3)); assert.ok(rate('moss', .3, true) - rate('vale', .3, true) < rate('moss', .3) - rate('vale', .3));
+});

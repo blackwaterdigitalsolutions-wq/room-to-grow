@@ -1,5 +1,5 @@
 // Company investments: shares and rental buildings, kept apart from your own money.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`), rich = (cash = 2e7) => { const s = G.newGame(5); for (let i = 0; i < 14; i++) { G.step(s); s.ev = null; s.report = null; } s.co.you.cash = cash; return s; };
 test('company shares and your own shares stay apart', () => { const s = rich(); s.me.cash = 1e6; const w = G.meWorth(s), co = G.worth(s); assert.ok(G.fundTrade(s, 'TOWN', 1e6)); assert.equal(s.me.cash, 1e6); assert.deepEqual(s.me.port, {}); near(G.meWorth(s), w); near(G.worth(s), co - 4000, 10); assert.ok(G.trade(s, 'TOWN', 5e5)); near(s.fund.port.TOWN.cost, 1e6); G.fundTrade(s, 'TOWN', -1e12); assert.deepEqual(s.fund.port, {}); assert.ok(s.me.port.TOWN); });
 test('the company cannot buy rivals, or spend what it does not have', () => { const s = rich(1000); assert.equal(G.fundTrade(s, 'MRDN', 500), false); assert.equal(G.fundTrade(s, 'TOWN', NaN), false); G.fundTrade(s, 'TOWN', 1e9); assert.ok(s.co.you.cash >= 0); assert.equal(G.buyPlot(s, s.fund.list[0].id), false); });
@@ -14,4 +14,9 @@ test('older and broken saves load', () => { const s = rich(); delete s.fund; con
 test('investments have their own lines in the books, and older books load', () => {
   const s = rich(); delete s.bk; G.moneyStart(s); G.buyPlot(s, s.fund.list[0].id); G.fundTrade(s, 'BOND', 5e6); let b = G.nowBook(s); near(b.once, 0, 3); assert.ok(b.prop < -5e6); near(G.equity(b.end), G.worth(s)); for (let i = 0; i < 20; i++) { s.ev = null; s.over = null; G.step(s); b = G.nowBook(s); near(G.equity(b.end), G.worth(s)); near(b.ops + b.invest + b.fund, b.cash, 3); near(b.profit + b.revalue + b.own, b.change, 3); }
   assert.ok(G.periods(s).some(b => b.rent > 0)); const o = JSON.parse(JSON.stringify(G.newGame(3))); for (let i = 0; i < 20; i++) { o.ev = null; G.step(o); } for (const b of [o.bk.cur, ...o.bk.q]) { delete b.rent; delete b.prop; for (const x of [b.start, b.end]) if (x) delete x.prop; } const m = G.migrate(o); m.ev = null; G.step(m); for (const b of G.periods(m)) assert.ok([b.profit, b.change, b.cash].every(Number.isFinite));
+});
+test('the reasons net worth moved are the real ones, and debt is only ever debt', () => {
+  const s = ready({ seed: 4, week: 120, hotels: 4, cash: 3e7, debt: 0 }); assert.ok(G.startBiz(s, 'app')); assert.ok(G.moveHq(s, 'own')); assert.ok(G.buyFirm(s, Object.keys(G.OUTFIT)[0]));
+  let own = 0; for (let i = 0; i < 30; i++) { s.ev = s.report = s.over = null; G.step(s); const y = s.led.why; near(y.cash + y.val + y.fee + y.fund + y.biz + y.debt, y.total, 3); if (!s.co.you.debt && !G.owed(s)) near(y.debt, 0, 3); own += Math.abs(y.biz); }
+  assert.ok(own > 0);
 });
