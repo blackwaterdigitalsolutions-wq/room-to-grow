@@ -29,10 +29,10 @@ TABS.family = U => {
     // the family, in the museum: everyone who ran the company before you, then you
     html: () => { const s = U.S, f = s.fam; if (!f) return ''; const cut = f.gen - 1 - f.a.length, one = (o, line) => `<li><svg viewBox="-10 -24 134 140" aria-hidden="true">${frame(0, 0, o)}</svg><p><b>${esc(ownName(o))}</b>${o.n && o.co ? `<span>${esc(o.co)}</span>` : ''}<small>${line}</small></p></li>`;
       return `<h3>The family</h3><ol class="famwall">${f.a.map(o => one(o, `${o.y} ${o.y === 1 ? 'year' : 'years'}, ${usd(o.w)}`)).join('')}${one(s.founder, 'Since week 1')}</ol>${cut > 0 ? `<p class="soft">${cut === 1 ? 'One portrait is' : `${cut} portraits are`} in storage. The wall keeps the first owner and the latest ${FAMMAX - 1}.</p>` : ''}<h3>Your own years</h3>`; },
-    dialog: () => {
+    dialog: saved => { // saved: opened from Saved games, so Not yet goes back there and not to the retirement card
       if (!w || w.s !== U.S) w = { ...suggest(), s: U.S }; if (!famKeeps(U.S).includes(w.k)) w.k = 'name'; const co = U.S.founder.co;
       $('dlg').innerHTML = `<div id="hscene"></div><div class="in"><h2 id="dlgt" tabindex="-1" autofocus>Who gets the keys?</h2><label for="hname">Their name</label><input type="text" id="hname" maxlength="${NAMELEN}" autocomplete="off" value="${esc(w.n)}"><h3>Portrait</h3><div class="fpick p" id="hface" role="group" aria-label="Portrait"></div>
-        <h3 id="hdown">Hand down one thing</h3><div class="keeps" id="hkeep" role="group" aria-labelledby="hdown"></div><p class="soft" id="dlgb">They start again with one small motel. ${co ? esc(co) : 'Your company'} is kept as it is, and you can still play it.</p><div class="col">${btn('Hand over the keys', 'heirgo', '', false, 'go')}${btn('Not yet', 'retire', 'back')}</div></div>`;
+        <h3 id="hdown">Hand down one thing</h3><div class="keeps" id="hkeep" role="group" aria-labelledby="hdown"></div><p class="soft" id="dlgb">They start again with one small motel. ${co ? esc(co) : 'Your company'} is kept as it is, and you can still play it.</p><div class="col">${btn('Hand over the keys', 'heirgo', '', false, 'go')}${saved ? btn('Not yet', 'x') : btn('Not yet', 'retire', 'back')}</div></div>`;
       paint(); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; $('dlgt').focus({ preventScroll: true });
     },
     chosen: () => passOn(U.S, { ...w, n: heirName() }),
