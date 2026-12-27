@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
 import { ready } from '../tools/ready.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errors = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errors = [];
 for (const [colorScheme, mixed] of [['light', false], ['dark', true]]) {
   const s = ready({ hotels: 1, rep: 75 });
   s.founder = { n: 'Ada Bell', co: 'Harbor', p: 0, logo: 'bell', c: 'teal', set: 1 };

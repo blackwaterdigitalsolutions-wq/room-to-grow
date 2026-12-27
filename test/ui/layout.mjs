@@ -1,6 +1,6 @@
 // The city is the menu: a place covers the phone, Go to lists what needs the player, Next week works everywhere, and nothing behind a place can be reached. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ seed: 7922, week: 151, hotels: 6, away: 1, mgrs: true }); Object.assign(s, { ev: null, report: null, over: null, talk: null, bids: [], notes: [], fresh: [], cl: null }); s.co.you.cash = 9e5; s.co.you.debt = 2e6;
 // Exactly one thing needs the player below, whatever the ready company starts with: clear every other needs() source (a city hall vote did this when balance changed the run).
 if (s.biz.app) s.biz.app.down = 0; if (s.biz.laundry) s.biz.laundry.tight = 0; for (const h of s.hall.c) if (h) h.vote = null; for (const x of G.execs(s)) x.mood = 80;
