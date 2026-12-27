@@ -1,86 +1,193 @@
-// Port Avalon: a harbor town. Streets run on the same two lines as everywhere, but no two blocks are alike: a boat basin cuts in from the sea,
-// a canal bends around the old quay, and streets stop where something is in the way. x runs down to the right of the screen, z down to the left.
-import { T, Kit, make, mix, ease, clamp, neon, pools, random, south, east, traffic, islands, blocksOf, paint, homes, along, dressed, rail, bridge, lay, rect, grow, round } from '../tools.js';
+// Port Avalon: a harbor town that grew outward from its quay (#448). The coast road bends around the harbor, a broad avenue climbs from the fish market
+// to the Circus, and seven streets leave the Circus at seven angles. The old town behind the quay is a knot of lanes, the suburbs are winding roads and dead
+// ends, and the river splits off the east side. No street is straight and no two blocks are alike.
+// Places are written as [u, v]: u runs to the right of the screen from the Circus, v comes down it. See roads.js.
+import { T, Kit, make, tree, fir, mix, ease, clamp, neon, pools, random, spread, network, drawRoads, strip, ground, fronts, curve, inside, U, V, lay, lay2, round, grow, wall, flat, matte, rail, bridge, winding, TOWN } from '../tools.js';
 
-const Q = Math.PI / 2;
-const BLOCKS = [[-306, -166, -257, -122], [-244, -166, -150, -122], [-137, -166, -43, -122], [-23, -166, 71, -122], [84, -166, 172, -122], [185, -166, 300, -122],
-  [-306, -102, -150, 11], [-137, -102, -43, -46], [-137, -33, -43, 11], [-98, 24, -43, 112], [-98, 125, -4, 169],
-  [-23, -102, 71, -58], [-23, -45, 71, -1], [-23, 12, 21, 112], [9, 125, 21, 169], [34, 12, 100, 46],
-  [84, -102, 178, -58], [84, -45, 178, -1], [191, -102, 298, -58], [191, -45, 298, -1], [113, 12, 157, 100], [170, 12, 222, 100], [113, 113, 207, 157],
-  [-306, 58, -207, 146], [-194, 58, -150, 146]];
-const STREETS = [[-306, -112, 300, -112, 20, 0], [-306, 17.5, -43, 17.5, 13, 1], [-137, -39.5, -43, -39.5, 13, 0], [-23, -51.5, 298, -51.5, 13, 1], [-23, 5.5, 300, 5.5, 13, 1], [-98, 118.5, 20, 118.5, 13, 2], [-98, 175.5, 30, 175.5, 13, 2], [34, 52, 100, 52, 12, 2], [113, 106.5, 222, 106.5, 13, 2], [113, 163.5, 222, 163.5, 13, 2], [-300, 52.8, -140, 52.8, 9],
-  [-143.5, -102, -143.5, 11, 13, 0], [-250.5, -166, -250.5, -122, 13], [-33, -102, -33, 112, 20, 1], [-33, -172, -33, -122, 20], [-104.5, 24, -104.5, 180, 13, 2], [27.5, 12, 27.5, 180, 13, 2], [77.5, -166, 77.5, -122, 13], [77.5, -102, 77.5, -1, 13, 1], [106.5, 12, 106.5, 164, 13, 2], [178.5, -166, 178.5, -122, 13], [184.5, -102, 184.5, -1, 13, 1], [163.5, 12, 163.5, 100, 13, 2], [-200.5, 58, -200.5, 146, 13], [-143.5, 58, -143.5, 152, 12]];
-const plan = {
-  lots: [ // by street: Airport Road, Downtown, Waterfront
-    [south(-137, -166), south(-244, -166), east(-194, -102), south(-137, -90), south(-23, -166)],
-    [south(-23, -45), south(84, -45), east(-87, 24), south(-137, -33), south(84, -102)],
-    [south(-98, 125), east(113, 12), south(113, 113), east(-23, 18), east(-194, 58)]],
-  hq: [49, -80, 0], view: [[-60, -120], [20, -20], [20, 110]], blocks: BLOCKS, streets: STREETS, ...traffic(BLOCKS, STREETS)
-};
+const Q = Math.PI / 2, E = Math.PI / 4;
+const RING = Array.from({ length: 27 }, (_, i) => [Math.sin(i * Math.PI / 12) * 27, -55 - Math.cos(i * Math.PI / 12) * 27]);
+// ---------- streets: [name, which street it counts for (0 Airport Road, 1 Downtown, 2 Waterfront), width, places it passes] ----------
+export const N = network([
+  ['ring', 1, 13, RING, { loose: 1, plain: 1 }],
+  ['coast', 2, 15, [[-760, 60], [-640, 78], [-520, 92], [-420, 122], [-330, 146], [-240, 146], [-150, 118], [-70, 88], [10, 76], [90, 84], [165, 112], [222, 160], [238, 204]], { end: 1 }],
+  ['airport', 0, 16, [[-760, -170], [-640, -196], [-520, -184], [-410, -206], [-300, -242], [-180, -252], [-60, -236], [60, -230], [180, -248], [290, -238], [390, -204], [500, -196], [640, -236], [760, -230]]],
+  ['west', 1, 15, [[-27, -55], [-110, -74], [-210, -70], [-310, -40], [-400, -22], [-500, -36], [-620, -64], [-760, -60]]],
+  ['east', 1, 15, [[27, -55], [110, -52], [200, -66], [290, -56], [380, -24], [480, -14], [620, -34], [760, -30]]],
+  ['avenue', 1, 24, [[0, -29], [9, 20], [10, 76]]],
+  ['north', 1, 12, [[-19, -74], [-62, -128], [-104, -186], [-122, -250]]],
+  ['hill', 1, 12, [[19, -74], [68, -122], [104, -178], [132, -242]]],
+  ['chapel', 1, 10, [[-243, 146], [-232, 96], [-182, 46], [-154, -10], [-162, -72]]],
+  ['rope', 1, 10, [[-19, -36], [-62, 0], [-112, 26], [-178, 44]]],
+  ['net', 2, 9, [[-180, 42], [-240, 26], [-316, 42], [-354, 88], [-378, 136]]],
+  ['mill', 1, 9, [[-240, 26], [-260, -14], [-250, -62]]],
+  ['quarry', 2, 11, [[19, -36], [66, -8], [128, 4], [190, 26], [238, 78], [226, 160]]],
+  ['linden', 0, 10, [[-398, -22], [-392, -82], [-336, -130], [-252, -158], [-170, -160], [-84, -158]]],
+  ['orchard', 0, 9, [[-336, -130], [-352, -178], [-362, -222]]],
+  ['wren', 0, 8, [[-226, -160], [-222, -186], [-236, -204]], { end: 1 }],
+  ['lark', 0, 8, [[-392, -82], [-452, -98], [-494, -132]], { end: 1 }],
+  ['heron', 2, 9, [[-552, 88], [-532, 44], [-476, 14], [-400, -22]]],
+  ['finch', 2, 8, [[-486, 18], [-508, -4], [-540, -8]], { end: 1 }],
+  ['park', 1, 10, [[96, -164], [170, -168], [240, -158], [270, -118], [268, -60]]],
+  ['mall', 0, 12, [[486, -14], [500, -92], [478, -198]]],
+  ['ferry', 2, 11, [[382, -26], [388, 46], [414, 112], [474, 146], [600, 152], [760, 160]]],
+  ['gull', 2, 8, [[590, 152], [610, 90], [580, 40]], { end: 1 }],
+  ['kite', 0, 8, [[498, -100], [560, -110], [610, -140]], { end: 1 }]
+]);
+
+// ---------- land and water ----------
+export const RIVER = winding(0, [[490, -900], [430, -520], [392, -380], [356, -262], [318, -160], [322, -62], [350, 24], [322, 104], [324, 190], [350, 300]].map(p => U(...p)));
+const edge = (o, a, b) => { const p = []; for (let u = a; u <= b; u += 7) p.push(RIVER.at(u, o + Math.sin(u * .031) * 3).slice(0, 2)); return p; }, mouth = RIVER.len - 118;
+const ISLE = U(-292, 342);
+const QUAY = curve([[300, 214], [292, 246], [262, 274], [218, 272], [190, 238], [178, 190], [152, 154], [112, 126], [70, 122], [44, 140], [-20, 142], [-44, 124], [-90, 124], [-150, 150], [-196, 176], [-212, 206]], 5), BEACH = curve([[-216, 208], [-240, 226], [-310, 222], [-400, 196], [-500, 164], [-620, 144], [-800, 140], [-1500, 150]], 9);
+const CITY = [...edge(18, 0, mouth), ...QUAY, ...BEACH, U(-1500, -1500), U(300, -1500)], EASTBANK = [...edge(-18, 0, mouth).reverse(), U(620, -1500), U(1700, -1500), U(1700, 240), ...curve([[1700, 240], [900, 246], [700, 232], [560, 222], [470, 230], [400, 220], [354, 206]], 9).slice(1)];
+export const LAND = [CITY, EASTBANK];
+
+// ---------- the lots, measured against the streets so none can overlap ----------
+export const G = ground(N, LAND);
+const oval = (u, v, r) => G.take(...U(u, v), r, r, E);
+oval(0, -55, 38);
+const lots = [
+  [['airport', [-440, -190]], ['airport', [-336, -230]], ['airport', [-210, -250]], ['airport', [84, -230]], ['airport', [196, -246]], ['airport', [440, -198]]],
+  [['west', [-118, -74]], ['west', [-306, -42]], ['west', [-452, -26]], ['east', [98, -52]], ['east', [206, -64]], ['east', [426, -20]]],
+  [['coast', [-440, 112]], ['coast', [-300, 146]], ['coast', [-62, 84]], ['coast', [-168, 126]], ['coast', [70, 80]], ['coast', [166, 112]]]
+].map(s => s.map(a => G.lot(...a)));
+const CLUB = G.take(...U(480, 62), 98, 80, E), BIG = G.take(...U(424, -124), 108, 84, E); // the one big site, for a mall or a stadium
+// lots for rentals. The first three are built on day one
+const RENT = [['hill', [92, -150]], ['rope', [-120, 26]], ['kite', [560, -110]], ['north', [-88, -170]], ['linden', [-290, -134]], ['quarry', [150, 12]], ['net', [-262, 40]], ['ferry', [520, 152]]].map(([n, p]) => G.on(n, p, 46, 34, { gap: .8, reach: 70 }));
+const at = { club: CLUB };
+at.hall = G.take(...U(0, -124), 42, 32, E);
+at.aquarium = G.take(...U(262, 236), 46, 32, E);
+at.exchange = G.on('hill', [60, -110], 21, 19); at.bank = G.on('park', [150, -168], 42, 32, { reach: 90 }); at.auction = G.on('quarry', [214, 50], 42, 32, { reach: 80 }); at.deals = G.on('rope', [-60, 0], 26, 15);
+at.home = G.on('orchard', [-344, -160], 27, 16); at.church = G.on('chapel', [-196, 70], 18, 34, { reach: 90 }); at.hq = G.on('west', [-218, -70], 42, 33, { reach: 90 });
+at.school = G.on('linden', [-196, -138], 34, 32, { reach: 120 }); at.library = G.on('park', [226, -160], 34, 32, { reach: 120 }); at.wing = G.on('mill', [-256, 0], 34, 32, { reach: 80 }); at.gas = G.on('airport', [-120, -246], 24, 17, { reach: 60 });
+const TALL = [['hill', [84, -140], 'office', 21, 19], ['north', [-46, -110], 'office', 21, 19], ['quarry', [84, -4], 'office', 21, 19], ['rope', [-40, -20], 'officeFloor', 22, 18], ['park', [262, -130], 'officeFloor', 23, 19], ['airport', [250, -246], 'flats', 23, 18], ['linden', [-140, -160], 'flats', 23, 18], ['mall', [492, -60], 'flats', 23, 18]].map(([n, p, id, w, d]) => [...G.on(n, p, w, d, { reach: 70 }), id]);
+const lane = (r, side) => ({ d: r.d, len: r.len, at: (u, o) => r.at(u, o + side * (r.w / 2 + 2.4)) }), big = N.all.filter(r => r.name !== 'ring' && r.len > 150 && r.w > 9);
+const plan = { lots, hq: at.hq, view: [[...U(-60, -210)], [...U(0, -40)], [...U(20, 90)]], roads: big.map(r => r.lane), walks: big.flatMap(r => [lane(r, 1), lane(r, -1)]), rentals: RENT, big: BIG };
+const tag = (p, h) => [p[0], p[1], h];
 export const city = {
   order: [0, 1, 2], styles: [['starter', 'modern', 'city'], ['city', 'modern', 'old', 'starter'], ['resort', 'old', 'resort', 'modern']], plan,
-  open: [16, 46, 250], lim: { x: [-250, 260], z: [-190, 262] },
-  spots: () => ({ bank: [212, -81, 27], club: [-254, 92, 22], hall: [2, -80, 44], exchange: [260, -80, 53], auction: [57, 28, 24], deals: [89, 30, 17], home: [-220, -64, 19] }),
-  gifts: () => ({ school: [210, -23, 0], library: [250, -23, 0], wing: [192, 34, 0] }),
+  open: [...U(-10, 20), 330], lim: { u: [-470, 520], v: [-330, 300] }, far: [1240, 640],
+  spots: () => ({ bank: tag(at.bank, 27), club: tag(at.club, 22), hall: tag(at.hall, 44), exchange: tag(at.exchange, 53), auction: tag(at.auction, 24), deals: tag(at.deals, 17), home: tag(at.home, 19), aquarium: tag(at.aquarium, 21), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? [27, 16, 27][i] : 6)])) }),
+  gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
-// the shore, clockwise from the far right. Corners are square, like a quay
-const SHORE = [[900, -900], [900, -260], [312, -260], [312, 12], [236, 12], [236, 196], [100, 196], [100, 58], [34, 58], [34, 208], [-111, 208], [-111, 24], [-900, 24], [-900, -900]], REST = [[84, 232], [172, 232], [172, 293], [84, 293]], ISLE = [[-900, 48], [-137, 48], [-137, 158], [-320, 158], [-320, 196], [-900, 196]];
+
+// ---------- what kind of buildings stand where ----------
+const PASTEL = { walls: ['#f2d9a8', '#e8a87c', '#f3e7cf', '#d9775f', '#9fc4c0', '#f0c9b8', '#c9d8b6', '#e6b85c'], trims: ['#ffffff', '#fff6e2'], roofs: ['#b5533a', '#a5533a', '#8c4a3a'], pitch: .85, shop: .55 }, SUBURB = { walls: ['#f3ead6', '#e8dcc4', '#c98f6b', '#b9c9c9', '#efe0c0', '#d8b7a0'], roofs: ['#8c4a3a', '#5a4a44', '#6b737b', '#a5533a', '#4f6b66'], pitch: 1, shop: 0 }, CITYLOOK = { ...TOWN, pitch: .12, shop: .8, garden: .5 };
+const zone = (u, v, s, e) => { // e: which side of the street. The sea side of the coast road stays open, so every hotel there keeps its view
+  if (u < -650 || u > 650 || s.name === 'ring' || s.name === 'coast' && (e > 0 || u > 205) || s.name === 'quarry' && v > 128) return null;
+  if (u > 340) return s.name === 'east' ? { tall: 3, wide: 13, deep: 12 } : { tall: 2, look: SUBURB, wide: 11, deep: 10, space: 5, set: 3 };
+  if (s.d === 0 && s.name !== 'airport' || u < -350) return { tall: 2, look: SUBURB, wide: 11, deep: 10, space: 5.5, set: 3.5 };
+  if (s.name === 'airport') return { tall: 3, wide: 15, deep: 12, space: 1.5 };
+  if (v > -45 && u < -30) return { tall: 3, look: PASTEL, wide: 9.5, deep: 10, rows: 2, yard: 4 };
+  const c = Math.hypot(u, v + 60); if (s.name === 'avenue' || c < 85) return { tall: 7, look: CITYLOOK, wide: 15, deep: 14 }; return c < 175 ? { tall: 5, look: CITYLOOK, wide: 14, deep: 13, rows: 2, yard: 5 } : { tall: 4, wide: 13, deep: 12, rows: 2, yard: 6 };
+};
 
 function build({ town, scene, slab, bag, calm }) {
-  const B = bag(120), rnd = random(41), kept = {}, put = (id, x, z, ry = 0, y = .15, s = 1) => B.add(kept[id] = kept[id] || make(id), x, z, ry, y, s);
-  const sea = slab(2600, 2600, 0, 0, '#2f93b5', -2.6, .3), shoal = [...islands(town, [SHORE, ISLE]), ...islands(town, [REST], { road: '#d3c8b2' })]; lay(town, round(grow(REST, -1.4), 8), .09, '#9dbb6c'); // the last one is for the landmark, see landmarks.js
-  for (const p of [[[-900, -900], [900, -900], [900, -262], [312, -262], [312, -172], [-312, -172], [-312, 24], [-900, 24]], [[-900, 48], [-312, 48], [-312, 158], [-320, 158], [-320, 196], [-900, 196]]]) lay(town, p, .07, '#86b566');
-  const curb = blocksOf(town, BLOCKS); paint(town, BLOCKS, STREETS);
-  // the beaches at the end of town, and the promenades behind them
-  lay(town, rect([-109, 182, 32, 190]), .1, '#e6d9bf'); lay(town, rect([-109, 190, 32, 206]), .09, '#efdfb4'); lay(town, rect([112, 170, 234, 194]), .09, '#efdfb4'); lay(town, rect([222, 14, 234, 194]), .085, '#efdfb4'); lay(town, rect([112, 166, 222, 171]), .11, '#e6d9bf');
-  // quays with railings along the basin and the canal
-  B.kit(k => { rail(k, 33.2, 66, 33.2, 180); rail(k, 100.8, 66, 100.8, 164); rail(k, 42, 57.2, 92, 57.2); rail(k, -110.2, 32, -110.2, 92); rail(k, -110.2, 114, -110.2, 180); rail(k, -137.8, 58, -137.8, 92); rail(k, -137.8, 114, -137.8, 150); rail(k, -300, 23.2, -210, 23.2); rail(k, -190, 23.2, -120, 23.2); rail(k, -300, 48.8, -210, 48.8); rail(k, -190, 48.8, -146, 48.8); }, 0, 0, 0, 0);
-  B.kit(bridge(32, 13), -124, 103, 0, 0); B.kit(bridge(30, 13), -200, 36, Q, 0);
-  // ---------- public buildings ----------
-  put('cityHall', 2, -80); put('bank', 212, -81); put('office', 260, -80); put('auction', 57, 28); put('shops', 89, 30, 0, .15, .8); put('ballpark', -256, 99); put('gas', 104, -140); put('flats', 146, -146); put('townhouses', -220, -64);
-  // ---------- fill the rest of each block ----------
-  const rows = (x0, z0, x1, z1, tall, wide, deep) => homes(B, rnd, [x0, z0, x1, z1], tall, undefined, { wide, deep });
-  rows(-304, -164, -259, -124, 3); rows(-304, -100, -241, 9, 3); rows(-240, -100, -198, -78, 3); rows(-240, -50, -198, 9, 4, 14, 13); rows(-135, -100, -45, -91, 2, 12, 8);
-  rows(-197, -12, -152, 9, 4, 12, 13); rows(-97, 26, -88, 110, 3, 9, 10); rows(187, -164, 298, -124, 3, 15, 13); rows(122, -164, 170, -152, 2); rows(272, -43, 296, -3, 6, 12, 12); rows(284, -100, 297, -60, 5, 13, 12);
-  rows(172, 54, 220, 98, 3, 12, 12); rows(210, 16, 221, 50, 3, 11, 11); rows(-23 + 2, 13, 19, 19, 1, 12, 5);
-  // trees and lamps along the streets
-  const line = (...a) => along(put, ...a);
-  line(-33, -98, -33, 108, 'tree', 14, .1, .78); B.kit(k => { for (const [a, b] of [[-96, -52], [-28, 6], [32, 108]]) k.box(3, .3, b - a, -33, 0, (a + b) / 2, '#d8d0c1').box(2.4, .15, b - a - .6, -33, .3, (a + b) / 2, '#5fae52'); }, 0, 0, 0, 0);
-  line(-98, 186.5, 30, 186.5, 'palm', 12, .1); line(116, 168.6, 220, 168.6, 'palm', 13, .1); line(29.8, 60, 29.8, 176, 'lamp', 19, .05); line(104, 60, 104, 160, 'lamp', 19, .05); line(-108, 32, -108, 176, 'lamp', 20, .05); line(-21.4, -56, 70, -56 - 3.4, 'lamp', 23); line(86, -59.6, 296, -59.6, 'lamp', 26); line(-240, -123.6, 296, -123.6, 'lamp', 26); line(-20, -2.6, 296, -2.6, 'lamp', 28); line(-96, 167.6, -6, 167.6, 'lamp', 24);
-  put('bench', 25.6, -62.6); put('tree', 21, -94); put('tree', 30, -94); for (const z of [131, 143, 155]) put('tree', 15, z, z, .15, .9); put('bench', 15, 164); put('busstop', -70, -99, 0); put('busstop', 60, 14.6); put('busstop', 130, -99.4);
-  // ---------- the pier, the beach and the big wheel ----------
-  const C = ['#d63d2a', '#1d8f94', '#e9a820', '#2c5d8f'], HUT = ['#e9a3a8', '#8fc7cf', '#f2d48c', '#a9cf9a', '#c9b2dd'], shore = new Kit(); let n = 0;
-  for (let i = 0; i < 17; i++) { const x = -104 + i * 7.6, z = 197 + rnd() * 6; if (Math.abs(x + 48) > 8) shore.parasol(x, z, C[i % 4], .1).lounger(x + 1.7, z + .6, .1).lounger(x - 1.7, z + .6, .1); } for (let i = 0; i < 26; i++) { const e = i > 12, x = e ? 226 + rnd() * 4 : 120 + i * 8, z = e ? 24 + (i - 13) * 12 : 178 + rnd() * 9; shore.parasol(x, z, C[i % 4], .1).lounger(x + 1.5, z + .6, .1); }
-  for (let i = 0; i < 12; i++) shore.at(118 + i * 5.2, .1, 173.4, 0, q => q.box(4, 3, 3.6, 0, 0, 0, HUT[n++ % 5]).box(1.3, 2.1, .1, 0, 0, 1.82, '#ffffff').gable(4.8, 4.4, 1.9, 0, 3, 0, '#ffffff'));
-  shore.box(12, .8, 72, -48, -.1, 240, '#b48a5e').box(54, .8, 36, -48, -.1, 290, '#b48a5e'); for (const x of [-53.8, -42.2]) { shore.box(.16, 1, 66, x, .7, 238, '#ffffff'); for (let i = 0; i < 7; i++) shore.box(.7, 4, .7, x, -4, 212 + i * 10, '#7a5a3a').cyl(.08, .1, 3, x, .7, 212 + i * 10, '#2c363d', 6).lamp(.34, x, 3.9, 212 + i * 10); } for (let i = 0; i < 6; i++) for (const z of [274, 306]) shore.box(.7, 4, .7, -72 + i * 9.6, -4, z, '#7a5a3a'); for (const [x, z, c] of [[-70, 278, 0], [-60, 278, 1], [-36, 278, 2], [-26, 278, 3]]) shore.box(7, 3.4, 5, x, .7, z, '#fff6e2').hip(8.4, 6.4, 2, 2, x, 4.1, z, C[c]);
-  B.add(shore.done('shore'), 0, 0, 0, 0);
-  B.kit(k => { for (let i = 0; i < 34; i++) { const t = i * 2.4; k.ball(2 + (i % 4) * .9, Math.sin(t) * (8 + i * .55), -1.2, Math.cos(t) * (8 + i * .55), i % 2 ? '#8b918d' : '#a3a8a2', 0); } k.cyl(9, 11, 2, 0, -.6, 0, '#8fae6a', 20).cyl(4.8, 5.2, 1.4, 0, 1.4, 0, '#c9c1b0', 20); ['#ffffff', '#d63d2a', '#ffffff', '#d63d2a'].forEach((c, i) => k.cyl(3.6 - i * .4, 4 - i * .4, 6, 0, 2.8 + i * 6, 0, c, 20)); k.cyl(3.4, 3.4, .5, 0, 26.8, 0, '#2c363d', 20).cyl(1.7, 1.7, 3, 0, 27.3, 0, '#dff0f5', 14).lamp(1.2, 0, 28.8, 0).cone(2.5, 2.2, 0, 30.3, 0, '#d63d2a', 16).box(8, 4, 6, 9, 1.2, -4, '#ffffff').hip(9, 7, 2.6, 3, 9, 5.2, -4, '#d63d2a'); }, 232, 214, 0, -1);
-  // ---------- boats in the basin ----------
-  const hull = (k, x, z, ry, c, sail) => k.at(x, -1.2, z, ry, q => { q.slab([[-3.6, 1.1], [4, 1.3], [2.9, 0], [-3.2, 0]], 2.2, 0, 0, 0, c, .08).box(2.4, .8, 1.4, -1.2, 1.1, 0, '#fff6e2'); if (sail) q.cyl(.07, .08, 8, .4, 1.1, 0, '#efe6d3', 6).box(3, .3, .3, -1.2, 2.4, 0, sail); });
-  B.kit(k => { for (const [z, x0, len] of [[78, 34, 44], [104, 34, 34], [130, 34, 44]]) { k.box(len, .5, 2.6, x0 + len / 2, -1.2, z, '#c9a676'); for (let i = 0; i < Math.floor((len - 4) / 6); i++) for (const e of [-1, 1]) { k.box(.4, .4, 6, x0 + 7 + i * 6, -1.2, z + e * 4, '#c9a676'); if ((i * 7 + z + e) % 6) hull(k, x0 + 10 + i * 6, z + e * 5.4, e * Q, ['#ffffff', '#24415c', '#c4452f', '#1d8f94', '#f3ead6'][(i * 3 + z + e + 5) % 5], C[(i + (e > 0 ? 1 : 0)) % 4]); } } hull(k, -124, 70, Q, '#c4452f', '#f2d48c'); hull(k, -124, 86, Q, '#ffffff'); hull(k, -124, 134, Q, '#24415c', '#e9a3a8'); hull(k, -250, 36, 0, '#1d8f94'); hull(k, -168, 36, 0, '#ffffff', '#c4452f'); }, 0, 0, 0, -.9);
-  // a ferry at the end of the basin
-  B.kit(k => k.at(88, -2, 172, Q, q => q.slab([[-17, 2.4], [18, 2.8], [14, 0], [-16, 0]], 9, 0, 0, 0, '#24415c', .1).box(26, 3, 7.6, -2, 2.4, 0, '#ffffff').box(18, 2.6, 6.4, -3, 5.4, 0, '#ffffff').box(5, 2.2, 5, 5, 8, 0, '#ffffff').cyl(1.2, 1.4, 4, -5, 8, 0, '#d63d2a', 12).box(24, .7, 7.8, -2, 3.7, 0, '#33424b').box(16, .7, 6.6, -3, 6.6, 0, '#33424b')), 0, 0, 0, 0);
-  // ---------- the airfield ----------
-  B.kit(k => { k.box(700, .1, 26, 0, .05, -246, '#4d545c').box(230, .1, 44, -33, .06, -212, '#6b737b'); for (let i = 0; i < 42; i++) k.box(9, .03, .7, -330 + i * 16, .15, -246, '#ffffff'); for (let i = 0; i < 46; i++) for (const e of [-13.6, 13.6]) k.lamp(.3, -340 + i * 15.2, .5, -246 + e); k.box(74, 7, 13, -33, .1, -182, '#f3ead6').box(76, .6, 15, -33, 7, -182, '#1d8f94').box(26, 3, 11, -33, 7.6, -182, '#f3ead6').box(27, .5, 12, -33, 10.6, -182, '#1d8f94'); for (let i = 0; i < 22; i++) k.win(-67 + i * 3.25, 1.6, -175.45, 2.4, 3.6); k.sign('PORT AVALON', 24, 2.6, '#1d8f94', '#fff6e2', -33, 9.3, -176).cyl(2.4, 3, 19, 18, .1, -184, '#f3ead6', 14).cyl(5, 3.6, 4, 18, 19, -184, '#33424b', 14).cyl(5.4, 5.4, .7, 18, 23, -184, '#d63d2a', 14); }, 0, 0, 0, 0);
-  const jet = c => { const k = new Kit(), g = new T.CylinderGeometry(1.7, 1.7, 17, 14).rotateZ(Math.PI / 2); k.add(g, 0, 3, 0, '#ffffff').add(new T.SphereGeometry(1.7, 14, 10).scale(1.7, 1, 1), 8.5, 3, 0, '#ffffff').add(new T.ConeGeometry(1.7, 6, 14).rotateZ(Math.PI / 2), -11.4, 3, 0, c); for (const e of [-1, 1]) k.at(0, 0, 0, 0, q => { const w = new T.BufferGeometry(), v = [[2.5, 0, 0], [-2.5, 0, 0], [-4.6, .6, 11], [-2.6, .6, 11]].map(([x, y, z]) => [x, y, z * e]), up = e > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], all = [...up, ...up.slice().reverse()]; w.setAttribute('position', new T.Float32BufferAttribute(all.flatMap(i => v[i]), 3)); w.computeVertexNormals(); q.add(w, 0, 2.4, 0, '#dfe6ea').box(3, 1.2, 1.2, -.6, 1.2, e * 4.4, '#8b969e').box(2.2, .2, 4, -12, 3.6, e * 2.2, '#dfe6ea'); }); return k.slab([[-13.6, 0], [-9.4, 0], [-12.4, 5.4], [-14.4, 5.4]], .4, 0, 4, 0, c).box(3, .5, 2.5, 7.9, 3.5, 0, '#33424b').done('jet'); };
-  B.add(jet('#d63d2a'), -112, -210, 0, .1); B.add(jet('#1d8f94'), -60, -210, 0, .1); B.add(jet('#e9a820'), 4, -210, 0, .1);
-  for (const [cx, cz, m, s] of [[-360, -120, 26, 40], [-370, 0, 24, 34], [-370, 110, 26, 40], [-200, -300, 26, 44], [-40, -310, 26, 44], [130, -300, 26, 44], [280, -290, 20, 36], [-400, -240, 30, 50], [200, -200, 14, 18], [250, -206, 12, 16], [-220, -200, 14, 20], [-280, -204, 12, 18]]) for (let i = 0; i < m; i++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * s; put(i % 3 ? 'tree' : 'pine', cx + Math.cos(a) * d, cz + Math.sin(a) * d * .7, a, .05, .9 + rnd() * .5); }
-  B.done();
+  const B = bag(120), rnd = random(41), kept = {}, put = (id, x, z, ry = 0, y = .02, s = 1) => B.add(kept[id] = kept[id] || make(id), x, z, ry, y, s), uv = (id, u, v, ry = E, y, s) => put(id, ...U(u, v), ry, y, s), page = f => B.kit(f, 0, 0, E, 0); // page(): x is u and z is v
+  const taken = G.taken.length;
+  const sea = slab(3600, 3600, 0, 0, '#2f93b5', -2.6, .3), shoal = [];
+  for (const l of LAND) { wall(town, l, -2.6, -.05, '#b9ad98'); lay2(town, l, -.05, '#86b566'); }
+  // pale shallows: a wide strip along the shore, seen through the water
+  const pale = (pts, w) => { const P = winding(0, pts); const g = track(P, w); shoal.push(lay3(town, g)); };
+  pale([...curve([[1700, 240], [900, 246], [700, 232], [560, 222], [470, 230], [400, 222], [352, 212], [322, 216]], 20), ...QUAY.filter((_, i) => i % 3 === 0), ...BEACH.filter((_, i) => i % 2 === 0)], 26);
+  // fields out of town, and the little island for the landmark
+  for (const [u, v, w, d, a, c] of [[-590, -300, 120, 60, .16, '#c9c26a'], [-470, -330, 96, 56, .1, '#a8bf5c'], [-640, -110, 90, 46, -.1, '#d8c87a'], [560, -300, 110, 64, -.14, '#c9c26a'], [450, -330, 86, 60, -.1, '#a8bf5c'], [660, 60, 80, 70, .1, '#d8c87a']]) { const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => U(u + i * w / 2 * Math.cos(a) + j * d / 2 * Math.sin(a), v - i * w / 2 * Math.sin(a) + j * d / 2 * Math.cos(a))); lay2(town, s, -.045, c); B.kit(k => { for (let i = 1; i < d / 5; i++) k.box(w - 4, .3, .9, 0, 0, -d / 2 + i * 5, c === '#c9c26a' ? '#b3ab52' : c === '#d8c87a' ? '#c4b262' : '#8fae4a'); }, ...U(u, v), E + a, 0); if (Math.abs(u) < 670) G.take(...U(u, v), w, d, E + a); }
+  { const s = [[-44, -31], [44, -31], [44, 31], [-44, 31]].map(([a, b]) => [ISLE[0] + a, ISLE[1] + b]), e = round(s, 14); wall(town, e, -2.6, .1, '#b9ad98'); lay2(town, e, .02, '#d3c8b2'); lay2(town, round(grow(s, -1.6), 13), .09, '#9dbb6c'); pale(round(grow(s, 1), 14).filter((_, i) => i % 2 === 0).concat([[ISLE[0] - 44, ISLE[1] - 20]]), 14); }
+  // paved ground: the middle of town, the quay and the mall
+  const cut = (name, a, b, o = 0) => { const r = N.roads[name], u0 = N.near(r, ...U(...a))[1], u1 = N.near(r, ...U(...b))[1], n = Math.max(1, Math.round(Math.abs(u1 - u0) / 8)); return Array.from({ length: n + 1 }, (_, i) => r.at(u0 + (u1 - u0) * i / n, o).slice(0, 2)); };
+  const PAVE = '#cfc6b4'; lay2(town, [...cut('west', [-162, -72], [-27, -55]), ...cut('east', [27, -55], [270, -60]), U(262, 10), ...cut('quarry', [238, 78], [226, 160]), ...cut('coast', [222, 160], [-226, 146]), ...cut('chapel', [-226, 146], [-162, -72])], -.03, PAVE); lay2(town, [...cut('north', [-19, -74], [-122, -250]), ...cut('airport', [-122, -250], [132, -242]), ...cut('hill', [132, -242], [19, -74])], -.03, PAVE);
+  lay2(town, [...cut('coast', [-206, 134], [228, 170]), ...QUAY.filter(([x, z]) => V(x, z)[0] < 300)], -.012, '#e2d6bd');
+  const sand = curve([[-196, 146], [-240, 164], [-330, 166], [-430, 142], [-520, 112], [-640, 98], [-900, 96]], 9); lay2(town, [...sand, ...BEACH.filter(([x, z]) => V(x, z)[0] > -900).reverse()], -.02, '#efdfb4');
+  const drawn = drawRoads(town, N);
+  for (const n of ['ring']) { const r = 20.4; lay2(town, Array.from({ length: 40 }, (_, i) => U(Math.sin(i * Math.PI / 20) * r, -55 + Math.cos(i * Math.PI / 20) * r)), .06, '#d8d0c1'); lay2(town, Array.from({ length: 40 }, (_, i) => U(Math.sin(i * Math.PI / 20) * (r - 1), -55 + Math.cos(i * Math.PI / 20) * (r - 1))), .08, '#7fbf5c'); lay2(town, Array.from({ length: 30 }, (_, i) => U(Math.sin(i * Math.PI / 15) * 8, -55 + Math.cos(i * Math.PI / 15) * 8)), .1, '#e4d6b5'); }
+  uv('fountain', 0, -55, E, .1, 1.6); for (let i = 0; i < 9; i++) uv('tree', Math.sin(i * .698) * 14.5, -55 + Math.cos(i * .698) * 14.5, i, .08, .85);
+  // the trees down the middle of the avenue
+  { const r = N.roads.avenue; for (let u = 14; u < r.len - 16; u += 5) { const [x, z, t] = r.at(u, 0); B.kit(k => k.box(5.1, .3, 3.4, 0, 0, 0, '#d8d0c1').box(5.1, .1, 2.6, 0, .3, 0, '#5fae52'), x, z, t, 0); if (Math.round(u / 5) % 2) put('tree', x, z, u, .3, .85); } }
+  // bridges, one wherever a street crosses the river
+  for (const r of N.all) { let a = null; for (let u = 0; u <= r.len; u += 1.5) { const p = r.at(u, 0), wet = !LAND.some(l => inside(l, p[0], p[1])); if (wet && a === null) a = u; if (!wet && a !== null) { const [x, z, t] = r.at((a + u) / 2, 0); B.kit(bridge(u - a + 9, r.w + 7.4), x, z, t, -.34); a = null; } } }
 
-  // ---------- things that move: the big wheel, boats and a plane ----------
-  const group = new T.Group(); scene.add(group); const wx = -48, wz = 293, wr = 0, wheel = new T.Group(), spokes = new Kit(), base = new Kit(), H = 23;
+  // ---------- public buildings ----------
+  put('cityHall', ...at.hall); put('bank', ...at.bank); put('office', ...at.exchange); put('auction', ...at.auction); put('shops', ...at.deals); put('ballpark', ...at.club); put('gas', ...at.gas); put('townhouses', ...at.home);
+  for (const p of TALL) put(p[3], ...p.slice(0, 3)); B.kit(church, ...at.church, 0); B.kit(aquarium, ...at.aquarium, .02);
+  const pad = (p, w, d, c) => B.kit(k => k.box(w, .1, d, 0, -.06, 0, c), ...p, 0); pad(at.bank, 43, 33, '#d8d0c1'); pad(at.church, 22, 36, '#cfc6b4'); pad(at.club, 100, 82, '#cfc6b4'); pad(at.aquarium, 50, 36, '#e2d6bd');
+  // lots for rentals: three are built, the others wait behind a low fence. And the big site
+  const plot = (p, w, d, c, post, name) => B.kit(k => { k.box(w, .12, d, 0, 0, 0, c); for (const z of [-d / 2 + .4, d / 2 - .4]) { k.box(w, .14, .14, 0, .9, z, post); for (let i = 0; i <= Math.round(w / 5); i++) k.box(.3, 1.2, .3, -w / 2 + .3 + i * (w - .6) / Math.round(w / 5), 0, z, post); } for (const x of [-w / 2 + .4, w / 2 - .4]) { k.box(.14, .14, d, x, .9, 0, post); for (let i = 0; i <= Math.round(d / 5); i++) k.box(.3, 1.2, .3, x, 0, -d / 2 + .3 + i * (d - .6) / Math.round(d / 5), post); } for (let i = 0; i < w * d / 130; i++) k.bush((rnd() - .5) * (w - 6), (rnd() - .5) * (d - 6), .4 + rnd() * .5, .1); k.box(.4, 4, .4, -4, 0, d / 2 - 3, '#5b3a24').box(.4, 4, .4, 4, 0, d / 2 - 3, '#5b3a24').box(11, 3.4, .3, 0, 2.4, d / 2 - 3, '#ffffff').sign(name, 10.4, 2.8, '#24568a', '#ffffff', 0, 4.1, d / 2 - 2.8); }, ...p, .03);
+  RENT.slice(3).forEach(p => plot(p, 46, 34, '#d3b98a', '#5b7f96', 'TO BUILD')); plot(BIG, 108, 84, '#d3b98a', '#5b7f96', 'BIG SITE');
+  { const near = (p, id, a, b, s = 1) => { const [x, z, ry] = p; put(id, x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry), ry, .1, s); }; for (const p of RENT.slice(0, 3)) pad(p, 46, 34, '#8fc26b'); near(RENT[0], 'flats', -10.5, -5); near(RENT[0], 'flats', 12, -5); near(RENT[1], 'townhouses', -9, -5, 1); near(RENT[1], 'officeShop', 13, -5); near(RENT[2], 'officeFloor', -9, -4); near(RENT[2], 'shops', 10, 4, .9); for (const p of RENT.slice(0, 3)) for (const x of [-19, -8, 3, 14, 20]) near(p, 'tree', x, 13.5, .8); }
+
+  // ---------- the airfield: runway along the top of the picture ----------
+  page(k => { k.box(1010, .1, 30, -165, -.03, -420, '#4d545c').box(420, .1, 46, -20, -.04, -368, '#6b737b').box(20, .1, 40, -190, -.035, -396, '#6b737b').box(20, .1, 40, 170, -.035, -396, '#6b737b'); for (let i = 0; i < 55; i++) k.box(9, .03, .7, -660 + i * 18, .08, -420, '#ffffff'); for (let i = 0; i < 56; i++) for (const e of [-15.6, 15.6]) k.lamp(.3, -668 + i * 18, .5, -420 + e);
+    k.box(96, 7, 15, -20, .02, -318, '#f3ead6').box(99, .6, 18, -20, 7, -318, '#1d8f94').box(34, 3.6, 12, -20, 7.6, -318, '#f3ead6').box(36, .5, 14, -20, 11.2, -318, '#1d8f94'); for (let i = 0; i < 28; i++) k.win(-65.5 + i * 3.37, 1.6, -310.45, 2.4, 3.8); k.sign('PORT AVALON', 26, 2.8, '#1d8f94', '#fff6e2', -20, 9.6, -311.9).cyl(2.4, 3, 23, 46, 0, -322, '#f3ead6', 14).cyl(5, 3.6, 4, 46, 23, -322, '#33424b', 14).cyl(5.4, 5.4, .7, 46, 27, -322, '#d63d2a', 14); for (const u of [-52, -20, 12]) k.box(3.4, 3, 12, u, 3, -331, '#c9cfd1');
+    k.box(96, .08, 34, -20, -.035, -283, '#6b737b'); for (let i = 0; i < 28; i++) for (const v of [-292, -276]) k.box(.2, .03, 5, -64 + i * 3.3, .05, v, '#ffffff'); });
+  G.take(...U(-20, -283), 98, 36, E); for (let i = 0; i < 24; i++) if (i % 5 && i % 7) uv('sedan', -62.3 + i * 3.3, i % 2 ? -292 : -276, -E, .05, .8);
+  const jet = c => { const k = new Kit(), g = new T.CylinderGeometry(1.7, 1.7, 17, 14).rotateZ(Math.PI / 2); k.add(g, 0, 3, 0, '#ffffff').add(new T.SphereGeometry(1.7, 14, 10).scale(1.7, 1, 1), 8.5, 3, 0, '#ffffff').add(new T.ConeGeometry(1.7, 6, 14).rotateZ(Math.PI / 2), -11.4, 3, 0, c); for (const e of [-1, 1]) k.at(0, 0, 0, 0, q => { const w = new T.BufferGeometry(), v = [[2.5, 0, 0], [-2.5, 0, 0], [-4.6, .6, 11], [-2.6, .6, 11]].map(([x, y, z]) => [x, y, z * e]), up = e > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2], all = [...up, ...up.slice().reverse()]; w.setAttribute('position', new T.Float32BufferAttribute(all.flatMap(i => v[i]), 3)); w.computeVertexNormals(); q.add(w, 0, 2.4, 0, '#dfe6ea').box(3, 1.2, 1.2, -.6, 1.2, e * 4.4, '#8b969e').box(2.2, .2, 4, -12, 3.6, e * 2.2, '#dfe6ea'); }); return k.slab([[-13.6, 0], [-9.4, 0], [-12.4, 5.4], [-14.4, 5.4]], .4, 0, 4, 0, c).box(3, .5, 2.5, 7.9, 3.5, 0, '#33424b').done('jet'); };
+  for (const [u, c] of [[-52, '#d63d2a'], [-14, '#1d8f94'], [30, '#e9a820'], [-120, '#24568a']]) B.add(jet(c), ...U(u, -356), E + Q, .05);
+
+  // ---------- ordinary buildings, each facing its own street ----------
+  fronts(B, rnd, N, G, zone, 2);
+
+  // ---------- trees and lamps ----------
+  const seaside = (x, z, v) => { const c = N.roads.coast, [, at_] = N.near(c, x, z), p = c.at(at_, 0); return v > V(p[0], p[1])[1]; }, lamps = [], trees = [], ok = (x, z, w = 1.6) => G.free(x, z, w, w, 0, { road: .8, dry: 1 });
+  for (const r of N.all) if (r.name !== 'ring') for (const e of [-1, 1]) for (let u = 9, i = e > 0 ? 1 : 0; u < r.len - 6; u += 11, i++) { const [x, z, t] = r.at(u, e * (r.w / 2 + 1.5)), [U0, V0] = V(x, z); if (Math.abs(U0) > 660 || N.clear(x, z) < 1.2 || !LAND.some(l => inside(l, x, z))) continue; if (r.w > 9 && i % 2 === 0) { put('lamp', x, z, t, .02); lamps.push([x, z, 9, '#ffc873']); } else if (N.clear(x, z) > 1.3 && (r.d !== 2 || r.name !== 'coast')) trees.push([x, .02, z, .72 + rnd() * .15, u]); }
+  for (let u = 4, r = N.roads.coast; u < r.len - 14; u += 9) { const [x, z] = r.at(u, r.w / 2 + 6.4); if (Math.abs(V(x, z)[0]) < 660 && ok(x, z)) put('palm', x, z, u, 0, .95); }
+  for (let i = 0; i < 1500; i++) { const u = -660 + rnd() * 1320, v = -320 + rnd() * 520, [x, z] = U(u, v), town_ = Math.hypot(u, (v + 40) * 1.3) < 190; if (N.clear(x, z) < WALKS || u < 232 && seaside(x, z, v) || town_ && rnd() < .3 || !G.free(x, z, 3.4, 3.4, 0, { dry: 3 }) || v > 90 && inside(CITY, x, z) && u < -210 || v > 118 && u > -215 && u < 300 || Math.abs(u + 20) < 130 && v < -262 || v < -330) continue; trees.push([x, 0, z, .75 + rnd() * .5, rnd() * 6]); G.take(x, z, 2.6, 2.6); }
+  for (const [u, v] of [[196, 190], [204, 206], [200, 226], [212, 244], [226, 256], [284, 214], [292, 230], [272, 208], [256, 206], [214, 222]]) { const [x, z] = U(u, v); if (ok(x, z)) put('palm', x, z, u, 0, 1.1); }
+  const WOODS = [[-560, -300, 60, 60], [-420, -490, 60, 110], [-150, -500, 60, 120], [150, -500, 60, 120], [520, -330, 60, 70], [640, -480, 50, 110], [-700, -20, 40, 50], [-700, -440, 50, 100], [700, 60, 40, 60], [240, -330, 24, 34], [-300, -320, 24, 40]]; for (const [cu, cv, n, s] of WOODS) for (let i = 0; i < n * 2.2; i++) { const a = rnd() * 6.28, d = Math.sqrt(rnd()) * s, u = cu + Math.cos(a) * d * 1.5, v = cv + Math.sin(a) * d * .8, [x, z] = U(u, v); if (Math.abs(v + 420) < 24 || Math.abs(v + 368) < 30 && u > -250 && u < 210 || !G.free(x, z, 4, 4, 0, { dry: 3 })) continue; trees.push([x, 0, z, 1 + rnd() * .6, rnd() * 6]); }
+  const LEAF = [tree(['#4f9a4a', '#5fae52', '#3f8a4d']), tree(['#6aa84a', '#7dbb58', '#5a9a44']), fir()]; LEAF.forEach((g, n) => spread(town, g, trees.filter((_, i) => (i % 9 === 8 ? 2 : i % 9 % 3 === 1 ? 1 : 0) === n).map(([x, y, z, s, a]) => [x, y, z, s * 1.05, Math.round(a * 2) % 4 * Q]), { cell: 220 }));
+  // ---------- the harbor: moles, a lighthouse, moorings ----------
+  const mole = (pts, w) => { const l = curve(pts, 6), P = winding(0, l), a = [], b = []; for (let i = 0; i <= 40; i++) { const u = P.len * i / 40; a.push(P.at(u, -w / 2).slice(0, 2)); b.unshift(P.at(u, w / 2).slice(0, 2)); } const s = [...a, ...b]; wall(town, s, -2.6, .4, '#a89d88'); lay2(town, s, .4, '#d3c8b2'); const rocks = new Kit(); for (let u = 0; u < P.len; u += 2.6) for (const e of [-1, 1]) { const [x, z] = P.at(u, e * (w / 2 + .6 + rnd())); rocks.ball(1.2 + rnd() * .9, x, -2.2, z, ['#8f897c', '#a39c8d', '#7d776b'][u % 3 | 0], 0); } B.add(rocks.done('rocks'), 0, 0, 0, 0); return P; };
+  const MW = mole([[-206, 196], [-206, 250], [-172, 296], [-112, 318]], 9), ME = mole([[250, 262], [226, 306], [172, 330], [108, 334]], 9);
+  B.kit(lighthouse, ...U(-112, 318), E, .4); B.kit(k => k.cyl(1.4, 1.8, 6, 0, 0, 0, '#2f8a5c', 10).cyl(1.9, 1.9, .4, 0, 6, 0, '#ffffff', 10).lamp(.8, 0, 7.2, 0), ...U(108, 334), E, .4); lamps.push([...U(108, 334), 9, '#8dffb0']);
+  const C = ['#d63d2a', '#1d8f94', '#e9a820', '#2c5d8f'];
+  const hull = (k, x, z, ry, c, sail) => k.at(x, -1.2, z, ry, q => { q.slab([[-3.6, 1.1], [4, 1.3], [2.9, 0], [-3.2, 0]], 2.2, 0, 0, 0, c, .08).box(2.4, .8, 1.4, -1.2, 1.1, 0, '#fff6e2'); if (sail) q.cyl(.07, .08, 8, .4, 1.1, 0, '#efe6d3', 6).box(3, .3, .3, -1.2, 2.4, 0, sail); });
+  page(k => { for (const [u, v0, l] of [[-168, 166, 66], [-136, 148, 92], [-104, 130, 104], [-72, 126, 86]]) { k.box(2.6, .5, l, u, -1.2, v0 + l / 2, '#c9a676'); for (let i = 0; i < Math.floor((l - 8) / 6.4); i++) for (const e of [-1, 1]) { const v = v0 + 10 + i * 6.4; k.box(6, .4, .4, u + e * 4, -1.2, v, '#c9a676'); if ((i * 7 + Math.abs(u) + e) % 6) hull(k, u + e * 6, v + 2.6, e > 0 ? 0 : Math.PI, ['#ffffff', '#24415c', '#c4452f', '#1d8f94', '#f3ead6'][(i * 3 + Math.abs(u) + e) % 5], C[(i + (e > 0 ? 1 : 0)) % 4]); } }
+    hull(k, 60, 134, 0, '#1d8f94'); hull(k, 78, 134, 0, '#c4452f', '#f2d48c'); hull(k, 98, 134, .3, '#ffffff'); hull(k, 338, 66, -1.2, '#c4452f'); hull(k, 334, 150, 1.4, '#ffffff', '#e9a3a8'); hull(k, 330, -120, 1.2, '#1d8f94'); });
+  // the ferry at the landing beside the aquarium
+  page(k => k.at(150, -2, 208, -1.05, q => q.slab([[-17, 2.4], [18, 2.8], [14, 0], [-16, 0]], 9, 0, 0, 0, '#24415c', .1).box(26, 3, 7.6, -2, 2.4, 0, '#ffffff').box(18, 2.6, 6.4, -3, 5.4, 0, '#ffffff').box(5, 2.2, 5, 5, 8, 0, '#ffffff').cyl(1.2, 1.4, 4, -5, 8, 0, '#d63d2a', 12).box(24, .7, 7.8, -2, 3.7, 0, '#33424b').box(16, .7, 6.6, -3, 6.6, 0, '#33424b')));
+  // rails along the quay, broken where the moorings and the moles begin
+  { const k = new Kit(); for (let i = 1; i < QUAY.length; i++) { const [a, b] = [QUAY[i - 1], QUAY[i]], [u, v] = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if ([-168, -136, -104, -72].some(m => Math.abs(m - u) < 4 && v < 170) || v > 262 && u > 238 && u < 262) continue; const [x, z] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l = Math.hypot(b[0] - a[0], b[1] - a[1]); k.at(x, 0, z, Math.atan2(a[1] - b[1], b[0] - a[0]), q => q.box(l + .1, .14, .16, 0, 1.1, -.5, '#fff6e2').box(l + .1, .1, .1, 0, .6, -.5, '#fff6e2').box(.24, 1.3, .24, 0, 0, -.5, '#fff6e2')); } B.add(k.done('rails'), 0, 0, 0, 0); }
+  // the fish market, where the avenue meets the water
+  page(k => { const S = ['#d63d2a', '#ffffff', '#1d8f94', '#e9a820', '#2f5d46']; for (let i = 0; i < 9; i++) { const u = -22 + (i % 5) * 14 + (i > 4 ? 7 : 0), v = i > 4 ? 128 : 113; k.box(6.4, 1.1, 3.2, u, 0, v, '#b48a5e').box(6, .5, 2.8, u, 1.1, v, ['#c9d8e0', '#e89a5c', '#8fc26b', '#d9775f'][i % 4]); for (const a of [-3, 3]) for (const b of [-2, 2]) k.box(.2, 3.4, .2, u + a, 0, v + b, '#7a5a3a'); k.gable(7.6, 5.4, 1.5, u, 3.3, v, S[i % 5]); } });
+  { const r = N.roads.coast; for (let u = 40, i = 0; u < r.len - 40; u += 17, i++) { const [x, z, t] = r.at(u, r.w / 2 + 9.5), [U0] = V(x, z); if (Math.abs(U0) > 640 || U0 > 215) continue; if (i % 3 === 1 && Math.abs(U0 - 5) > 60) B.kit(k => k.box(4, 2.9, 3, 0, 0, 0, ['#fff6e2', '#8fc7cf', '#f2d48c'][i % 9 / 3 | 0]).box(5, .3, 4.4, 0, 2.9, .4, C[i % 4]).box(3, 1.2, .1, 0, 1.1, 1.52, '#33424b').parasol(4.4, 1, C[(i + 1) % 4], 0), x, z, t, 0); else put('bench', x, z, t); } }
+  // ---------- the beach, the huts, the pier and the big wheel ----------
+  const HUT = ['#e9a3a8', '#8fc7cf', '#f2d48c', '#a9cf9a', '#c9b2dd'], shore = new Kit(), PU = -404; let n = 0;
+  for (let u = -236; u > -640; u -= 7.4) { const top = sandTop(u); for (const [o, s] of [[16, 1], [27, 0]]) { const U1 = u + rnd() * 3, V1 = top + o + rnd() * 4; if (Math.abs(U1 - PU) < 10 || !inside(CITY, ...U(U1, V1 + 6)) || s === 0 && rnd() < .35) continue; const [x, z] = U(U1, V1); shore.at(x, 0, z, E, q => q.parasol(0, 0, C[n++ % 4], .02).lounger(1.7, .6, .02).lounger(-1.7, .6, .02)); } }
+  for (let i = 0; i < 16; i++) { const u = -262 - i * 6.2, [x, z] = U(u, sandTop(u) + 5.2); shore.at(x, 0, z, E - Math.atan(sandTop(u + 3) - sandTop(u - 3)) / 6, q => q.box(4.6, 3, 3.6, 0, 0, 0, HUT[i % 5]).box(1.3, 2.1, .1, 0, 0, 1.82, '#ffffff').gable(5.2, 4.4, 1.9, 0, 3, 0, '#ffffff')); }
+  B.add(shore.done('shore'), 0, 0, 0, 0);
+  page(k => { k.box(12, .8, 96, PU, -.1, 216, '#b48a5e').box(56, .8, 36, PU, -.1, 280, '#b48a5e'); for (const e of [-5.8, 5.8]) { k.box(.16, 1, 90, PU + e, .7, 214, '#ffffff'); for (let i = 0; i < 9; i++) k.box(.7, 4, .7, PU + e, -4, 174 + i * 10, '#7a5a3a').cyl(.08, .1, 3, PU + e, .7, 174 + i * 10, '#2c363d', 6).lamp(.34, PU + e, 3.9, 174 + i * 10); } for (let i = 0; i < 6; i++) for (const v of [264, 296]) k.box(.7, 4, .7, PU - 24 + i * 9.6, -4, v, '#7a5a3a'); for (const [u, v, c] of [[-22, 270, 0], [-12, 270, 1], [12, 270, 2], [22, 270, 3]]) k.at(PU + u, .7, v, 0, q => q.box(7, 3, 5, 0, 0, 0, '#fff6e2').hip(8.4, 6.4, 2.4, 2, 0, 3, 0, C[c]).box(5, 1.2, .1, 0, 1, 2.55, '#33424b')); k.sign('AVALON PIER', 11, 1.8, '#d63d2a', '#fff6e2', PU, 6.2, 170).box(.6, 6, .6, PU - 5.6, .1, 170, '#1d8f94').box(.6, 6, .6, PU + 5.6, .1, 170, '#1d8f94'); });
+  B.done(); G.taken.length = taken;
+
+  // ---------- things that move: the big wheel, boats and planes ----------
+  const group = new T.Group(); scene.add(group); const wheel = new T.Group(), spokes = new Kit(), base = new Kit(), H = 23, fair = new T.Group(); fair.position.set(...[U(PU, 284)[0], 0, U(PU, 284)[1]]); fair.rotation.y = E; group.add(fair);
   for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12; for (const e of [-1.5, 1.5]) spokes.b.push(...(() => { const k = new Kit(); k.box(.45, 5.4, .45, 0, 17.6, e, '#ffffff'); const g = k.b[0]; g.translate(0, -20.3, 0); g.rotateZ(Math.PI / 2); g.translate(0, 20.3, 0); g.rotateZ(t); return [g]; })()); if (i % 2 === 0) for (const e of [-1.5, 1.5]) { const k = new Kit(); k.box(.28, 20.3, .28, 0, 0, e, '#dfe6ea'); k.b[0].rotateZ(t); spokes.b.push(k.b[0]); } const l = new Kit(); l.lamp(.42, Math.sin(t) * 20.3, Math.cos(t) * 20.3, 1.9); spokes.l.push(...l.l); }
   spokes.add(new T.CylinderGeometry(1.6, 1.6, 4.4, 16).rotateX(Math.PI / 2), 0, 0, 0, '#d63d2a'); wheel.add(spokes.done('wheel')); for (const e of [-3, 3]) for (const x of [-9, 9]) { base.box(1, H + 1, 1, 0, 0, 0, '#1d8f94'); const g = base.b[base.b.length - 1]; g.translate(0, -(H + 1), 0); g.rotateZ(Math.atan2(x, H)); g.translate(0, H + 1.6, e); } base.box(24, .8, 9, 0, .6, 0, '#efe6d3');
-  const stand = base.done('stand'); stand.position.set(wx, .2, wz); group.add(stand); wheel.position.set(wx, H + 1.6, wz); group.add(wheel);
-  const glow = []; for (const [x0, z0, x1, z1, s] of [[-98, 182, 30, 182, 12], [30, 62, 30, 176, 19], [104, 62, 104, 160, 19], [-107, 34, -107, 176, 20], [-20, -61, 296, -61, 25], [-240, -121, 296, -121, 26], [-20, 0, 296, 0, 28], [116, 166, 220, 166, 13]]) { const l = Math.hypot(x1 - x0, z1 - z0); for (let u = s / 2; u < l; u += s) glow.push([x0 + (x1 - x0) * u / l, z0 + (z1 - z0) * u / l, 9, '#ffc873']); } for (let i = 0; i < 7; i++) glow.push([-48, 212 + i * 10, 9, '#ffd08a', 1]); glow.push([wx, wz - 3, 27, '#ff9d6b', 1], [2, -64, 18, '#ffd9a0'], [228, 214, 24, '#fff0c0', 2]); const lights = pools(town, glow, .62);
+  const stand = base.done('stand'); stand.position.y = .2; fair.add(stand); wheel.position.y = H + 1.6; fair.add(wheel);
+  const L = (u, v, r, c, y) => [...U(u, v), r, c, y]; lamps.push(L(0, -55, 16, '#ffd9a0'), L(0, -104, 16, '#ffd9a0'), L(262, 258, 16, '#7fd6e8'), L(PU, 284, 27, '#ff9d6b', 1), L(-112, 318, 16, '#ffe6a6', .6), L(5, 122, 24, '#ffb56b')); for (let i = 0; i < 9; i++) lamps.push(L(PU, 174 + i * 10, 9, '#ffd08a', 1)); const lights = pools(town, lamps, .62);
   const rim = neon(wheel, k => { for (let i = 0; i < 48; i++) { const t = i * Math.PI / 24; for (const e of [-1.8, 1.8]) k.ball(.5, Math.sin(t) * 20.4, Math.cos(t) * 20.4, e, ['#ffd45c', '#ff6b57', '#59d6d6', '#ff8fc0'][i >> 2 & 3], 0); } for (let i = 0; i < 12; i++) for (let j = 1; j < 6; j++) { const t = i * Math.PI / 6; k.ball(.3, Math.sin(t) * j * 3.3, Math.cos(t) * j * 3.3, 1.9, '#fff0c0', 0); } }, 0);
-  const cabs = Array.from({ length: 12 }, (_, i) => { const k = new Kit(); k.cyl(1.5, 1.3, 2, 0, -3, 0, C[i % 4], 10).cyl(1.7, 1.7, .3, 0, -.6, 0, '#ffffff', 10).box(.14, 1.8, .14, 1.2, -1.4, 0, '#ffffff').box(.14, 1.8, .14, -1.2, -1.4, 0, '#ffffff'); const g = k.done('cab'); group.add(g); return g; });
-  const boats = [[-190, 214, 2], [70, 330, -1.6], [250, 292, 1.8], [290, 120, 1.6]].map(([x, z, v], i) => { const k = new Kit(); k.slab([[-6, 1.6], [6.4, 1.9], [4.6, 0], [-5.4, 0]], 3.4, 0, 0, 0, i === 2 ? '#24415c' : '#ffffff', .1).box(4, 1.2, 2.2, -2, 1.7, 0, i === 2 ? '#ffffff' : '#c4452f').cyl(.12, .12, 11, .6, 1.6, 0, '#7a5a3a', 6).slab([[1, 0], [5.4, 0], [1, 9]], .1, 0, 3, 0, '#fff8e8').slab([[.2, 0], [-4.4, 0], [.2, 8]].reverse(), .1, 0, 3, 0, ['#f3ead6', '#e9a820', '#f3ead6', '#d63d2a'][i]); const g = k.done('boat'); g.userData = { v, x, z }; group.add(g); return g; });
-  const plane = jet('#d63d2a'); group.add(plane); let flight = calm ? .06 : .3;
-  return { group, curb, move(clock, dt) {
-    const t = clock * .09; wheel.rotation.z = -t; cabs.forEach((c, i) => { const a = t + i * Math.PI / 6; c.position.set(wx + Math.sin(a) * 20.3, H + 1.6 + Math.cos(a) * 20.3, wz); });
-    for (const b of boats) { const u = b.userData, s = Math.sin(clock * u.v * .02); b.position.set(u.x + s * 46, -3.2 + Math.sin(clock + u.x) * .2, u.z); b.rotation.y = Math.cos(clock * u.v * .02) * u.v > 0 ? 0 : Math.PI; }
-    flight = (flight + dt * .022) % 1; const x = mix(-300, 560, ease(0, 1, flight)), up = Math.max(0, x - 80); plane.position.set(x, .1 + up * .22, -246); plane.rotation.set(0, 0, clamp(up / 60, 0, 1) * .2); plane.visible = flight < .86;
+  const cabs = Array.from({ length: 12 }, (_, i) => { const k = new Kit(); k.cyl(1.5, 1.3, 2, 0, -3, 0, C[i % 4], 10).cyl(1.7, 1.7, .3, 0, -.6, 0, '#ffffff', 10).box(.14, 1.8, .14, 1.2, -1.4, 0, '#ffffff').box(.14, 1.8, .14, -1.2, -1.4, 0, '#ffffff'); const g = k.done('cab'); fair.add(g); return g; });
+  const boats = [[-300, 380, 2], [40, 400, -1.6], [20, 250, 1.4], [440, 300, 1.8], [-520, 260, 1.5]].map(([x, z, v], i) => { const k = new Kit(); k.slab([[-6, 1.6], [6.4, 1.9], [4.6, 0], [-5.4, 0]], 3.4, 0, 0, 0, i === 2 ? '#24415c' : '#ffffff', .1).box(4, 1.2, 2.2, -2, 1.7, 0, i === 2 ? '#ffffff' : '#c4452f').cyl(.12, .12, 11, .6, 1.6, 0, '#7a5a3a', 6).slab([[1, 0], [5.4, 0], [1, 9]], .1, 0, 3, 0, '#fff8e8').slab([[.2, 0], [-4.4, 0], [.2, 8]].reverse(), .1, 0, 3, 0, ['#f3ead6', '#e9a820', '#f3ead6', '#d63d2a', '#1d8f94'][i]); const g = k.done('boat'); g.userData = { v, x, z }; group.add(g); return g; });
+  const plane = jet('#d63d2a'); plane.rotation.order = 'YXZ'; group.add(plane); let flight = calm ? .06 : .3;
+  return { group, curb: drawn.curb, move(clock, dt) {
+    const t = clock * .09; wheel.rotation.z = -t; cabs.forEach((c, i) => { const a = t + i * Math.PI / 6; c.position.set(Math.sin(a) * 20.3, H + 1.6 + Math.cos(a) * 20.3, 0); });
+    for (const b of boats) { const u = b.userData, s = Math.sin(clock * u.v * .02), [x, z] = U(u.x + s * 46, u.z); b.position.set(x, -3.2 + Math.sin(clock + u.x) * .2, z); b.rotation.y = E + (Math.cos(clock * u.v * .02) * u.v > 0 ? 0 : Math.PI); }
+    flight = (flight + dt * .02) % 1; const u = mix(-420, 620, ease(0, 1, flight)), up = Math.max(0, u + 20), [x, z] = U(u, -420); plane.position.set(x, .1 + up * .2, z); plane.rotation.set(0, E, clamp(up / 60, 0, 1) * .2); plane.visible = flight < .86;
   }, mood({ night }) { lights.visible = !!night; rim.power(night ? 1.35 : 0); sea.material.color.set(night ? '#1d4a72' : '#2f93b5'); for (const s of shoal) s.material.color.set(night ? '#27607f' : '#49b3c6'); } };
+}
+const WALKS = 5, sandTop = u => u > -330 ? 165 : u > -430 ? 142 + (u + 430) * .23 : u > -520 ? 112 + (u + 520) * .333 : 98 + (u + 640) * .117;
+// shallow water: a strip along a line, just under the surface
+const track = (P, w) => { const a = [], b = []; const n = Math.ceil(P.len / 9); for (let i = 0; i <= n; i++) { a.push(P.at(P.len * i / n, -w / 2)); b.push(P.at(P.len * i / n, w / 2)); } const p = []; for (let i = 0; i < n; i++) for (const q of [a[i], b[i], b[i + 1], a[i], b[i + 1], a[i + 1]]) p.push(q[0], -2.45, q[1]); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); return g; };
+const lay3 = (town, g) => { const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#49b3c6', roughness: .95, side: T.DoubleSide })); town.add(m); return m; };
+
+// ---------- buildings only this town has ----------
+function lighthouse(k) { k.cyl(5, 5.6, 1.4, 0, 0, 0, '#c9bda6', 16); const c = ['#ffffff', '#d63d2a']; for (let i = 0; i < 5; i++) k.cyl(2.5 - i * .24, 2.74 - i * .24, 4, 0, 1.4 + i * 4, 0, c[i % 2], 16); k.cyl(2.6, 2.2, .7, 0, 21.4, 0, '#2c363d', 16).cyl(1.3, 1.3, 2.4, 0, 22.1, 0, '#6fa3b8', 12).cone(1.9, 1.8, 0, 24.5, 0, '#d63d2a', 14).lamp(1, 0, 23.3, 0).box(5, 3, 4, 5.4, 0, 0, '#ffffff').gable(5.6, 4.6, 1.8, 5.4, 3, 0, '#b5533a').pane(5.4, 1.8, 2.04, 1.4, 1.4); }
+function church(k) { const S = '#d9c9a8', R = '#5a6570'; k.box(11, 8, 22, 1, 0, -5, S).gable(12.4, 23, 6.4, 1, 8, -5, R); k.box(7, 19, 7, 1, 0, 9, S).box(7.8, .8, 7.8, 1, 19, 9, '#f3ead6').taper(7, 7, 15, .2, .2, 1, 19.8, 9, R).finial(1, 34.6, 9); for (const e of [0, Q, -Q]) k.at(1, 0, 9, e, q => q.arch(0, 13, 3.52, 1.8, 2.6)); k.door(1, .2, 12.52, '#6d3f25'); for (const e of [-1, 1]) k.at(1, 0, -5, e * Q, q => { for (let i = 0; i < 5; i++) { q.arch((i - 2) * 4, 2, 5.52, 1.5, 2.8); q.box(.8, 6.6, 1, (i - 2) * 4 + 2, 0, 5.7, '#c7b691'); } }); }
+// the city's own project (#447): a small aquarium, its roof a row of waves
+function aquarium(k) {
+  const W = '#f7f3ea', wave = (w, h, d, x, y, z, c) => k.slab(Array.from({ length: 17 }, (_, i) => [-w / 2 + w * i / 16, h * Math.sin(Math.PI * i / 16) ** .8]).concat([[w / 2 - .7, 0], ...Array.from({ length: 15 }, (_, i) => [w / 2 - .7 - (w - 1.4) * (i + 1) / 16, (h - .9) * Math.sin(Math.PI * (i + 1) / 16) ** .8]), [-w / 2 + .7, 0]]), d, x, y, z, c);
+  k.box(46, .3, 32, 0, 0, 0, '#d8d0c1').box(40, 5, 17, 0, .3, -5, '#2f7f96'); for (let i = 0; i < 13; i++) k.box(.35, 5, .3, -19.4 + i * 3.23, .3, 3.6, W).pane(-17.8 + i * 3.23, 2.8, 3.62, 2.5, 4);
+  for (const [w, h, d, x, z, c] of [[18, 10, 18, -12, -5, '#ffffff'], [20, 14, 19, 3, -5, '#e8f4f6'], [14, 8.4, 18, 16, -5, '#ffffff']]) { wave(w, h, d, x, 5, z, c); k.slab(Array.from({ length: 13 }, (_, i) => [(-w / 2 + .8 + (w - 1.6) * i / 12), (h - 1) * Math.sin(Math.PI * i / 12) ** .8]), d - 1.4, x, 5, z, '#58b4cb'); for (let i = 1; i < 5; i++) k.pane(x - w / 2 + w * i / 5, 5 + h * .3, z + d / 2 - .6, w / 7, h * .36); }
+  k.sign('AQUARIUM', 17, 2.4, '#175d78', '#ffffff', 3, 6.3, 4.8).cyl(6, 6, 1, -14, .3, 10, W, 24).cyl(5.3, 5.3, .1, -14, 1.3, 10, '#3fb3d0', 24); // the seal pool out front
+  k.at(-14, 1.2, 10, .4, q => q.slab([[-.7, 0], [.7, 0], [.5, 3.2], [3.2, 5.6], [.7, 5], [0, 4.4], [-.7, 5], [-3.2, 5.6], [-.5, 3.2]], .7, 0, 0, 0, '#24568a')); // a whale's tail
+  for (const x of [-4, 1, 6]) k.box(.2, 6, .2, x + 4, .3, 13, '#ffffff').box(1.8, 3, .08, x + 5, 3, 13, ['#e9a820', '#d63d2a', '#1d8f94'][(x + 4) / 5]); k.lamp(.4, -5, 4, 13).lamp(.4, 19, 4, 13).tree(20, 12, .9, .3).tree(-21, 13, .8, .3);
 }
