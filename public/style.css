@@ -269,3 +269,11 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 @media(max-width:480px){.admit{display:block}.admit .price{margin-top:12px}}
 .plans button:disabled{background:none;color:var(--ink);opacity:.6}.board .plans button:disabled[aria-pressed=true]{opacity:1;background:none;color:var(--ink)}
 @media(max-width:599px){#subs:has(>:nth-child(6)) button{font-size:12.5px;padding-inline:0}#subs:has(>:nth-child(6)){padding-inline:3px}}
+
+/* The fourth title action still fits a short landscape phone. */
+@media(min-width:560px) and (orientation:landscape) and (max-height:420px){
+  #title .picks{padding-top:6px;padding-bottom:8px}
+  #title button{min-height:44px}
+  #title .go{min-height:52px;padding-top:6px;padding-bottom:6px}
+  #title h1{padding-top:6px}
+}

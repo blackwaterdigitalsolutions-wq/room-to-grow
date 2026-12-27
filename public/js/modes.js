@@ -65,3 +65,32 @@ function modeStart(s, mode, at, funds) {
 }
 // ---------- Tycoon: every screen is open ----------
 for (const k of Object.keys(OPEN)) { const f = OPEN[k]; OPEN[k] = s => s.mode === 'tycoon' || f(s); }
+
+// ---------- one local weekly challenge (#217) ----------
+// Monday 00:00 UTC is the only clock boundary. No time zone, locale or network
+// enters the game seed. The weekly identifier stays fixed throughout a run.
+const WEEKLY_MS = 7 * 864e5, WEEKLY_END = 53, WEEKLY_EPOCH = Date.UTC(1970, 0, 5);
+const WEEKLY_RULES = [
+  { n: 'Tight cash', d: 'Half the usual starting cash.', level: 'normal', funds: 'tight', rivals: 2 },
+  { n: 'Hard times', d: 'Start on Tough difficulty.', level: 'hard', funds: 'usual', rivals: 2 },
+  { n: 'Crowded market', d: 'Face all four rival groups.', level: 'normal', funds: 'usual', rivals: 4 }
+];
+function weeklySpec(now) {
+  const id = Math.floor((now - WEEKLY_EPOCH) / WEEKLY_MS), mod = (a, b) => (a % b + b) % b, rule = WEEKLY_RULES[mod(Math.floor(id / CITY.length) + id, WEEKLY_RULES.length)];
+  return { id, date: new Date(WEEKLY_EPOCH + id * WEEKLY_MS).toISOString().slice(0, 10), seed: 1 + mod(id * 7919 + 31, 0x7ffffffe), city: mod(id, CITY.length), ...rule };
+}
+const weeklyGame = spec => newGame(spec.seed, spec.level, 'starlite', spec.rivals, 'tycoon', spec.city, spec.funds);
+function weeklyTurn(s) {
+  if (s.over || s.week >= WEEKLY_END) return;
+  step(s);
+  if (!s.over && s.week >= WEEKLY_END) { s.over = 'challenge'; s.ev = null; s.report = null; }
+}
+const weeklyScore = s => s.over === 'challenge' && s.week === WEEKLY_END ? Math.max(0, Math.round(stake(s))) : s.over ? 0 : null;
+const weeklyScoreText = (spec, s) => `Inn Charge weekly challenge | ${spec.date} UTC | ${CITY[spec.city].n} | ${spec.n} | Score: $${weeklyScore(s)} | ${s.over === 'challenge' ? '52 weeks completed' : 'Ended early'}`;
+// Saves use their own envelope, never a game slot or sync code.
+const weeklyEnvelope = (spec, s) => JSON.stringify({ id: spec.id, game: s });
+function weeklyLoad(spec, t, read) {
+  try { const x = JSON.parse(t); if (!x || x.id !== spec.id) return null; const s = read(JSON.stringify(x.game));
+    return s && s.mode === 'tycoon' && s.level === spec.level && s.funds === spec.funds && Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKLY_END && (!s.over || ['challenge', 'bust', 'sold', 'fired'].includes(s.over)) && (s.over !== 'challenge' || s.week === WEEKLY_END) && (s.week < WEEKLY_END || !!s.over) ? s : null;
+  } catch (e) { return null; }
+}
