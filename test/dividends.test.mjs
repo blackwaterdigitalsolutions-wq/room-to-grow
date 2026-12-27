@@ -11,8 +11,8 @@ test('private allowance is fixed at the first withdrawal, survives reload and re
 });
 test('even majority owners need a fresh vote for every dividend or salary change; legacy approvals do not work', () => {
   const s = pub(); trust(s, 0); s.board.ok = { out: s.week + 13, pay: s.week + 13 };
-  assert.equal(G.setDividend(s, 1e5), false); assert.equal(G.dividend(s, 1e5), false); assert.equal(G.setPay(s, 2), false); assert.equal(s.divPolicy.regular, 0); assert.match(s.board.log, /1 for, 4 against/);
-  assert.ok(G.boardOk(s, 'buy')); s.week += 13; trust(s, 100); assert.ok(G.setDividend(s, 1e5)); assert.ok(G.setDividend(s, 2e5)); assert.ok(G.setPay(s, 2)); const p = s.pub.sent; assert.ok(G.setDividend(s, 1e5)); assert.ok(s.pub.sent < p); assert.ok(G.setDividend(s, 0)); assert.equal(s.divPolicy.regular, 0);
+  assert.equal(G.setDividend(s, 1e5), false); assert.equal(G.dividend(s, 1e5), false); assert.equal(G.setPay(s, 2), false); assert.equal(s.divPolicy.regular, 0); assert.match(s.board.log, /refused.*(?:1 for, 4 against|2 for, 3 against)/);
+  assert.ok(G.boardOk(s, 'buy')); s.week += 13; trust(s, 100); assert.ok(G.setDividend(s, 1e5)); assert.ok(G.setDividend(s, 2e5)); assert.equal(G.setPay(s, 2), false); const p = s.pub.sent; assert.ok(G.setDividend(s, 1e5)); assert.ok(s.pub.sent < p); assert.ok(G.setDividend(s, 0)); assert.equal(s.divPolicy.regular, 0);
 });
 test('quarterly payout is gross from cash, taxed founder share only, and idempotent; special payout is separate', () => {
   const s = pub(.7); trust(s, 100); assert.ok(G.setDividend(s, 1e5)); const c = s.co.you.cash, m = s.me.cash; s.week += 13;

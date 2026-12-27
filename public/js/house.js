@@ -27,11 +27,12 @@ const issue = s => sellShares(s, .1), buyback = s => buyShares(s, Math.min(.05, 
 // ---------- going private ----------
 // Own every share and the company can leave the market. Executives are paid for the options and awards they still hold, treasury stock is gone, and the board with it
 // Your stake then counts at net worth, so it has to wait while investors price the company under that. Otherwise one tap would make you richer
-const cashOut = s => Math.round(execs(s).reduce((a, x) => a + (x.opt ? optWorth(s, x.opt) : 0) + (x.gift ? x.gift.n * sharePrice(s) : 0), 0));
+const executiveCashOut = s => Math.round(execs(s).reduce((a, x) => a + (x.opt ? optWorth(s, x.opt) : 0) + (x.gift ? x.gift.n * sharePrice(s) : 0), 0));
+const cashOut = s => executiveCashOut(s) + compCashOut(s);
 const privateWhy = s => !s.pub.on ? 'private' : s.pub.own < 1 ? 'part' : s.ev ? 'busy' : s.pub.sent < 1 ? 'low' : s.co.you.cash < cashOut(s) ? 'cash' : '';
-const privatePlan = s => ({ now: firm(s), after: worth(s) - cashOut(s), owed: cashOut(s), run: Math.round(PUBRUN * (1 - perk(s, 'office'))) });
+const privatePlan = s => ({ now: firm(s), after: worth(s) - cashOut(s), owed: cashOut(s), ceo: compCashOut(s), exec: executiveCashOut(s), run: Math.round(PUBRUN * (1 - perk(s, 'office'))) });
 function goPrivate(s) {
-  if (privateWhy(s)) return false; const x = cashOut(s); if (x) pay(s, x); for (const e of execs(s)) { e.opt = null; e.gift = null; }
+  if (privateWhy(s)) return false; const x = cashOut(s), ceo = compCashOut(s); if (x) { pay(s, x); book(s, 'hq', x); } compLeave(s, ceo); for (const e of execs(s)) { e.opt = null; e.gift = null; }
   s.pub = { on: false, own: 1, sent: 1, left: s.week }; s.tre = noKept(); s.bond.eq = 0; Object.assign(s.board, { seats: [], ok: {}, no: {}, next: 0, log: '' }); say(s, 'You took the company private. Every share is yours.', 'good'); return true;
 }
 // ---------- everything you could buy whole, in one list ----------

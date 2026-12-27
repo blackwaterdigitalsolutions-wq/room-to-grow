@@ -1422,3 +1422,57 @@ Twenty years, seed 7: all eight $5.19B, `self` $5.95B, never looking $838M. None
 **How it got here.** The first version bought every four weeks at close to the lowest price and was worth six times a careful player. The property chief now shops once a quarter and builds twice a year, gets at most 60% of the way to the least a seller would take, spends at most 40% of the spare cash at once, and upgrades only what pays for itself within about six years. Spare cash is what is left after your reserve or 3% of the hotels, the tax bill on its way, and what falls due within a year. Shares stop at 8% of the company, and rental buildings at 10%.
 
 **What still reaches you** in 20 years with everything handed over: things over the line, and Walt, the gala, the board, the offer for everything, an empty account and a fight for the company. test/delegate.test.mjs plays it.
+
+## Board compensation (#458)
+
+Private pay works as before. On listing, the board sets a salary using a
+fictional peer benchmark of $1,500/week at $10M market value, scaled by the
+square root of market value, rounded to $100 and bounded by $500-$100k/week.
+The board limits the opening package to 10% of guided annual profit. At
+annual reviews, salary increases or unaffordable salary cuts require three
+votes. A raise request is available once per 52 weeks after the first
+review; a rejected request can produce a smaller offer for 13 weeks, and
+asking after a missed target costs each director three trust points.
+
+The annual targets are four times quarterly guidance (at least $200k)
+and 3% share-price growth. Both must be met. The target cash bonus is 20%
+of actual CEO salary and 15% of executive salary, prorated for tenure in
+that cycle. Combined awards cannot exceed 5% of completed pre-tax profit
+or 10% of cash, and no bonus is due while on a bank hold or with a broken
+bond promise. Payroll records the bonus as a company expense in the same
+week before company tax and withholds 30% of the CEO's cash pay. The people
+chief reviews the executive payroll when hired rather than spending a
+discretionary executive budget on contracted pay.
+
+One award of 0.5% of the outstanding shares at listing vests 25% at week
+52, then 6.25% of the grant every 13 weeks, fully earned at week 208.
+Treasury shares not promised to other people are used first. Earned
+shares go to founder ownership, not personal cash. Unvested shares are
+settled at the then-current share price on delisting, with cash proceeds
+taxed as salary. A whole-company sale or takeover pays the award separately
+from the sale of already-owned shares. Old public saves start with their
+existing salary and a fresh vesting cycle; no back pay.
+
+Paired smoke comparison: `npm run balance -- 4 normal,starlite`, same 60
+games per version against main fe538f7. Every strategy had the same win,
+median win week and bust rates; 14/15 had the same median worth. The
+"everything" strategy (the one that lists in this sample) changed from
+$36.8M to $39.9M, with 100% wins, median week 170, and zero busts both
+before and after. This is a small sample, not a recalibration.
+
+Four longer runs of the everything bot (416 weeks, Standard, Starlite)
+show how salary grows while the grant completes. These runs are examples
+of the new rules, not a claim of optimal balance:
+
+| Seed | Listed week | Weekly salary at listing / end | Annual reviews | CEO bonuses total (gross) | Shares earned | Final worth |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | 165 | $1,700 / $3,900 | 4 | $49,040 | 50,000 | $83.6M |
+| 7922 | 162 | $1,700 / $6,100 | 4 | $98,000 | 50,000 | $158.6M |
+| 15841 | 192 | $1,700 / $5,100 | 4 | $75,680 | 50,000 | $109.8M |
+| 23760 | 148 | $1,700 / $10,500 | 5 | $148,720 | 50,000 | $250.2M |
+
+All four reached week 417 without busting. None paid executive bonuses in
+these bot runs; the deterministic payroll test separately verifies a
+full $57,200 target bonus pool ($41,600 CEO, $15,600 executive), capped at
+$50,500 by actual pre-tax profit, allocated proportionally and rounded
+down, with the CEO's 30% withholding and company ledger reconciled.
