@@ -111,7 +111,8 @@ const forecast = (s, h, rate) => { const r = alloc(s, h.d, 1, { id: h.id, rate }
 // ---------- costs ----------
 function costs(s, h, n) {
   const t = T[h.t], you = h.o === 'you', c = shut(h);
-  if (h.work && h.work.k === 'build') return { building: 0, staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
+  // Building work suspends running costs, not an existing property lease.
+  if (h.work && h.work.k === 'build') return { building: trustRent(h), staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) * (you ? 1 - perk(s, 'building') : 1) + (you && h.shop ? h.shop.c : 0) + trustRent(h),
     staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
@@ -139,7 +140,7 @@ function market(s, sd = .07) {
   for (const h of s.hotels) {
     if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
     if (h.work) {
-      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') billWeek(s, h, 0, 0, 0, cs); }
+      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') { if (trustRent(h)) book(s, 'building', trustRent(h)); billWeek(s, h, 0, 0, 0, cs); } }
       if (--h.work.w <= 0) finish(s, h);
     }
     if (h.work && h.work.k === 'build') h.val = target(h);
@@ -178,7 +179,7 @@ function target(h) {
 }
 const value = h => Math.round(h.val) - trustBuilding(h);
 const port = (s, o = 'you') => mine(s, o).reduce((a, h) => a + value(h), 0);
-const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) + raidValue(s) - owed(s) : 0);
+const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) - owed(s) : 0);
 const mcap = s => worth(s) * s.pub.sent;
 const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : s.bond && s.bond.eq ? Math.round(worth(s) * (1 - s.bond.eq)) : worth(s); // your share of the company. Bondholders can own a part of a private one
 const stake = s => firm(s) + meWorth(s); // everything you own
@@ -392,11 +393,11 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
-  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); yoursWeek(s); residWeek(s); brandsWeek(s);
+  const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) + destValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); yoursWeek(s); residWeek(s); brandsWeek(s);
   const hs = mine(s); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note, inv, wait, net: Math.round(op - int + wait - am - hq + fee - note + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
-  fundPay(s); bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); rivals(s); s.week++;
+  fundPay(s); bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); rivals(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
@@ -414,7 +415,7 @@ function step(s) {
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
   creditWeek(s); optWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
-  s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) - was.fund }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund;
+  s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund;
   rescueWeek(s); closeBooks(s); track(s);
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
@@ -439,7 +440,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); museumStart(s); codeStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }
