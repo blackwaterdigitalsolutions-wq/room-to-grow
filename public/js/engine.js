@@ -61,7 +61,9 @@ const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpip
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const usd = x => { const a = Math.abs(x), g = x < 0 ? '-$' : '$'; return g + (a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
-function rnd(s) { s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ s.seed >>> 15, 1 | s.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+// Hypothetical event previews use isolated dice; real games never enter this map.
+const eventPreviewDice = new WeakMap();
+function rnd(s) { if (eventPreviewDice.has(s)) return eventPreviewDice.get(s); s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ s.seed >>> 15, 1 | s.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const cityOf = h => Math.floor(h.d / 3);
 // its own dice, so a new city never changes how the rest of a game plays out
 function addCity(s) {
@@ -371,6 +373,27 @@ const EV = [
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120)}`, s => { pay(s, h.rooms * 120); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
 function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x) + coverSays(s, e.t), c: e.c(h, s, s.ev.x) }; }
+// Compare the low and high outcomes of the existing event cash-risk rolls.
+// Event cash branches are binary thresholds (including claims on damage).
+// Never inspect the saved random stream or announce which outcome will happen.
+function evOverdraw(s, i) {
+  const before = s.co.you.cash;
+  let risk = 0;
+  for (const roll of [0, 1 - 1 / 4294967296]) {
+    const t = JSON.parse(JSON.stringify(s));
+    const set = o => {
+      if (!o || typeof o !== 'object') return;
+      if (Object.hasOwn(o, 'seed')) eventPreviewDice.set(o, roll);
+      Object.values(o).forEach(set);
+    };
+    set(t);
+    if (!evView(t).c[i]) return 0;
+    resolve(t, i); // includes insurance claims and other immediate cash effects
+    const after = t.co.you.cash;
+    if (after < 0 && after < before) risk = Math.max(risk, Math.ceil(-after));
+  }
+  return risk;
+}
 function resolve(s, i) { const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
