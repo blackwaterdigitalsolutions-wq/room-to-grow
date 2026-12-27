@@ -2,7 +2,9 @@
 // Nothing here changes a storm, a pipe or an illness. A claim is worked out afterward from what the event really cost, so a game without cover plays as it always did. Only the lawsuits are new
 // s.cov = { seed: its own dice, on: { kind: 1 to 3 }, from: { kind: week you last bought or raised it }, hist: [{ w, k, t, loss, paid }] newest last, next: week of the next lawsuit, 0 until you own two hotels }
 const COVER = {
-  storm: { n: 'Storms and damage', d: 'Storms, burst pipes and power cuts' }, ill: { n: 'Illness', d: 'Bedbugs and bad oysters' }, suit: { n: 'Lawsuits', d: 'Settling, or fighting it in court' } };
+  storm: { n: 'Storms and damage', d: 'Storms, burst pipes and power cuts' }, ill: { n: 'Illness', d: 'Bedbugs and bad oysters' }, suit: { n: 'Lawsuits', d: 'Settling, or fighting it in court' }, let: { n: 'Rental buildings', d: 'Fires, storms, burst pipes and tenants who sue', let: 1 } };
+// the last kind is for the buildings the company rents out. It goes by what they are worth and not by hotel rooms: letPrem() and LETDED are in rentals.js
+const coverKinds = s => Object.keys(COVER).filter(k => !COVER[k].let || s.fund && s.fund.own.length || coverOf(s, k));
 // what you pay yourself on each claim, for every room you own. [low, middle, high] costs less a week as it goes up
 const DEDUCT = [0, 10, 40, 120], COVN = ['None', 'Pay little yourself', 'Pay some yourself', 'Pay a lot yourself'];
 // what each kind pays out in a year for every room, on average, for each step: before you are a big company, and after, when the big storms and the oysters begin. Measured over many games: see docs/BALANCE.md
@@ -13,10 +15,10 @@ const cityAvg = (c, f) => [0, 1, 2].reduce((a, i) => a + f(D[c * 3 + i]), 0) / 3
 const RISKY = { storm: c => [1.3, 1.15, .85][looks_(c)], ill: c => .8 + .5 * cityAvg(c, d => d.mix[1]), suit: c => clamp(.6 + .35 * cityAvg(c, d => d.land), .7, 1.6) };
 const ROUND2 = x => { const m = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(1, x))) - 1); return Math.round(x / m) * m; };
 const coverOf = (s, k) => s.cov && s.cov.on[k] || 0, deductOf = (s, k, l = coverOf(s, k)) => ROUND2(DEDUCT[l] * allRooms(s));
-const claimsOf = (s, k) => s.cov.hist.filter(x => x.k === k && x.paid > 0 && s.week - x.w < COVX.years).length, claimUp = (s, k) => Math.min(COVX.most, 1 + COVX.claim * claimsOf(s, k));
+const claimsOf = (s, k) => s.cov.hist.filter(x => x.k === k && x.paid > 0 && s.week - x.w < COVX.years).length, claimUp = (s, k) => COVER[k].let ? letUp(claimsOf(s, k), s.fund.own.length) : Math.min(COVX.most, 1 + COVX.claim * claimsOf(s, k));
 const coverAt = (s, h, k, l) => l ? h.rooms * COVPAY[k][s.emp && s.emp.on ? 1 : 0][l] * COVX.load * RISKY[k](cityOf(h)) * claimUp(s, k) / 52 : 0;
 // what one kind costs a week, at any step, and by city
-const premium = (s, k, l = coverOf(s, k)) => Math.round(mine(s).reduce((a, h) => a + coverAt(s, h, k, l), 0)), coverRun = s => s.cov ? Object.keys(s.cov.on).reduce((a, k) => a + premium(s, k), 0) : 0;
+const premium = (s, k, l = coverOf(s, k)) => COVER[k].let ? Math.round(s.fund.own.reduce((a, b) => a + letPrem(s, b, l), 0) * claimUp(s, k)) : Math.round(mine(s).reduce((a, h) => a + coverAt(s, h, k, l), 0)), coverRun = s => s.cov ? Object.keys(s.cov.on).reduce((a, k) => a + premium(s, k), 0) : 0;
 const coverWait = (s, k) => coverOf(s, k) ? Math.max(0, (s.cov.from[k] || 0) + COVX.term - s.week) : 0; // cover runs for a year, so nobody drops it the week after a storm
 const coverWhy = (s, k, l) => !COVER[k] || !(l >= 0 && l < 4) || l === coverOf(s, k) ? 'no' : !OPEN.cover(s) ? 'shut' : (l === 0 || l > coverOf(s, k)) && coverWait(s, k) ? 'term' : '';
 function setCover(s, k, l) { if (coverWhy(s, k, l)) return false; if (l) { s.cov.on[k] = l; s.cov.from[k] = s.week; } else { delete s.cov.on[k]; delete s.cov.from[k]; } return true; }
@@ -45,9 +47,9 @@ function coverWeek(s) {
   const v = s.cov, hs = mine(s); if (hs.length < 2) return; if (!v.next) { v.next = s.week + COVX.first[0] + (rnd(v) * COVX.first[1] | 0); return; }
   if (s.week < v.next || s.ev || s.over) return; const a = hs.filter(h => !shut(h)); if (!a.length) return; s.ev = { i: EVI('Somebody is suing you'), h: a[rnd(v) * a.length | 0].id, x: { c: rnd(v) * CASES.length | 0 } }; v.next = s.week + COVX.gap[0] + (rnd(v) * COVX.gap[1] | 0);
 }
-Object.assign(OPEN, { cover: s => s.mode === 'tycoon' || mine(s).length > 1 || !!s.cov && Object.keys(s.cov.on).length > 0 }); Object.assign(LOCK, { cover: 'Opens with your second hotel. One hotel is a risk you can see from the desk.' });
+Object.assign(OPEN, { cover: s => s.mode === 'tycoon' || mine(s).length > 1 || !!s.fund && s.fund.own.length > 0 || !!s.cov && Object.keys(s.cov.on).length > 0 }); Object.assign(LOCK, { cover: 'Opens with your second hotel, or your first rental building. One hotel is a risk you can see from the desk.' });
 // ---------- older and imported saves ----------
 function coverStart(s) {
   const o = s.cov && typeof s.cov === 'object' ? s.cov : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, on = {}, from = {}; for (const k in COVER) if (o.on && [1, 2, 3].includes(o.on[k])) { on[k] = o.on[k]; from[k] = o.from && num(o.from[k], 0, 1e6) ? o.from[k] : 0; }
-  s.cov = { seed: Number.isInteger(o.seed) ? o.seed : s.seed ^ 0x35c1d7, on, from, hist: Array.isArray(o.hist) ? o.hist.filter(x => x && Object.hasOwn(COVER, x.k) && num(x.w, 0, 1e6) && num(x.loss, 0, 1e12) && num(x.paid, 0, 1e12)).map(x => ({ w: x.w, k: x.k, t: (Object.values(HARM).find(e => e.n === x.t) || { n: COVER[x.k].n }).n, loss: x.loss, paid: x.paid })).slice(-COVX.keep) : [], next: num(o.next, 0, 1e6) ? o.next : 0 };
+  s.cov = { seed: Number.isInteger(o.seed) ? o.seed : s.seed ^ 0x35c1d7, on, from, hist: Array.isArray(o.hist) ? o.hist.filter(x => x && Object.hasOwn(COVER, x.k) && num(x.w, 0, 1e6) && num(x.loss, 0, 1e12) && num(x.paid, 0, 1e12)).map(x => ({ w: x.w, k: x.k, t: ([...Object.values(HARM), ...LETHARM].find(e => e.n === x.t) || { n: COVER[x.k].n }).n, loss: x.loss, paid: x.paid })).slice(-COVX.keep) : [], next: num(o.next, 0, 1e6) ? o.next : 0 };
 }

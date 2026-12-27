@@ -70,7 +70,7 @@ const DO = {
   cfo: {
     debt(s, x) { const l = s.cl; if (!l || !(l.used > 0) || !canPayExtraDebt(s)) return; const p = Math.floor(Math.min(l.used, spare(s) * .5)); if ((p >= 1e4 || p === Math.floor(l.used)) && payCredit(s, p)) note_(s, x, 'paid down the credit line', p); },
     // the more cash there is to take a hit, the more of it the company carries itself
-    cover(s, x) { if (!OPEN.cover(s) || spare(s) <= 0) return; const k = Object.keys(COVER).find(k => !coverOf(s, k)), l = s.co.you.cash > port(s) * .05 ? 3 : 2; if (k && setCover(s, k, l)) note_(s, x, `bought cover for ${COVER[k].n.toLowerCase()}`); } },
+    cover(s, x) { if (!OPEN.cover(s) || spare(s) <= 0) return; const k = coverKinds(s).find(k => !coverOf(s, k)), l = s.co.you.cash > port(s) * .05 ? 3 : 2; if (k && setCover(s, k, l)) note_(s, x, `bought cover for ${COVER[k].n.toLowerCase()}`); } },
   cmo: {
     promo(s, x) { const h = turnOf(s); if (canWork(h)) tuneAds(s, x, h, PROMO); if (s.week % 4 === 0) tuneAds(s, x, null, REACHOUT); },
     desk(s, x) {

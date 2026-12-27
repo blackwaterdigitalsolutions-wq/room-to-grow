@@ -12,7 +12,7 @@ const fits = p => p.evaluate(() => { const y = document.querySelector('#body'), 
 const poor = make(s => { s.co.you.cash = 4000; s.me.cash = 500; s.hq.lv = 2; s.hq.exec.cfo = exec('cfo', 4.8, 'Ada Finch', { tax: 1 }); }), full = make(s => { s.hq.lv = 1; s.hq.exec.cfo = exec('cfo', 4.8, 'Ada Finch', { tax: 1 }); s.tax.saved = 73200; s.co.you.cash = 5e6; for (const r of ['coo', 'cmo'].slice(0, G.seats(s) - 1)) s.hq.exec[r] = exec(r, 5, 'Bo Lind', {}); });
 for (const z of SIZES) {
   const at = `${z[0]}-${z[2]}`; let p = await open(poor, z);
-  for (const [tab, act] of [['firms', '[data-a=firmbuy],[data-a=plotbuy]'], ['shop', '[data-a=buything]'], ['people', '[data-a=gmhire],[data-a=hire]']]) {
+  for (const [tab, act] of [['firms', '[data-a=firmbuy]'], ['shop', '[data-a=buything]'], ['people', '[data-a=gmhire],[data-a=hire]']]) {
     await go(p, 'go', tab); const shut = p.locator(`#body :is(${act}):disabled`); assert.ok(await shut.count() > 1, `${tab} ${at}`); for (const t of await shut.allInnerTexts()) assert.match(t, /short|board|No hotel needs one/, `${tab}: ${t}`);
     assert.ok(await shut.evaluateAll(l => l.every(e => e.scrollWidth <= e.clientWidth + 1)), `${tab} ${at}`); assert.ok(await fits(p), `${tab} ${at}`); await shut.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, tab, z);
   }

@@ -126,5 +126,6 @@ function giftArt(k, name, x) {
   if (k === 'school') g = R(x - 46, y - 44, 92, 52, '#c27562') + P(`M${x - 52} ${y - 44}l18-18h68l18 18z`, '#46616a') + R(x - 9, y - 82, 18, 26, '#f7ead2') + P(`M${x - 13} ${y - 82}l13-14 13 14z`, '#46616a') + aCirc(x, y - 72, 4, '#ffd34d') + P(aBox([-38, -20, 10, 28].map(i => [x + i, y - 36, 11, 16])), LIT);
   if (k === 'library') g = R(x - 54, y - 46, 108, 54, '#f4f1ea') + P(`M${x - 60} ${y - 46}l60-28 60 28z`, '#e0d4bd') + R(x - 60, y - 48, 120, 5, '#fff') + P(aBox([-48, -30, -12, 6, 24, 42].map(i => [x + i, y - 43, 6, 51])), '#cbbfa8') + aCirc(x, y - 58, 5, '#2f7f86');
   if (k === 'wing') g = R(x - 58, y - 78, 116, 86, '#eef4f4') + R(x - 58, y - 78, 116, 6, '#2f7f86') + P(aBox(aSpan(12, i => [x - 50 + i % 6 * 18, y - 64 + (i / 6 | 0) * 24, 10, 13])), LIT) + R(x - 14, y - 102, 28, 24, '#fff', 'rx="3"') + P(`M${x - 3} ${y - 98}h6v6h6v6h-6v6h-6v-6h-6v-6h6z`, '#2f7f86');
+  if (GIFTDRAW[k]) g = GIFTDRAW[k](x, y); // the larger ones are in art-giving.js
   return `<g>${g}${sign(k === 'wing' ? 116 : 108, -8)}</g>`;
 }

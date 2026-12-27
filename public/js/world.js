@@ -58,12 +58,13 @@ function clubEnd(s, k, champ) {
   }
 }
 // ---------- gifts ----------
-// one of each per city, paid from your own pocket. f: fame that never fades, rep: how much better every hotel you own there does with guests
+// one of each per city, paid by you or by the company. f: fame that never fades, rep: how much better every hotel you own there does with guests. The bigger ones, and the foundation, are in giving.js
 const GIFTS = { school: { n: 'Scholarship', c: 3e5, f: 2, rep: 1, d: 'Sends ten students to college every year.' }, library: { n: 'Library', c: 15e5, f: 5, rep: 1.5, d: 'Warm, free and open late.' }, wing: { n: 'Hospital wing', c: 6e6, f: 11, rep: 2.5, d: 'Forty beds, all with a window.' } };
-const gave = (s, c, k) => s.me.gifts.includes(c + k), giftList = (s, c) => Object.keys(GIFTS).filter(k => gave(s, c, k));
-const giftRep = (s, c) => s.me && s.me.gifts && s.me.gifts.length ? giftList(s, c).reduce((a, k) => a + GIFTS[k].rep, 0) : 0, giftFame = s => towns(s).reduce((a, c) => a + giftList(s, c).reduce((x, k) => x + GIFTS[k].f, 0), 0);
-const giftName = (s, k) => `${s.founder.n ? s.founder.n.split(' ').pop() : s.founder.co || 'Innkeeper'} ${GIFTS[k].n.replace(/ w/, ' W')}`;
-function give2(s, c, k) { const g = Object.hasOwn(GIFTS, k) && GIFTS[k]; if (!g || !s.cities.includes(c) || gave(s, c, k) || s.me.cash < g.c) return false; s.me.cash -= g.c; s.me.gifts.push(c + k); s.me.glow += 4; say(s, `The ${giftName(s, k)} opened in ${CITY[c].n}.`, 'good'); return true; }
+const gave = (s, c, k) => s.me.gifts.includes(c + k) || coGave(s, c, k), giftList = (s, c) => Object.keys(GIFTS).filter(k => gave(s, c, k));
+const giftRep = (s, c) => s.me && s.me.gifts && giftCount(s) ? giftList(s, c).reduce((a, k) => a + GIFTS[k].rep, 0) + fundRep(s) : fundRep(s), giftFame = s => towns(s).reduce((a, c) => a + giftList(s, c).reduce((x, k) => x + GIFTS[k].f * (coGave(s, c, k) ? COFAME : 1), 0), 0) + fundFame(s);
+// whoever paid has the name on it. With no city, it is the name it would have if you paid
+const giftName = (s, k, c) => `${c !== undefined && coGave(s, c, k) ? firmTag(s) : s.founder.n ? s.founder.n.split(' ').pop() : s.founder.co || 'Innkeeper'} ${GIFTS[k].as || GIFTS[k].n.replace(/ w/, ' W')}`;
+const give2 = (s, c, k) => giveGift(s, c, k, 'me');
 // ---------- older saves, and saves that were tampered with ----------
 function worldStart(s) {
   const m = s.me, int = (v, hi, d = 0) => Number.isInteger(v) && v >= 0 && v <= hi ? v : d, c = m.club && typeof m.club === 'object' ? m.club : {};

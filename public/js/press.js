@@ -23,7 +23,9 @@ const STORY = [
   [/^You are overdrawn/, 87, (m, me) => `${me} runs out of cash`, () => 'The bank is watching closely.'],
   [/^Bedbugs at (.+) made the local news/, 86, m => `Bedbugs at ${m[1]}`, () => 'Guests are checking their mattresses.', 1],
   [/^(.+) won hotel of the year in (.+)\.$/, 85, m => `${m[1]} is hotel of the year`, m => `It took this year's ${m[2]} award.`, 1],
-  [/^The (.+) opened in (.+)\.$/, 84, m => `${m[1]} opens in ${m[2]}`, (m, me, s) => `A gift from ${s.founder.n || me}.`, 'gift'],
+  [/^The (.+) opened in (.+)\.$/, 84, m => `${m[1]} opens in ${m[2]}`, (m, me, s) => `A gift from ${m[1].startsWith(firmTag(s) + ' ') ? firmTag(s) : s.founder.n || me}.`, 'gift'],
+  [/^(The .+ Foundation) opened with (.+?)\./, 97, m => `${m[1]} opens its doors`, m => `It starts with ${m[2]}, and it never closes.`, 'fund'],
+  [/^(The .+ Foundation) gave away (.+?) this year\. That was (.+), for one\.$/, 73, m => `${m[1]} gives away ${m[2]}`, m => `That is ${m[3]}, and more besides.`],
   [/^The boom is over/, 83, () => 'The boom is over', () => 'Bookings are cooling.'],
   [/^(.+) has a new park with your name on it/, 82, m => `${m[1]} gets a new park`, (m, me) => `${me} paid for it.`],
   [/^You did not sell down in time\. (.+) fined you (.+)\.$/, 81, (m, me) => `${m[1]} fines ${me}`, m => `The bill is ${m[2]}.`],
@@ -54,7 +56,7 @@ const STORY = [
   [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, () => 'Bidding is open.'],
   [/^(.+) on (.+) is for sale\.$/, 35, m => `For sale: ${m[1]}`, (m, me, s) => `${where_(s, m[1])}.`, 1]];
 function story(s, f) {
-  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : typeof pic === 'function' ? pic(m) : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'gift' ? Object.keys(GIFTS).find(k => m[1].endsWith(giftName(s, k))) : '' }; }
+  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : typeof pic === 'function' ? pic(m) : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'fund' ? 'fund' : pic === 'gift' ? Object.keys(GIFTS).find(k => m[1] === giftName(s, k) || m[1] === `${firmTag(s)} ${giftName(s, k).slice(giftName(s, k).lastIndexOf(GIFTS[k].as || GIFTS[k].n.replace(/ w/, ' W')))}`) || '' : '' }; }
   return null;
 }
 // a week with no big news still has a town in it
