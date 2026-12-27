@@ -284,22 +284,36 @@ const shareWith = (s, c, more, built = 0) => (roomsOf(inCity(s, c).filter(h => h
 const cityVal = (s, c) => inCity(s, c).filter(h => h.o === 'you').reduce((a, h) => a + value(h), 0);
 const lawDeal = (s, c) => Math.round(Math.max(25e4, cityVal(s, c) * .03)), lawFine = (s, c) => Math.round(cityVal(s, c) * .015), lawFight = (s, c) => Math.round(cityVal(s, c) * .005);
 const lawOdds = (s, c) => clamp(.6 - Math.max(0, share(s, c) - LIMIT) * .4, .4, .6), lawRow = (s, c) => s.law[c] || (s.law[c] = { warn: 0, calm: 0, till: 0, n: 0 });
-function cityDeal(s, c) { const x = lawDeal(s, c); if (lawRow(s, c).free || s.co.you.cash < x || share(s, c) <= WATCH) return false; pay(s, x); Object.assign(s.law[c], { free: 1, till: 0 }); say(s, `${CITY[c].n} has a new park with your name on it. There is no limit on you here anymore.`, 'good'); return true; }
-const finePaid = (s, c) => { const f = Math.min(lawFine(s, c), Math.max(0, s.co.you.cash)); pay(s, f); s.law[c].n++; s.law[c].calm = s.week + 104; return usd(f); };
+const parkIn = (s, c) => { pay(s, lawDeal(s, c)); Object.assign(lawRow(s, c), { free: 1, till: 0 }); };
+function cityDeal(s, c) { const x = lawDeal(s, c); if (lawRow(s, c).free || s.co.you.cash < x || share(s, c) <= WATCH) return false; parkIn(s, c); say(s, `${CITY[c].n} has a new park with your name on it. There is no limit on you here anymore.`, 'good'); return true; }
+const fineIn = (s, c) => { const f = Math.min(lawFine(s, c), Math.max(0, s.co.you.cash)); pay(s, f); s.law[c].n++; s.law[c].calm = s.week + 104; return f; }, finePaid = (s, c) => usd(fineIn(s, c));
+// cities that are ready at the same time write one letter together, and the next letter is at least a quarter away (#431)
 function lawWeek(s) {
+  const ripe = [];
   for (const c of towns(s)) {
     const x = share(s, c), l = s.law[c]; if (l && l.free) continue; if (x <= WATCH && !(l && l.till)) { if (l) l.warn = 0; continue; }
     const r = lawRow(s, c); if (!r.warn) { r.warn = s.week; say(s, `You own ${Math.round(x * 100)}% of the rooms in ${CITY[c].n}. Past half, the city opens an inquiry.`, 'bad'); }
     if (r.till && x <= LIMIT) { r.till = 0; say(s, `${CITY[c].n} closed its case. You are back under the limit.`, 'good'); }
     else if (r.till && s.week >= r.till) { r.till = 0; say(s, `You did not sell down in time. ${CITY[c].n} fined you ${finePaid(s, c)}.`, 'bad'); }
     else if (r.till) { const n = r.till - s.week; if (n === 13 || n === 4) say(s, `${n} weeks left to sell down in ${CITY[c].n}.`, 'bad'); }
-    else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) s.ev = { i: EVI('The city opens an inquiry'), x: { c } };
+    else if (!s.ev && x > LIMIT && s.week - r.warn >= NOTICE && s.week >= r.calm) ripe.push(c);
   }
+  if (ripe.length && !s.ev && s.week >= (s.lawNext || 0)) { s.lawNext = s.week + 13; s.ev = { i: EVI('The city opens an inquiry'), x: ripe.length > 1 ? { c: ripe[0], cs: ripe } : { c: ripe[0] } }; }
+}
+// one answer for several cities. Each city still settles or goes to court on its own terms
+function lawMany(s, cs) {
+  const sum = f => cs.reduce((a, c) => a + f(s, c), 0), d = sum(lawDeal), f = sum(lawFine), q = sum(lawFight), cash = s.co.you.cash, names = listOf(cs.map(c => CITY[c].n)), o = [];
+  if (cash >= d) o.push([`Build a park in each for ${usd(d)}. No limit in any of them, ever again`, s => { cs.forEach(c => parkIn(s, c)); say(s, `${names} have new parks with your name on them. There is no limit on you there anymore.`, 'good'); }]);
+  if (cash >= f) o.push([`Pay ${usd(f)} in fines. They return in two years`, s => { say(s, `You paid ${usd(cs.reduce((a, c) => a + fineIn(s, c), 0))} in fines to ${names}.`); }]);
+  if (cash >= f + q) o.push([`Fight them all for ${usd(q)}. About ${Math.round(sum(lawOdds) / cs.length * 100)}% to win five years in each, or pay that fine too`, s => {
+    const odds = cs.map(c => lawOdds(s, c)); pay(s, q); const won = cs.filter((c, i) => rnd(s) < odds[i]), lost = cs.filter(c => !won.includes(c)); won.forEach(c => { lawRow(s, c).calm = s.week + 260; }); const x = lost.reduce((a, c) => a + fineIn(s, c), 0);
+    say(s, [won.length ? `The court sided with you on ${listOf(won.map(c => CITY[c].n))}.` : '', lost.length ? `You lost over ${listOf(lost.map(c => CITY[c].n))} and paid ${usd(x)} in fines.` : ''].filter(Boolean).join(' '), won.length >= lost.length ? 'good' : 'bad'); }]);
+  o.push([`Sell down to half in each within ${SELLBY} weeks`, s => { cs.forEach(c => { lawRow(s, c).till = s.week + SELLBY; }); say(s, `You have ${SELLBY} weeks to get down to half of the rooms in ${names}.`); }]); return o;
 }
 // saves remember events by position, so add new ones after the last one in money.js
 EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Calloway', face: 61, bg: '#4a5a6a' }), f: () => null,
-  b: (h, s, x) => `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The line is half. But this city needs a park, and I am a reasonable woman."`,
-  c: (h, s, x) => { const c = x.c, r = lawRow(s, c), d = lawDeal(s, c), f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];
+  b: (h, s, x) => x.cs ? `"You own more than half of the rooms in ${x.cs.length} cities: ${listOf(x.cs.map(c => `${CITY[c].n} (${Math.round(share(s, c) * 100)}%)`))}. The line is half. But these cities need parks, and I am a reasonable woman."` : `"You own ${Math.round(share(s, x.c) * 100)}% of the rooms in ${CITY[x.c].n}. The line is half. But this city needs a park, and I am a reasonable woman."`,
+  c: (h, s, x) => { if (x.cs) return lawMany(s, x.cs); const c = x.c, r = lawRow(s, c), d = lawDeal(s, c), f = lawFine(s, c), q = lawFight(s, c), k = lawOdds(s, c), cash = s.co.you.cash, o = [];
     if (cash >= d) o.push([`Build the park for ${usd(d)}. No limit here, ever again`, s => { cityDeal(s, c); }]);
     if (cash >= f) o.push([`Pay a ${usd(f)} fine. They return in two years`, s => { say(s, `You paid ${CITY[c].n} a ${finePaid(s, c)} fine.`); }]);
     if (cash >= f + q) o.push([`Fight it for ${usd(q)}. ${Math.round(k * 100)}% to win five years, or pay the fine too`, s => { pay(s, q); if (rnd(s) < k) { r.calm = s.week + 260; say(s, `The court sided with you. ${CITY[c].n} will leave you alone for five years.`, 'good'); } else say(s, `The court sided with the city. You paid a ${finePaid(s, c)} fine.`, 'bad'); }]);

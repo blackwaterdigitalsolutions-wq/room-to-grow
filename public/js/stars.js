@@ -35,14 +35,14 @@ function starGain(s, h, n) { if (shut(h)) return 0; const was = h.plaque, at = k
 const starWord_ = n => `${n} official star${n === 1 ? '' : 's'}`;
 function critVisit(s, h) {
   const f = critSees(s, h), n = critReport(f).n, was = h.plaque ? h.plaque.n : 0; h.plaque = { n, was, w: s.week, f, seen: 0 }; h.insp = { at: s.week + YEARISH[0] + (rnd(s.crit) * YEARISH[1] | 0), said: 0 };
-  say(s, was && n < was ? `${h.name} lost ${was - n === 1 ? 'an official star' : `${was - n} official stars`} and is down to ${n}.` : was && n === was ? `${h.name} kept its ${starWord_(n)}.` : `The critic gave ${h.name} ${starWord_(n)}.`, was ? n > was ? 'good' : n < was ? 'bad' : '' : n > 3 ? 'good' : n < 3 ? 'bad' : '');
+  say(s, was && n < was ? `${h.name} lost ${was - n === 1 ? 'an official star' : `${was - n} official stars`} and is down to ${n}.` : was && n === was ? `${h.name} kept its ${starWord_(n)}.` : `The critic gave ${h.name} ${starWord_(n)}.`, was ? n > was ? 'good' : n < was ? 'bad' : '' : n > 3 ? 'good' : n < 3 ? 'bad' : '', was && n < was ? 0 : -1);
 }
 function starsWeek(s) {
   let out = 0; for (const h of s.hotels) {
     if (h.o !== 'you') { if (h.plaque) delete h.plaque; if (h.insp) delete h.insp; continue; } // a hotel that changes hands starts over
     if (!h.insp) h.insp = { at: Math.max(FIRSTVISIT, s.week + 14) + (rnd(s.crit) * 26 | 0), said: 0 };
     const i = h.insp; if (h.work && s.week >= i.at - RUMOR) { i.at = s.week + h.work.w + RUMOR + 1; i.said = 0; continue; } // nobody reviews a building site
-    if (!i.said && s.week >= i.at - RUMOR) { i.at += rnd(s.crit) * 3 | 0; i.said = 1; say(s, `Word is that ${CRITIC.name}, the hotel critic, will stay at ${h.name} in the next few weeks.`, 'deal'); }
+    if (!i.said && s.week >= i.at - RUMOR) { i.at += rnd(s.crit) * 3 | 0; i.said = 1; say(s, `Word is that ${CRITIC.name}, the hotel critic, will stay at ${h.name} in the next few weeks.`, 'deal', -1); }
     else if (i.said && s.week >= i.at && !out) { critVisit(s, h); out = 1; } // one report a week
   }
 }

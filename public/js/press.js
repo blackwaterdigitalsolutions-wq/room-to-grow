@@ -70,6 +70,21 @@ function quietStory(s) {
   const [head, sub, h] = pick[s.week % pick.length]() || pick[0]();
   return { size: 0, head, sub, id: h.id, pic: '', on: -1, gift: '' };
 }
+// ---------- the message after Next week ----------
+// It has room for three lines, so the ones that matter most go first: the economy, then bad news, then your own money, then the rest, with critics and badges last (#430)
+const NEWSLINES = 3, BADGELINE = /^New badge: (.+)\.$/, CRITICLINE = /^Word is that .+, the hotel critic, will stay at /;
+const newsRank = f => f.p || { bad: 2, goal: 1 }[f.k] || 0;
+const badgeLine = a => { const n = a.length; return n === 1 ? `New badge: ${a[0]}.` : n > 3 ? `New badges: ${a.slice(0, 2).join(', ')} and ${n - 2} more.` : `New badges: ${a.slice(0, -1).join(', ')} and ${a[n - 1]}.`; };
+// everything that happened in the week just played, the most important first
+const weekNews = s => s.feed.filter(f => (f.e ?? f.w) === s.ed).reverse().map((f, i) => ({ t: f.t, k: f.k, r: BADGELINE.test(f.t) ? -2 : newsRank(f), i })).sort((a, b) => b.r - a.r || a.i - b.i);
+// news: the lines to choose from, as say() wrote them. Many badges, or many visits from the critic, are one line
+function weekSays_(s, news) {
+  const in_ = new Map(s.feed.map(f => [f.t, newsRank(f)])), won = [], seen = [], rows = [];
+  news.forEach((t, i) => { const b = BADGELINE.exec(t); if (b) won.push(b[1]); else if (CRITICLINE.test(t)) seen.push(t); else rows.push({ t, i, r: in_.get(t) || 0 }); });
+  if (seen.length) rows.push({ t: seen.length === 1 ? seen[0] : `The hotel critic will visit ${seen.length} of your hotels soon.`, i: 1e3, r: -1 }); if (won.length) rows.push({ t: badgeLine(won), i: 1e4, r: -2 });
+  rows.sort((a, b) => b.r - a.r || (a.r === 0 ? b.i - a.i : a.i - b.i)); const top = rows.slice(0, NEWSLINES).sort((a, b) => b.r - a.r || a.i - b.i), more = rows.length - top.length;
+  return top.map(x => x.t).join(' ') + (more ? ` And ${more} more.` : '');
+}
 // this week's paper. s.ed is the edition being written: it moves on when a week starts, so a whole week lands in one paper
 function edition(s) {
   const seen = new Set(), all = s.feed.filter(f => (f.e ?? f.w) === s.ed).map(f => story(s, f)).filter(x => x && !seen.has(x.head) && seen.add(x.head)).sort((a, b) => b.size - a.size);
