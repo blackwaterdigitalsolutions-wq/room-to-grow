@@ -58,6 +58,7 @@ function regsStart(s) {
     comp: m.comp ? 1 : 0,
     used: m.used ? 1 : 0,
     perkOn: m.perkOn ? 1 : 0,
+    retry: m.retry ? 1 : 0,
     rival: m.st === 'lost' && CO[m.rival] ? m.rival : null,
     last: typeof m.last === 'string' ? m.last.slice(0, 120) : '',
   }));
@@ -100,7 +101,7 @@ function regsWeek(s) {
   if (r.pool.length && s.week >= r.next) {
     const id = r.pool.shift(), c = regById(id), h = regPickHotel(s, c);
     if (c && h) {
-      const m = { id, l: 1, st: 'here', at: s.week + 4 + ((rnd(r) * 4) | 0), visits: 1, comp: 0, used: 0, perkOn: 0, rival: null, last: `Checked into ${h.name}. Wants ${REG_WANT[c.want].n.toLowerCase()}.` };
+      const m = { id, l: 1, st: 'here', at: s.week + 4 + ((rnd(r) * 4) | 0), visits: 1, comp: 0, used: 0, perkOn: 0, retry: 0, rival: null, last: `Checked into ${h.name}. Wants ${REG_WANT[c.want].n.toLowerCase()}.` };
       r.met.push(m);
       say(s, `${c.n} (${c.job.toLowerCase()}) stayed at ${h.name} and plans to come back.`);
     }
@@ -128,7 +129,11 @@ function regsWeek(s) {
     } else {
       m.l = Math.max(0, m.l - 1);
       m.last = `Disappointed at ${h.name}: ${res.why}.`;
-      if (m.l <= 0) {
+      if (m.l <= 0 && !m.retry) {
+        m.retry = 1;
+        m.last = `Disappointed at ${h.name}: ${res.why}. Giving you one more visit.`;
+        say(s, `${c.n} will give you another chance.`);
+      } else if (m.l <= 0) {
         m.st = 'lost'; m.rival = regLostTo(s);
         say(s, `${c.n} moved their stays to ${CO[m.rival]}.`);
       }
@@ -186,7 +191,7 @@ function regsView(s, h) {
       id: c.id, n: c.n, job: c.job, line: c.line, city: c.city, cityName: CITY[c.city].n,
       bud: regBudget(c, targetH), want: want.n, wantDesc: want.d,
       perk: c.perk.d, perkOn: !!m.perkOn, l: m.l, max: REG_MAX, st: m.st,
-      at: m.at, wait: Math.max(0, m.at - s.week), visits: m.visits, comp: m.comp,
+      at: m.at, wait: Math.max(0, m.at - s.week), visits: m.visits, comp: m.comp, retry: !!m.retry,
       rival: m.rival ? CO[m.rival] : '', last: m.last,
       here: c.city === hereCity, ok: check.ok, why: check.why,
       cost: regCompCost(c, targetH),

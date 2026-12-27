@@ -65,6 +65,8 @@ test('every character in the cast can be won and lost', () => {
     sLose.regs.pool = [];
     sLose.regs.met = [{ id: c.id, l: 1, st: 'here', at: sLose.week, visits: 1, comp: 0, rival: null, last: '' }];
     regsWeek(sLose);
+    assert.equal(sLose.regs.met[0].st, 'here'); assert.equal(sLose.regs.met[0].retry, 1);
+    sLose.week = sLose.regs.met[0].at; regsWeek(sLose);
     assert.equal(sLose.regs.met[0].st, 'lost', `${c.id} should be lost`);
     assert.equal(sLose.regs.met[0].l, 0);
     assert.ok(sLose.regs.met[0].rival, `${c.id} should pick a rival`);
@@ -81,6 +83,7 @@ test('disappointing or losing a regular never hurts hotel stats or cash', () => 
   s.regs.met = [{ id: c.id, l: 1, st: 'here', at: s.week, visits: 1, comp: 0, rival: null, last: '' }];
   const before = { rep: h.rep, cond: h.cond, cash: s.co.you.cash, val: h.val, rate: h.rate };
   regsWeek(s);
+  assert.equal(s.regs.met[0].st, 'here'); s.week=s.regs.met[0].at; regsWeek(s);
   assert.equal(s.regs.met[0].st, 'lost');
   assert.equal(h.rep, before.rep);
   assert.equal(h.cond, before.cond);
