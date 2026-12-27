@@ -4,7 +4,7 @@ const HQ = [
   { n: 'The back room', c: 0, up: 0, need: 1, seats: 0, spare: 0, d: 'A desk, a kettle and a view of the ice machine.' },
   { n: 'Rooms above a shop', c: 12e4, up: 500, need: 3, seats: 2, spare: 0, d: 'Two rooms, a real door and a sign with your name on it.' },
   { n: 'An office building downtown', c: 5e5, up: 1800, need: 6, seats: 3, spare: 3, yld: .03, d: 'A lobby, meeting rooms and people you have not met yet.' },
-  { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 5, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
+  { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 8, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
 const MOVE = 6;
 // ---------- departments ----------
 const DEPT = {
@@ -58,17 +58,18 @@ function floorsWeek(s) {
 }
 const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) + acaRun(s) : 0;
 // ---------- executives ----------
-// each one runs jobs for you, three here and the rest in duties.js. You choose which, how much they may spend in a year, and how much cash they must leave
+// each one runs jobs for you, three here and the rest in duties.js and handover.js. The last three of them are in chiefs.js. You choose which, how much they may spend in a year, and how much cash they must leave
 const EXEC = {
   coo: { n: 'Chief operating officer', s: 'COO', r: 'ops', d: 'Runs the hotels day to day.', jobs: { care: ['Repairs and refreshes', 'Even where there is no manager.'], staff: ['Hiring managers', 'Fills empty desks, trains people and keeps them happy.'], rates: ['Room rates', 'Turns on managed rates everywhere.'] } },
   cfo: { n: 'Chief financial officer', s: 'CFO', r: 'fin', d: 'Looks after the debt.', jobs: { debt: ['Paying down loans', 'When the last four weeks and the latest week made money. The credit line comes first, then bank debt over 45% of hotel value. Pauses while a rescue loan is outstanding.'], lock: ['Locking good rates', 'When bank rates are low, or the bank offers you a deal.'], notes: ['Paying sellers early', 'Seller loans cost 9% a year.'], tax: ['Tax planning', 'Cuts the company income tax rate by up to 3 points.'] } },
   cmo: { n: 'Chief marketing officer', s: 'CMO', r: 'mkt', d: 'Fills the rooms.', jobs: { deals: ['Company contracts', 'Accepts offers that pay well enough.'], brand: ['Campaigns and franchises', 'Once you have a brand. Also picks which hotels carry your other brands.'], event: ['Event prices', 'Charges 20% more when the city is busy.'] } },
   cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Designs them, holds the tastings and serves the good ones, until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } },
   chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before somebody walks out, and answers when a rival wants your people.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
-const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }], KEEP = [1e5, 5e5, 2e6];
+// saves store a limit by its position here, so new ones go at the end. LIMSHOW is the order on the screen
+const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }, { n: '$25M', y: 25e6 }, { n: '$100M', y: 1e8 }, { n: '$500M', y: 5e8 }], LIMSHOW = [0, 1, 2, 4, 5, 6, 3], KEEP = [1e5, 5e5, 2e6];
 const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r, d = s) { const k = +clamp(1.5 + rnd(d) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); const p = { r, k, name: FIRST[rnd(d) * FIRST.length | 0] + ' ' + LAST[rnd(d) * LAST.length | 0], face: rnd(d) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(d) * .25) / 10) * 10, mood: 68 }; return { ...p, ...barsOf(p) }; }
-const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r, EXEC[r].own ? s.hq.die : s))); };
+const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r, EXEC[r].own ? s.hq[EXEC[r].own > 1 ? 'die3' : 'die'] : s))); }; // own: whose dice find them, so the people who were here first stay the same
 const hireFee = p => p.pay * 8;
 function execCheck(s, i) { const p = s.hq.pool[i]; if (!p) return { ok: false, why: 'gone' }; const old = s.hq.exec[p.r] || null, full = !old && execs(s).length >= seats(s), cost = hireFee(p); return { ok: !full && s.co.you.cash >= cost, why: full ? 'seats' : s.co.you.cash < cost ? 'cash' : '', cost, replaces: old }; }
 function hireExec(s, i) { const c = execCheck(s, i), p = s.hq.pool[i]; if (!c.ok) return false; s.co.you.cash -= c.cost; s.hq.exec[p.r] = { ...p, since: s.week, on: Object.fromEntries(Object.keys(EXEC[p.r].jobs).map(j => [j, 1])), lim: 1, used: { w: s.week, x: 0 }, log: [] }; s.hq.pool.splice(i, 1); say(s, `${p.name} is your new ${EXEC[p.r].n.toLowerCase()}.`, 'good'); return true; }
@@ -82,7 +83,8 @@ const execLeft = (s, x) => Math.max(0, LIM[x.lim].y - execSpent(s, x));
 const spare = s => s.co.you.cash - KEEP[s.hq.keep];
 const profitableWeeks = s => s.opsHistory.length === 4 && s.opsHistory.reduce((a, n) => a + n, 0) > 0 && s.opsHistory.at(-1) > 0;
 const canPayExtraDebt = s => !s.hold && !hasShark(s) && profitableWeeks(s);
-const may = (s, x, c) => c <= execLeft(s, x) && c <= spare(s);
+// may they pay for this alone? Inside what is left of the year, leaving the cash you said, and under the line where a decision is yours. k and a name one in DECIDE, see chiefs.js: when it is only too big for them, it goes on your desk
+const may = (s, x, c, k, ...a) => { if (c <= execLeft(s, x) && c <= spare(s) && c <= s.hq.big) return true; if (k && c <= spare(s) && c > soloMax(s, x)) file(s, x, k, a); return false; };
 const spend = (s, x, c) => { if (s.week - x.used.w >= 52) x.used = { w: s.week, x: 0 }; x.used.x += c; };
 const boost = (s, r) => { if (!s.hq) return 0; const x = s.hq.exec[Object.keys(EXEC).find(k => EXEC[k].r === r)]; return x ? x.k * .1 : 0; };
 // a hidden problem goes to the COO before it reaches you
@@ -92,7 +94,7 @@ const RUN = {
   coo(s, x) {
     const hs = mine(s); let busy = hs.filter(h => h.work).length;
     if (x.on.rates) { const off = hs.filter(h => !h.mgr); if (off.length) { off.forEach(h => { h.mgr = true; }); note_(s, x, `took over room rates at ${off.length === 1 ? off[0].name : off.length + ' hotels'}`); } }
-    if (x.on.care) for (const h of [...hs].sort((a, b) => a.cond - b.cond)) { const j = careJob(s, h); if (!j || !may(s, x, j.c) || j.k === 'refresh' && busy >= Math.max(1, Math.ceil(hs.length / 3))) continue; if (j.k === 'fix') { s.co.you.cash -= j.c; note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, j.c); h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; note_(s, x, `started a refresh at ${h.name}`, j.c); } spend(s, x, j.c); }
+    if (x.on.care) for (const h of [...hs].sort((a, b) => a.cond - b.cond)) { const j = careJob(s, h); if (!j || j.k === 'refresh' && busy >= Math.max(1, Math.ceil(hs.length / 3)) || !may(s, x, j.c, j.k, h.id)) continue; if (j.k === 'fix') { s.co.you.cash -= j.c; note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, j.c); h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; note_(s, x, `started a refresh at ${h.name}`, j.c); } spend(s, x, j.c); }
     if (x.on.staff) {
       const h = hs.find(h => !h.gm && !shut(h)); if (h) { const fit = s.gms.map((p, i) => ({ p, i })).filter(({ p }) => p.k >= 3 && p.pay < h.rooms * 24 && may(s, x, p.pay * 3)).sort((a, b) => b.p.k / b.p.pay - a.p.k / a.p.pay)[0]; if (fit) { const c = fit.p.pay * 3, n = fit.p.name; if (hireGm(s, h, fit.i)) { spend(s, x, c); note_(s, x, `hired ${n} for ${h.name}`, c); } } }
       const sad = hs.find(h => h.gm && h.gm.mood < 42); if (sad) { raiseGm(s, sad); note_(s, x, `gave ${sad.gm.name} a raise`); }
@@ -101,15 +103,15 @@ const RUN = {
   },
   cfo(s, x) {
     const c = s.co.you;
-    if (x.on.notes && !s.hold) { const i = s.notes.findIndex(n => (!hasShark(s) || n.shark && profitableWeeks(s)) && n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } }
-    if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
+    if (x.on.notes && !s.hold) { const i = s.notes.findIndex(n => (!hasShark(s) || n.shark && profitableWeeks(s)) && n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; if (n.amt > soloMax(s, x)) file(s, x, 'note', [n.to, n.h]); else { payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } } }
+    if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44, s.hq.big) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
     if (x.on.lock && !s.lock && c.debt > 5e5 && s.base <= .055 - (10 - x.k) * .0012 && lockRate(s)) note_(s, x, 'locked your loan rate for two years');
   },
   cmo(s, x) {
     if (x.on.event) mine(s).forEach(h => { if (!h.surge) h.surge = 20; });
     if (x.on.deals) for (const b of [...s.bids]) { const h = s.hotels.find(h => h.id === b.h); if (h && (b.rate > fair(h) * (.6 + x.k * .012) || h.occ < .68) && takeBid(s, b.id)) note_(s, x, `signed ${b.n} at ${h.name}`); }
     if (x.on.brand && s.brand) {
-      const c = campCost(s); if (!s.brand.camp && s.brand.str < 68 && may(s, x, c) && campaign(s)) { spend(s, x, c); note_(s, x, 'ran a brand campaign', c); }
+      const c = campCost(s); if (!s.brand.camp && s.brand.str < 68 && may(s, x, c, 'camp') && campaign(s)) { spend(s, x, c); note_(s, x, 'ran a brand campaign', c); }
       if (flags(s).length < flagMax(s)) { const h = s.hotels.find(h => h.o === 'ind' && !h.flag && !(h.fcool > s.week) && s.cities.includes(cityOf(h)) && bestFlagFor(s, h)); if (h && askFlag(s, h).ok) note_(s, x, `signed ${h.name} as a franchise`); }
     }
   },
@@ -119,13 +121,13 @@ const RUN = {
     const h = hs[s.week % hs.length]; if (h.work || shut(h)) return; // one hotel gets a proper look each week
     if (x.on.amen && h.cond > 55) { // a new amenity while there is space, or a better version of one that is there
       const a = Object.keys(AM).filter(k => AM[k].t <= h.t && (h.am.includes(k) ? amUp(h, k) === 1 : h.am.length < T[h.t].am)).map(k => ({ k, j: h.am.includes(k) ? 'better' : 'amen' })).map(o => ({ ...o, c: workCost(s, h, o.j, o.k), g: workGain(s, h, o.j, o.k) })).filter(o => o.g > 0 && o.c / o.g < 156).sort((p, q) => p.c / p.g - q.c / q.g);
-      const o = a[a.length > 1 && rnd(s) > .55 + x.k * .05 ? 1 : 0]; if (o && may(s, x, o.c) && doWork(s, h, o.j, o.k)) { spend(s, x, o.c); note_(s, x, `is ${o.j === 'better' ? `improving the ${AM[o.k].n.toLowerCase()}` : `adding ${amA(o.k)}`} at ${h.name}`, o.c); return; }
+      const o = a[a.length > 1 && rnd(s) > .55 + x.k * .05 ? 1 : 0]; if (o && may(s, x, o.c, 'work', h.id, o.j, o.k) && doWork(s, h, o.j, o.k)) { spend(s, x, o.c); note_(s, x, `is ${o.j === 'better' ? `improving the ${AM[o.k].n.toLowerCase()}` : `adding ${amA(o.k)}`} at ${h.name}`, o.c); return; }
     }
-    if (x.on.look && fresh(s, h) < .15) { const m = D[h.d].mix, g = m.indexOf(Math.max(...m)), k = Object.keys(DECO).find(k => DECO[k].s === g), c = decoCost(s, h); if (may(s, x, c) && setDeco(s, h, k)) { spend(s, x, c); note_(s, x, `gave ${h.name} a new look`, c); } }
+    if (x.on.look && fresh(s, h) < .15) { const m = D[h.d].mix, g = m.indexOf(Math.max(...m)), k = Object.keys(DECO).find(k => DECO[k].s === g), c = decoCost(s, h); if (may(s, x, c, 'look', h.id, k) && setDeco(s, h, k)) { spend(s, x, c); note_(s, x, `gave ${h.name} a new look`, c); } }
   } };
 function hqWeek(s) {
   const q = s.hq; if (q.w && !--q.w) { arrive(s); newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
-  if (!q.lv) return; dutiesWeek(s); floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
+  asksWeek(s); if (!q.lv) return; dutiesWeek(s); floorsWeek(s); if (s.week % 13 === 0) newExecs(s);
   for (const r in EXEC) {
     const x = q.exec[r]; if (!x) continue; const on = jobsOn(x); x.k = Math.min(10, x.k + .008);
     x.mood += (execAim(s, x) - x.mood) * .05; execGrow(s, x, on);
@@ -136,7 +138,7 @@ function hqWeek(s) {
 }
 function hqStart(s) {
   const q = s.hq = { lv: 0, w: 0, paid: 0, keep: 0, did: 0, now: [], sum: 0, pool: [], how: 'own', rent: 0, dep: 0, since: 0, ask: 1, floors: null, next: null, ...s.hq }; q.dept = { ...q.dept }; q.exec = { ...q.exec };
-  if (!HQ[q.lv]) q.lv = 0; if (!Number.isFinite(q.sum)) q.sum = 0; if (q.how !== 'rent') q.how = 'own'; if (!ASK[q.ask]) q.ask = 1; if (!Array.isArray(q.floors)) q.floors = Array(q.how === 'own' ? HQ[q.lv].spare : 0).fill(null); if (q.next && !HQ[q.next.lv]) q.next = null; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r];
+  if (!HQ[q.lv]) q.lv = 0; if (!Number.isFinite(q.sum)) q.sum = 0; if (q.how !== 'rent') q.how = 'own'; if (!ASK[q.ask]) q.ask = 1; if (!Array.isArray(q.floors)) q.floors = Array(q.how === 'own' ? HQ[q.lv].spare : 0).fill(null); if (q.next && !HQ[q.next.lv]) q.next = null; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r]; chiefsStart(s);
 }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(
