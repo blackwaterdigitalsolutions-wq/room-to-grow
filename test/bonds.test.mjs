@@ -86,7 +86,7 @@ test('CFO bond job is registered and buys back due-soon bonds within reserve and
   assert.ok(G.DUTY.cfo.bonds); assert.equal(G.EXEC.cfo.jobs.bonds, G.DUTY.cfo.bonds);
   const s = issued(1e6, 3), b = s.bond.list[0];
   s.week = b.due - 20; s.co.you.cash = 5e6;
-  s.hq = { keep: 0, exec: { cfo: { r: 'cfo', name: 'Pat Cole', on: { bonds: 1 }, lim: 3, used: { w: s.week, x: 0 }, log: [] } }, did: 0, now: [], sum: 0 };
+  s.hq = { keep: 0, big: 5e6, asks: {}, nope: {}, exec: { cfo: { r: 'cfo', name: 'Pat Cole', on: { bonds: 1 }, lim: 3, used: { w: s.week, x: 0 }, log: [] } }, did: 0, now: [], sum: 0 };
   const cost = G.redeemCost ? G.redeemCost(s, b, b.amt) : 1e6;
   s.co.you.cash = G.KEEP[0] + cost + 1e5;
   G.DO.cfo.bonds(s, s.hq.exec.cfo);

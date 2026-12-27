@@ -1,7 +1,7 @@
 // Room to Grow: the rest of the hands-on work, handed to executives (#274). Rules only, no drawing.
 // hq.js has the first three jobs of each executive. These are the ones that still landed on a player who had hired everybody.
-// Every job keeps to the same limits: what they may spend in a year, and the cash they must leave. What does not fit comes to the player, as before.
-// What stays with the player on purpose: buying, building and selling, upgrades and wings, cities, city hall, the board, rivals, loans and bonds, benefits, who the executives are, and their own life.
+// Every job keeps to the same limits: what they may spend in a year, the cash they must leave, and the size of a single decision. What does not fit comes to the player, as before.
+// What stays with the player on purpose is listed at the top of handover.js.
 const DUTY = {
   coo: { calls: ['Everyday calls', 'Burst pipes, inspectors, school trips and questions from your people.'], level: ['Staffing levels', 'Sets each hotel to what earns the most, and never cuts to lean.'], side: ['Farm, laundry and app', 'Runs the farm store, fixes the app and stops outside washing when your own hotels wait.'] },
   cfo: { cover: ['Insurance and lawsuits', 'Buys cover where you have none, and settles when somebody sues.'] },
@@ -35,11 +35,13 @@ const CALLS = {
   'The bank has a deal': ['cfo', 'lock', () => 0, () => 'paid the bank for a lower rate'],
   'Somebody is suing you': ['cfo', 'cover', () => 0, h => `settled a lawsuit at ${h.name}`] };
 // what an answer takes out of the company, tried on a copy
-function callCost(s, i) { const t = JSON.parse(JSON.stringify(s)); resolve(t, i); return Math.max(0, Math.round(s.co.you.cash - t.co.you.cash)); }
+// size: how big the decision is, whichever way the money goes. A purchase counts with its loan
+function callTry(s, i) { const t = JSON.parse(JSON.stringify(s)); resolve(t, i); const c = t.co.you.cash - s.co.you.cash, d = t.co.you.debt - s.co.you.debt; return { cost: Math.max(0, Math.round(-c)), size: Math.round(Math.max(Math.abs(c), Math.abs(c - d))) }; }
+const callCost = (s, i) => callTry(s, i).cost;
 function execTakes(s) {
   const e = s.ev, c = e && !s.over && CALLS[EV[e.i].t]; if (!c) return false; const [r, j, pick_, say_] = c, x = s.hq && s.hq.exec[r]; if (!x || !x.on[j]) return false;
-  const h = s.hotels.find(q => q.id === e.h); if (e.h != null && (!h || h.o !== 'you') || j === 'glad' && !(h ? leadOf(h, e.x.r) : s.team[e.x.r])) return false;
-  const i = pick_(h, s, e.x), cost = callCost(s, i); if (cost && !may(s, x, cost)) return false;
+  const h = s.hotels.find(q => q.id === e.h); if (e.h != null && (!h || h.o !== 'you' && h.o !== EV[e.i].who) /* yours, or the caller's own */ || j === 'glad' && !(h ? leadOf(h, e.x.r) : s.team[e.x.r])) return false;
+  const i = pick_(h, s, e.x), { cost, size } = callTry(s, i); if (cost && !may(s, x, cost) || Math.max(size, c[4] ? c[4](s, e.x) : 0) > soloMax(s, x)) return false;
   const t = say_(h, s, e.x), news = s.fresh; resolve(s, i); s.fresh = [...news, ...s.fresh]; spend(s, x, cost); note_(s, x, t, cost); s.hq.sum -= cost; say(s, `${s.hq.now.pop()}.`, '', cost ? 1 : 0); return true;
 }
 // Large groups delegate routine local incidents to their own hotel manager.
@@ -114,4 +116,5 @@ function tuneAds(s, x, h, defs) {
 function duties(s, r, x) { for (const j in DO[r]) if (x.on[j]) DO[r][j](s, x); }
 // a new executive starts with every job. One from an older save keeps the jobs they had, and the player is told once that there are more
 const jobsLeft = x => Object.keys(EXEC[x.r].jobs).filter(j => !x.on[j]), allJobs = (s, r) => { const x = s.hq.exec[r], a = x ? jobsLeft(x) : []; a.forEach(j => { x.on[j] = 1; }); return a.length > 0; };
-function dutiesWeek(s) { if (s.hq.more) return; s.hq.more = 1; if (execs(s).some(x => Object.keys(DUTY[x.r]).some(j => x.on[j] === undefined))) say(s, 'Your executives can take on more work now. Hand it over at your office.', 'good'); }
+// more: how many times the list has grown since this company was told
+function dutiesWeek(s) { if (s.hq.more > 1) return; s.hq.more = 2; if (execs(s).some(x => Object.keys(EXEC[x.r].jobs).some(j => x.on[j] === undefined))) say(s, 'Your executives can take on more work now. Hand it over at your office.', 'good'); }
