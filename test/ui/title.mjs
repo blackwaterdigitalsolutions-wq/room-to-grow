@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], s = JSON.stringify(ready({ seed: 272, week: 9 }));
 const hall = JSON.stringify([{ title: 'The <b>keeper</b> of the coast', week: 208, worth: 48250000 }]);
-for (const [width, height, colorScheme] of [[320, 568, 'light'], [360, 640, 'dark'], [390, 844, 'light'], [820, 1180, 'dark'], [568, 320, 'light'], [844, 390, 'dark'], [1366, 1024, 'light'], [1920, 1080, 'dark']]) for (const saved of [false, true]) {
+for (const [width, height, colorScheme] of [[320, 568, 'light'], [360, 640, 'dark'], [390, 844, 'light'], [820, 1180, 'dark'], [568, 320, 'light'], [540, 405, 'dark'], [844, 390, 'dark'], [1366, 1024, 'light'], [1920, 1080, 'dark']]) for (const saved of [false, true]) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', colorScheme, viewport: { width, height } })).newPage(), at = `${width} x ${height}, ${saved ? 'saved' : 'new'}`, got = []; p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (r.ok() && /title-\w+\.svg/.test(r.url())) got.push(r.url().match(/title-(\w+)/)[1]); });
   await p.addInitScript(([s, hall, saved]) => { if (saved && !localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', s); localStorage.setItem('roomtogrow2', s); localStorage.setItem('roomtogrow-hall', hall); } }, [s, hall, saved]);
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.waitForLoadState('networkidle');

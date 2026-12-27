@@ -15,7 +15,7 @@ TABS.postcard = U => {
     const o = look(), send = shot && touch() && HOST.canShare(shot.file), keep = shot && HOST.canSave();
     el.innerHTML = `<header><button data-a="snapoff" aria-label="Close">${X}</button><h2 id="snaph" tabindex="-1">${shot ? 'Your postcard' : 'Frame a postcard'}</h2></header>
       <div class="desk">${shot ? `<img id="card" src="${shot.url}" alt="Postcard of ${o.city} from ${o.co}">` : `<canvas id="card" width="${CARD.W}" height="${CARD.H}" aria-hidden="true"></canvas>`}
-      <div class="tools">${shot ? (send && keep ? '<button data-a="snapsave">Download</button>' : send || keep ? '' : '<p>Press and hold the picture to save it.</p>') : `<p>Drag the city to move it.</p><button data-a="snapzoom" data-v="-" aria-label="Zoom out">&minus;</button><button data-a="snapzoom" data-v="+" aria-label="Zoom in">+</button>`}</div><p id="snapsay" role="status"></p></div>
+      <div class="tools">${shot ? (send && keep ? '<button data-a="snapsave">Download</button>' : send || keep ? '' : '<p>Press and hold the picture to save it.</p>') : `<p>Drag the city to move it. Postcards are free.</p><button data-a="snapzoom" data-v="-" aria-label="Zoom out">&minus;</button><button data-a="snapzoom" data-v="+" aria-label="Zoom in">+</button>`}</div><p id="snapsay" role="status"></p></div>
       <div class="acts">${shot ? `<button data-a="snapagain">Take another</button>${send ? '<button class="go" data-a="snapshare">Save or share</button>' : keep ? '<button class="go" data-a="snapsave">Download</button>' : ''}` : '<button class="go" data-a="snaptake">Take the picture</button>'}</div>`;
     app.classList.toggle('shot', !!shot); if (!shot) CARD.frame($('card').getContext('2d'), o); place();
   }
