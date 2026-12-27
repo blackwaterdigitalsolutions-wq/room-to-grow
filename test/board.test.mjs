@@ -5,20 +5,20 @@ const pub = (own = .4, seed = 5) => { const s = copy(grown); s.seed = seed; Obje
 const seat = (s, v) => s.board.seats.find(x => x.v === v), trust = (s, t) => s.board.seats.forEach(x => { x.t = t; }), near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`);
 test('going public seats four directors with one view each, dealt differently each game', () => { const k = new Set(); for (let i = 0; i < 30; i++) { const s = pub(.4, i); assert.deepEqual(s.board.seats.map(x => x.v).sort(), Object.keys(G.VIEW).sort()); k.add(s.board.seats.map(x => x.v).join()); } assert.ok(k.size > 8, k.size + ' orders'); });
 test('votes can be won and lost, and dinner can turn one around', () => {
-  const s = pub(); assert.equal(G.boardOk(s, 'out'), false); assert.equal(G.boardAsk(s, 'out'), false); assert.equal(G.boardAsk(s, 'out'), false, 'not twice'); s.week += 13; const i = s.board.seats.indexOf(seat(s, 'safe')), cash = s.co.you.cash, c = G.dinnerCost(s);
-  assert.ok(G.dinner(s, i)); near(s.co.you.cash, cash - c); assert.equal(s.board.seats[i].k, 1); assert.equal(G.dinner(s, i), false, 'one a quarter'); assert.ok(G.boardAsk(s, 'out')); assert.ok(G.boardOk(s, 'out')); s.week += 13; assert.equal(G.boardOk(s, 'out'), false, 'approval runs out');
+  const s = pub(); trust(s, 50); assert.equal(G.boardOk(s, 'sell'), false); assert.equal(G.boardAsk(s, 'sell'), false); assert.equal(G.boardAsk(s, 'sell'), false, 'not twice'); s.week += 13; const i = s.board.seats.indexOf(seat(s, 'safe')), cash = s.co.you.cash, c = G.dinnerCost(s);
+  assert.ok(G.dinner(s, i)); near(s.co.you.cash, cash - c); assert.equal(s.board.seats[i].k, 1); assert.equal(G.dinner(s, i), false, 'one a quarter'); assert.ok(G.boardAsk(s, 'sell')); assert.ok(G.boardOk(s, 'sell')); s.week += 13; assert.equal(G.boardOk(s, 'sell'), false, 'approval runs out');
 });
 test('under half, the board guards your raise, payouts, new shares and big purchases', () => {
-  const s = pub(); s.pub.cool = 0; assert.equal(G.setPay(s, 2), false); assert.equal(G.payOut(s, 1e4), false); assert.equal(G.issue(s), false); const h = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))); s.board.ok = {};
+  const s = pub(); trust(s, 0); s.pub.cool = 0; assert.equal(G.setPay(s, 2), false); assert.equal(G.payOut(s, 1e4), false); assert.equal(G.issue(s), false); const h = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))); s.board.ok = {};
   const r = G.offer(s, { ...h, val: 1e9 }, 1.5, 0); assert.equal(r.ok, 0); const o = G.RIV.find(o => !s.co[o].gone); s.co[o].cool = 0; s.co[o].cash = 1e8; s.co.you.cash = 5e8; const big = G.takeover(s, o, 1.5); if (G.takePlan(s, o, 1.5).price > G.bigDeal(s)) assert.match(big.msg, /board has to approve/);
-  for (const k of Object.keys(G.BASK)) s.board.ok[k] = s.week + 9; assert.ok(G.setPay(s, 2)); assert.ok(G.payOut(s, 1e4)); assert.ok(G.issue(s)); assert.equal(G.boardOk(s, 'sell'), false, 'one sale per approval'); s.board.ok = {}; assert.ok(G.setPay(s, 1), 'a pay cut is always fine');
+  for (const k of Object.keys(G.BASK)) s.board.ok[k] = s.week + 9; trust(s, 100); s.divPolicy.wait = {}; s.co.you.debt = 0; s.divPolicy.profit = 1e7; s.divPolicy.last = s.week; assert.ok(G.setPay(s, 2)); assert.ok(G.payOut(s, 1e4)); assert.ok(G.issue(s)); assert.equal(G.boardOk(s, 'sell'), false, 'one sale per approval'); s.board.ok = {}; assert.ok(G.setPay(s, 1), 'the directors approve the pay cut');
 });
 test('half the shares always wins, but overruling costs trust', () => {
   const s = pub(.5); for (const k of Object.keys(G.BASK)) assert.ok(G.boardOk(s, k)); trust(s, 10); const i = s.board.seats.indexOf(seat(s, 'crew')), c = s.co.you.cash; G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); assert.ok(s.board.seats.every(x => x.t <= 10) && s.board.seats[i].t < 10);
   s.pub.faith = 0; G.boardOut(s); assert.equal(s.over, null);
 });
 test('a meeting motion does what it says, and distrust passes it over your no', () => {
-  for (const v of Object.keys(G.VIEW)) { const s = pub(); s.co.you.debt = 5e6; const i = s.board.seats.indexOf(seat(s, v)), x = G.bringCost(s, v), c = s.co.you.cash; assert.ok(G.canBring(s, v), v); trust(s, 80); G.boardVote(s, i, true); near(s.co.you.cash, c - x); assert.ok(!bad(s)); }
+  for (const v of Object.keys(G.VIEW)) { const s = pub(); s.co.you.debt = 5e6; const i = s.board.seats.indexOf(seat(s, v)), x = G.bringCost(s, v), c = s.co.you.cash; assert.ok(G.canBring(s, v), v); trust(s, 100); G.boardVote(s, i, true); near(s.co.you.cash, c - x); assert.ok(!bad(s)); }
   const s = pub(), i = s.board.seats.indexOf(seat(s, 'crew')), q = copy(s), c = s.co.you.cash; trust(s, 90); G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); trust(q, 5); G.boardVote(q, i, false); assert.ok(q.co.you.cash < c);
 });
 test('big purchases pass while debt is low, and need trust once it is high', () => { const s = pub(); assert.ok(G.boardAsk(s, 'buy')); s.board.ok = {}; s.co.you.debt = 1e8; trust(s, 40); assert.equal(G.boardAsk(s, 'buy'), false); s.board.no = {}; trust(s, 60); assert.ok(G.boardAsk(s, 'buy')); });

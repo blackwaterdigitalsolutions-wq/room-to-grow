@@ -1,5 +1,6 @@
-// Room to Grow: the chief people officer sets the staff benefits (#452). Rules only, no drawing. Loaded after duties.js.
+// Room to Grow: the chief people officer sets the staff benefits (#452). Rules only, no drawing. Loaded after handover.js.
 // They work out what each benefit is worth, spend where a dollar does the most, and change one benefit at a time. A year of benefits stays inside half of what they may spend, so the rest is left for people and training.
+// A raise that costs more in a year than they may decide alone waits on your desk, like everything else they do (chiefs.js).
 const BENLIM = .5, BENBAND = 60, MOODPAY = 90; // BENBAND: dollars a week a change must be worth. MOODPAY: points of mood that double pay would buy, from payAim in voice.js
 const benChief = s => { const x = s.hq && s.hq.exec.chro; return x && x.on.perks ? x : null; };
 const benYear = s => benSum(s) * 52, benHeld = (s, x) => x && x === benChief(s) ? Math.round(benYear(s)) : 0; // held against their limit, see execLeft in hq.js
@@ -19,10 +20,15 @@ function benPlan(s, most, w = benWorth(s)) {
   return at;
 }
 DUTY.chro.perks = ['Staff benefits', 'Sets all of them, one at a time, inside half of what they may spend in a year.']; EXEC.chro.jobs.perks = DUTY.chro.perks;
+const benMore = (s, k, n) => benBill(s, k, n) - benBill(s, k, benAt(s, k)); // extra dollars a week
+DECIDE.ben = { j: 'perks', n: (s, x, k, n) => `Set ${BEN[k].n.toLowerCase()} to ${benSays(s, k, n)}, ${usd(benMore(s, k, n) * 52)} more a year`, size: (s, x, k, n) => Math.max(0, benMore(s, k, n)) * 52, cash: () => 0, wk: (s, x, k, n) => benMore(s, k, n),
+  ok: (s, x, k, n) => Object.hasOwn(BEN, k) && Number.isInteger(n) && n > benAt(s, k) && n <= BEN[k].max && benCan(s) && (k !== 'options' || s.pub.on),
+  why: (s, x, k, n) => { const w = benWorth(s); return `Happier guests, better moods and fewer people leaving should be worth about ${usd(benGain(s, k, n, w) - benGain(s, k, benAt(s, k), w) + benPlanBill(s, k, n) - benPlanBill(s, k, benAt(s, k)))} a week once it has settled in.`; }, did: (s, x, k, n) => `set ${BEN[k].n.toLowerCase()} to ${benSays(s, k, n)}`, go: (s, x, k, n) => setBen(s, k, n) };
 DO.chro.perks = (s, x) => {
-  if (s.week % 2) return; const most = Math.min(benCap(x), Math.max(0, LIM[x.lim].y - execSpent(s, x))) / 52, bill = benSum(s), w = benWorth(s), at = benPlan(s, most, w), over = bill > most, poor = spare(s) < 0 || s.opsHistory.reduce((a, n) => a + n, 0) < 0;
-  const o = BENKEYS.map(k => { const n = benAt(s, k), c = at[k], up = c - n, cost = benBill(s, k, c) - benBill(s, k, n); return { k, c, up, cost, g: benGain(s, k, c, w) - benGain(s, k, n, w) }; }).filter(o => o.up && (o.up > 0 ? !poor && bill + Math.max(0, o.cost) <= most && o.g > BENBAND : over ? o.cost < 0 : o.g > BENBAND)).sort((a, b) => over ? a.cost - b.cost : b.g - a.g)[0];
-  if (o && setBen(s, o.k, o.c)) note_(s, x, `${o.c ? `set ${BEN[o.k].n.toLowerCase()} to ${benSays(s, o.k)}` : `stopped ${BEN[o.k].n.toLowerCase()}`}`);
+  if (s.week % 2) return; const most = Math.min(benCap(x), Math.max(0, LIM[x.lim].y - execSpent(s, x))) / 52, bill = benSum(s), w = benWorth(s), at = benPlan(s, most, w), over = bill > most, poor = !calm_(s) || spare(s) < 0 || s.opsHistory.reduce((a, n) => a + n, 0) < 0;
+  const list = BENKEYS.map(k => { const n = benAt(s, k), c = at[k]; return { k, c, up: c - n, cost: benMore(s, k, c), g: benGain(s, k, c, w) - benGain(s, k, n, w) }; }).filter(o => o.up && (o.up > 0 ? !poor && bill + Math.max(0, o.cost) <= most && o.g > BENBAND : over ? o.cost < 0 : o.g > BENBAND)).sort((a, b) => over ? a.cost - b.cost : b.g - a.g);
+  // one change at a time. While a big one waits for you, or after a no, they get on with the next
+  for (const o of list) { if (o.up > 0) { if (bring(s, x, 'ben', o.k, o.c)) return; } else if (setBen(s, o.k, o.c)) { note_(s, x, o.c ? `cut ${BEN[o.k].n.toLowerCase()} to ${benSays(s, o.k)}` : `stopped ${BEN[o.k].n.toLowerCase()}`); return; } }
 };
 // the amount in words, for the screens and their log
 const benShort = (s, k, n = benAt(s, k)) => { const b = BEN[k], a = benAmount(s, k, n); return b.per === 'on' ? n ? 'On' : 'Off' : b.per === 'pay' || b.per === 'profit' ? `${+(a * 100).toFixed(2)}%` : `$${Math.round(a).toLocaleString('en-US')}`; };

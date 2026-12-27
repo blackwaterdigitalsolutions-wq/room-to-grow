@@ -827,7 +827,8 @@ leaves out what better people are worth: fewer managers hired away, and faster l
 The people chief (`benefits.js`) spends where a dollar brings in the most, changes one benefit at a time, and keeps a
 year of benefits inside half of what they may spend in a year. That amount counts against their limit, so the other
 half is left for hiring and training. They raise nothing while cash is under what you told them to leave, or after four
-weeks that lost money in all.
+weeks that lost money in all. A raise that adds more in a year than they may decide alone ($1M to start with) waits on
+your desk with their advice.
 
 No player in `npm run balance` hires a people chief or uses benefits, so every table in this file holds. The `chief`
 player was run again to check: 60 games on Standard and 60 on Tough end the same as before. As a trial, seven of its
@@ -1294,3 +1295,130 @@ Same seeds, same games: 20 games of each of the 15 strategies on Standard, The S
 - **Trouble in the building.** Up to 20 hotels nothing changed. Over 20, a new fault is a line in the news and a row in Go to, and the repair costs the same. Only one left alone for 16 weeks calls, and at most once in 13 weeks.
 - **Six late calls** come from week 312 on, with 20 hotels or more, 30 to 45 weeks apart, and none comes back within three years. They roll their own dice, so they never change the rest of the game.
 - **The tax job** was not changed, only shown. A finance chief costs about $2,830 a week at skill 4.8 and takes 1.4 points off the tax rate, so tax planning alone pays for them at about $10M of taxable profit a year. At skill 10 it is 3 points, and about $8M.
+
+## Quarterly dividend and private withdrawal allowance (#450)
+
+Paired smoke comparison: `npm run balance -- 4 normal,starlite`, same four
+seeds for each of 15 strategies (60 games each before and after). All 15
+had identical win rates, median win weeks and bust rates. Median worth
+was identical for 14; everything moved from $42.1M to $41.2M.
+
+| Strategy | Win before/after | Week before/after | Bust before/after | Worth $M before/after |
+| --- | --- | --- | --- | --- |
+| idle | 0% / 0% | - / - | 0% / 0% | 1.5 / 1.5 |
+| tidy | 0% / 0% | - / - | 0% / 0% | 4.4 / 4.4 |
+| steady | 75% / 75% | 178 / 178 | 0% / 0% | 18.2 / 18.2 |
+| full | 25% / 25% | 171 / 171 | 25% / 25% | 7.6 / 7.6 |
+| roam | 75% / 75% | 191 / 191 | 0% / 0% | 13.5 / 13.5 |
+| chief | 25% / 25% | 175 / 175 | 25% / 25% | 8.0 / 8.0 |
+| person | 50% / 50% | 205 / 205 | 0% / 0% | 10.7 / 10.7 |
+| reader | 75% / 75% | 192 / 192 | 0% / 0% | 13.5 / 13.5 |
+| keeper | 25% / 25% | 167 / 167 | 25% / 25% | 7.5 / 7.5 |
+| settler | 25% / 25% | 171 / 171 | 25% / 25% | 7.6 / 7.6 |
+| reckless | 25% / 25% | 207 / 207 | 25% / 25% | 8.8 / 8.8 |
+| maxed | 25% / 25% | 193 / 193 | 25% / 25% | 8.4 / 8.4 |
+| credit | 100% / 100% | 154 / 154 | 0% / 0% | 22.7 / 22.7 |
+| builder | 100% / 100% | 185 / 185 | 0% / 0% | 18.6 / 18.6 |
+| everything | 100% / 100% | 150 / 150 | 0% / 0% | 42.1 / 41.2 |
+
+This small sample is not a recalibration of the existing win and bust
+targets. In deterministic public-company checks, a $100k quarterly
+dividend at 70% founder ownership credits $59,500 after the 15% tax;
+private $4M cash permits $1M total in that quarter, even across a save
+and reload. Both ordinary and special public payouts retain the old
+cash, coverage and broken-promise guards. The finance chief recommends
+up to 40% of quarterly profit and 10% of cash, rounded down to $10k.
+Three of five votes decide each proposal; refused proposals of that type
+wait 13 weeks. A full dividend cut reduces sentiment by 0.06 (a partial
+cut scales proportionally). The first public policy starts at zero
+until voted in. A missed payment does not silently change the policy.
+
+## Personal withholding and gain losses (#455)
+
+Salary and home rent and savings interest cost 30%; dividends (including
+founder payouts) and realized investment gains cost 15%. The tax comes
+out immediately, not from a later bill. Share purchase and sale fees
+count in the cost basis and proceeds; startup failures and art sale
+losses add to the same carry-forward pool. Only future realized gains
+use the pool; the game never refunds earlier withholding. The tax year
+changes every 52 weeks, resetting the tax breakdown but retaining losses.
+Company tax is unchanged. Existing saves start with an empty tax ledger.
+
+Paired smoke comparison, `npm run balance -- 4 normal,starlite`, 60 games
+per version, same seeds, against current main after #450:
+
+| Strategy | Win before/after | Week before/after | Bust before/after | Worth $M before/after |
+| --- | --- | --- | --- | --- |
+| idle | 0% / 0% | - / - | 0% / 0% | 1.5 / 1.5 |
+| tidy | 0% / 0% | - / - | 0% / 0% | 4.4 / 4.4 |
+| steady | 75% / 75% | 178 / 178 | 0% / 0% | 18.2 / 18.2 |
+| full | 25% / 50% | 171 / 193 | 25% / 0% | 7.6 / 13.3 |
+| roam | 75% / 75% | 191 / 191 | 0% / 0% | 13.5 / 13.5 |
+| chief | 25% / 50% | 175 / 196 | 25% / 0% | 8.0 / 13.4 |
+| person | 50% / 50% | 205 / 205 | 0% / 0% | 10.7 / 10.7 |
+| reader | 75% / 75% | 192 / 192 | 0% / 0% | 13.5 / 13.5 |
+| keeper | 25% / 50% | 167 / 194 | 25% / 0% | 7.5 / 13.9 |
+| settler | 25% / 50% | 171 / 193 | 25% / 0% | 7.6 / 13.3 |
+| reckless | 25% / 25% | 207 / 207 | 25% / 25% | 8.8 / 8.8 |
+| maxed | 25% / 25% | 193 / 193 | 75% / 75% | 8.9 / 8.9 |
+| credit | 100% / 100% | 154 / 154 | 0% / 0% | 21.4 / 21.4 |
+| builder | 100% / 100% | 190 / 190 | 0% / 0% | 14.0 / 14.0 |
+| everything | 100% / 100% | 150 / 150 | 0% / 0% | 41.5 / 41.5 |
+
+Eleven strategies have identical aggregate results. The four related
+personal-spending strategies change their paths. Four seeds per strategy
+are too few to claim the tax improves win rates or change the balance
+targets. As intended, even a player who avoids trading can pay tax on
+savings interest; this is not an opt-in feature.
+
+## A sixth lot on each Port Avalon street (#448)
+
+Port Avalon went from 15 hotel lots to 18, so rivals have three more places to build and the player has three more to buy.
+Before and after, same seeds, on main at dc04b0e (before personal tax). The Starlite on Standard is 60 games each, the rest 30, so
+in the last three columns one game is more than 3 points. Win rate / bust rate:
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 88 / 0 | 85 / 0 | 47 / 17 | 53 / 17 | 97 / 0 | 93 / 0 | 80 / 3 | 73 / 0 |
+| full | 82 / 2 | 83 / 0 | 70 / 10 | 57 / 10 | 73 / 7 | 73 / 7 | 83 / 0 | 83 / 0 |
+| person | 37 / 3 | 37 / 2 | 7 / 27 | 10 / 27 | 77 / 0 | 77 / 0 | 17 / 17 | 17 / 17 |
+| reader | 53 / 0 | 52 / 0 | 13 / 27 | 17 / 27 | 80 / 3 | 77 / 3 | 23 / 17 | 23 / 13 |
+| credit | 98 / 8 | 98 / 8 | 60 / 23 | 50 / 27 | 97 / 7 | 97 / 7 | 77 / 20 | 77 / 17 |
+| everything | 95 / 12 | 95 / 10 | 67 / 27 | 63 / 27 | 97 / 10 | 97 / 10 | 83 / 20 | 83 / 20 |
+
+The players that behave most like people do not move. The biggest changes are on Tough and go both ways, which is what 30 games
+give when a rival picks a different lot. No number was tuned.
+## Three new executives, big decisions and handing it all over (#454, #469)
+
+An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
+
+**Ignoring it changes nothing.** `npm run balance`, 60 games each, before and after on the same seeds. Fourteen of the fifteen players end every one of the five stories on the same win rate, week, bust rate and worth. Only `chief`, who hires executives, moves:
+
+| Story and level | Wins | Busts | Median worth |
+|---|---|---|---|
+| Starlite, easy | 92%, then 88% | 0%, then 0% | $15.6M, then $14.5M |
+| Starlite, normal | 62%, then 62% | 2%, then 2% | $11.5M, then $11.2M |
+| Starlite, hard | 50%, then 45% | 12%, then 12% | $10.0M, then $9.6M |
+| Mess, normal | 50%, then 50% | 5%, then 7% | $10.3M, then $10.6M |
+| Snow, normal | 80%, then 80% | 2%, then 3% | $16.0M, then $16.9M |
+
+So a head office still costs a small company a little, as it should.
+
+**Handing it all over.** `node test/tools/delegate.mjs <player> <seeds> <years>`. The same company of 12 hotels for everybody, week 209. Worth in $M after 10 years, seeds 3 and 11:
+
+| Who runs it | Seed 3 | Seed 11 |
+|---|---|---|
+| All eight, and you say yes to everything they bring | 864 | 1,040 |
+| You do every one of those jobs yourself, never miss a week and pay nobody (`self`) | 1,026 | 1,044 |
+| A careful player who only buys, builds and looks after hotels (`hand`) | 657 | 610 |
+| All eight, and you say no to everything | 364 | 348 |
+| All eight, and you never look at your desk | 283 | 311 |
+| The five older seats only, everything on | 188 | 233 |
+
+Twenty years, seed 7: all eight $5.19B, `self` $5.95B, never looking $838M. None of them went under, and nobody owed more than 19% of what the hotels were worth.
+
+**Against real games.** The two games played by hand on December 27 (rtg-108) were picked up at weeks 312 and 364 and handed over. Ten years later: $1.67B on average, against $1.64B by hand, and $1.84B for `self` from the same four saves. After 14 years the handed-over company was 30% ahead of the games played by hand. Those two let $0.6B to $1.3B sit in the account and never bought a rental building, a share or another company, which is what the new chiefs do with it.
+
+**How it got here.** The first version bought every four weeks at close to the lowest price and was worth six times a careful player. The property chief now shops once a quarter and builds twice a year, gets at most 60% of the way to the least a seller would take, spends at most 40% of the spare cash at once, and upgrades only what pays for itself within about six years. Spare cash is what is left after your reserve or 3% of the hotels, the tax bill on its way, and what falls due within a year. Shares stop at 8% of the company, and rental buildings at 10%.
+
+**What still reaches you** in 20 years with everything handed over: things over the line, and Walt, the gala, the board, the offer for everything, an empty account and a fight for the company. test/delegate.test.mjs plays it.

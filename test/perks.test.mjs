@@ -56,3 +56,8 @@ test('a year of benefits stays inside half of what the chief may spend, and coun
   x.lim = 3; turns(s, 80); assert.ok(G.benYear(s) > 125e3); x.lim = 0; turns(s, 80); assert.ok(G.benYear(s) <= G.benCap(x)); // a lower limit brings them down again
 });
 test('a chief without the job, or short of cash, raises nothing', () => { const s = firm(); chief(s, 1, { perks: 0 }); weeks(s, 6); assert.deepEqual(s.ben.amt, {}); s.hq.exec.chro.on.perks = 1; s.co.you.cash = 0; turns(s, 20); assert.deepEqual(s.ben.amt, {}); });
+test('a big raise waits for your yes, a no is kept, and they get on with the smaller ones', () => {
+  const s = firm(); for (const h of s.hotels.filter(h => h.o === 'ind').slice(0, 40)) { h.o = 'you'; h.last = 9000; } const x = chief(s, 3); s.hq.big = 1e5; s.hq.asks = {}; s.hq.nope = {}; let n = 0; while (!s.hq.asks.chro && n++ < 60) turns(s, 1); const q = s.hq.asks.chro; assert.ok(q, 'something was over the line'); assert.equal(q.k, 'ben');
+  const a = G.askOf(s, 'chro'), [k, to] = q.a, was = G.benAt(s, k); assert.ok(a.size > 1e5); near(a.size, a.wk * 52, 1); assert.match(a.n, /^Set .* more a year$/); assert.match(a.why, /\$/); turns(s, 6); assert.equal(G.benAt(s, k), was, 'not without you'); const t = copy(s), cash = s.co.you.cash;
+  assert.ok(G.sayYes(s, 'chro')); assert.equal(G.benAt(s, k), to); assert.equal(s.co.you.cash, cash); assert.ok(G.benYear(s) > 0); assert.ok(G.sayNo(t, 'chro')); const set = G.benAt(t, k); turns(t, 6); assert.equal(G.benAt(t, k), set); assert.ok(x);
+});

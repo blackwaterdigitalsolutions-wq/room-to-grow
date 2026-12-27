@@ -1,0 +1,70 @@
+// Founder distributions. Private withdrawals have a fixed allowance per 13-week period.
+// Public policy and special payouts require an amount-specific majority of the five seats.
+const divRound = x => Math.max(0, Math.floor(x / 1e4) * 1e4);
+const privateQuarter = s => Math.floor((s.week - 1) / 13);
+const payoutRoom = s => s.hold || broken(s) || !(coverage(s) > 1.2 || s.co.you.debt < 1) ? 0 : divRound(s.co.you.cash * .8);
+function dividendStart(s) {
+  const d = s.divPolicy || {}, amount = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
+  s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };
+  for (const k of ['regular', 'special', 'salary']) if (Number.isInteger(d.wait?.[k]) && d.wait[k] <= s.week + 13) s.divPolicy.wait[k] = d.wait[k];
+}
+const privateLeft = s => { const d = s.divPolicy; return d.q === privateQuarter(s) ? Math.max(0, d.limit - d.taken) : divRound(s.co.you.cash * .25); };
+const divMax = s => Math.min(payoutRoom(s), s.pub.on ? Infinity : privateLeft(s));
+const dividendProfit = s => s.divPolicy.last >= 0 ? s.divPolicy.profit : operatingNet(s) * 13;
+const dividendAdvice = s => divRound(Math.min(payoutRoom(s), s.co.you.cash * .1, Math.max(0, dividendProfit(s)) * .4));
+const cashVoteWait = (s, k) => Math.max(0, (s.divPolicy.wait[k] || 0) - s.week);
+function cashLean(s, seat, k, x, side = 1) {
+  const profit = dividendProfit(s), cash = Math.max(1, s.co.you.cash), debt = ltv(s);
+  if (k === 'salary') {
+    const change = (PAYS[x] - PAYS[s.me.pay]) * 13;
+    return LEAN.pay[seat.v] + side * (seat.t - 50) / 20 + (change <= 0 ? 3 : change <= Math.max(0, profit) * .1 ? 1 : -1.5) - (debt > .5 ? 1 : 0) > 0;
+  }
+  const cut = k === 'regular' && x < s.divPolicy.regular;
+  const impact = x <= Math.max(0, profit) * .5 ? 1 : x > Math.max(0, profit) ? -2 : 0;
+  return LEAN.out[seat.v] + side * (seat.t - 50) / 20 + (cut ? (seat.v === 'cash' ? -2 : 3) : impact + (x <= cash * .1 ? 1 : -2) - (debt > .5 ? 2 : 0)) > 0;
+}
+function cashBallot(s, k, x, label) {
+  if (!s.pub.on || s.board.seats.length !== 4 || cashVoteWait(s, k)) return false;
+  const yes = 1 + s.board.seats.filter(q => cashLean(s, q, k, x)).length, won = yes >= 3;
+  if (!won) s.divPolicy.wait[k] = s.week + 13;
+  boardLog(s, yes, won ? label + ' approved.' : label + ' refused. Ask again in 13 weeks.');
+  return won;
+}
+function payDividend(s, x) {
+  if (!Number.isFinite(x) || x <= 0 || x > payoutRoom(s)) return false;
+  reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x);
+  const got = personalIncome(s, 'dividends', x * own1(s), true); s.me.cash += got; s.me.divs += got;
+  say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true;
+}
+function dividend(s, x) {
+  if (s.pub.on) return specialDividend(s, x);
+  if (!Number.isFinite(x) || x <= 0 || x > divMax(s)) return false;
+  const d = s.divPolicy;
+  if (d.q !== privateQuarter(s)) { d.limit = divRound(s.co.you.cash * .25); d.q = privateQuarter(s); d.taken = 0; }
+  if (!payDividend(s, x)) return false; d.taken += x; return true;
+}
+function specialDividend(s, x) {
+  return Number.isFinite(x) && x > 0 && x <= payoutRoom(s) && cashBallot(s, 'special', x, `Special dividend of ${usd(x)}`) && payDividend(s, x);
+}
+const payOut = (s, x) => dividend(s, x);
+function setDividend(s, x) {
+  const d = s.divPolicy, old = d.regular;
+  if (!s.pub.on || !Number.isSafeInteger(x) || x < 0 || x === old || x > old && x > payoutRoom(s)) return false;
+  if (!cashBallot(s, 'regular', x, `Quarterly dividend of ${usd(x)}`)) return false;
+  d.regular = x;
+  if (x < old) { s.pub.sent = clamp(s.pub.sent - .06 * (old - x) / old, .5, 1.8); say(s, 'Investors marked the shares down after the dividend cut.', 'bad'); }
+  return true;
+}
+// Called at the same quarter boundary as the public earnings report.
+function dividendQuarter(s, profit) {
+  const d = s.divPolicy; if (!s.pub.on || d.last === s.week) return;
+  d.last = s.week; d.profit = profit;
+  if (d.regular && !payDividend(s, d.regular)) say(s, 'The quarterly dividend was not paid. Cash, loan coverage or bond promises prevent it.', 'bad');
+}
+DUTY.cfo.dividend = ['Dividend proposal', 'Prepares a sustainable quarterly payout for you to put to the board.'];
+EXEC.cfo.jobs.dividend = DUTY.cfo.dividend;
+DO.cfo.dividend = (s, x) => {
+  if (!s.pub.on) return;
+  const a = dividendAdvice(s);
+  if (a !== s.divPolicy.advice) { s.divPolicy.advice = a; note_(s, x, `recommended a quarterly dividend of ${usd(a)}`); }
+};

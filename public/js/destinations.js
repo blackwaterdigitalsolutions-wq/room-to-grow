@@ -49,7 +49,7 @@ function destStart_(s, k, o) {
 function destSell(s, k) { const x = destAt(s, k); if (!x) return false; const v = destHeld(s, k); s.co.you.cash += v; bookFar(s, v); delete s.dest.p[k]; say(s, `You sold ${DEST[k].n} for ${usd(v)}.`); return true; }
 const destBill = k => Math.round(DEST[k].cost * (DEST[k].bill || 0));
 function destMend(s, k) { const x = destAt(s, k); if (!x || !x.fix || s.co.you.cash < x.fix) return false; s.co.you.cash -= x.fix; x.fix = 0; x.mend = DEST[k].weeks; return true; }
-const destRuns = s => { const x = s.hq && s.hq.exec.coo; return !!x && !!x.on.dest; }; // the operating officer looks after them
+const destBoss = s => { const e = s.hq && s.hq.exec, x = e && (e.cdo || e.coo); return x && x.on.dest ? x : null; }, destRuns = s => !!destBoss(s); // the destinations chief looks after them, or the operating officer while that seat is empty
 function destsWeek(s) {
   if (!s.dest.on && worth(s) >= DESTAT) { s.dest.on = 1; say(s, 'Your company is big enough to build somewhere of its own: a mountain, an island or a ship.', 'good'); }
   let got = 0; for (const k of DESTKEYS) {
@@ -71,13 +71,13 @@ function destsStart(s) {
   }
   s.dest = { on: was.on || Object.keys(out).length ? 1 : 0, p: out };
 }
-// the operating officer pays for repairs, inside their limit. See duties.js
-DUTY.coo.dest = ['Far places', 'Has the island or the ship repaired after bad luck, so it opens again soon.']; EXEC.coo.jobs.dest = DUTY.coo.dest;
-DO.coo.dest = (s, x) => { for (const k of DESTKEYS) { const q = destAt(s, k), c = q && q.fix; if (c && may(s, x, c) && destMend(s, k)) { spend(s, x, c); note_(s, x, `sent a repair crew to ${DEST[k].n}`, c); } } };
+// the operating officer pays for repairs, inside their limit, until there is a destinations chief. See duties.js and chiefs.js
+DUTY.coo.dest = ['Far places', 'Covers the repairs while you have no destinations chief.']; EXEC.coo.jobs.dest = DUTY.coo.dest;
+DO.coo.dest = (s, x) => { if (!s.hq.exec.cdo) destFix(s, x); };
 // what the screens show
 function destView(s, k) {
   const P_ = DEST[k], x = destAt(s, k), pick = x ? x.pick : [], st = x ? x.st : 0, at = destSite(s), have = destHave(s, k);
   return { k, n: P_.n, kind: P_.kind, d: P_.d, own: !!x, st, w: x ? x.w : 0, pick, open: st > 2, why: destWhy(s, k), at: at && at !== k ? DEST[at].n : '', held: destHeld(s, k), paid: x ? x.paid : 0, took: x ? x.in : 0, week: destWeekly(s, k), year: destYear(s, k, pick), dry: x ? x.dry : 0, fix: x ? x.fix : 0, mend: x ? x.mend : 0,
-    from: [0, 1, 2].reduce((a, i) => a + Math.min(destCost(k, i, 0), destCost(k, i, 1)), 0), fit: P_.fit, have: Math.min(have, P_.need), need: P_.need, fitUp: Math.round((destFit(s, k) / DESTFIT[0] - 1) * 100), fitMax: Math.round(DESTFIT[1] / DESTFIT[0] * 100), bad: P_.bad, badD: P_.badD, odds: Math.round(destRisk(k, destFull(pick)) * 100), runs: destRuns(s),
+    from: [0, 1, 2].reduce((a, i) => a + Math.min(destCost(k, i, 0), destCost(k, i, 1)), 0), fit: P_.fit, have: Math.min(have, P_.need), need: P_.need, fitUp: Math.round((destFit(s, k) / DESTFIT[0] - 1) * 100), fitMax: Math.round(DESTFIT[1] / DESTFIT[0] * 100), bad: P_.bad, badD: P_.badD, odds: Math.round(destRisk(k, destFull(pick)) * 100), runs: destRuns(s), by: (destBoss(s) || {}).name || '',
     stages: P_.stages.map((g, i) => ({ n: g.n, done: i < st, on: i === st && !!x && x.w > 0, next: i === st && !(x && x.w), pick: pick[i] === undefined ? '' : g.o[pick[i]].n, o: g.o.map((o, j) => { const p = [...pick.slice(0, i), j]; return { n: o.n, d: o.d, cost: destCost(k, i, j), year: destYear(s, k, p), odds: Math.round(destRisk(k, destFull(p)) * 100) }; }) })) };
 }
