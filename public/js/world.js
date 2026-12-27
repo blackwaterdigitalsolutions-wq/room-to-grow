@@ -12,7 +12,7 @@ function letHome(s, k) { const x = s.me.things[k]; if (!x || !isHome(k) || x.wor
 // tenants need notice, so moving back in costs you four weeks of rent
 function moveBack(s, k) { const x = s.me.things[k]; if (!x || !x.let) return false; const c = homeRent(s, k) * LEAVE; if (s.me.cash < c) return false; s.me.cash -= c; x.let = 0; return true; }
 function homesWeek(s) {
-  for (const k of homesOf(s)) { const x = s.me.things[k]; if (x.let) s.me.cash += homeRent(s, k); if (x.work && !--x.work) { x.up = (x.up || 0) + 1; say(s, `The work on your ${THING[k].n.replace(/^(.)(?!ingsbridge)/, c => c.toLowerCase())} is finished.`, 'good'); } }
+  for (const k of homesOf(s)) { const x = s.me.things[k]; if (x.let) s.me.cash += personalIncome(s, 'rent', homeRent(s, k)); if (x.work && !--x.work) { x.up = (x.up || 0) + 1; say(s, `The work on your ${THING[k].n.replace(/^(.)(?!ingsbridge)/, c => c.toLowerCase())} is finished.`, 'good'); } }
 }
 // ---------- the Avalon Gulls ----------
 // p: added chance to win each game, fans: where the crowd settles, c: weekly cost on top of the usual
