@@ -27,4 +27,12 @@ for (const [width,height,colorScheme] of [[360,740,'light'],[390,844,'dark'],[39
   if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-result-${width}-${colorScheme}.png`}); await p.click('#dlg [data-a=weeklyleave]'); assert.deepEqual(await normal(p),slots); assert.equal(calls.length,before);
   await p.context().close();
 }
+// what one game says never shows in the other, however fast the player moves between them (#321)
+{ const p = await (await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e=>errs.push(e.message)); await p.clock.install({time:new Date(date)});
+  await p.addInitScript(s => { localStorage.setItem('roomtogrow1',s); localStorage.setItem('rtg-3d','off'); },own[0]); await p.goto(process.env.URL || 'http://localhost:8787/');
+  const said = () => p.evaluate(() => [document.getElementById('toast').textContent, document.querySelectorAll('#toast.on, #banner.on').length]), calm = async () => { for(let i=0;i<5 && await p.locator('#dlg[open]').count();i++) await p.locator('#dlg button').first().click(); };
+  await p.click('#title [data-a=play]'); await calm(); await p.click('#next'); await calm(); assert.ok((await said())[0]); await p.click('#menu'); await p.click('#body [data-a=title]');
+  await p.click('[data-a=weeklyopen]'); await p.click('[data-a=weeklyplay]'); assert.deepEqual(await said(),['',0],'own game heard in the challenge'); await p.clock.runFor(3000); assert.deepEqual(await said(),['',0]);
+  await p.click('#next'); await calm(); assert.ok((await said())[0]); await p.click('#menu'); await p.click('#body [data-a=weeklyleave]'); await p.click('#title [data-a=play]'); assert.deepEqual(await said(),['',0],'challenge heard in the own game'); await p.clock.runFor(3000); assert.deepEqual(await said(),['',0]);
+  await p.context().close(); }
 await b.close(); assert.deepEqual(errs,[]); console.log('Weekly challenge: deterministic start, isolated save/resume/restart and shareable score at phone/tablet widths.');
