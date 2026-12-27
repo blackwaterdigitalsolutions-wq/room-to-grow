@@ -1343,6 +1343,23 @@ are too few to claim the tax improves win rates or change the balance
 targets. As intended, even a player who avoids trading can pay tax on
 savings interest; this is not an opt-in feature.
 
+## A sixth lot on each Port Avalon street (#448)
+
+Port Avalon went from 15 hotel lots to 18, so rivals have three more places to build and the player has three more to buy.
+Before and after, same seeds, on main at dc04b0e (before personal tax). The Starlite on Standard is 60 games each, the rest 30, so
+in the last three columns one game is more than 3 points. Win rate / bust rate:
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 88 / 0 | 85 / 0 | 47 / 17 | 53 / 17 | 97 / 0 | 93 / 0 | 80 / 3 | 73 / 0 |
+| full | 82 / 2 | 83 / 0 | 70 / 10 | 57 / 10 | 73 / 7 | 73 / 7 | 83 / 0 | 83 / 0 |
+| person | 37 / 3 | 37 / 2 | 7 / 27 | 10 / 27 | 77 / 0 | 77 / 0 | 17 / 17 | 17 / 17 |
+| reader | 53 / 0 | 52 / 0 | 13 / 27 | 17 / 27 | 80 / 3 | 77 / 3 | 23 / 17 | 23 / 13 |
+| credit | 98 / 8 | 98 / 8 | 60 / 23 | 50 / 27 | 97 / 7 | 97 / 7 | 77 / 20 | 77 / 17 |
+| everything | 95 / 12 | 95 / 10 | 67 / 27 | 63 / 27 | 97 / 10 | 97 / 10 | 83 / 20 | 83 / 20 |
+
+The players that behave most like people do not move. The biggest changes are on Tough and go both ways, which is what 30 games
+give when a rival picks a different lot. No number was tuned.
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.

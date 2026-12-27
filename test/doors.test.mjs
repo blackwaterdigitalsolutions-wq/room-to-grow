@@ -23,5 +23,5 @@ test('buying land and selling the hotel at once never makes money', () => { for 
 
 test('the street shows who is next door without rolling any dice', () => {
   const [s, h] = on('S'), was = JSON.stringify(s), a = G.nextDoors(s, h.d, h.slot); assert.equal(a.length, 3); assert.equal(a[0], G.doorOf(s, h).kind); assert.equal(JSON.stringify(s), was); assert.ok(G.buyDoor(s, h, 1).ok); assert.deepEqual(G.nextDoors(s, h.d, h.slot), a.slice(1));
-  for (let d = 0; d < 45; d++) for (let i = 0; i < 5; i++) assert.equal(G.nextDoors(s, d, i).length >= 1 || s.hotels.some(x => x.d === d && x.slot === i && x.wide), true);
+  for (let d = 0; d < 45; d++) for (let i = 0; i < G.lotsOn(d); i++) assert.equal(G.nextDoors(s, d, i).length >= 1 || s.hotels.some(x => x.d === d && x.slot === i && x.wide), true);
 });
