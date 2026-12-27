@@ -804,7 +804,7 @@
   let was_ = null, cheer = null;
   function moments() {
     const n = { S, part: S.mode === 'story' ? partOf(S) : 0, done: S.done.length, marks: Object.keys(S.marks).filter(c => markOpen(S, +c)), dests: DESTKEYS.filter(k => destOpen(S, k)), open: Object.keys(TIP).filter(k => OPEN[k](S)) }, p = was_; was_ = n; if (!p || p.S !== S || intro) return;
-    if (n.done > p.done) { S.done.slice(p.done).forEach(i => banner('Goal done', `${GO[i].t}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`, () => { sfx.win(); party(); })); }
+    if (n.done > p.done) { S.done.slice(p.done).forEach(i => banner('Goal done', `${goalName(S, i)}.${GO[i].r ? ` You earned ${usd(GO[i].r)}.` : ''}`, () => { sfx.win(); party(); })); }
     for (const c of n.marks) if (!p.marks.includes(c)) banner(`${LEGENDS[c].n} is open`, `${CITY[c].n} has its landmark back.`, () => { sfx.win(); party(120); });
     for (const k of n.dests) if (!p.dests.includes(k)) banner(`${DEST[k].n} is open`, `Your ${DEST[k].kind.toLowerCase()} has its first guests.`, () => { sfx.win(); party(140); });
     if (n.part > p.part) banner(`Chapter ${n.part} finished`, `${opens({ o: PARTS.slice(p.part, n.part).flatMap(x => x.o) })} are open to you.`);
@@ -873,8 +873,8 @@
   }
   function report() {
     const q = S.report, nm = id => { const h = S.hotels.find(x => x.id === id); return h && h.o === 'you' ? h.name : null; }, w = nm(q.worst), b = nm(q.best);
-    show('Quarter in review', { A: 'A great quarter.', B: 'Solid progress.', C: 'You held your ground.', D: 'A step back.', F: 'A rough one.' }[q.grade] + (b && w ? ` ${b} earns the most for its value, and ${w} earns the least.` : ''), [['Next quarter', 'rok', '']], `<div class="grade"><b>${q.grade}</b><span>${S.founder.co ? S.founder.co + '<br>' : ''}Year ${Math.ceil(q.w / 52)}, quarter ${Math.floor((q.w - 1) % 52 / 13) + 1}</span></div>`);
-    if ($('dlg').querySelector('.figs')) return; const d = document.createElement('div'); d.innerHTML = figs([['Sales', usd(q.rev)], ['Cash earned', usd(q.net), q.net < 0 ? 'bad' : ''], ['Net worth', (q.now >= q.was ? '+' : '') + usd(q.now - q.was), q.now < q.was ? 'bad' : 'good']]) + RIV.map((o, k) => q.riv[k] == null || S.co[o].gone === 'none' ? '' : `<div class="lab"><span>${CO[o]} net worth</span><b>${q.riv[k] >= 0 ? '+' : ''}${usd(q.riv[k])}</b></div>`).join(''); $('dlg').querySelector('.in p').after(d);
+    show('Quarter in review', { A: 'Strong growth in net worth.', B: 'Solid growth in net worth.', C: 'Net worth grew a little.', D: 'Net worth slipped.', F: 'Net worth fell.' }[q.grade] + ' The grade measures net worth growth, not cash earned.' + (q.net < 0 ? ' The company lost cash this quarter.' : '') + (b && w ? ` ${b} earns the most for its value, and ${w} earns the least.` : ''), [['Next quarter', 'rok', '']], `<div class="grade"><b>${q.grade}</b><span>${S.founder.co ? S.founder.co + '<br>' : ''}Year ${Math.ceil(q.w / 52)}, quarter ${Math.floor((q.w - 1) % 52 / 13) + 1}</span></div>`);
+    if ($('dlg').querySelector('.figs')) return; const d = document.createElement('div'); d.innerHTML = figs([['Sales', usd(q.rev)], ['Cash earned', usd(q.net), q.net < 0 ? 'bad' : ''], ['Net worth change', (q.now >= q.was ? '+' : '') + usd(q.now - q.was), q.now < q.was ? 'bad' : 'good']]) + RIV.map((o, k) => q.riv[k] == null || S.co[o].gone === 'none' ? '' : `<div class="lab"><span>${CO[o]} net worth change</span><b>${q.riv[k] >= 0 ? '+' : ''}${usd(q.riv[k])}</b></div>`).join(''); $('dlg').querySelector('.in p').after(d);
   }
   const modes = () => Object.entries(MODE).map(([k, x]) => [`<b>${x.n}</b><span>${x.d}</span>`, 'mode', k]);
   // Tycoon asks where to start. Pine Summit is First snow, and The mess is a harder way into Port Avalon
