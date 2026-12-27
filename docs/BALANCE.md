@@ -1305,42 +1305,6 @@ wait 13 weeks. A full dividend cut reduces sentiment by 0.06 (a partial
 cut scales proportionally). The first public policy starts at zero
 until voted in. A missed payment does not silently change the policy.
 
-<<<<<<< HEAD
-## Three new executives, big decisions and handing it all over (#454, #469)
-
-An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
-
-**Ignoring it changes nothing.** `npm run balance`, 60 games each, before and after on the same seeds. Fourteen of the fifteen players end every one of the five stories on the same win rate, week, bust rate and worth. Only `chief`, who hires executives, moves:
-
-| Story and level | Wins | Busts | Median worth |
-|---|---|---|---|
-| Starlite, easy | 92%, then 88% | 0%, then 0% | $15.6M, then $14.5M |
-| Starlite, normal | 62%, then 62% | 2%, then 2% | $11.5M, then $11.2M |
-| Starlite, hard | 50%, then 45% | 12%, then 12% | $10.0M, then $9.6M |
-| Mess, normal | 50%, then 50% | 5%, then 7% | $10.3M, then $10.6M |
-| Snow, normal | 80%, then 80% | 2%, then 3% | $16.0M, then $16.9M |
-
-So a head office still costs a small company a little, as it should.
-
-**Handing it all over.** `node test/tools/delegate.mjs <player> <seeds> <years>`. The same company of 12 hotels for everybody, week 209. Worth in $M after 10 years, seeds 3 and 11:
-
-| Who runs it | Seed 3 | Seed 11 |
-|---|---|---|
-| All eight, and you say yes to everything they bring | 864 | 1,040 |
-| You do every one of those jobs yourself, never miss a week and pay nobody (`self`) | 1,026 | 1,044 |
-| A careful player who only buys, builds and looks after hotels (`hand`) | 657 | 610 |
-| All eight, and you say no to everything | 364 | 348 |
-| All eight, and you never look at your desk | 283 | 311 |
-| The five older seats only, everything on | 188 | 233 |
-
-Twenty years, seed 7: all eight $5.19B, `self` $5.95B, never looking $838M. None of them went under, and nobody owed more than 19% of what the hotels were worth.
-
-**Against real games.** The two games played by hand on December 27 (rtg-108) were picked up at weeks 312 and 364 and handed over. Ten years later: $1.67B on average, against $1.64B by hand, and $1.84B for `self` from the same four saves. After 14 years the handed-over company was 30% ahead of the games played by hand. Those two let $0.6B to $1.3B sit in the account and never bought a rental building, a share or another company, which is what the new chiefs do with it.
-
-**How it got here.** The first version bought every four weeks at close to the lowest price and was worth six times a careful player. The property chief now shops once a quarter and builds twice a year, gets at most 60% of the way to the least a seller would take, spends at most 40% of the spare cash at once, and upgrades only what pays for itself within about six years. Spare cash is what is left after your reserve or 3% of the hotels, the tax bill on its way, and what falls due within a year. Shares stop at 8% of the company, and rental buildings at 10%.
-
-**What still reaches you** in 20 years with everything handed over: things over the line, and Walt, the gala, the board, the offer for everything, an empty account and a fight for the company. test/delegate.test.mjs plays it.
-=======
 ## Personal withholding and gain losses (#455)
 
 Salary and home rent and savings interest cost 30%; dividends (including
@@ -1378,4 +1342,38 @@ personal-spending strategies change their paths. Four seeds per strategy
 are too few to claim the tax improves win rates or change the balance
 targets. As intended, even a player who avoids trading can pay tax on
 savings interest; this is not an opt-in feature.
->>>>>>> origin/main
+
+## Three new executives, big decisions and handing it all over (#454, #469)
+
+An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
+
+**Ignoring it changes nothing.** `npm run balance`, 60 games each, before and after on the same seeds. Fourteen of the fifteen players end every one of the five stories on the same win rate, week, bust rate and worth. Only `chief`, who hires executives, moves:
+
+| Story and level | Wins | Busts | Median worth |
+|---|---|---|---|
+| Starlite, easy | 92%, then 88% | 0%, then 0% | $15.6M, then $14.5M |
+| Starlite, normal | 62%, then 62% | 2%, then 2% | $11.5M, then $11.2M |
+| Starlite, hard | 50%, then 45% | 12%, then 12% | $10.0M, then $9.6M |
+| Mess, normal | 50%, then 50% | 5%, then 7% | $10.3M, then $10.6M |
+| Snow, normal | 80%, then 80% | 2%, then 3% | $16.0M, then $16.9M |
+
+So a head office still costs a small company a little, as it should.
+
+**Handing it all over.** `node test/tools/delegate.mjs <player> <seeds> <years>`. The same company of 12 hotels for everybody, week 209. Worth in $M after 10 years, seeds 3 and 11:
+
+| Who runs it | Seed 3 | Seed 11 |
+|---|---|---|
+| All eight, and you say yes to everything they bring | 864 | 1,040 |
+| You do every one of those jobs yourself, never miss a week and pay nobody (`self`) | 1,026 | 1,044 |
+| A careful player who only buys, builds and looks after hotels (`hand`) | 657 | 610 |
+| All eight, and you say no to everything | 364 | 348 |
+| All eight, and you never look at your desk | 283 | 311 |
+| The five older seats only, everything on | 188 | 233 |
+
+Twenty years, seed 7: all eight $5.19B, `self` $5.95B, never looking $838M. None of them went under, and nobody owed more than 19% of what the hotels were worth.
+
+**Against real games.** The two games played by hand on December 27 (rtg-108) were picked up at weeks 312 and 364 and handed over. Ten years later: $1.67B on average, against $1.64B by hand, and $1.84B for `self` from the same four saves. After 14 years the handed-over company was 30% ahead of the games played by hand. Those two let $0.6B to $1.3B sit in the account and never bought a rental building, a share or another company, which is what the new chiefs do with it.
+
+**How it got here.** The first version bought every four weeks at close to the lowest price and was worth six times a careful player. The property chief now shops once a quarter and builds twice a year, gets at most 60% of the way to the least a seller would take, spends at most 40% of the spare cash at once, and upgrades only what pays for itself within about six years. Spare cash is what is left after your reserve or 3% of the hotels, the tax bill on its way, and what falls due within a year. Shares stop at 8% of the company, and rental buildings at 10%.
+
+**What still reaches you** in 20 years with everything handed over: things over the line, and Walt, the gala, the board, the offer for everything, an empty account and a fight for the company. test/delegate.test.mjs plays it.
