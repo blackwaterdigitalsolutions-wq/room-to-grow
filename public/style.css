@@ -139,7 +139,7 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 #stats{background:var(--bg);border-radius:16px;padding:9px 14px 10px;box-shadow:0 2px 0 #0003;gap:0 12px}#stats dt{color:var(--soft)}
 #hud #menu{background:#0f5a66;border-radius:16px;width:52px;min-height:52px;box-shadow:0 2px 0 #0003}
 #top{top:calc(84px + var(--safe));left:12px;right:12px}
-#goal .gt{display:flex;justify-content:space-between;gap:12px}#goal .gt span{all:unset}#goal .gt i{font-style:normal}
+#goal .gt{display:flex;justify-content:space-between;gap:12px}#goal .gt span{all:unset}#goal .gt i{font-style:normal;flex:none}
 #goal:not(.walt) .gh{display:none}#goal:not(.walt) .meter{margin-top:9px;margin-bottom:3px}
 #where:empty{display:none}
 #show{bottom:12px;display:grid;gap:8px;justify-items:start;right:68px}#show button{border:0;box-shadow:0 2px 0 #0003;font-size:15px}#show .row{gap:8px}#show svg{vertical-align:-4px;margin-right:7px}
