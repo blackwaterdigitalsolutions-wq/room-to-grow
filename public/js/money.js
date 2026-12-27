@@ -31,7 +31,8 @@ const HOLD_AGAIN = 400, SHARK = { fee: .1, rate: .18, due: 52 };
 const shortBy = s => Math.max(0, -s.co.you.cash);
 const keepOf = (s, h) => { const p = saleOf(s, h); return p - bankCut(s, p); };
 const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sort((a, b) => value(a) - value(b))[0] || mine(s).sort((a, b) => value(b) - value(a))[0];
-const sharkLoan = s => { const burn = Math.max(0, -(s.led ? s.led.net : 0)), up = x => Math.ceil(x / 1e4) * 1e4, most = Math.floor(worth(s) * .22 / 1e4) * 1e4, get = Math.max(up(shortBy(s) + 1e4), Math.min(up(shortBy(s) + 12 * burn + 5e4), most)); return { get, owe: Math.round(get * (1 + SHARK.fee)) }; };
+const operatingNet = s => s.led ? s.led.net + (s.notePaid || 0) : 0;
+const sharkLoan = s => { const burn = Math.max(0, -operatingNet(s)), up = x => Math.ceil(x / 1e4) * 1e4, most = Math.floor(worth(s) * .22 / 1e4) * 1e4, get = Math.max(up(shortBy(s) + 1e4), Math.min(up(shortBy(s) + 12 * burn + 5e4), most)); return { get, owe: Math.round(get * (1 + SHARK.fee)) }; };
 const hasShark = s => s.notes.some(n => n.shark);
 // every way out, with its price. why is empty when you can take it
 function rescues(s) {

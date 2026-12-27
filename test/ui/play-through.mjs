@@ -23,7 +23,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
   await p.click('[data-a=hpick][data-v="riv,mer"]'); assert.equal(await toast(), said[1]);
 
   // the offer has a plain name and a hint of what the board wants, and the hint is honest (#396)
-  const [lo, hi] = G.boardRange(s, 'mer'); assert.match(await p.locator('#hwant').innerText(), new RegExp(`likely to want ${lo}% to ${hi}%`)); assert.match(await p.locator('#hbidsum').innerText(), /Your offer, 115% of net worth/); assert.doesNotMatch(await p.locator('#body').innerText(), /Full price/); await fits(); await p.locator('#hbid').scrollIntoViewIfNeeded(); await shot('offer');
+  const [lo, hi] = G.boardRange(s, 'mer'); assert.match(await p.locator('#hwant').innerText(), new RegExp(`likely to want ${lo}% to ${hi}%`)); assert.match(await p.locator('#hbidsum').innerText(), /Shares at 115% of net worth/); assert.doesNotMatch(await p.locator('#body').innerText(), /Full price/); await fits(); await p.locator('#hbid').scrollIntoViewIfNeeded(); await shot('offer');
 
   // another city's ruin opens at the top, under its own city, with the focus on the heading (#400)
   await go('mark'); const here = await p.locator('#subhead').innerText(), other = p.locator('#body [data-a=markin]').first(); await other.scrollIntoViewIfNeeded(); const c = +await other.getAttribute('data-v'); await other.focus(); await p.keyboard.press('Enter');
