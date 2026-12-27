@@ -1177,3 +1177,7 @@ An heir starts a new game with one keepsake: better reputation (42 to 56), a fir
 - On Tough most of them help, because the first year is where people go bust. The manager helps most. All stay below a Comfortable start on Tough, which was worth $9.4M with 1% going bust.
 - Keepsakes do not add up: the third generation gets one from the second.
 - A game with no family plays out exactly as before.
+
+## Negotiating at the table (#341)
+
+Repeating a rejected offer can still move the asking price closer to the seller's minimum, at the existing cost of patience. This is intentional: a player can hold firm, but risks the seller walking away. The purchase confirmation warns when an offer exceeds the displayed asking price on the chosen terms. No price, patience or financing values change.
