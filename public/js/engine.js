@@ -418,7 +418,7 @@ function step(s) {
   if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) { const i = DRAWN[rnd(s) * DRAWN.length | 0], x = EV[i].f(s); if (x && i !== s.lastEv) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; } }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
   creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
-  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
+  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund;
   rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5) { s.over = 'bust'; s.ev = null; }
