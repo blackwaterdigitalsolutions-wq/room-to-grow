@@ -139,6 +139,47 @@ const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][da
   assert.equal((await slot(p, 3)).fam.a[0].n, 'Alma Reyes');
   await p.close();
 }
+// Cancel passing on a retired company in another slot (#415).
+// The initial title draw saves a provisional new game; remove that save to
+// reproduce an empty origin (e.g. it was deleted in another tab).
+for (const empty of [true, false]) for (const escape of [false, true]) {
+  const context = await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce', colorScheme: escape ? 'dark' : 'light' });
+  const p = await context.newPage();
+  p.setDefaultTimeout(15000);
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(({ origin, retired }) => {
+    if (localStorage.getItem('roomtogrow2')) return;
+    localStorage.setItem('rtg-3d', 'off');
+    localStorage.setItem('roomtogrow-slot', '1');
+    if (origin) localStorage.setItem('roomtogrow1', origin);
+    localStorage.setItem('roomtogrow2', retired);
+  }, { origin: empty ? null : JSON.stringify(small), retired: JSON.stringify({ ...s, retired: 1 }) });
+  await p.goto(process.env.URL || 'http://localhost:8787/');
+  if (!empty) await p.click('#title [data-a=play]');
+  await p.click(empty ? '#title [data-v=saves]' : '#menu');
+  if (empty) await p.evaluate(() => localStorage.removeItem('roomtogrow1'));
+  const pass = '#body [data-a=passon][data-v="2"]', before = await slot(p, 2);
+  await p.click(pass);
+  await p.locator('dialog[open] #dlgt').filter({ hasText: 'Who gets the keys?' }).waitFor();
+  if (escape) await p.keyboard.press('Escape'); else await p.click('dialog [data-a=x]');
+  await p.locator('dialog[open]').waitFor({ state: 'hidden' });
+  if (empty) {
+    assert.equal(await p.locator('#app.open').count(), 0, 'empty origin returns to the title, not the retired menu');
+    await p.locator('#title [data-v=saves]').waitFor({ state: 'visible' });
+    assert.equal(await slot(p, 1), null, 'no game was created in the empty origin');
+    await p.click('#title [data-v=saves]');
+  } else {
+    assert.equal(await p.locator('#app.open:not(.intro)').count(), 1);
+    assert.match(await p.locator('#body .slot').first().innerText(), /Slot 1, playing now/);
+    assert.equal((await slot(p, 1)).week, small.week);
+  }
+  await p.locator(pass).waitFor({ state: 'visible' });
+  const after = await slot(p, 2);
+  assert.deepEqual([after.week, after.retired, after.heir, after.co.you.cash], [before.week, 1, before.heir, before.co.you.cash]);
+  assert.equal(await slot(p, 3), null);
+  await context.close();
+}
+
 // with every slot full it asks, and says which one is finished
 {
   const p = await open({}, [small, { ...s, retired: 1 }, small]);

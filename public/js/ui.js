@@ -895,7 +895,7 @@
   let hold = false, boot = 0, scn = 'starlite', md = 'story', town_ = 0, grade_ = 'normal', target_ = 0, foeN = 2, funds_ = 'usual', heir_ = null, home_ = 0;
   // heir_: who the next game is for, once you have handed over the keys. The old company is saved in its own slot before the new one opens
   // home_: the slot you were in when you pressed Pass it on in Saved games. Changing your mind takes you back there
-  const goHome = () => { const n = home_, s = n !== slot && read(n); home_ = 0; if (s) enter(s, n); tab = 'menu'; open = true; };
+  const goHome = () => { const n = home_, s = n !== slot && read(n); home_ = 0; if (n !== slot && !s) return title(); if (s) enter(s, n); tab = 'menu'; open = true; };
   const begin = () => {
     const g = heir_, from = slot; heir_ = null; if (g) { S.heir = g.founder.n; delete S.retired; if (!put(slotKey(from), JSON.stringify(S))) { delete S.heir; target_ = 0; return ask('No room for another game', 'This device is out of space, so nothing was handed over. Delete a slot you have finished with, then try again.', [['Open saved games', 'saves', ''], ['Close', 'x', '']]); } }
     useSlot(target_ || slot); target_ = home_ = 0; S = newGame(Date.now() & 0x7fffffff, grade_, scn, foeN, md, town_, funds_); if (g) heirStart(S, g); enter(S, slot); sub = 'run'; play(); draw(); if (!S.founder.set) askFounder(); };
