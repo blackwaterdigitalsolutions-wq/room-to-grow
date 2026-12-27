@@ -33,7 +33,7 @@ function cashBallot(s, k, x, label) {
 function payDividend(s, x) {
   if (!Number.isFinite(x) || x <= 0 || x > payoutRoom(s)) return false;
   reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x);
-  const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got;
+  const got = personalIncome(s, 'dividends', x * own1(s), true); s.me.cash += got; s.me.divs += got;
   say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true;
 }
 function dividend(s, x) {

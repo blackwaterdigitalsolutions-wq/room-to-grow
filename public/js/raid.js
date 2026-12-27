@@ -108,7 +108,7 @@ const purse_ = (s, who) => who === 'co' ? { cash: s.co.you.cash, port: s.fund.po
 // f runs from -1, sell it all, to 1, spend it all. Nothing here changes the game
 function tradeSum(s, who, y, f) {
   const m = purse_(s, who), h = m.port[y], p = priceOf(s, y), a = stakeOf(s, y), sh = canOwn(y) ? sharesOf(s, y) : 0;
-  if (f < 0) { const n = h ? h.n * -f : 0; return { buy: false, n, px: p, get: n * p * (1 - FEE), to: sh ? a - n / sh : 0, gain: h ? n * p * (1 - FEE) - h.cost * -f : 0, why: h ? '' : 'none' }; }
+  if (f < 0) { const n = h ? h.n * -f : 0, proceeds = n * p * (1 - FEE), basis = h ? h.cost * ((h.n - n) * p < 1 ? 1 : -f) : 0, q = who === 'me' ? personalSaleQuote(s, proceeds, basis) : { net: proceeds, tax: 0 }; return { buy: false, n, px: p, get: q.net, tax: q.tax, to: sh ? a - n / sh : 0, gain: proceeds - basis, why: h ? '' : 'none' }; }
   const x = Math.max(0, m.cash) * f, q = x >= 100 && order(s, y, x); return { buy: true, n: q ? q.n : 0, px: q ? q.px : p, pay: q ? q.pay : 0, to: q && sh ? a + q.n / sh : a, max: !!q && q.pay < x * .999, why: x < 100 ? 'cash' : !q ? 'max' : who === 'co' && !coMay(s, y) ? 'house' : who === 'co' && !coAsk(s, y, q.pay) ? 'board' : '' };
 }
 function tradeGo(s, who, y, f) { const m = purse_(s, who), h = m.port[y], go = who === 'co' ? fundTrade : trade; if (!f || !Number.isFinite(f) || Math.abs(f) > 1) return false; return f > 0 ? go(s, y, m.cash * f) : !!h && go(s, y, h.n * priceOf(s, y) * f - (f === -1 ? 1 : 0)); }
@@ -160,7 +160,7 @@ EV.push(
   { t: EVRAID.vote, skip: 1, f: () => null, p: (h, s) => s.raid.foe ? foeFace(s.raid.foe) : 'walt', b: (h, s) => s.raid.foe ? `The shareholders are in the room. ${foeName(s.raid.foe)} holds ${(s.raid.foe.pct * 100).toFixed(1)}%. You${s.raid.foe.friend ? ' and your friend' : ''} hold ${((s.pub.own + s.raid.foe.friend) * 100).toFixed(1)}%. The rest will vote for whoever they trust.` : 'The meeting was called off.', c: (h, s) => [['Count the votes', s => { foeVote(s); }]] });
 // a rescuer pays the market price, and up to 12% more if that is what it takes to give your money back. It never pays you to have come
 const knightPay = (s, y) => { const p = priceOf(s, y); return Math.round(['me', 'fund'].reduce((a, w) => { const h = s[w].port[y]; return a + (h ? h.n * Math.max(p, Math.min(p * 1.12, h.cost / h.n)) : 0); }, 0) * (1 - FEE)); };
-function knightSell(s, y) { const p = priceOf(s, y), px = h => h.n * Math.max(p, Math.min(p * 1.12, h.cost / h.n)) * (1 - FEE), a = s.me.port[y], b = s.fund.port[y]; if (a) { s.me.cash += px(a); delete s.me.port[y]; } if (b) { s.co.you.cash += px(b); book(s, 'prop', px(b)); realizedShares(s, px(b), b.cost); delete s.fund.port[y]; } const t = raidT(s, y); t.cool = s.week + 52; say(s, `You sold your ${nameOf(y)} shares to a rescuer.`); }
+function knightSell(s, y) { const p = priceOf(s, y), px = h => h.n * Math.max(p, Math.min(p * 1.12, h.cost / h.n)) * (1 - FEE), a = s.me.port[y], b = s.fund.port[y]; if (a) { s.me.cash += personalSale(s, px(a), a.cost); delete s.me.port[y]; } if (b) { s.co.you.cash += px(b); book(s, 'prop', px(b)); realizedShares(s, px(b), b.cost); delete s.fund.port[y]; } const t = raidT(s, y); t.cool = s.week + 52; say(s, `You sold your ${nameOf(y)} shares to a rescuer.`); }
 // ---------- older and imported saves ----------
 function raidStart(s) {
   const o = s.raid && typeof s.raid === 'object' ? s.raid : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, t = {}, own = {}, wk = x => num(x, 0, 1e6) ? x : 0;

@@ -5,7 +5,7 @@ test('renovating costs what it says, takes time, and lifts value, rent and fame'
   const s = own(rich(3, 10), 'isle'); assert.equal(G.renovate(s, 'isle'), false); assert.equal(G.renovate(s, 'gt'), false); assert.equal(G.letHome(own(s, 'gt'), 'gt'), false);
 });
 test('rent arrives each week, and moving back costs four weeks of it', () => {
-  const a = own(rich(), 'house'), b = own(rich(), 'house'); G.letHome(a, 'house'); for (const s of [a, b]) G.meWeek(s); near(a.me.cash - b.me.cash, G.homeRent(a, 'house'), 5); const c = a.me.cash; assert.ok(G.moveBack(a, 'house')); near(a.me.cash, c - 4 * G.homeRent(a, 'house'), 1); assert.equal(G.moveBack(a, 'house'), false);
+  const a = own(rich(), 'house'), b = own(rich(), 'house'); G.letHome(a, 'house'); for (const s of [a, b]) G.meWeek(s); near(a.me.cash - b.me.cash, G.homeRent(a, 'house') * .7, 5); const c = a.me.cash; assert.ok(G.moveBack(a, 'house')); near(a.me.cash, c - 4 * G.homeRent(a, 'house'), 1); assert.equal(G.moveBack(a, 'house'), false);
 });
 test('the club has choices that lock for the season, and the results follow from them', () => {
   const s = own(rich(), 'team'); s.week = 5; assert.ok(G.setClub(s, 'coach', 1)); assert.ok(G.setClub(s, 'squad', 2)); s.week = 20; assert.equal(G.setClub(s, 'squad', 0), false); assert.ok(G.setClub(s, 'tix', 0)); assert.equal(G.setClub(s, 'coach', 9), false); assert.equal(G.setClub(s, 'nope', 0), false); assert.equal(G.setClub(rich(), 'tix', 0), false);
