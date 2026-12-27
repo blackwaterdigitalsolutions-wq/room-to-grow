@@ -411,7 +411,30 @@ function step(s) {
   empireCall(s, true); deeper(s); lifeWeek(s); checkGoals(s);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;
-  if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) { const i = DRAWN[rnd(s) * DRAWN.length | 0]; if (i === s.lastEv || (s.evSeen && s.evSeen[i] > s.week - 40)) continue; const x = EV[i].f(s); if (x) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; (s.evSeen ||= {})[i] = s.week; } }
+  if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) {
+    for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) {
+      const i = DRAWN[rnd(s) * DRAWN.length | 0];
+      if (i === s.lastEv) continue;
+      const x = EV[i].f(s);
+      if (!x) continue;
+      let chosen = i, target = x;
+      if (s.evSeen && s.evSeen[i] > s.week - 40) {
+        // Eligibility callbacks only read state and may draw a target. Probe on
+        // a separate seed so the normal weekly random stream is not advanced.
+        const probe = { ...s }, start = rnd(probe) * DRAWN.length | 0;
+        for (let j = 0; j < DRAWN.length; j++) {
+          const k = DRAWN[(start + j) % DRAWN.length];
+          if (k === s.lastEv || s.evSeen[k] > s.week - 40) continue;
+          const y = EV[k].f(probe);
+          if (y) { chosen = k; target = y; break; }
+        }
+      }
+      // If every eligible type is recent, keep the decision rather than
+      // suppressing calls and leaving the player without anything to do.
+      s.ev = { i: chosen, h: target.id, x: target.id ? undefined : target };
+      s.lastEv = chosen; (s.evSeen ||= {})[chosen] = s.week;
+    }
+  }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
   creditWeek(s); optWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
