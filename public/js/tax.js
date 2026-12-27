@@ -1,22 +1,39 @@
 // Room to Grow: company income tax (#218). Rules only, no drawing.
-// 21% of profit after loan interest and building work, losses carried forward, paid quarterly.
-// First bill only after a full profitable year (52 weeks from when tracking began, and positive cumulative profit).
-// Old saves start tracking from their current week with nothing owed. Weekly challenges are never taxed.
+// 21% of quarterly profit after all interest (bank and non-bank) and building work.
+// Taxes all operating and side income (hotels, fees, interest earned, rent, companies, landmarks, destinations).
+// First $250k of taxable profit is tax-free (cumulative allowance, no free first year).
+// Losses carry forward across quarters. Set-aside estimate updates weekly; bill is paid quarterly.
+// Old saves start with $250k allowance and skip weeks already in the current quarter. Weekly challenges are never taxed.
 const TAX_RATE = .21;
 const TAX_CFO_MAX = .03;
-const TAX_START_WEEK = 52;
+const TAX_ALLOW = 250000;
+const TAX_LOSS_MAX = 1e11;
+const TAX_PAID_MAX = 1e12;
+const TAX_LAST_MAX = 1e10;
+const TAX_SKIP_MAX = 1e11;
+
+const taxClamp = (v, lo, hi, fallback = 0) => Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : fallback;
+
+function taxRawBase(s) {
+  const b = s && s.bk && s.bk.cur;
+  if (!b) return 0;
+  const costs = (b.staff || 0) + (b.supplies || 0) + (b.amen || 0) + (b.ads || 0) + (b.mgr || 0) + (b.building || 0) + (b.town || 0) + (b.ben || 0);
+  const preTax = (b.rev || 0) - costs + (b.fee || 0) + (b.inv || 0) + (b.rent || 0) + (b.firm || 0) - (b.hq || 0) - (b.int || 0);
+  const work = b.work < 0 ? b.work : 0;
+  return preTax + work;
+}
 
 function taxStart(s) {
-  const t = s && s.tax && typeof s.tax === 'object' ? s.tax : {};
-  const wk = Number.isInteger(s && s.week) && s.week >= 1 ? s.week : 1;
+  const had = !!(s && s.tax && typeof s.tax === 'object');
+  const t = had ? s.tax : {};
+  const rawSkip = had ? t.skip : taxRawBase(s);
   s.tax = {
-    loss: Number.isFinite(t.loss) && t.loss > 0 ? Math.round(t.loss) : 0,
-    q: Number.isFinite(t.q) ? t.q : 0,
-    acc: Number.isFinite(t.acc) && t.acc > 0 ? Math.round(t.acc) : 0,
-    paid: Number.isFinite(t.paid) && t.paid > 0 ? Math.round(t.paid) : 0,
-    last: Number.isFinite(t.last) && t.last > 0 ? Math.round(t.last) : 0,
-    yr: Number.isFinite(t.yr) ? t.yr : 0,
-    from: Number.isInteger(t.from) && t.from >= 1 ? Math.min(t.from, wk) : wk,
+    loss: taxClamp(t.loss, 0, TAX_LOSS_MAX, 0),
+    free: taxClamp(t.free, 0, TAX_ALLOW, TAX_ALLOW),
+    acc: taxClamp(t.acc, 0, TAX_LAST_MAX, 0),
+    paid: taxClamp(t.paid, 0, TAX_PAID_MAX, 0),
+    last: taxClamp(t.last, 0, TAX_LAST_MAX, 0),
+    skip: taxClamp(rawSkip, -TAX_SKIP_MAX, TAX_SKIP_MAX, 0),
     off: t.off ? 1 : 0,
     on: 1,
   };
@@ -32,14 +49,15 @@ const taxRate = s => Math.max(0, TAX_RATE - taxCfoCut(s));
 
 function taxBase(s) {
   if (!s || !s.tax) return 0;
-  const work = s.bk && s.bk.cur && s.bk.cur.work < 0 ? s.bk.cur.work : 0;
-  return s.tax.q + work;
+  return taxRawBase(s) - (s.tax.skip || 0);
 }
 
 function taxEstimate(s) {
   if (!s || !s.tax || s.tax.off) return 0;
-  if (s.week + 1 < s.tax.from + TAX_START_WEEK || s.tax.yr <= 0) return 0;
-  const taxable = taxBase(s) - s.tax.loss;
+  const base = taxBase(s);
+  if (base <= 0) return 0;
+  const afterLoss = Math.max(0, base - s.tax.loss);
+  const taxable = Math.max(0, afterLoss - s.tax.free);
   return taxable > 0 ? Math.round(taxable * taxRate(s)) : 0;
 }
 
@@ -49,9 +67,6 @@ function taxWeek(s) {
   if (!s.tax) taxStart(s);
   const t = s.tax;
   if (t.off) { t.acc = 0; return; }
-  const wkProfit = (s.led.op || 0) - (s.led.int || 0) - (s.led.hq || 0) + (s.led.fee || 0) + (s.led.inv || 0);
-  t.q += wkProfit;
-  t.yr += wkProfit;
   t.acc = taxEstimate(s);
   const nextWeek = s.week + 1;
   if ((nextWeek - 1) % 13 !== 0) return;
@@ -59,23 +74,25 @@ function taxWeek(s) {
   const base = taxBase(s);
   let bill = 0;
   if (base <= 0) {
-    t.loss += -base;
-  } else if (t.loss >= base) {
-    t.loss -= base;
+    t.loss = Math.min(TAX_LOSS_MAX, t.loss + Math.round(-base));
   } else {
-    const taxable = base - t.loss;
-    t.loss = 0;
-    if (nextWeek >= t.from + TAX_START_WEEK && t.yr > 0) bill = Math.round(taxable * taxRate(s));
+    const usedLoss = Math.min(t.loss, base);
+    t.loss -= Math.round(usedLoss);
+    const afterLoss = base - usedLoss;
+    const usedFree = Math.min(t.free, afterLoss);
+    t.free = Math.max(0, Math.round(t.free - usedFree));
+    const taxable = afterLoss - usedFree;
+    if (taxable > 0) bill = Math.round(taxable * taxRate(s));
   }
   if (bill > 0) {
     s.co.you.cash -= bill;
     book(s, 'tax', bill);
     s.led.tax = bill;
     s.led.net -= bill;
-    t.paid += bill;
-    t.last = bill;
+    t.paid = Math.min(TAX_PAID_MAX, t.paid + bill);
+    t.last = Math.min(TAX_LAST_MAX, bill);
     say(s, `Company income tax for the quarter: ${usd(bill)}.`, 'bad');
   }
-  t.q = 0;
+  t.skip = 0;
   t.acc = 0;
 }
