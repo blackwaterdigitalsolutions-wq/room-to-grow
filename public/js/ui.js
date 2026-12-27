@@ -15,7 +15,7 @@
   // The weekly challenge is never a numbered slot. Keep the personal game in memory while playing.
   let challenge = null, normalGame = null, skipNormalSave = false; const WEEKLY_KEY = 'rtg-weekly-v1';
   const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) { } };
-  const loads = t => { try { const g = migrate(clean(JSON.parse(t), false)); return g && num(g.week, g.seed) && (done(g) || sound_(g)) ? g : null; } catch (e) { return null; } }, read = n => loads(raw(slotKey(n)));
+  const loads = t => { try { const o = JSON.parse(t); if (o && o.founder) o.founder = founderOf(o.founder); const g = migrate(clean(o, false)); return g && num(g.week, g.seed) && (done(g) || sound_(g)) ? g : null; } catch (e) { return null; } }, read = n => loads(raw(slotKey(n)));
   // a game that will not open is moved aside and never written over, because a later version may be able to open it. Every start tries again
   const BAD = [1, 2, 3, 4, 5, 6].map(n => 'roomtogrow-bad' + n), bads = () => BAD.filter(k => raw(k)); let back_ = 0;
   function aside() {
