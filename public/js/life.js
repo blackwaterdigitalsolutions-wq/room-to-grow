@@ -85,7 +85,7 @@ const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
-function setPay(s, i) { if (!Number.isInteger(i) || !(PAYS[i] >= 0) || s.hold && i) return false; if (i === s.me.pay) return true; if (s.pub.on && !cashBallot(s, 'salary', i, `Salary of ${usd(PAYS[i])} a week`)) return false; s.me.pay = i; return true; }
+function setPay(s, i) { if (s.pub.on || !Number.isInteger(i) || !(PAYS[i] >= 0) || s.hold && i) return false; if (i === s.me.pay) return true; s.me.pay = i; return true; }
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
@@ -93,11 +93,11 @@ function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return 
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
 // what your homes, cars, boats and estate cost you each week
 const meUpkeep = s => Object.keys(s.me.things).reduce((a, k) => a + THING[k].up, 0) + estateUpkeep(s);
-function meWeek(s) {
-  const m = s.me; let short = false; m.cash += personalIncome(s, 'salary', PAYS[m.pay]); if (m.pay) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += personalIncome(s, 'interest', m.cash * Math.max(0, s.base - .025) / 52);
+function meWeek(s, salary = compSalary(s)) {
+  const m = s.me; let short = false; m.cash += personalIncome(s, 'salary', salary); if (salary) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += personalIncome(s, 'interest', m.cash * Math.max(0, s.base - .025) / 52);
   m.glow *= .97; m.fame = fameOf(s);
   homesWeek(s); clubWeek(s); estateWeek(s); letsWeek(s);
-  if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
+  if (!s.pub.on && m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
   if (m.cash < 0 && Object.keys(m.port).length) { for (const y of Object.keys(m.port)) if (m.cash < 0) trade(s, y, -1e12); say(s, 'You were short on personal cash, so your broker sold some shares.', 'bad'); }
   while (m.cash < 0 && m.art.length) sellArt(s, 0);
   if (m.cash < 0 && letsShort(s)) say(s, 'You were short on personal cash, so you had to sell a building of your own.', 'bad');
@@ -203,7 +203,7 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
+function lifeWeek(s, salary) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s, salary); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s); coverStart(s);
   acaStart(s);

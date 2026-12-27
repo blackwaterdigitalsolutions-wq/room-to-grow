@@ -5,10 +5,10 @@ import { T, Kit, mergeGeometries } from './tools.js';
 import { crest } from './models.js';
 
 const INK = '#2c363d', GOLD = '#e9b949', CREAM = '#fff6e2', STONE = '#d8cbb0', Q = Math.PI / 2;
-// arch: for each street [x, z, 1 when the road runs up the screen to the right, meters between its feet]
+// arch: for each street [x, z, 1 when the road runs up the screen to the right, meters between its feet]. On a street that bends, the third is the arch's own turn
 // lamps: only the lots that need them moved, as 'street,lot': meters along the front of the lot
 export const GATES = {
-  avalon: { arch: [[-60.2, -40, 0, 17.4], [-85.2, 17, 0, 17.5], [27, 38, 1, 17.5]], lamps: { '0,3': [-7, 15, 33], '0,4': [-6, 13, 37], '1,0': [-7, 15, 38], '1,1': [-7, 15, 35], '1,3': [-7, 18, 37] } },
+  avalon: { arch: [[-76.2, -236, 0, 19.4], [-150, -55.1, 0, 25.4], [-31.3, 81.5, 1.73, 18.4]] },
   pine: { arch: [[-56.2, 71.5, 0, 20.5], [-67.2, 11.5, 0, 20.5], [82.8, -106.5, 0, 16.4]], lamps: { '1,3': [-6, 15, 37], '2,3': [-7, 15] } },
   kings: { arch: [[-5.2, -55.5, 0, 18.4], [-150.2, 50.5, 0, 14.5], [131.8, 99.5, 0, 12.4]], lamps: { '0,1': [-7, 15, 41], '0,4': [-7, 15, 37.5], '1,1': [-7, 15, 37.5], '2,1': [-7, 15, 37.5], '2,2': [-7, 15, 37.5] } },
   millbrook: { arch: [[-38.2, -48, 0, 17.4], [-160.2, -3, 0, 11.5], [-278.2, -54, 0, 11.4]], lamps: { '0,0': [-4.5, 16, 39], '0,1': [-4.5, 16, 39], '0,2': [-5, 16, 39], '0,3': [-4.5, 15.5, 39], '1,1': [-4.5, 15.5, 39], '1,2': [-5.5, 15.5, 39], '1,3': [-5, 15.5], '1,4': [-7, 15, 39], '2,0': [-5, 16.5, 39], '2,1': [-4.5, 15.5, 39], '2,2': [-5, 15.5, 39], '2,3': [-5.5, 15.5, 39], '2,4': [-4.5, 16.5, 39] } },
@@ -26,8 +26,9 @@ export const GATES = {
 };
 export const LAMPS = [-7, 15, 37], FRONT = 19.7; // along the lot, and out from its middle to the pavement
 // the feet of an arch, [x, z] each
-export const feet = ([x, z, up, span]) => [-span / 2, span / 2].map(o => up ? [x + o, z] : [x, z + o]);
-export const lampsOf = (city, lots, d, slot) => { const [x, z, ry = 0] = lots[d][slot]; return ((GATES[city].lamps || {})[d + ',' + slot] || LAMPS).map(u => ry ? [x + FRONT, z - u, ry] : [x + u, z + FRONT, ry]); };
+export const turnOf = up => up === 1 ? 0 : up || Q;
+export const feet = ([x, z, up, span]) => [-span / 2, span / 2].map(o => up === 1 ? [x + o, z] : up ? [x + o * Math.cos(up), z - o * Math.sin(up)] : [x, z + o]);
+export const lampsOf = (city, lots, d, slot) => { const [x, z, ry = 0] = lots[d][slot]; return ((GATES[city].lamps || {})[d + ',' + slot] || LAMPS).map(u => ry === Q ? [x + FRONT, z - u, ry] : ry ? [x + u * Math.cos(ry) + FRONT * Math.sin(ry), z - u * Math.sin(ry) + FRONT * Math.cos(ry), ry] : [x + u, z + FRONT, ry]); };
 
 function arch(k, span, name, color, marks) {
   const w = span / 2, long = Math.min(span - 2.4, 17); // the name board stays in proportion over a wide road
@@ -43,7 +44,7 @@ function lamp(k, color, marks) {
 export function gate(city, lots, { d: street, name, who, slots }) {
   const d = street % 3;
   const k = new Kit(), [x, z, up, span] = GATES[city].arch[d], lit = [], faces = [], marks = (q, size, X, Y, Z) => faces.push(new T.PlaneGeometry(size, size).translate(X, Y, Z).applyMatrix4(q.m));
-  k.at(x, .15, z, up ? 0 : Q, q => arch(q, span, name, who.color, marks));
+  k.at(x, .15, z, turnOf(up), q => arch(q, span, name, who.color, marks));
   for (const s of slots) for (const [X, Z, ry] of lampsOf(city, lots, d, s)) { k.at(X, .15, Z, ry, q => lamp(q, who.color, marks)); lit.push([X, Z, 9, '#ffc873']); }
   const G = k.done('gate'), m = new T.Mesh(mergeGeometries(faces), crest(who)); m.name = 'sign'; G.add(m); G.traverse(o => { o.userData.own = 1; }); return { group: G, lit };
 }

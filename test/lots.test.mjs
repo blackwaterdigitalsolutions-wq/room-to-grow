@@ -1,7 +1,7 @@
 // Lot sizes: what each size holds, and that nothing already standing is touched.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs';
 const copy = o => JSON.parse(JSON.stringify(o)), rich = (seed = 3) => { const s = G.newGame(seed); s.co.you.cash = 5e8; return s; }, spot = (s, k) => { for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) if (G.LANDS[d][i] === k && !s.hotels.some(h => h.d === d && h.slot === i)) return [d, i]; };
-test('every street has five lots, with at least one small and one large', () => { assert.equal(G.LANDS.length, G.D.length); for (const x of G.LANDS) { assert.match(x, /^[SML]{5}$/); assert.ok(x.includes('S') && x.includes('L'), x); } assert.ok(new Set(G.LANDS).size > 25, 'streets should differ'); });
+test('every street has five lots, or six in Port Avalon, with at least one small and one large', () => { assert.equal(G.LANDS.length, G.D.length); assert.equal(G.ALLLOTS, 228); G.LANDS.forEach((x, d) => assert.equal(G.lotsOn(d), d < 3 ? 6 : 5)); for (const x of G.LANDS) { assert.match(x, /^[SML]+$/); assert.ok(x.includes('S') && x.includes('L'), x); } assert.ok(new Set(G.LANDS).size > 25, 'streets should differ'); });
 test('every hotel that is there on day one fits its lot', () => {
   const starts = [['starlite', 'story', 0], ['mess', 'tycoon', 0], ['snow', 'tycoon', 1], ...G.CITY.map((_, i) => ['starlite', 'tycoon', i])];
   for (const [sc, md, t] of starts) for (const foes of [1, 2, 3, 4]) for (const h of G.newGame(5, 'normal', sc, foes, md, t).hotels) { const g = G.landOf(h.d, h.slot); assert.ok(h.t <= g.t && h.rooms <= g.r, `${h.name}, ${sc} ${foes}`); }
@@ -25,4 +25,9 @@ test('a hotel already too big for its lot keeps its rooms, type and work', () =>
 });
 test('rivals keep to the same rules', () => {
   let grand = 0; for (let i = 0; i < 6; i++) { const s = G.newGame(i + 20, 'hard', 'starlite', 4, 'tycoon', i); for (let w = 0; w < 160; w++) { s.ev = null; s.over = null; s.co.you.cash = 1e6; G.step(s); } for (const h of s.hotels) { const g = G.landOf(h.d, h.slot); assert.ok(h.t <= g.t && h.rooms <= g.r, h.name); if (h.t === 3) grand++; } } assert.ok(grand > 0);
+});
+test('the sixth lots in Port Avalon can be built on, by the player and by rivals, and old saves keep every hotel where it was', () => {
+  const s = rich(), was = copy(s.hotels.map(h => [h.id, h.d, h.slot])), h = G.build(s, 'you', 1, 5, 1, 'The Sixth'); assert.ok(h && h.slot === 5); assert.equal(G.build(s, 'you', 1, 5, 1, 'Again'), null, 'one hotel a lot'); assert.ok(G.nextDoors(s, 1, 5).length >= 1);
+  const o = G.migrate(copy(s)); assert.deepEqual(o.hotels.map(h => [h.id, h.d, h.slot]), [...was, [h.id, 1, 5]]);
+  let built = 0; for (let i = 0; i < 12 && !built; i++) { const g = G.newGame(i + 50, 'hard', 'starlite', 4, 'tycoon', 0); for (let w = 0; w < 260; w++) { g.ev = null; g.over = null; g.co.you.cash = 1e6; G.step(g); } built += g.hotels.filter(h => h.slot === 5).length; assert.ok(g.hotels.every(h => h.slot < G.lotsOn(h.d))); } assert.ok(built > 0, 'rivals find the new lots');
 });

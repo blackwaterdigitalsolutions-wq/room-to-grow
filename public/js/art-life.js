@@ -120,7 +120,7 @@ function homeUp(k, up, work) {
   return g;
 }
 // gifts stand on the hill behind the hotels, so they never cover one. Each has its own street, behind the lowest building there
-function giftSpot(k, hs) { const d = { school: 0, library: 1, wing: 2 }[k], low = i => { const h = hs.find(h => h.d % 3 === d && h.slot === i); return h ? h.t : 0; }; return d * 520 + 64 + 99 * [2, 1, 3, 0, 4].reduce((a, i) => low(i) < low(a) ? i : a); }
+function giftSpot(k, hs) { const d = { school: 0, library: 1, wing: 2 }[k], low = i => { const h = hs.find(h => h.d % 3 === d && h.slot === i); return h ? h.t : 0; }, c = hs.length ? cityOf(hs[0]) : 0; return aNum(lotMid({ d: c * 3 + d, slot: [2, 1, 3, 0, 4, 5].filter(i => i < lotsOn(c * 3 + d)).reduce((a, i) => low(i) < low(a) ? i : a) })); }
 function giftArt(k, name, x) {
   const y = 420, sign = (w, dy) => R(x - w / 2, y + dy, w, 17, '#0f5a66', 'rx="4"') + `<text x="${x}" y="${y + dy + 12.500}" text-anchor="middle" font-size="${aNum(Math.min(12, (w - 8) / name.length / .56))}" font-weight="700" fill="#fff">${name}</text>`; let g = '';
   if (k === 'school') g = R(x - 46, y - 44, 92, 52, '#c27562') + P(`M${x - 52} ${y - 44}l18-18h68l18 18z`, '#46616a') + R(x - 9, y - 82, 18, 26, '#f7ead2') + P(`M${x - 13} ${y - 82}l13-14 13 14z`, '#46616a') + aCirc(x, y - 72, 4, '#ffd34d') + P(aBox([-38, -20, 10, 28].map(i => [x + i, y - 36, 11, 16])), LIT);
