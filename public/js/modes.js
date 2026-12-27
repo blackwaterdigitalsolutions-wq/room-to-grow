@@ -100,9 +100,11 @@ function weeklySpec(now) {
   const id = Math.floor((now - WEEKLY_EPOCH) / WEEKLY_MS), mod = (a, b) => (a % b + b) % b, rule = WEEKLY_RULES[mod(Math.floor(id / CITY.length) + id, WEEKLY_RULES.length)];
   return { id, date: new Date(WEEKLY_EPOCH + id * WEEKLY_MS).toISOString().slice(0, 10), seed: 1 + mod(id * 7919 + 31, 0x7ffffffe), city: mod(id, CITY.length), ...rule };
 }
-const weeklyGame = spec => newGame(spec.seed, spec.level, 'starlite', spec.rivals, 'tycoon', spec.city, spec.funds);
+const weeklyGame = spec => { const s = newGame(spec.seed, spec.level, 'starlite', spec.rivals, 'tycoon', spec.city, spec.funds); taxStart(s); s.tax.off = 1; return s; };
 function weeklyTurn(s) {
   if (s.over || s.week >= WEEKLY_END) return;
+  if (!s.tax) taxStart(s);
+  s.tax.off = 1;
   step(s);
   if (!s.over && s.week >= WEEKLY_END) { s.over = 'challenge'; s.ev = null; s.report = null; }
 }
