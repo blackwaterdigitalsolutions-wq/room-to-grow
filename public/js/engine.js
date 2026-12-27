@@ -345,7 +345,7 @@ const pick = (s, f = () => true) => { const a = mine(s).filter(h => !shut(h) && 
 const pay = (s, x) => { s.co.you.cash -= Math.round(x); };
 const EV = [
   { t: 'Burst pipe', f: s => pick(s, h => h.cond < 70), b: h => `A pipe burst at ${h.name}. Six rooms are soaked and guests are in the lobby.`,
-    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope', () => { h.cond -= 9; h.rep -= 7; }]] },
+    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope (no cash cost; condition -9, reputation -7)', () => { h.cond -= 9; h.rep -= 7; }]] },
   { t: 'Housekeeping wants a raise', f: s => s.week > 10 && s.wage < 1.25 && pick(s), b: () => 'Your housekeeping staff want 5% more across every hotel.',
     c: () => [['Agree to it', s => { s.wage *= 1.05; mine(s).forEach(h => h.rep += 3); }], ['Turn them down', s => mine(s).forEach(h => h.rep -= 8)]] },
   { t: 'Tour company calls', f: s => pick(s, h => h.occ < .82), b: h => `A tour company will pay upfront for a block of rooms at ${h.name}. Their groups are hard on the place.`,
