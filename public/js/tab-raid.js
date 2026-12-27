@@ -14,7 +14,7 @@ TABS.raid = U => {
   const label = (s, y, who) => { const t = sum(s, y, who); return !at ? 'Buy or sell' : t.buy ? `Buy for ${usd(t.pay)}` : `Sell for ${usd(t.get)}`; };
   const slip = (s, y, who) => {
     const t = sum(s, y, who), own = canOwn(y), now = stakeOf(s, y); if (!at) return line(who === 'co' ? 'Company cash' : 'Your cash', usd(Math.max(0, purse_(s, who).cash))) + line(who === 'co' ? 'It holds' : 'You hold', held(s, y, who)) + (own ? line('Together you own', pct1(now), 'tot') : '');
-    return line('Shares', num(t.n)) + line(t.buy ? 'Average price' : 'Price', cents(t.px)) + line(t.buy ? 'You pay' : 'You get', usd(t.buy ? t.pay : t.get), 'tot') + (t.buy ? '' : line(t.gain < 0 ? 'Loss on these' : 'Gain on these', usd(Math.abs(t.gain)), t.gain < 0 ? 'bad' : '') + (who === 'co' ? line('Company income tax', 'Realized gains and losses count in the quarter') : '')) + (own ? line('You would own', `${pct1(t.to)}, now ${pct1(now)}`) : '');
+    return line('Shares', num(t.n)) + line(t.buy ? 'Average price' : 'Price', cents(t.px)) + line(t.buy ? 'You pay' : 'You get', usd(t.buy ? t.pay : t.get), 'tot') + (t.buy ? '' : line(t.gain < 0 ? 'Loss on these' : 'Gain on these', usd(Math.abs(t.gain)), t.gain < 0 ? 'bad' : '') + (who === 'co' ? line('Company income tax', 'Realized gains and losses count in the quarter') : line('Personal gains tax', usd(t.tax)))) + (own ? line('You would own', `${pct1(t.to)}, now ${pct1(now)}`) : '');
   };
   const held = (s, y, who) => { const h = purse_(s, who).port[y], v = h ? h.n * priceOf(s, y) : 0; return h ? `${usd(v)}, ${v < h.cost ? `down ${usd(h.cost - v)}` : `up ${usd(v - h.cost)}`}` : 'None'; };
   // what the trade in your hand would set off
