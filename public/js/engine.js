@@ -89,7 +89,8 @@ const LANDS = ('SLMML SLSSM LSLSM MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMS
   + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;
 const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);
-const rt = (s, h) => h.surge && s.boost[h.d] > 1 ? h.rate * (1 + h.surge / 100) : h.rate;
+// what guests are really asked for a rate: more while an event is on, if you chose that
+const askAt = (s, h, rate) => h.surge && s.boost[h.d] > 1 ? rate * (1 + h.surge / 100) : rate, rt = (s, h) => askAt(s, h, h.rate);
 const full = h => shut(h) ? 0 : openRooms(h) * 7 * (h.work ? h.work.k === 'refresh' ? .5 : .85 : 1);
 const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 0; // nights promised to a contract
 const cap = h => full(h) - conN(h);
@@ -416,7 +417,7 @@ function step(s) {
   creditWeek(s); optWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund;
-  rescueWeek(s); closeBooks(s); track(s);
+  rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }
