@@ -26,11 +26,11 @@ function bondMost(s) {
   const c = s.co.you, r = yieldAt(s, Math.max(0, s.bond.g), 10), made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, pays = c.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52;
   return Math.max(0, Math.floor(Math.min(port(s) * BOND.cap[Math.max(0, s.bond.g)] - c.debt - owed(s), (made / BOND.most - pays) / r, worth(s)) / 1e5) * 1e5);
 }
-const bondWhy = s => s.bond.g < 0 ? 'unrated' : !s.bond.list.length && worth(s) < BOND.open ? 'small' : s.bond.g > 5 ? 'junk' : s.hold ? 'hold' : s.co.you.cash < 0 ? 'cash' : s.bond.cool > s.week ? 'soon' : s.bond.list.length >= BOND.max ? 'many' : bondMost(s) < BOND.min ? 'full' : '';
+const bondWhy = s => !s.pub.on ? 'private' : s.bond.g < 0 ? 'unrated' : !s.bond.list.length && worth(s) < BOND.open ? 'small' : s.bond.g > 5 ? 'junk' : s.hold ? 'hold' : s.co.you.cash < 0 ? 'cash' : s.bond.cool > s.week ? 'soon' : s.bond.list.length >= BOND.max ? 'many' : bondMost(s) < BOND.min ? 'full' : '';
 const bondVote = (s, x) => holdsVote(s) || x <= bigDeal(s) || boardOk(s, 'bond');
 function sellBond(s, x, term, cov) {
   x = Math.round(x); if (bondWhy(s) || !(x >= BOND.min) || x > bondMost(s) || !(term in TERMX) || !bondVote(s, x)) return false; const q = quote(s, x, term, cov), b = s.bond; if (q.g > 5 || cov && !keeps(s, x)) return false;
-  if (x > bigDeal(s) && !holdsVote(s)) s.board.ok.bond = 0; b.list.push({ id: b.id++, amt: x, r: q.r, at: s.week, due: s.week + term * 52, term: +term, cov: cov ? 1 : 0, off: 0, bad: 0, ext: 0 }); b.cool = s.week + BOND.wait; s.co.you.cash += q.get; book(s, 'notes', x); review(s); say(s, `You sold ${usd(x)} of bonds at ${(q.r * 100).toFixed(2)}%. The company got ${usd(q.get)} after fees.`, 'good'); return true;
+  if (x > bigDeal(s) && !holdsVote(s)) s.board.ok.bond = 0; b.list.push({ id: b.id++, amt: x, r: q.r, at: s.week, due: s.week + term * 52, term: +term, cov: cov ? 1 : 0, off: 0, bad: 0, ext: 0, missed: 0 }); b.cool = s.week + BOND.wait; s.co.you.cash += q.get; book(s, 'notes', x); review(s); say(s, `You sold ${usd(x)} of bonds at ${(q.r * 100).toFixed(2)}%. The company got ${usd(q.get)} after fees.`, 'good'); return true;
 }
 // the two promises behind a lower coupon
 const keeps = (s, add = 0) => (s.co.you.debt + owed(s) + add) / (port(s) || 1) <= BOND.ltv && coverage(s) >= BOND.cover, broken = s => !!s.bond && s.bond.list.some(b => b.bad);
@@ -95,10 +95,17 @@ function bondWeek(s) {
     if (h && h.f > r.debt * .6) { const x = Math.round(h.f - r.debt * .6); h.c *= 1 - x / h.f; h.f -= x; c.cash += x; book(s, 'prop', x); if (h.f < 1) delete b.held[o]; say(s, `${CO[o]} paid back ${usd(x)} of the debt you held.`, 'good'); }
   }
   // keeping your word: a quiet quarter earns a point, trouble costs several
-  const w = { hold: s.hold ? 1 : 0, late: c.cash < 0 ? 1 : 0, sur: s.sur ? 1 : 0 }; for (const [k, x] of [['hold', 6], ['late', 3], ['sur', 2]]) if (w[k] && !b.was[k]) mark_(s, -x); b.was = w;
-  const bad = keeps(s) ? 0 : 1; for (const x of b.list) if (x.cov) { x.off = bad ? x.off + 1 : 0; if (x.off === BOND.grace && !x.bad) { x.bad = 1; mark_(s, -2); say(s, `You broke a promise to your bondholders. The coupon goes up ${(BOND.sur * 100).toFixed(1)} points and dividends stop until it is fixed.`, 'bad'); } else if (!bad && x.bad) { x.bad = 0; say(s, 'You are keeping your promises to your bondholders again. The extra interest stops.', 'good'); } }
+  const w = { hold: s.hold ? 1 : 0, late: c.cash < 0 ? 1 : 0, sur: s.sur ? 1 : 0 }; for (const [k, x] of [['hold', 6], ['late', 3], ['sur', 2]]) if (w[k] && !b.was[k]) mark_(s, -x);
+  if (w.hold && !b.was.hold || w.late && !b.was.late) missDrop(s, 'loan payment');
+  b.was = w;
+  const bad = keeps(s) ? 0 : 1; for (const x of b.list) if (x.cov) { x.off = bad ? x.off + 1 : 0; if (x.off === BOND.grace && !x.bad) { x.bad = 1; mark_(s, -2); missDrop(s, 'bond payment'); say(s, `You broke a promise to your bondholders. The coupon goes up ${(BOND.sur * 100).toFixed(1)} points and dividends stop until it is fixed.`, 'bad'); } else if (!bad && x.bad) { x.bad = 0; say(s, 'You are keeping your promises to your bondholders again. The extra interest stops.', 'good'); } }
   if (s.week >= RATED && (b.g < 0 || s.week - b.at >= REVIEW)) { if (b.g >= 0 && !w.hold && !w.late && !w.sur) mark_(s, 1); review(s); }
-  for (const x of [...b.list]) { const left = x.due - s.week; if (BOND.warn.includes(left)) say(s, `${usd(x.amt)} of your bonds fall due in ${wks_(left)}.`, 'bad'); if (left <= 0 && !s.ev && !s.over) { if (c.cash >= x.amt) settle(s, x.id, 'pay'); else s.ev = { i: EVI('Your bonds are due'), x: { id: x.id } }; } }
+  for (const x of [...b.list]) { const left = x.due - s.week; if (BOND.warn.includes(left)) say(s, `${usd(x.amt)} of your bonds fall due in ${wks_(left)}.`, 'bad'); if (left <= 0 && !s.ev && !s.over) { if (c.cash >= x.amt) settle(s, x.id, 'pay'); else { if (!x.missed) { x.missed = 1; mark_(s, -4); missDrop(s, 'bond payment'); } s.ev = { i: EVI('Your bonds are due'), x: { id: x.id } }; } } }
+}
+function missDrop(s, why) {
+  const b = s.bond; if (b.g < 0) return; const was = b.g;
+  if (b.g < 6) { b.g++; b.at = s.week; say(s, `Missed ${why} lowered your credit rating from ${GRADES[was]} to ${GRADES[b.g]}.`, 'bad'); }
+  else say(s, `Missed ${why} kept your credit rating at ${GRADES[b.g]}.`, 'bad');
 }
 const nextBond = s => s.bond && s.bond.list.length ? [...s.bond.list].sort((a, b) => a.due - b.due)[0] : null;
 // the board has a view on borrowing from strangers
@@ -109,6 +116,6 @@ function bondStart(s) {
   const b = s.bond = { ...freshBond(), ...(s.bond && typeof s.bond === 'object' ? s.bond : {}) }, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, flag = x => x ? 1 : 0;
   if (!(Number.isInteger(b.g) && b.g >= -1 && b.g < 7)) b.g = -1; if (!num(b.at, 0, s.week)) b.at = 0; if (!num(b.hist, 0, 20)) b.hist = 10; if (!num(b.eq, 0, .95)) b.eq = 0; if (!num(b.cool, 0, 1e6)) b.cool = 0; if (!Number.isInteger(b.id)) b.id = 1e6;
   const w = b.was || {}; b.was = { hold: flag(w.hold), late: flag(w.late), sur: flag(w.sur) };
-  b.list = Array.isArray(b.list) ? b.list.filter(x => x && Number.isInteger(x.id) && num(x.amt, 1, 1e12) && num(x.r, 0, .3) && num(x.at, 0, 1e6) && num(x.due, 0, 1e6) && x.term in TERMX && num(x.off, 0, 1e6)).map(x => ({ id: x.id, amt: x.amt, r: x.r, at: x.at, due: x.due, term: +x.term, cov: flag(x.cov), off: x.off, bad: flag(x.bad), ext: num(x.ext, 0, 99) ? x.ext : 0 })) : [];
+  b.list = Array.isArray(b.list) ? b.list.filter(x => x && Number.isInteger(x.id) && num(x.amt, 1, 1e12) && num(x.r, 0, .3) && num(x.at, 0, 1e6) && num(x.due, 0, 1e6) && x.term in TERMX && num(x.off, 0, 1e6)).map(x => ({ id: x.id, amt: x.amt, r: x.r, at: x.at, due: x.due, term: +x.term, cov: flag(x.cov), off: x.off, bad: flag(x.bad), ext: num(x.ext, 0, 99) ? x.ext : 0, missed: flag(x.missed) })) : [];
   const h = {}, v = {}; for (const o of RIV) { const a = b.held && b.held[o], r = b.riv && b.riv[o]; if (a && num(a.f, 1, 1e12) && num(a.c, 0, 1e12)) h[o] = { f: a.f, c: a.c }; if (r && num(r.px, .1, 2) && num(r.dry, 0, 1e6)) v[o] = { px: r.px, dry: r.dry, def: flag(r.def) }; } b.held = h; b.riv = v;
 }
