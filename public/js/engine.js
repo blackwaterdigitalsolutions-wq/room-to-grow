@@ -443,6 +443,7 @@ function step(s) {
       // suppressing calls and leaving the player without anything to do.
       s.ev = { i: chosen, h: target.id, x: target.id ? undefined : target };
       s.lastEv = chosen; (s.evSeen ||= {})[chosen] = s.week;
+      if (EV[chosen].t === 'A regular has a birthday') s.birthdayCount = (s.birthdayCount || 0) + 1;
     }
   }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
@@ -475,7 +476,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
   setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
-  s.evSeen = {}; s.evDue = {}; track(s); return s;
+  s.evSeen = {}; s.evDue = {}; s.birthdayCount = 0; track(s); return s;
 }
 // who competes with you. Two is the classic game and must stay exactly as it was
 function cast(s, n, seed) {
