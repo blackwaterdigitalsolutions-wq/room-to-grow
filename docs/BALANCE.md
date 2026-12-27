@@ -195,6 +195,29 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 - Extra rooms share the front desk and lobby (SHARED, DRAW and ADD in engine.js). Before that, a wing lost money at 9 hotels in 10. Now it returns over 10% a year at about half of them.
 - The bank counts a new room at 40% of a full one. Without that, building 40 rooms and selling two months later made about $800k.
 - Payback figures include the profit lost while the hotel is closed. A builder who ignored it won 28% of games.
+- The figure on Add rooms is for all your hotels on that street (#390, `streetYear` in life.js). It plays a year there, four weeks at a time: your hotels ask the rate that pays them best, the other managers move theirs as they do every week, and jobs already under way are done. Before, it looked at one hotel and froze every rival at the rate of that day, so rooms promised most just when rivals were dear.
+
+  Checked on 32 jobs in 6 `ready()` companies and 5 saved games, counting that street only, each played 24 times with and without the new rooms, the economy held and letters off:
+
+  | Dollars a week | Before | Now |
+  |---|---|---|
+  | Promised above what came, on average | 3,138 | -61 |
+  | Middle miss, up or down | 2,685 | 914 |
+  | Issue's Starlite, +40 rooms (came: -438) | 2,999 | -971 |
+  | Issue's Cedar Court, +10 rooms (came: -1,099) | 1,294 | -400 |
+  | Issue's Gull House, +40 rooms (came: 1,619) | 8,456 | 2,198 |
+
+  It is still a forecast. Single jobs can miss by a few thousand a week either way, mostly because rivals build, buy and start price wars.
+
+  Only the builder reads this figure. 60 games each, the same seeds, before and after (win, bust, middle worth after four years). The differences are within what 60 games can tell apart. The other 14 players end `npm run balance -- 6 normal,starlite` exactly as before.
+
+  | Builder | Before | After |
+  |---|---|---|
+  | Relaxed, Starlite | 97%, 0%, $16.2M | 98%, 0%, $18.3M |
+  | Standard, Starlite | 80%, 2%, $12.5M | 85%, 0%, $14.0M |
+  | Tough, Starlite | 42%, 23%, $9.1M | 47%, 23%, $9.5M |
+  | Standard, The mess | 82%, 2%, $13.5M | 78%, 2%, $14.0M |
+  | Standard, First snow | 78%, 2%, $14.3M | 78%, 2%, $14.2M |
 
 ## Debt
 

@@ -229,18 +229,28 @@ function roleSaves(s, r, k) {
   if (r === 'dev') return Math.round(mine(s).reduce((a, h) => a + h.rooms * T[h.t].ref * .6, 0) / 160 * .03 * k); // a refresh at every hotel about every three years
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
-// extra dollars a week from a finished job, averaged over a year, with the rate set well before and after
-// Same rate search as bestRate, but return the running cost at the winning rate.
-function bestRateCost(s, h) {
-  const f = fair(h); let b = -Infinity, rate = h.rate;
-  for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } }
-  return sum(costs(s, h, forecast(s, h, rate) * full(h)));
+// Same rate search as bestRate, but return the winning rate, or the running cost at it.
+const bestAsk = (s, h) => { const f = fair(h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } } return rate; };
+const bestRateCost = (s, h) => sum(costs(s, h, forecast(s, h, bestAsk(s, h)) * full(h)));
+// What your hotels on one street make a week over the coming year, with every job there finished. Each hotel of yours asks the rate that pays it best, and the other
+// managers move theirs, four weeks at a time. New rooms take guests from your own hotels as well, and the street cuts its rates to win them back. Played on copies, so nothing is changed
+const STREETSTEP = 4;
+function streetYear(s, d) {
+  const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h) }, hs = t.hotels.filter(h => h.d === d), own = hs.filter(h => h.o === 'you'); let x = 0, n = 0;
+  for (const h of hs) if (h.work) finish(t, h);
+  for (let w = 0; w < 52; w += STREETSTEP) {
+    t.week = s.week + w; for (const h of own) h.rate = bestAsk(t, h); for (const h of own) x += profitAt(t, h, h.rate); n++;
+    for (const [h, free] of alloc(t, d, 1)) h.occ = full(h) ? (free + conN(h)) / full(h) : 0;
+    for (const h of hs) if (h.o !== 'you') for (let i = 0; i < STREETSTEP; i++) if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
+  }
+  return x / n;
 }
+// extra dollars a week from a finished job, averaged over a year, with the rate set well before and after. New rooms are counted for all your hotels on the street
 function workGain(s, h, k, a, detail = false) {
   if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return detail ? { gross: 0, cost: 0, net: 0 } : 0;
-  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const was = yearly(s, () => bestRate(s, h)), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
+  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const at = k === 'wing' ? () => streetYear(s, h.d) : () => yearly(s, () => bestRate(s, h)), was = at(), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
-  const now = yearly(s, () => bestRate(s, h)), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
+  const now = at(), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
 }
 // an upgrade opens up more amenities, and that is where most of its money comes from. So: the hotel now with the amenities it could already have,
 // against the grander one with its own, each added only if it pays back within PAYSIN years. gain: extra dollars a week, cost: what those extra amenities add to the bill, add: which they are
