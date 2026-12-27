@@ -1177,3 +1177,25 @@ An heir starts a new game with one keepsake: better reputation (42 to 56), a fir
 - On Tough most of them help, because the first year is where people go bust. The manager helps most. All stay below a Comfortable start on Tough, which was worth $9.4M with 1% going bust.
 - Keepsakes do not add up: the third generation gets one from the second.
 - A game with no family plays out exactly as before.
+
+## Treasury stock (#330)
+
+A buyback can keep the shares instead of canceling them. The price, the size, the wait and the board vote are the same, and so is the owner's new share.
+
+- **Selling it** pays the house 2%, against 4% for new shares, and lowers the mood of investors half as much (`kept` in house.js). Buying 5% and selling it again, five times, still loses about 7% of your stake. No sale makes you richer on the spot at any mood, size or stake.
+- **Canceling** earns 2 points of investor trust for each 1%, at most 10 at a time. Trust sways shareholder votes and keeps the board from replacing you, so it is worth most under half.
+- **Awards** are 0.1%, 0.25% or 0.5% of the company for 8, 14 or 20 points of mood, and the executive has to stay a year. Options use treasury stock before new shares, which leaves the owner with the same share either way.
+- **In the books** it is a minus line at cost. Net worth is the same with or without the line.
+- **Leaving it alone changes nothing.** `npm run balance -- 6 normal,starlite` prints the same table, to the byte, with and without the feature.
+
+## Negotiating at the table (#341)
+
+Repeating a rejected offer can still move the asking price closer to the seller's minimum, at the existing cost of patience. This is intentional: a player can hold firm, but risks the seller walking away. The purchase confirmation warns when an offer exceeds the displayed asking price on the chosen terms. No price, patience or financing values change.
+
+## Going private (#331)
+
+An owner of every share can take the company off the market. It saves the $2,500 weekly public-company cost, less any office-cost perk, ends the profit target and the board, and stops share sales and options until it lists again, a year later at the earliest.
+
+- **It never makes you richer.** The stake moves from the market price to net worth, so it has to wait while investors price the company under net worth. At the usual 110% it costs about 9% of the stake.
+- **Executives are paid in cash** for what their options and awards are worth that day, and treasury stock is canceled.
+- **The last bit can be bought.** The screen used to offer whole percents only, so an owner who started at 60% and bought the most each time stopped at 99.7%. Now the far end of the slider is everything that is left.

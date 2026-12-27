@@ -89,7 +89,8 @@ const LANDS = ('SLMML SLSSM LSLSM MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMS
   + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;
 const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);
-const rt = (s, h) => h.surge && s.boost[h.d] > 1 ? h.rate * (1 + h.surge / 100) : h.rate;
+// what guests are really asked for a rate: more while an event is on, if you chose that
+const askAt = (s, h, rate) => h.surge && s.boost[h.d] > 1 ? rate * (1 + h.surge / 100) : rate, rt = (s, h) => askAt(s, h, h.rate);
 const full = h => shut(h) ? 0 : openRooms(h) * 7 * (h.work ? h.work.k === 'refresh' ? .5 : .85 : 1);
 const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 0; // nights promised to a contract
 const cap = h => full(h) - conN(h);
@@ -246,12 +247,14 @@ const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt
 function hireCheck(s, i) { const p = s.pool[i]; return !p ? { ok: false, why: 'gone', replaces: null } : { ok: s.co.you.cash >= p.pay * 4, why: s.co.you.cash >= p.pay * 4 ? '' : 'cash', cost: p.pay * 4, replaces: s.team[p.r] || null }; }
 function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) return false; s.co.you.cash -= p.pay * 4; s.team[p.r] = p; s.pool.splice(i, 1); say(s, `${p.name} joined as head of ${ROLE[p.r].n.toLowerCase()}.`, 'good'); return true; }
 // ---------- shares ----------
-const canList = s => !s.pub.on && worth(s) >= 8e6 && mine(s).length >= 4;
+// pub.left is the week a company went private again. It waits a year before it can list once more
+const RELIST = 52, PUBRUN = 2500, relistIn = s => s.pub.on || !s.pub.left ? 0 : Math.max(0, s.pub.left + RELIST - s.week);
+const canList = s => !s.pub.on && !relistIn(s) && worth(s) >= 8e6 && mine(s).length >= 4;
 const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = stake(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
 function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: (1 - f) * own1(s), sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; s.bond.eq = 0; boardSeat(s); hang(s, 'ipo', { x: Math.round(r * .94) }); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
 // selling new shares and buying them back: house.js
-const office = s => (400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1) + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? 2500 : 0) + hqRun(s)) * (1 - perk(s, 'office')) + (s.me ? PAYS[s.me.pay] : 0) + bizRun(s) + coverRun(s);
+const office = s => (400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1) + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? PUBRUN : 0) + hqRun(s)) * (1 - perk(s, 'office')) + (s.me ? PAYS[s.me.pay] : 0) + bizRun(s) + coverRun(s);
 // ---------- rivals ----------
 // A game has one to four of these. The ones left out are marked gone: 'none', and older saves keep their two.
 // dare: how often they act, max: how far they will borrow, worn: the condition at which they refresh a hotel
@@ -344,7 +347,7 @@ const pick = (s, f = () => true) => { const a = mine(s).filter(h => !shut(h) && 
 const pay = (s, x) => { s.co.you.cash -= Math.round(x); };
 const EV = [
   { t: 'Burst pipe', f: s => pick(s, h => h.cond < 70), b: h => `A pipe burst at ${h.name}. Six rooms are soaked and guests are in the lobby.`,
-    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope', () => { h.cond -= 9; h.rep -= 7; }]] },
+    c: h => [[`Fix it properly for ${usd(h.rooms * 160)}`, s => pay(s, h.rooms * 160)], ['Patch it and hope (no cash cost; condition -9, reputation -7)', () => { h.cond -= 9; h.rep -= 7; }]] },
   { t: 'Housekeeping wants a raise', f: s => s.week > 10 && s.wage < 1.25 && pick(s), b: () => 'Your housekeeping staff want 5% more across every hotel.',
     c: () => [['Agree to it', s => { s.wage *= 1.05; mine(s).forEach(h => h.rep += 3); }], ['Turn them down', s => mine(s).forEach(h => h.rep -= 8)]] },
   { t: 'Tour company calls', f: s => pick(s, h => h.occ < .82), b: h => `A tour company will pay upfront for a block of rooms at ${h.name}. Their groups are hard on the place.`,
@@ -373,7 +376,7 @@ function resolve(s, i) { const v = evView(s), id = s.ev.h, was = harmMark(s); s.
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
 const GO = [
   { t: 'Refresh your motel', h: 'Tired rooms are why guests stay away. Open the Starlite, then Improve.', r: 10e3, go: 'fix', p: s => best(s, h => h.cond) / 85 },
-  { t: 'Earn a reputation of 65', h: 'Good condition, fair rates and enough staff all build it.', r: 10e3, go: 'run', p: s => best(s, h => h.rep) / 65 },
+  { t: 'Earn a reputation of 65 out of 100', h: 'Good condition, fair rates and enough staff all build it.', r: 10e3, go: 'run', p: s => best(s, h => h.rep) / 65 },
   { t: 'Add an amenity', h: 'Match it to the guests on your street.', r: 15e3, go: 'fix', at: 'amens', p: s => best(s, h => h.am.length) },
   { t: 'Own two hotels', h: 'Your first deal can put down as little as 12% if your profit and property value cover the loan. Listed hotels are easiest.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },
   { t: 'Hire a department head', h: 'One good hire helps every hotel you own.', r: 15e3, go: 'people', at: 'heads', p: s => Object.values(s.team).some(Boolean) ? 1 : 0 },
@@ -393,10 +396,11 @@ const nextGoal = s => { if (s.mode === 'tycoon') return -1; const p = s.mode ===
 const track = s => { s.nw.push([stake(s), ...RIV.map(o => s.co[o].gone ? 0 : Math.round(worth(s, o)))]); if (s.nw.length > 420) s.nw.shift(); };
 function step(s) {
   if (s.over || s.ev) return; s.fresh = []; s.ed = s.week + 1;
+  const expected = weekForecast(s);
   const c = s.co.you, before = c.cash, was = { nw: worth(s), cash: c.cash, val: port(s), fee: feeValue(s), fund: fundValue(s) + raidValue(s) + destValue(s), biz: bizValue(s) + hqValue(s) + firmValue(s) }; economy(s); calendar(s); market(s); roomsWeek(s); extrasWeek(s); promoWeek(s); voiceWeek(s); regsWeek(s); deskWeek(s); moodWeek(s); hoodWeek(s); yoursWeek(s); const homes = residWeek(s); brandsWeek(s);
   const hs = mine(s); annualWeek(s, hs); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
-  s.led = { op, int, am, hq, fee, note: due, inv, wait, net: Math.round(op - int + wait - am - hq + fee - due + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
+  s.led = { op, int, am, hq, fee, note: due, inv, wait, compare: weekComparison(s, expected), net: Math.round(op - int + wait - am - hq + fee - due + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
   fundPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); rivals(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
@@ -413,10 +417,10 @@ function step(s) {
   const quiet = s.quiet || 0;
   if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) for (let q = 0; q < (quiet > 5 ? 40 : 6) && !s.ev; q++) { const i = DRAWN[rnd(s) * DRAWN.length | 0], x = EV[i].f(s); if (x && i !== s.lastEv) { s.ev = { i, h: x.id, x: x.id ? undefined : x }; s.lastEv = i; } }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
-  creditWeek(s); optWeek(s); codeWeek(s);
-  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over in ${6 - s.late} week${s.late === 5 ? '' : 's'}.`, 'bad');
+  creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
+  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
-  rescueWeek(s); closeBooks(s); track(s);
+  rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5 && fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }

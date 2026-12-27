@@ -2,17 +2,18 @@
 TABS.regulars = U => {
   const { sec, priceBtn, btn } = U, esc = x => String(x).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   const regStars = (n, max) => `<span class="stars reg-stars" role="img" aria-label="Loyalty ${n} of ${max}">${Array.from({ length: max }, (_, i) => `<svg viewBox="0 0 20 20" width="15" height="15"><path d="M10 1l2.700 6 6.300.6-4.800 4.300 1.500 6.400L10 14.900 4.300 18.300l1.500-6.400L1 7.600 7.300 7z" fill="${i < n ? '#e0a02e' : 'var(--line)'}"/></svg>`).join('')}</span>`;
+  const waitWord = (n, short = false) => n === 1 ? (short ? '1 wk' : '1 week') : n + (short ? ' wks' : ' weeks');
   const row = x => {
     const tag = x.st === 'won'
       ? `<span class="reg-tag good">Loyal</span>`
       : x.st === 'lost'
         ? `<span class="reg-tag bad">Moved to ${esc(x.rival)}</span>`
-        : `<span class="reg-tag">Back in ${x.wait} wk${x.wait === 1 ? '' : 's'}</span>`;
+        : `<span class="reg-tag">${x.wait > 0 ? 'Back in ' + waitWord(x.wait, true) : 'Due this week'}</span>`;
     const status = x.st === 'won'
       ? `<p class="reg-perk good">${x.perkOn ? 'Perk active' : 'Perk ready'}: ${esc(x.perk)}.</p>`
       : x.st === 'lost'
         ? `<p class="soft">Staying with ${esc(x.rival)}. Never hurts your hotel.</p>`
-        : `<p class="reg-fit ${x.ok ? 'good' : 'soft'}">${x.ok ? 'Ready for their visit' : `Would miss: ${esc(x.why)}`}. Wants ${esc(x.want.toLowerCase())}, budget $${x.bud}.</p>`;
+        : `<p class="reg-fit ${x.ok ? 'good' : 'soft'}">${x.ok ? 'Ready for their visit' : `Next visit: ${esc(x.why)}`}. Wants ${esc(x.want.toLowerCase())}, budget $${x.bud}.${x.retry && x.l === 0 ? ' One last chance: meet their wish and budget, or upgrade the next stay.' : ''}</p>`;
     const act = x.st === 'here'
       ? (x.comp
         ? `<span class="good reg-comp">Stay upgraded</span>`
@@ -32,10 +33,10 @@ TABS.regulars = U => {
     html: h => {
       if (!h || h.o !== 'you') return '';
       const v = regsView(U.S, h);
-      const fact = v.list.length ? `${v.won} loyal${v.active ? `, ${v.active} returning` : ''}` : v.nextIn !== null ? `First in ${v.nextIn} wk${v.nextIn === 1 ? '' : 's'}` : '';
+      const fact = v.list.length ? `${v.won} loyal${v.active ? `, ${v.active} returning` : ''}` : v.nextIn !== null ? `${v.nextIn > 0 ? 'First in ' + waitWord(v.nextIn, true) : 'First this week'}` : '';
       const ordered = [...v.list].sort((a, b) => (b.here ? 1 : 0) - (a.here ? 1 : 0) || (a.st === 'here' ? 0 : a.st === 'won' ? 1 : 2) - (b.st === 'here' ? 0 : b.st === 'won' ? 1 : 2));
       const empty = v.nextIn !== null
-        ? `<p class="soft">No regulars yet. Your first returning guest arrives in about ${v.nextIn} week${v.nextIn === 1 ? '' : 's'}.</p>`
+        ? `<p class="soft">No regulars yet. Your first returning guest arrives ${v.nextIn > 0 ? 'in about ' + waitWord(v.nextIn) : 'this week'}.</p>`
         : `<p class="soft">No regulars this game.</p>`;
       return `${sec('house', 'Regulars', fact)}<div class="reg-list">${ordered.length ? ordered.map(row).join('') : empty}</div>`;
     },

@@ -37,18 +37,41 @@ function grantPlan(s, r, g) { const x = s.hq.exec[r], G = GRANT[g]; if (!x || !G
 function grant(s, r, g) { const p = grantPlan(s, r, g); if (!p || p.why) return false; const x = s.hq.exec[r]; x.pay = p.pay; x.opt = { n: p.n, strike: p.strike, w: s.week, used: 0, g }; x.mood = Math.min(100, x.mood + 8); say(s, `${x.name} took options for part of their pay.`, 'good'); return true; }
 // they sit through a bad year for options that still pay, and lose heart over ones that do not
 const optMood = (s, x) => !waiting(s, x) ? 0 : GRANT[x.opt.g].mood * clamp(sharePrice(s) / Math.max(1e-9, x.opt.strike), .4, 1.6);
-const tied = (s, x) => !!x && !!x.home || waiting(s, x) && sharePrice(s) > x.opt.strike;
+const tied = (s, x) => !!x && (!!x.home || !!x.gift) || waiting(s, x) && sharePrice(s) > x.opt.strike;
 function optWeek(s) {
   if (!s.pub.on) return;
   for (const x of execs(s)) {
     const o = x.opt; if (!o) continue; const n = Math.floor(o.n * vestedOf(s, o)) - o.used;
-    if (n > 0 && sharePrice(s) > o.strike * 1.02) { const was = s.pub.own, c = n * o.strike; s.pub.own = ownAfter(s, n); s.pub.sh = shares(s) + n; s.co.you.cash += c; book(s, 'own', c); o.used += n; if (o.used === n || was >= .5 && s.pub.own < .5) say(s, `${x.name} used some options. You now own ${(s.pub.own * 100).toFixed(1)}%.${was >= .5 && s.pub.own < .5 ? ' That is under half, so the board has the last word.' : ''}`, s.pub.own < .5 && was >= .5 ? 'bad' : ''); }
+    if (n > 0 && sharePrice(s) > o.strike * 1.02) { const was = s.pub.own, c = n * o.strike; s.pub.own = ownAfter(s, n); s.pub.sh = shares(s) + n; useKept(s, Math.min(n, keptFree(s))); s.co.you.cash += c; book(s, 'own', c); o.used += n; if (o.used === n || was >= .5 && s.pub.own < .5) say(s, `${x.name} used some options. You now own ${(s.pub.own * 100).toFixed(1)}%.${was >= .5 && s.pub.own < .5 ? ' That is under half, so the board has the last word.' : ''}`, s.pub.own < .5 && was >= .5 ? 'bad' : ''); }
     if (o.used >= o.n || vestedOf(s, o) >= 1 && s.week - o.w > OPTW + 104) x.opt = null; // all used, or two more years without paying off
+  }
+}
+// ---------- treasury stock ----------
+// s.tre = { n: shares the company bought back and kept, cost: what it paid for them }. They have no vote and no payout, so shares(s) leaves them out
+// x.gift = { n, w: week given, g: which size } is an award an executive gets after a year. Until then the shares stay in s.tre, so an executive who leaves early leaves them behind
+const AWARD = [{ n: 'Small', p: .001, mood: 8 }, { n: 'Medium', p: .0025, mood: 14 }, { n: 'Large', p: .005, mood: 20 }], AWARDW = 52, CALM = { by: 200, most: 10 };
+const noKept = () => ({ n: 0, cost: 0 }), keptPart = s => s.tre.n / (shares(s) + s.tre.n);
+const keptFree = s => Math.max(0, s.tre.n - execs(s).reduce((a, x) => a + (x.gift ? x.gift.n : 0), 0)); // not promised to anybody
+const freePart = s => keptFree(s) / (shares(s) + keptFree(s));
+// shares leave at the average price the company paid
+function useKept(s, n) { const t = s.tre; if (!(n > 0)) return; if (n >= t.n - .5) { s.tre = noKept(); return; } t.cost -= t.cost * n / t.n; t.n -= n; }
+const trustFor = f => Math.min(CALM.most, Math.round(f * CALM.by)); // investors like shares that can never come back
+const addTrust = (s, f) => { s.pub.faith = Math.min(100, s.pub.faith + trustFor(f)); };
+function cancelKept(s) { const n = keptFree(s), f = freePart(s); if (!s.pub.on || !(n > 0)) return false; useKept(s, n); addTrust(s, f); say(s, 'You canceled your treasury stock for good.'); return true; }
+function awardPlan(s, r, g) { const x = s.hq.exec[r], G = AWARD[g]; if (!x || !G) return null; const n = Math.round(shares(s) * G.p); return { n, worth: n * sharePrice(s), own: s.pub.own, after: ownAfter(s, n), mood: G.mood, why: !s.pub.on ? 'private' : x.gift ? 'has' : keptFree(s) < n ? 'few' : '' }; }
+function award(s, r, g) { const p = awardPlan(s, r, g); if (!p || p.why) return false; const x = s.hq.exec[r]; x.gift = { n: p.n, w: s.week, g: +g }; x.mood = Math.min(100, x.mood + p.mood); say(s, `${x.name} gets shares if they stay a year.`, 'good'); return true; }
+function awardWeek(s) {
+  for (const x of execs(s)) {
+    const a = x.gift; if (!a || s.pub.on && s.week - a.w < AWARDW) continue; x.gift = null; const n = Math.min(a.n, s.tre.n); if (!s.pub.on || !(n > 0)) continue;
+    const was = s.pub.own; s.pub.own = ownAfter(s, n); s.pub.sh = shares(s) + n; useKept(s, n); const lost = was >= .5 && s.pub.own < .5;
+    say(s, `${x.name} got their shares. You now own ${(s.pub.own * 100).toFixed(1)}%.${lost ? ' That is under half, so the board has the last word.' : ''}`, lost ? 'bad' : '');
   }
 }
 // new shares sold, or bought back, change how many there are
 const reshare = (s, m) => { if (!s.pub.on) return; s.pub.sh = shares(s) * m; const f = s.raid && s.raid.foe; if (f) { f.pct /= m; f.friend /= m; } };
 function capitalStart(s) {
+  const t = s.tre; if (!s.pub.on || !t || !(t.n > 0 && Number.isFinite(t.n) && t.cost >= 0 && Number.isFinite(t.cost))) s.tre = noKept();
+  if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], a = x && x.gift; if (a && !(AWARD[a.g] && a.n > 0 && Number.isFinite(a.n) && a.w > 0)) x.gift = null; }
   if (s.cl === undefined) s.cl = null; const l = s.cl; if (l && !(l.lim > 0 && l.used >= 0)) s.cl = null;
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], o = x && x.opt; if (o && !(GRANT[o.g] && o.n > 0 && o.used >= 0 && o.strike >= 0 && o.w > 0)) x.opt = null; }
 }

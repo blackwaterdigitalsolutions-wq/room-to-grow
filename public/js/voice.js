@@ -21,6 +21,33 @@ const income = b => BILLIN.reduce((a, k) => a + (b[k] || 0), 0), outgo = b => BI
 function voiceWeek(s) { for (const h of mine(s)) { const b = h.bill, p = h.past = h.past || newPast(h); if (!b || b.w !== s.week) continue; p.r.push(income(b)); p.p.push(h.last); while (p.r.length > TREND) p.r.shift(); while (p.p.length > TREND) p.p.shift(); } }
 // last week's bill, or null when this hotel was not yours then
 const lastBill = (s, h) => h.bill && h.bill.w > 0 && h.bill.w === s.week - 1 ? h.bill : null; // week 0 is the year the city warms up in, before anybody plays
+// A read-only snapshot of what the Run screen forecasts, compared with the bill actually booked.
+// Keep it separate from economic rules: no dice, no charges, and no changes to any hotel's bill.
+function weekForecast(s) {
+  const planned = s.boost; s.boost = streetNow(s);
+  const rows = mine(s).map(h => {
+    const occ = forecast(s, h, h.rate), n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
+    const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h);
+    return { id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost };
+  });
+  s.boost = planned; return rows;
+}
+function weekComparison(s, expected) {
+  const rows = expected.flatMap(p => {
+    const h = s.hotels.find(x => x.id === p.id), b = h && h.bill;
+    if (!b || b.w !== s.week) return [];
+    const a = b.at, rev = income(b), cost = outgo(b);
+    return [{ ...p, actual: { occ: a.occ, n: b.nights, rate: a.rate, ev: a.ev, rev, cost, profit: rev - cost } }];
+  });
+  const total = (where, k) => rows.reduce((n, r) => n + (where ? r.actual[k] : r[k]), 0);
+  return { w: s.week, forecast: total(false, 'profit'), actual: total(true, 'profit'), revenueChange: total(true, 'rev') - total(false, 'rev'), costChange: total(false, 'cost') - total(true, 'cost'), rows: rows.sort((a, b) => Math.abs(b.actual.profit - b.profit) - Math.abs(a.actual.profit - a.profit)) };
+}
+function weekCompareStart(s) {
+  if (!s.led) return;
+  const o = s.led.compare, good = (a, ks) => a && ks.every(k => Number.isFinite(a[k]));
+  const fields = ['occ', 'n', 'rate', 'ev', 'rev', 'cost', 'profit'];
+  if (!good(o, ['w', 'forecast', 'actual', 'revenueChange', 'costChange']) || o.w !== s.week - 1 || !Array.isArray(o.rows) || o.rows.length > s.hotels.length || !o.rows.every(r => good(r, ['id', ...fields]) && good(r.actual, fields))) s.led.compare = null;
+}
 // this hotel's part of last week's loan payments, by its share of what your hotels are worth
 function loanPart(s, h) { const all = mine(s).reduce((a, x) => a + value(x), 0), k = all > 0 ? value(h) / all : 0, l = s.led || {}; return { k, int: Math.round((l.int || 0) * k), am: Math.round((l.am || 0) * k), wait: !!l.wait }; }
 // ---------- why a line is what it is: sentences for one line of the bill, and what moved it since the week before ----------

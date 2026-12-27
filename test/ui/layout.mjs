@@ -5,7 +5,7 @@ const s = ready({ seed: 7922, week: 151, hotels: 6, away: 1, mgrs: true }); Obje
 // Exactly one thing needs the player below, whatever the ready company starts with: clear every other needs() source (a city hall vote did this when balance changed the run).
 if (s.biz.app) s.biz.app.down = 0; if (s.biz.laundry) s.biz.laundry.tight = 0; for (const h of s.hall.c) if (h) h.vote = null; for (const x of G.execs(s)) x.mood = 80;
 for (const h of G.mine(s)) { if (h.plaque) h.plaque.seen = 1; h.flaw = null; h.cond = 80; h.last = 900; h.work = null; if (h.gm) h.gm.mood = 80; for (const p of G.leads(h)) p.mood = 80; } const worn = G.mine(s)[1]; worn.cond = 30;
-for (const [width, height] of [[360, 640], [390, 844], [820, 1180], [1280, 800], [852, 393], [667, 375]]) {
+for (const [width, height] of [[360, 640], [390, 844], [820, 1180], [1280, 800], [852, 393], [667, 375], [540, 405]]) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width, height } })).newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]');
   const week = async () => +(await p.locator('#stats').innerText()).match(/Week (\d+)/)[1], tile = async k => { if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#goto'); await p.click(`#body .tile[data-v=${k}]`); };
   { const c = await p.locator('#city').boundingBox(); assert.equal(await p.locator('#sheet').isVisible(), false, 'nothing sits beside the city'); assert.ok(c.width >= width - 1, 'the city fills the screen'); }

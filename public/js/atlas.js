@@ -1,6 +1,6 @@
 // The map of the country: where each city lies, and its landmark. Only draws. ui.js says which cities can be picked and what to write under them.
 // Places are on a sheet 1000 wide and 1400 high, in the order of CITY
-const TOWNXY = [[748, 1012], [262, 330], [540, 680], [306, 712], [848, 712], [690, 336], [398, 962], [486, 480], [452, 134], [214, 530], [500, 1186], [806, 528], [172, 868], [812, 1262], [628, 850]];
+const TOWNXY = [[748, 1012], [262, 330], [540, 680], [306, 712], [848, 712], [690, 336], [398, 962], [486, 480], [452, 134], [214, 530], [500, 1186], [806, 528], [172, 868], [812, 1262], [628, 862]];
 const ATLAS = (() => {
   const p = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, r = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`, l = (d, c, w, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, c = (x, y, q, f) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${f}"/>`;
   // one landmark for each city, standing on 0,0, about 60 wide
