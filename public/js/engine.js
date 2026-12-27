@@ -440,7 +440,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); } // so the first ledger adds up
   track(s); return s;
 }
