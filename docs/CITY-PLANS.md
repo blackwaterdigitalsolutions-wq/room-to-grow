@@ -18,7 +18,7 @@ For another city, keep the two street directions, the tight blocks and the camer
 - `models/roads.js`: streets, corners, crossings, and places measured to fit. Every new city can use it.
 - `models/cities/avalon.js`: the streets, lots, rental lots, big site and scenery of Port Avalon.
 - `models/gates.js`: the arch and lamps of a street you own. A new city needs a row here.
-- `LANDS` in `public/js/engine.js`: one letter for each hotel lot, S, M or L. Saves store a lot by its position, so add new ones at the end. `lotsOn(d)` says how many a street has. The drawn street makes room for more than five by itself.
+- `LANDS` in `public/js/engine.js`: one letter for each hotel lot, S, M or L. Saves store a lot by its position, so add new ones at the end. `lotsOn(d)` says how many a street has. The 2D street, the fallback when 3D cannot run, makes room for more than five by itself. The owner does not need 2D designs, so do no 2D work for a city.
 
 ## Steps for a city
 
