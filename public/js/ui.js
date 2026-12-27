@@ -1,7 +1,7 @@
 // Room to Grow: screens, sound and saving.
 {
   const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, '');
-  const pc = x => Math.round(x * 100) + '%', WIDE = matchMedia('(min-width:900px),(min-width:640px) and (max-height:520px)'), wide = () => WIDE.matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const pc = x => Math.round(x * 100) + '%', WIDE = matchMedia('(min-width:900px),(min-width:520px) and (max-height:520px)'), wide = () => WIDE.matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let S, tab = 'hotel', sub = 'run', sel = 1, city = 0, lot = null, open = false, note = '', auto = 0, tk = {}, bgKey = '', ipo = 20, last = '', list = false, dl = {}, badges = [], brandName = '', intro = false, hall = [];
   const H = () => S.hotels.find(h => h.id === sel) || S.hotels[0];
   // Save codes can come from anyone, so strip markup from every string and check the shape before use.
