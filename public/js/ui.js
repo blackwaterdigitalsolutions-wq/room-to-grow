@@ -5,7 +5,7 @@
   let S, tab = 'hotel', sub = 'run', sel = 1, city = 0, lot = null, open = false, note = '', auto = 0, tk = {}, bgKey = '', ipo = 20, last = '', list = false, dl = {}, badges = [], brandName = '', intro = false, hall = [];
   const H = () => S.hotels.find(h => h.id === sel) || S.hotels[0];
   // Save codes can come from anyone, so strip markup from every string and check the shape before use.
-  const clean = v => typeof v === 'string' ? v.replace(/[<>&"]/g, '').slice(0, 400) : Array.isArray(v) ? v.slice(0, 500).map(clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).slice(0, 200).map(([k, x]) => [k.replace(/[<>&"]/g, ''), clean(x)])) : v;
+  const clean = (v, capped = true) => typeof v === 'string' ? (capped ? v.replace(/[<>&"]/g, '').slice(0, 400) : v.replace(/[<>&"]/g, '')) : Array.isArray(v) ? (capped ? v.slice(0, 500) : v).map(x => clean(x, capped)) : v && typeof v === 'object' ? Object.fromEntries((capped ? Object.entries(v).slice(0, 200) : Object.entries(v)).map(([k, x]) => [k.replace(/[<>&"]/g, ''), clean(x, capped)])) : v;
   const num = (...a) => a.every(x => typeof x === 'number' && Number.isFinite(x));
   const okHotel = h => typeof h.name === 'string' && num(h.rev || 0, h.px || 0) && STAFF[h.staff] && ADS[h.ads] && (!h.work || Object.hasOwn(WEEKS, String(h.work.k)) && num(h.work.w)) && (!h.style || Object.hasOwn(STYLE, String(h.style))), okRest = o => LEVEL[o.level] && o.done.every(i => GO[i]) && o.feed.every(f => typeof f.t === 'string') && Object.values(o.team).every(p => !p || num(p.k, p.pay)) && o.hotels.every(okHotel) && new Set(o.hotels.map(h => h.id)).size === o.hotels.length;
   const sound_ = (o, finished = false) => o && num(o.week, o.seed, o.base, o.co.you.cash, o.co.you.debt, stake(o)) && o.hotels.length <= D.length * 5 && o.hotels.every(h => num(h.id, h.d, h.slot, h.t, h.rooms, h.cond, h.rep, h.rate, h.val) && CO[h.o] && D[h.d] && T[h.t] && h.rooms >= 1 && h.rooms <= 1e3 && h.am.every(k => AM[k]) && (!h.plus || Array.isArray(h.plus) && h.plus.every(k => AM[k]))) && o.feed.every(f => num(f.w)) && okRest(o) && o.cal.every(e => num(e.w, e.d, e.len, e.up)) && (mine(o).length > 0 || finished && done(o));
@@ -15,7 +15,7 @@
   // The weekly challenge is never a numbered slot. Keep the personal game in memory while playing.
   let challenge = null, normalGame = null, skipNormalSave = false; const WEEKLY_KEY = 'rtg-weekly-v1';
   const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, drop = k => { try { localStorage.removeItem(k); } catch (e) { } };
-  const loads = t => { try { const g = migrate(JSON.parse(t)); return g && num(g.week, g.seed) && (done(g) || sound_(g)) ? g : null; } catch (e) { return null; } }, read = n => loads(raw(slotKey(n)));
+  const loads = t => { try { const g = migrate(clean(JSON.parse(t), false)); return g && num(g.week, g.seed) && (done(g) || sound_(g)) ? g : null; } catch (e) { return null; } }, read = n => loads(raw(slotKey(n)));
   // a game that will not open is moved aside and never written over, because a later version may be able to open it. Every start tries again
   const BAD = [1, 2, 3, 4, 5, 6].map(n => 'roomtogrow-bad' + n), bads = () => BAD.filter(k => raw(k)); let back_ = 0;
   function aside() {
