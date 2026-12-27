@@ -10,7 +10,7 @@ test('owning only a lodge is not going bust', () => { const s = rich(); lodge(s)
 test('paying back a seller is not a loss', () => {
   const s = rich(); s.notes = [{ to: 'Seller', h: 'a hotel', amt: 4e6, due: s.week }]; const c = s.co.you.cash; G.step(s); assert.equal(s.notes.length, 0); assert.ok(s.co.you.cash < c - 3e6); assert.ok(s.led.net > -1e6 && s.led.note < 1e5, `${s.led.net}`);
 });
-test('a second brand is a cost in the books', () => { const s = rich(); G.mine(s)[0].rep = 90; if (!s.brand) assert.ok(G.launch(s, 'Test')); s.brand.str = 90; const was = s.bk.cur.hq; assert.ok(G.launchBrandTier(s, 'luxury', 'Two')); assert.ok(s.bk.cur.hq > was); });
+test('a second brand is a cost in the books', () => { const s = rich(); G.mine(s)[0].rep = 90; if (!s.brand) assert.ok(G.launch(s, 'Test')); s.brand.str = 90; const was = s.bk.cur.hq; assert.ok(G.launchBrandTier(s, 'lux', 'Two')); assert.ok(s.bk.cur.hq > was); });
 test('the home owners\' yearly payment is in the week\'s result', () => {
   const s = rich(), h = G.mine(s)[0]; h.homes = { n: 10, fee: 96000, due: s.week }; const c = s.co.you.cash; G.step(s); assert.ok(s.led.rent >= 48000); assert.ok(s.co.you.cash > c - 1e6);
 });
