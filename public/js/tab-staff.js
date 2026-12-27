@@ -1,6 +1,6 @@
 // Room to Grow: one screen of a hotel. Drawing only: the rules are elsewhere, and U is what ui.js lends it
 TABS.crew = U => {
-  const { sec, wks, usd, btn, toggle, stat, face, star, stars, starWord, moodWord, about, gmPool, leadsHtml, staffHtml, careHtml, OPEN, sfx, toast } = U;
+  const { sec, wks, usd, btn, priceBtn, toggle, stat, face, star, stars, starWord, moodWord, about, gmPool, leadsHtml, staffHtml, careHtml, OPEN, sfx, toast } = U;
   const first = n => n.split(' ')[0], near = x => `about ${usd(about(Math.abs(x)))}`, head = x => Math.round(x);
   // the manager's name badge, what they do in numbers, their pay, and what you leave to them
   const badge = h => {
@@ -12,7 +12,7 @@ TABS.crew = U => {
       <h4>Pay</h4><div class="step"><button data-a="gmless" data-v="${h.id}" aria-label="Pay ${n} 10% less" ${why ? 'disabled' : ''}>-</button><p><b>${usd(g.pay)}</b><span class="soft">a week. Fair for this skill: ${usd(Math.round(fair_ / 10) * 10)}</span></p><button data-a="gmmore" data-v="${h.id}" aria-label="Pay ${n} 10% more">+</button></div>
       <dl class="does pay"><div><dt>Raise to ${usd(high)}</dt><dd>Mood up 10 today, then heads for ${head(moodAim(U.S, h, high))}</dd></div><div><dt>As it is</dt><dd>Mood is ${head(g.mood)} and heads for ${head(moodAim(U.S, h))}</dd></div><div><dt>${why === 'floor' ? 'No lower' : `Cut to ${usd(low)}`}</dt><dd>${why === 'wait' ? `They took a cut lately. Not again for ${wks(PAYCUT.wait - U.S.week + g.cut)}.` : why === 'floor' ? 'Nobody with this skill would stay for less.' : `Mood down ${PAYCUT.mood} today, then heads for ${head(moodAim(U.S, h, low))}`}</dd></div></dl><p class="soft hint">Mood runs from 0 to 100. Under 18 they quit. Rivals call the good ones when it is under 55.</p>
       <h4>What you leave to ${n}</h4>${toggle('Sets the room rate', 'mgr', h.mgr)}${OPEN.people(U.S) ? toggle('Looks after the team leads<small>For managers at every hotel you own.</small>', 'leadrun', U.S.crew.run) : ''}${careHtml(h)}
-      <h4>Look after ${n}</h4><div class="row">${btn('Train ' + usd(trainCost(g)), 'train', h.id, !!g.tr || g.k >= 10 || cash < trainCost(g))}${btn('Bonus ' + usd(g.pay * 3), 'bonus', h.id, g.bon > U.S.week || cash < g.pay * 3)}${canPromote(h) ? btn('Promote', 'promo', h.id) : ''}${btn('Let go', 'gmoff', h.id)}</div>${canPromote(h) ? '' : `<p class="soft hint">${g.k >= 5 ? `After ${wks(TENURE)} here they can run a whole department.` : `At ${starWord(5)} they can run a whole department.`}</p>`}`;
+      <h4>Look after ${n}</h4><div class="row">${priceBtn(trainCost(g), 'train', h.id, cash, U.noSchool(g), 'Train')}${priceBtn(g.pay * 3, 'bonus', h.id, cash, U.noBonus(g), 'Bonus')}${canPromote(h) ? btn('Promote', 'promo', h.id) : ''}${btn('Let go', 'gmoff', h.id)}</div>${canPromote(h) ? '' : `<p class="soft hint">${g.k >= 5 ? `After ${wks(TENURE)} here they can run a whole department.` : `At ${starWord(5)} they can run a whole department.`}</p>`}`;
   };
   // four things guests rate, the weakest one and what would lift it, then what they wrote
   const row = (v, low) => `<div class="cat${low ? ' weak' : ''}"><span>${v.n}</span>${stars(v.x * 2).replace(/aria-label="[^"]*"/, `aria-label="${v.x} of 5 stars"`)}<b aria-hidden="true">${v.x.toFixed(1)}</b></div>`;

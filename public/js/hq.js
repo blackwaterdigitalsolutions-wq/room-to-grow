@@ -87,7 +87,7 @@ const spend = (s, x, c) => { if (s.week - x.used.w >= 52) x.used = { w: s.week, 
 const boost = (s, r) => { if (!s.hq) return 0; const x = s.hq.exec[Object.keys(EXEC).find(k => EXEC[k].r === r)]; return x ? x.k * .1 : 0; };
 // a hidden problem goes to the COO before it reaches you
 function cooFix(s, h) { const x = s.hq && s.hq.exec.coo, c = flawCost(h); if (!x || !x.on.care || !may(s, x, c)) return false; s.co.you.cash -= c; spend(s, x, c); note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, c); h.flaw = null; return true; }
-function note_(s, x, t, c) { x.log.unshift({ w: s.week, t, c: Math.round(c || 0) }); if (x.log.length > 6) x.log.pop(); s.hq.did = (s.hq.did || 0) + 1; s.hq.now.push(`${x.name.split(' ')[0]} ${t}`); }
+function note_(s, x, t, c) { x.log.unshift({ w: s.week, t, c: Math.round(c || 0) }); if (x.log.length > 6) x.log.pop(); s.hq.did = (s.hq.did || 0) + 1; s.hq.now.push(`${x.name.split(' ')[0]} ${t}${c > 0 ? `, ${usd(c)}` : ''}`); s.hq.sum += Math.round(c || 0); }
 const RUN = {
   coo(s, x) {
     const hs = mine(s); let busy = hs.filter(h => h.work).length;
@@ -132,11 +132,11 @@ function hqWeek(s) {
     if (x.mood < quitAt(x)) { say(s, `${x.name}, your ${EXEC[r].s}, quit.`, 'bad'); q.exec[r] = null; continue; }
     if (s.co.you.cash > 0 && rnd(s) < .4 + x.k * .06) { RUN[r](s, x); duties(s, r, x); }
   }
-  if (q.now.length) say(s, `${q.now.length > 3 ? `Your executives handled ${q.now.length} things. ${q.now.slice(0, 2).join('. ')}` : q.now.join('. ')}.`, 'good'); q.now = [];
+  if (q.now.length) say(s, `${q.now.length > 3 ? `Your executives handled ${q.now.length} things${q.sum ? `, ${usd(q.sum)} in all` : ''}. ${q.now.slice(0, 2).join('. ')}` : q.now.join('. ')}.`, 'good', q.sum ? 1 : 0); q.now = []; q.sum = 0;
 }
 function hqStart(s) {
-  const q = s.hq = { lv: 0, w: 0, paid: 0, keep: 0, did: 0, now: [], pool: [], how: 'own', rent: 0, dep: 0, since: 0, ask: 1, floors: null, next: null, ...s.hq }; q.dept = { ...q.dept }; q.exec = { ...q.exec };
-  if (!HQ[q.lv]) q.lv = 0; if (q.how !== 'rent') q.how = 'own'; if (!ASK[q.ask]) q.ask = 1; if (!Array.isArray(q.floors)) q.floors = Array(q.how === 'own' ? HQ[q.lv].spare : 0).fill(null); if (q.next && !HQ[q.next.lv]) q.next = null; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r];
+  const q = s.hq = { lv: 0, w: 0, paid: 0, keep: 0, did: 0, now: [], sum: 0, pool: [], how: 'own', rent: 0, dep: 0, since: 0, ask: 1, floors: null, next: null, ...s.hq }; q.dept = { ...q.dept }; q.exec = { ...q.exec };
+  if (!HQ[q.lv]) q.lv = 0; if (!Number.isFinite(q.sum)) q.sum = 0; if (q.how !== 'rent') q.how = 'own'; if (!ASK[q.ask]) q.ask = 1; if (!Array.isArray(q.floors)) q.floors = Array(q.how === 'own' ? HQ[q.lv].spare : 0).fill(null); if (q.next && !HQ[q.next.lv]) q.next = null; if (!KEEP[q.keep]) q.keep = 0; for (const k in q.dept) if (!DEPT[k] || !(q.dept[k] >= 0 && q.dept[k] <= 3)) delete q.dept[k]; for (const r in q.exec) if (!EXEC[r]) delete q.exec[r];
 }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(

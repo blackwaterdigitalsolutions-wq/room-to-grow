@@ -40,7 +40,7 @@ function execTakes(s) {
   const e = s.ev, c = e && !s.over && CALLS[EV[e.i].t]; if (!c) return false; const [r, j, pick_, say_] = c, x = s.hq && s.hq.exec[r]; if (!x || !x.on[j]) return false;
   const h = s.hotels.find(q => q.id === e.h); if (e.h != null && (!h || h.o !== 'you') || j === 'glad' && !(h ? leadOf(h, e.x.r) : s.team[e.x.r])) return false;
   const i = pick_(h, s, e.x), cost = callCost(s, i); if (cost && !may(s, x, cost)) return false;
-  const t = say_(h, s, e.x), news = s.fresh; resolve(s, i); s.fresh = [...news, ...s.fresh]; spend(s, x, cost); note_(s, x, t, cost); say(s, `${s.hq.now.pop()}.`); return true;
+  const t = say_(h, s, e.x), news = s.fresh; resolve(s, i); s.fresh = [...news, ...s.fresh]; spend(s, x, cost); note_(s, x, t, cost); s.hq.sum -= cost; say(s, `${s.hq.now.pop()}.`, '', cost ? 1 : 0); return true;
 }
 // ---------- the weekly jobs ----------
 const DO = {

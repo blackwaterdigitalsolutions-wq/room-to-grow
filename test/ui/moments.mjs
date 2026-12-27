@@ -1,0 +1,39 @@
+// The Dec 27 play-through fixes on the screen: shut prices say why (#427), the tax job shows its numbers (#429), the weekly message (#430), and first pop-ups and big moments (#432). Needs Chrome and a running "npm run dev".
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], shots = process.env.SHOT;
+const make = (f, o = {}) => { const s = ready({ seed: 7, week: 260, hotels: 6, cash: 9e6, debt: 0, mgrs: true, ...o }); Object.assign(s, { ev: null, report: null, fresh: [], feed: [] }); Object.assign(s.founder, { set: 1, n: 'June Park', co: 'Lantern House' }); if (f) f(s); return s; };
+const exec = (r, k, name, on) => ({ r, k, name, face: 9, pay: 2830, mood: 70, on, lim: 1, used: { w: 250, x: 0 }, log: [], since: 200, lead: 5, loy: 60 });
+const SIZES = [[360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark']];
+const open = async (s, [width, height, colorScheme]) => { const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width, height }, colorScheme, deviceScaleFactor: shots ? 2 : 1 })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(x => { if (localStorage.getItem('rtg-3d')) return; localStorage.setItem('rtg-3d', 'off'); if (x) localStorage.setItem('roomtogrow1', x); }, s && JSON.stringify(s)); await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); return p; };
+const shot = async (p, n, z) => { if (shots) { await p.waitForTimeout(250); await p.screenshot({ path: `${shots}moments-${n}-${z[0]}-${z[2]}.png` }); } };
+const go = (p, a, v = '') => p.evaluate(([a, v]) => { const e = document.createElement('button'); e.dataset.a = a; e.dataset.v = v; document.querySelector('#body').append(e); e.click(); }, [a, v]);
+const fits = p => p.evaluate(() => { const y = document.querySelector('#body'), d = document.querySelector('#dlg'); return y.scrollWidth <= y.clientWidth + 1 && d.scrollWidth <= d.clientWidth + 1; }), reds = p => p.locator('#dlg .col .go').allInnerTexts();
+// a price that cannot be pressed says why, on every page that sells or hires
+const poor = make(s => { s.co.you.cash = 4000; s.me.cash = 500; s.hq.lv = 2; s.hq.exec.cfo = exec('cfo', 4.8, 'Ada Finch', { tax: 1 }); }), full = make(s => { s.hq.lv = 1; s.hq.exec.cfo = exec('cfo', 4.8, 'Ada Finch', { tax: 1 }); s.tax.saved = 73200; s.co.you.cash = 5e6; for (const r of ['coo', 'cmo'].slice(0, G.seats(s) - 1)) s.hq.exec[r] = exec(r, 5, 'Bo Lind', {}); });
+for (const z of SIZES) {
+  const at = `${z[0]}-${z[2]}`; let p = await open(poor, z);
+  for (const [tab, act] of [['firms', '[data-a=firmbuy],[data-a=plotbuy]'], ['shop', '[data-a=buything]'], ['people', '[data-a=gmhire],[data-a=hire]']]) {
+    await go(p, 'go', tab); const shut = p.locator(`#body :is(${act}):disabled`); assert.ok(await shut.count() > 1, `${tab} ${at}`); for (const t of await shut.allInnerTexts()) assert.match(t, /short|board|No hotel needs one/, `${tab}: ${t}`);
+    assert.ok(await shut.evaluateAll(l => l.every(e => e.scrollWidth <= e.clientWidth + 1)), `${tab} ${at}`); assert.ok(await fits(p), `${tab} ${at}`); await shut.first().evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, tab, z);
+  }
+  await go(p, 'go', 'shop'); assert.match(await p.locator('#body [data-a=buything]:disabled').first().innerText(), /You are \$.+ short/); await p.context().close();
+  // the finance chief's tax job, and seats that are all taken
+  p = await open(full, z); await go(p, 'hqgo', 'top'); const seat = p.locator('#body [data-a=exhire]:disabled'); if (await seat.count()) assert.match(await seat.first().innerText(), /No seat free|short/); assert.ok(await fits(p), at); await go(p, 'exgo', 'cfo');
+  const job = p.locator('#body [data-a=exjob][data-v="cfo,tax"]'); assert.match(await job.innerText(), /Cuts the income tax rate by 1\.4 points, from 21\.0% to 19\.6%\. It saved \$73k last quarter, about \$5,?\S+ a week\. They are paid \$2/); await job.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, 'tax', z); await p.context().close();
+}
+// the first pop-up: the way in is in sight without scrolling
+for (const z of SIZES) { const p = await open(null, z), box = await p.locator('#dlg [data-a=fdok]').boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= z[1], `Open the doors is in sight at ${z[0]}x${z[1]}`); assert.ok(await p.evaluate(() => { const r = document.querySelector('#dlg [data-a=fdok]').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dataset.a === 'fdok'; })); await shot(p, 'sign', z);
+  await p.locator('#dlg [data-a=fd]').last().focus(); assert.ok(await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(), c = document.querySelector('#dlg .col').getBoundingClientRect(); return r.bottom <= c.top + 1; }), 'the last color is not hidden behind the button'); await p.click('#dlg [data-a=fdok]'); assert.equal(await p.locator('#dlg[open]').count(), 0); await p.context().close(); }
+// red is for yes. A question that starts with a no has no red button
+{ const z = SIZES[1]; let p = await open(make(s => { s.me.cash = 9e7; }), z); await go(p, 'go', 'gifts'); await go(p, 'gift', 'school'); assert.deepEqual(await reds(p), ['Give it']); await shot(p, 'gift', z); await p.click('#dlg [data-a=x]');
+  await go(p, 'sell'); assert.deepEqual(await reds(p), [], 'selling a hotel is never the red button'); await p.context().close();
+  const i = t => G.EV.findIndex(e => e.t === t), voss = make(s => { s.ev = { i: i('Voss makes an offer'), h: G.mine(s)[0].id }; }); p = await open(voss, z); assert.deepEqual(await reds(p), []); await p.context().close(); }
+// the big moments
+const rich = make(s => { s.bil = 260; s.page = { k: 'bil', w: 260 }; s.co.you.cash = 1.02e9; }), deal = make(s => { s.co.you.cash = 9e8; assert.ok(G.takeover(s, 'mer', 2).ok); s.co.you.cash = 4e7; }), won = make(s => { s.over = 'win'; });
+for (const z of SIZES) for (const [n, s, has] of [['billion', rich, /You are a billionaire/], ['rival', deal, /Meridian is yours[\s\S]*Helena Voss/], ['win', won, /You did it in week 260/]]) {
+  const p = await open(s, z); assert.match(await p.locator('#dlg').innerText(), has); assert.ok(await fits(p), `${n} ${z}`); assert.equal((await reds(p)).length, 1); await shot(p, n, z); await p.locator('#dlg .col .go').click(); assert.equal(await p.locator('#dlg[open]').count(), 0, `${n} closes`); if (n !== 'win') { await p.reload(); await p.click('[data-a=play]'); assert.equal(await p.locator('#dlg[open]').count(), 0, `${n} comes once`); } await p.context().close();
+}
+// a busy week: the recession leads the message, and the report has the rest
+{ const s = make(s => { s.econ = { k: 2, left: 1, v: .95 }; });
+  for (const z of SIZES) { const p = await open(s, z); await p.click('#next'); for (let i = 0; i < 4 && await p.locator('#dlg[open]').count(); i++) await p.locator('#dlg button').first().click(); assert.match(await p.locator('#toast').innerText(), /^A recession has started\./); await shot(p, 'week', z); if (await p.locator('#toast [data-a=weekdetail]').count()) { await p.click('#toast [data-a=weekdetail]'); assert.match(await p.locator('#dlg .weeknews').innerText(), /A recession has started/); assert.ok(await fits(p)); await p.locator('.weeknews').evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, 'report', z); } await p.context().close(); } }
+await b.close(); assert.deepEqual(errs, []); console.log('Shut prices say why, big news comes first, and the big moments have their own pages.');

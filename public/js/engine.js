@@ -75,7 +75,9 @@ function addCity(s) {
 const allCities = s => { while (s.towns < CITY.length) addCity(s); };
 const mine = (s, o = 'you') => s.hotels.filter(h => h.o === o);
 const skill = (s, r) => (s.team[r] ? s.team[r].k : 0) + boost(s, r);
-const say = (s, t, k = '') => { s.feed.unshift({ w: s.week, e: s.ed, t, k }); if (s.feed.length > 40) s.feed.pop(); s.fresh.push(t); };
+// p: how much a line matters to the message after Next week, when that is not plain from its kind. See weekSays_ in press.js
+const FEEDMAX = 40, FEEDTOP = 160; // the news keeps forty lines, and always the whole of this week, however busy it was
+const say = (s, t, k = '', p = 0) => { s.feed.unshift({ w: s.week, e: s.ed, t, k, ...p ? { p } : {} }); while (s.feed.length > FEEDMAX && (s.feed.length > FEEDTOP || s.feed[s.feed.length - 1].e !== s.ed)) s.feed.pop(); s.fresh.push(t); };
 
 function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
   const h = { id: s.nid++, name, o, d, slot, t, rooms, cond, rep, am, staff: 1, ads: 0, rate: 0, mgr: o !== 'you', occ: .6, hist: [], work: null, ask: 0, want: (o === 'ind' ? 1.02 : 1.1) + rnd(s) * .2, cool: 0, last: 0, rev: 0, war: 0, val: 0 };
@@ -199,7 +201,7 @@ const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager or leads, no contract, no interior, no promises
-function release(h) { delete h.brandK; h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
+function release(h) { delete h.brandK; h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; delete h.prot; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
 function give(s, h, to, price) { if (to === 'you') { moodDeal(s, h); hangHotel(s, 'buy', h, { x: Math.round(price) }); } delete h.brandK; if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
@@ -222,7 +224,7 @@ function takeover(s, o, pct) {
   if (pct < groupNeed(s, o)) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(groupNeed(s, o) * 100)}% of net worth. No talks for a quarter.` }; }
   c.cash += r.cash - (price - loan); c.debt += loan + r.debt; book(s, 'hotels', r.cash - price); book(s, 'taken', r.debt);
   g.hs.forEach(h => { h.o = 'you'; h.grand = 0; h.hung = s.week + SHOWS; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
-  delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
+  pageRival(s, o, g.hs, loan, r.debt, price); delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
 const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); // buyers can tell when you are desperate
 // while you are overdrawn the bank takes its share of a sale first, off the loan
@@ -488,6 +490,7 @@ function step(s) {
     }
   }
   s.quiet = s.ev ? 0 : quiet + 1; execTakes(s); // an executive may answer it for you
+  bigWeek(s);
   creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s);
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
@@ -516,7 +519,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s); bigStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); delete h.bill; delete h.bill0; } // so the first ledger adds up, and nobody is shown a bill from before they owned the place
   s.evSeen = {}; s.evDue = {}; s.birthdayCount = 0; track(s); return s;
 }
