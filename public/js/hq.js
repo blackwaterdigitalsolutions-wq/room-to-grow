@@ -17,7 +17,8 @@ const deptCost = (s, k) => 3e4 * (dept(s, k) + 1);
 const deptRun = (s, l) => l * (150 + 25 * mine(s).length);
 const deptOpen = (s, k) => !!DEPT[k] && s.hq.lv >= DEPT[k].lv;
 const interest = s => { const l = dept(s, 'inv'), x = s.co.you.cash - 1e5; return l && x > 0 ? Math.round(x * Math.min(.015 + l * .008, s.base - .008) / 52) : 0; };
-function growDept(s, k) { const c = deptCost(s, k); if (!deptOpen(s, k) || dept(s, k) >= 3 || s.co.you.cash < c) return false; s.co.you.cash -= c; s.hq.dept[k] = dept(s, k) + 1; setPx(s); say(s, `Your ${DEPT[k].n.toLowerCase()} ${s.hq.dept[k] > 1 ? 'got bigger' : 'is up and running'}.`, 'good'); return true; }
+const deptName = k => k === 'eng' ? 'engineering team' : DEPT[k].n.toLowerCase(); // as it reads inside a sentence
+function growDept(s, k) { const c = deptCost(s, k); if (!deptOpen(s, k) || dept(s, k) >= 3 || s.co.you.cash < c) return false; s.co.you.cash -= c; s.hq.dept[k] = dept(s, k) + 1; setPx(s); say(s, `Your ${deptName(k)} ${s.hq.dept[k] > 1 ? 'got bigger' : 'is up and running'}.`, 'good'); return true; }
 function cutDept(s, k) { if (!dept(s, k)) return false; if (!--s.hq.dept[k]) delete s.hq.dept[k]; setPx(s); return true; }
 // what one more step would earn each week, before what it costs to run. For the screens
 function deptGain(s, k) {

@@ -74,7 +74,7 @@ svg.ch{width:100%;height:170px;display:block;margin-top:8px}.say{padding:11px 0;
 #title .note{padding:0 0 14px;font-size:15px}#title .note p{margin:2px 0 0}#saves{scroll-margin-top:24px}
 #app.intro.open #title{display:none}
 @media(min-width:700px) and (orientation:portrait){#title .art{background-position-x:33%;background-size:max(100cqw,min(134cqw,(100cqh - var(--name))*1.75)) auto}#title h1{padding-left:56px}#title .picks{grid-template-columns:1.3fr 1fr;column-gap:36px;padding:36px 56px calc(44px + env(safe-area-inset-bottom,0px))}#title .note{grid-column:1/-1}#title .go{grid-row:span 2;margin:0;min-height:112px;padding:14px 26px}#title .go b{font-size:30px}#title .go span{font-size:18px}#title button:not(.go){font-size:20px;min-height:56px}}
-@media(min-width:520px) and (orientation:landscape){#app.intro #title{grid-template:minmax(0,1fr) auto auto minmax(0,1fr)/clamp(300px,36vw,520px) minmax(0,1fr)}#title .cover{--name:24px;grid-area:1/2/5/3}#title .art{background-position-x:52%;background-size:max(100cqw,min(160cqw,(100cqh - var(--name))*1.75)) auto}#title h1{grid-area:2/1;color:var(--ink);font-size:clamp(50px,6vw,88px);padding:16px clamp(20px,3.4vw,52px) .12em calc(clamp(20px,3.4vw,52px) + env(safe-area-inset-left,0px))}#title .picks{grid-area:3/1;padding:clamp(12px,3vh,28px) clamp(20px,3.4vw,52px) 16px calc(clamp(20px,3.4vw,52px) + env(safe-area-inset-left,0px))}}
+@media(min-width:520px) and (orientation:landscape){#app.intro #title{grid-template:minmax(0,1fr) auto auto auto minmax(0,1fr)/clamp(300px,36vw,520px) minmax(0,1fr)}#title .cover{--name:24px;grid-area:1/2/6/3}#title .art{background-position-x:52%;background-size:max(100cqw,min(160cqw,(100cqh - var(--name))*1.75)) auto}#title h1{grid-area:2/1;color:var(--ink);font-size:clamp(50px,6vw,88px);padding:16px clamp(20px,3.4vw,52px) .12em calc(clamp(20px,3.4vw,52px) + env(safe-area-inset-left,0px))}#title .goal-line{grid-area:3/1;margin:0;text-wrap:balance;padding:8px clamp(20px,3.4vw,52px) 0 calc(clamp(20px,3.4vw,52px) + env(safe-area-inset-left,0px))}#title .picks{grid-area:4/1;padding:clamp(12px,3vh,28px) clamp(20px,3.4vw,52px) 16px calc(clamp(20px,3.4vw,52px) + env(safe-area-inset-left,0px))}}
 dialog{border:0;border-radius:20px;padding:0;width:min(430px,calc(100vw - 32px));max-height:calc(100% - 32px);background:var(--bg);color:var(--ink);overflow:auto}dialog::backdrop{background:#062a31c0}dialog .pic{margin:0;background:var(--s1);display:block;width:100%;height:120px}dialog .in{padding:18px 20px 20px}dialog h2{margin-bottom:8px}dialog .col{display:grid;gap:8px;margin-top:14px}
 /* notches and home bars */
 #app{padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
@@ -277,4 +277,6 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #title button{min-height:44px}
   #title .go{min-height:52px;padding-top:6px;padding-bottom:6px}
   #title h1{padding-top:6px}
+  #title .goal-line{padding-top:2px;font-size:14px;line-height:1.3}
 }
+@media(min-width:520px) and (orientation:landscape) and (max-height:340px){#title h1{padding-top:0;font-size:40px}#title .picks{padding-top:4px;padding-bottom:4px}}

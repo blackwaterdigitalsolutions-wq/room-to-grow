@@ -160,9 +160,11 @@ function deeper(s) {
   if (s.week % 52 === 1 && s.week > 2) for (const i of s.cities) { const a = s.hotels.filter(h => cityOf(h) === i && !shut(h)).sort((x, y) => y.rep - x.rep)[0]; if (!a) continue; const you = a.o === 'you'; if (you) { a.rep = Math.min(100, a.rep + 5); if (s.brand) s.brand.str = Math.min(100, s.brand.str + 6); s.awards = (s.awards || 0) + 1; hangHotel(s, 'award', a, { m: 1 }); } say(s, `${a.name} won hotel of the year in ${CITY[i].n}.`, you ? 'good' : 'rival'); }
   if ((s.week - 1) % 13 === 0) {
     const q = s.qtr, now = stake(s), was = q.nw || now, b = mine(s).filter(h => !h.work && h.hist.length).sort((x, y) => noi(y) / value(y) - noi(x) / value(x)), g = was > 0 ? now / was - 1 : 0;
-    s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.week === 14 || s.co[o].gone || !Number.isFinite((q.riv || [])[k]) ? null : worth(s, o) - q.riv[k]), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
+    s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.week <= RIVSETTLE || s.co[o].gone || !Number.isFinite((q.riv || [])[k]) ? null : worth(s, o) - q.riv[k]), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
   }
 }
+// The starting hotels are appraised on the season before you arrive, and it takes half a year for those values to settle. Until then a rival's change says nothing about the rival (#344, #401)
+const RIVSETTLE = 27;
 const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
 // ---------- starting points ----------
 const SCEN = {

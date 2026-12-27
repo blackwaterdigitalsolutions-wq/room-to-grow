@@ -95,8 +95,10 @@ const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || t.rare || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${thingName(k)}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
+// what your homes, cars, boats and estate cost you each week
+const meUpkeep = s => Object.keys(s.me.things).reduce((a, k) => a + THING[k].up, 0) + estateUpkeep(s);
 function meWeek(s) {
-  const m = s.me; let short = false; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; for (const k in m.things) m.cash -= THING[k].up; m.cash -= estateUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
+  const m = s.me; let short = false; m.cash += PAYS[m.pay] * (1 - TAX); if (m.pay) m.paid = 1; m.cash -= meUpkeep(s); if (m.cash > 0) m.cash += m.cash * Math.max(0, s.base - .025) / 52;
   m.glow *= .97; m.fame = fameOf(s);
   homesWeek(s); clubWeek(s); estateWeek(s);
   if (m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
