@@ -171,6 +171,39 @@ const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][da
   assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week], [200, 1]);
   await p.click('#menu');
   assert.equal(await p.locator('#body [data-a=passon]').count(), 0);
+  // and nobody can go back into it from another slot (#413)
+  assert.match(await p.locator('#body .slot').first().innerText(), /Finished at week 200/);
+  assert.equal(await p.locator('#body [data-a=slot]').count(), 0);
+  assert.equal(await p.locator('#body [data-a=wipe][data-v="1"]').count(), 1);
+  await fits(p, 'a small finished company in another slot');
+  await shot(p, 'finished');
+  await p.close();
+}
+// the same goes for a company that was sold or lost. One still running keeps its button
+{
+  const p = await open({}, [small, { ...small, over: 'sold', sold: 5e6 }, { ...small, over: 'fired' }]);
+  await p.click('#menu');
+  assert.equal(await p.locator('#body [data-a=slot]').count(), 0);
+  await p.click('#body [data-a=wipe][data-v="3"]');
+  await p.click('dialog [data-a=wipeyes]');
+  await p.click('#body [data-a=newin][data-v="3"]');
+  await start(p);
+  await p.click('#menu');
+  assert.deepEqual(await p.locator('#body [data-a=slot]').evaluateAll(l => l.map(e => e.dataset.v)), ['1']);
+  await p.close();
+}
+// losing the company is still the end of it after going back to the title
+{
+  const broke = ready({ seed: 4, hotels: 2, week: 200, cash: -5e6 });
+  Object.assign(broke, { ev: null, report: null, fresh: [], late: 5 });
+  const p = await open({}, [broke]);
+  await p.click('#next');
+  await p.click('dialog [data-a=title]');
+  assert.equal(await p.locator('#title [data-a=play]').count(), 0, 'no Continue');
+  assert.equal((await slot(p, 1)).over, 'bust');
+  await p.click('#title [data-v=saves]');
+  assert.match(await p.locator('#body .slot').first().innerText(), /Finished at week/);
+  assert.equal(await p.locator('#body .slot').first().locator('[data-a=play]').count(), 0);
   await p.close();
 }
 // a company the bank took has nothing to keep, so trying again uses its slot and says so
