@@ -177,6 +177,12 @@ function goalHint(s, i) {
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favouring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
+  if (i === 11) {
+    if (s.pub.on) return 'Your company is public.';
+    if (canList(s)) return 'You qualify. Open the Investment house and choose Go public.';
+    const short = []; if (worth(s) < 8e6) short.push(`another ${usd(Math.ceil(8e6 - worth(s)))} in company net worth`); if (mine(s).length < 4) { const n = 4 - mine(s).length; short.push(`${n} more hotel${n === 1 ? '' : 's'}`); }
+    return 'You still need ' + short.join(' and ') + ' to go public.';
+  }
   if (i === 20 && s.hq && !s.hq.lv) { const n = hqNext(s); if (s.hq.w) return `The movers are in. It opens in ${s.hq.w} week${s.hq.w === 1 ? '' : 's'}.`; if (n && !n.why) return `You own enough hotels for one now. Rent it for ${usd(n.dep)} down, or buy it for ${usd(n.price)}. Look at your office, under People.`; }
   return GO[i].h;
 }
