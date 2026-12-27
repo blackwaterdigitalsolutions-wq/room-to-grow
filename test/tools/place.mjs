@@ -1,0 +1,12 @@
+// Takes pictures of the destination projects (models/places.js) without the game around them, with the same light as in the game.
+// node test/tools/place.mjs ski,isle,ship --out=/tmp/x [--at=0,0b,1,1b,2,2b,3: stages finished, b while the next is being built] [--pick=000,111] [--night=0,1] [--w=1000] [--h=800] [--shut=1] [--name=Snowline]
+import { createServer } from 'node:http'; import { mkdirSync, writeFileSync } from 'node:fs'; import { build } from 'esbuild'; import { chromium } from 'playwright-core';
+const [, , names, ...rest] = process.argv, o = Object.fromEntries(rest.map(a => a.replace(/^--/, '').split('='))), list = (k, d) => (o[k] ?? d).split(','), out = o.out || '.', W = +(o.w || 1000), H = +(o.h || 800); mkdirSync(out, { recursive: true });
+const code = (await build({ stdin: { resolveDir: new URL('../../models/', import.meta.url).pathname, contents: `import { create } from './indoors.js'; window.up = create({ calm: true });` }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
+const web = createServer((q, r) => { r.setHeader('content-type', q.url === '/a.js' ? 'text/javascript' : 'text/html'); r.end(q.url === '/a.js' ? code : '<!doctype html><script src=/a.js></script>'); }).listen(0); await new Promise(r => web.once('listening', r));
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); p.on('pageerror', e => console.log('ERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log(m.text()); }); await p.goto(`http://localhost:${web.address().port}/`);
+for (const dest of names.split(',')) for (const pick of list('pick', '000')) for (const at of list('at', '0,1,1b,3')) for (const n of list('night', '0')) {
+  const [url, tri, ms] = await p.evaluate(async ([v, F, W, H]) => { const g = await window.up, t = performance.now(), u = g.place(v, F, W, H); return [u, g.el.drew, Math.round(performance.now() - t)]; }, [{ night: +n, color: '#c93a26', mark: null }, { dest, st: parseInt(at), busy: at.endsWith('b') ? 1 : 0, pick: [...pick].map(Number), shut: +(o.shut || 0), name: o.name || { ski: 'Snowline', isle: 'Palm Hollow', ship: 'Morning Tide' }[dest] }, W, H]);
+  const f = `${out}/${dest}-${at}-${pick}${+n ? 'n' : ''}.jpg`; writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); console.log(f, tri, 'triangles', ms, 'ms');
+}
+await b.close(); web.close();

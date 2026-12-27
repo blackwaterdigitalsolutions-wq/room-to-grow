@@ -52,3 +52,25 @@ test('bad collateral, residences, work and malformed saves cannot create another
   const old = setup(); delete old.fund.reit; const oldWorth = G.worth(old);
   assert.deepEqual(G.migrate(old).fund.reit, []); assert.equal(G.worth(old), oldWorth);
 });
+test('the lease keeps charging and booking rent in every closed construction week', () => {
+  for (const kind of ['wing', 'build']) {
+    const s = setup(), h = G.mine(s).find(h => !G.trustWhy(s, h) && G.fits(h, 'wing', 10)); assert.ok(h);
+    const p = G.trustPlan(s, h); assert.ok(G.trustTransfer(s, h.id));
+    if (kind === 'wing') assert.ok(G.doWork(s, h, 'wing', 10));
+    else { // A defensive check for a saved construction state; new builds cannot join until open.
+      h.work = { k: 'build', w: 3, paid: h.val, counted: 1 };
+      assert.equal(G.trustTransfer(s, h.id), false);
+    }
+    const a = copy(s), free = a.hotels.find(x => x.id === h.id); delete free.trustLease; a.fund.reit = [];
+    assert.equal(G.costs(s, h, 0).building - G.costs(a, free, 0).building, p.rent, kind);
+    for (let w = 0; w < 2; w++) {
+      for (const x of [s, a]) { x.ev = null; x.over = null; G.step(x); }
+      assert.equal(h.rev, 0); assert.equal(h.last, free.last - p.rent, kind);
+      assert.equal(G.lastBill(s, h).building - G.lastBill(a, free).building, p.rent, kind);
+      assert.equal(s.led.op - a.led.op, -p.rent, kind);
+      assert.equal(s.led.div - a.led.div, p.dividend, kind);
+      assert.equal(G.nowBook(s).building - G.nowBook(a).building, p.rent * (w + 1), kind);
+      assert.equal(G.nowBook(s).rent - G.nowBook(a).rent, p.dividend * (w + 1), kind);
+    }
+  }
+});
