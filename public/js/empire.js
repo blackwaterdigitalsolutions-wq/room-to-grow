@@ -86,7 +86,7 @@ function empireCall(s, priorityOnly = false) {
   const o = a.find(o => o.i === 0) || a.find(o => (r -= o.w) < 0) || a[a.length - 1];
   e.seen[o.i] = s.week; e.n++; s.ev = { i: EVI(o.k.t), x: o.k.x ? o.k.x(s) : {} };
 }
-function empireStart(s) { const e = s.emp = { ...EMP0(), ...s.emp }; for (const k of ['own', 'dem', 'due']) if (!Array.isArray(e[k])) e[k] = []; for (const k of ['own', 'dem']) e[k] = e[k].filter(f => f && f.x > 0 && f.x < 2 && Number.isFinite(f.until)); if (!AIM[e.aim]) e.aim = null; if (!(e.up > 0 && e.up < .1)) e.up = .005; for (const k of ['got', 'seen']) if (!e[k] || typeof e[k] !== 'object') e[k] = {}; }
+function empireStart(s) { const e = s.emp = { ...EMP0(), ...s.emp }; for (const k of ['own', 'dem', 'due']) if (!Array.isArray(e[k])) e[k] = []; for (const k of ['own', 'dem']) e[k] = e[k].filter(f => f && f.x > 0 && f.x < 2 && Number.isFinite(f.until)); if (!Object.hasOwn(AIM, String(e.aim))) e.aim = null; if (!(e.up > 0 && e.up < .1)) e.up = .005; for (const k of ['got', 'seen']) if (!e[k] || typeof e[k] !== 'object') e[k] = {}; }
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push(
   { t: 'Be worth $100M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 1e8 },
