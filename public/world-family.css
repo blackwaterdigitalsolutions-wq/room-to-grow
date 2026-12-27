@@ -1,0 +1,12 @@
+/* Handing over the keys, and the family wall. The wallpaper belongs to the picture, so it is the same by day and by night. See docs/DESIGN.md */
+#hscene svg{display:block;width:100%;height:auto}#hscene~.in h3{margin:16px 0 8px}#hscene~.in h2{margin-bottom:2px}
+.keeps{border-top:2px solid var(--line)}
+dialog .keeps button{display:grid;grid-template-columns:64px minmax(0,1fr) 24px;gap:14px;align-items:center;width:100%;min-height:88px;padding:12px 2px;text-align:left;font-weight:400;background:none;color:var(--ink);border:0;border-bottom:2px solid var(--line);border-radius:0}
+.keeps .pc{width:64px;height:64px;overflow:hidden;border-radius:8px;background:var(--s1)}.keeps .pc svg{display:block;width:64px;height:64px;margin:0}
+.keeps b{display:block;font-size:17px;font-weight:800;line-height:1.2}.keeps .t{display:block;font-size:15px;line-height:1.35;color:var(--soft)}
+.keeps i{width:24px;height:24px;border:2px solid var(--soft);border-radius:50%}.keeps [aria-pressed=true] i{border:7px solid var(--btn)}
+dialog .keeps .which{display:grid;gap:4px;margin:0;padding:10px 2px 14px;border-bottom:2px solid var(--line)}.keeps .which .pick{width:100%;min-width:0}
+#hkeep+p{margin:14px 0 0}
+.famwall{list-style:none;margin:0 0 20px;padding:18px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:20px 12px;border-radius:8px;background:repeating-linear-gradient(90deg,#673830 0 10px,#5d2f27 10px 20px)}
+.famwall li{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.famwall svg{display:block;width:134px;max-width:100%;height:auto}
+.famwall p{margin:0;width:100%;max-width:160px;padding:6px 8px 7px;background:#e2bd6b;color:#3a2410;border-radius:3px;text-align:center;line-height:1.25;overflow-wrap:anywhere}.famwall b,.famwall span,.famwall small{display:block}.famwall b{font-size:15px}.famwall span{font-size:14px}.famwall small{font-size:13px;font-weight:600}

@@ -99,7 +99,7 @@ const ownWorth = (s, y) => Math.round(capOf(s, y) * RAID.resale), raidValue = s 
 const ownEarn = (s, y) => Math.round(capOf(s, y) * runDiv(y) / 52);
 function sellOwn(s, y) { if (!s.raid.own[y]) return false; const x = ownWorth(s, y); s.co.you.cash += x; book(s, 'biz', x); delete s.raid.own[y]; say(s, `You sold ${nameOf(y)} for ${usd(x)}.`); return true; }
 // the lasting thing each company does. Asked for every hotel every week, so it only looks at what you have
-function perk(s, k) { const r = s.raid; let a = 0; if (!r) return a; for (const y in r.own) if (LISTED[y].k === k) a += LISTED[y].x; for (const y in r.t) if (r.t[y].run && LISTED[y] && LISTED[y].k === k) a += LISTED[y].x; return a; }
+function perk(s, k) { const r = s.raid; let a = famX(s, k); if (!r) return a; for (const y in r.own) if (LISTED[y].k === k) a += LISTED[y].x; for (const y in r.t) if (r.t[y].run && LISTED[y] && LISTED[y].k === k) a += LISTED[y].x; return a; }
 // what is all yours pays you every week. What you run pays the same rate as dividends, and leaves you alone if it is a rival
 function raidPay(s) { let x = 0; for (const y in s.raid.own) x += ownEarn(s, y); if (!x) return; s.co.you.cash += x; book(s, 'firm', x); s.led.firm = (s.led.firm || 0) + x; s.led.net += x; s.qtr.net += x; }
 const divOf = (s, y) => STOCK[y] ? canOwn(y) && runs_(s, y) ? runDiv(y) : STOCK[y].d : RIVALD;

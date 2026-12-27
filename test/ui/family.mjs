@@ -1,0 +1,147 @@
+// Passing the company on: retire, name an heir, hand something down, and find the old company still there. Needs Chrome and a running "npm run dev".
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { game as G } from '../load.mjs';
+import { ready } from '../tools/ready.mjs';
+
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const s = ready({ seed: 12, hotels: 14, week: 640, cash: 41e6, rep: 78 });
+s.founder = G.founderOf({ n: 'Alma Reyes', co: 'Harbor Star', p: 4, logo: 'star', c: 'teal', set: 1 });
+s.deals = 23; s.awards = 9;
+for (const h of G.mine(s).slice(0, 4)) { h.gm = null; G.hireGm(s, h, 0); }
+Object.assign(s, { ev: null, report: null, fresh: [], heard: 5 });
+const small = ready({ seed: 4, hotels: 2, week: 200, cash: 1e5 });
+Object.assign(small, { ev: null, report: null, fresh: [] });
+
+const open = async (opt, saves) => {
+  const p = await (await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce', ...opt })).newPage();
+  p.setDefaultTimeout(15000);
+  p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(l => { if (localStorage.getItem('roomtogrow1')) return; localStorage.setItem('rtg-3d', 'off'); l.forEach((x, i) => { if (x) localStorage.setItem('roomtogrow' + (i + 1), x); }); }, saves.map(x => x && JSON.stringify(x)));
+  await p.goto(process.env.URL || 'http://localhost:8787/');
+  await p.click('[data-a=play]');
+  return p;
+};
+const slot = (p, n) => p.evaluate(k => JSON.parse(localStorage.getItem('roomtogrow' + k)), n);
+const shot = async (p, n) => { if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}family-${n}.png` }); };
+const ends = async p => { await p.click('#menu'); await p.click('#body [data-a=askretire]'); await p.click('dialog [data-a=retire]'); };
+const fits = async (p, at) => {
+  const wide = await p.evaluate(() => { const d = document.querySelector('dialog[open]') || document.querySelector('#body'); return [d.scrollWidth - d.clientWidth, ...[...d.querySelectorAll('.keeps button, .which, .famwall li')].map(e => Math.round(e.getBoundingClientRect().right - d.getBoundingClientRect().right))]; });
+  assert.ok(wide.every(x => x <= 1), `${at}: ${wide}`);
+  assert.doesNotMatch(await p.locator('body').innerText(), /undefined|NaN|\[object/, at);
+};
+
+// the whole way through, by touch and by keyboard
+{
+  const p = await open({}, [s]);
+  await ends(p);
+  await p.click('dialog [data-a=heir]');
+  assert.match(await p.inputValue('#hname'), /^\S+ Reyes$/, 'a first name, with your last name');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'dlgt', 'the phone keyboard stays down');
+  await p.fill('#hname', 'Theo <b>Reyes');
+  await p.click('[data-a=heirface][data-v="1"]');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.v), '1', 'the portrait you picked keeps the keyboard');
+  assert.equal(await p.locator('#hscene b').count(), 0, 'typed markup never becomes markup');
+  await p.fill('#hname', 'Theo Reyes');
+  assert.match(await p.locator('#hscene').innerText().catch(() => '') || await p.locator('#hscene svg').textContent(), /Theo Reyes/);
+  assert.equal(await p.locator('[data-a=heirkeep]').count(), 4);
+  await p.click('[data-a=heirkeep][data-v=hotel]');
+  await fits(p, 'picking a hotel');
+  const second = G.famHotels(s)[1];
+  await p.selectOption('#heirhotel', String(second.id));
+  await shot(p, 'hotel');
+  assert.ok((await p.locator('[data-a=heirkeep][data-v=hotel]').innerText()).includes(second.name));
+  // back out, twice, and nothing has moved
+  await p.click('dialog [data-a=retire]');
+  await p.click('dialog [data-a=heir]');
+  await p.click('dialog [data-a=heirgo]');
+  await p.click('dialog [data-a=heir]');
+  await p.click('[data-a=heirkeep][data-v=hotel]');
+  await p.selectOption('#heirhotel', String(second.id));
+  await p.click('dialog [data-a=heirgo]');
+  assert.match(await p.locator('dialog[open]').innerText(), /Theo takes over[\s\S]*Harbor Star stays in slot 1[\s\S]*slot 2/);
+  await p.click('dialog [data-a=mode][data-v=story]');
+  await p.click('dialog [data-a=reset][data-v=normal]');
+  await p.locator('#fname').waitFor();
+  assert.equal(await p.inputValue('#fname'), 'Theo Reyes', 'without the family name, they put up a sign of their own');
+  await p.click('[data-a=fdok]');
+  const heir = await slot(p, 2), old = await slot(p, 1);
+  assert.equal(heir.week, 1);
+  assert.equal(heir.hotels.find(h => h.o === 'you').name, second.name);
+  assert.equal(heir.fam.a[0].n, 'Alma Reyes');
+  assert.equal(old.week, 640);
+  assert.equal(old.heir, 'Theo Reyes');
+  assert.ok(!old.retired, 'the old company can still be played');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow-hall')).length), 1, 'the guest book is signed once');
+  // a new game after that never lands on the old company, and it opens where it was
+  await p.click('#menu');
+  assert.match(await p.locator('#body').innerText(), /Passed on to Theo Reyes/);
+  await p.click('#body [data-a=slot][data-v="1"]');
+  assert.match(await p.locator('#stats').innerText(), /Week 640/);
+  await p.click('#next');
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem('roomtogrow1')).week === 641);
+  assert.equal((await slot(p, 2)).week, 1);
+  await p.close();
+}
+
+// with every slot full you choose what goes, and the old company is not on the list
+{
+  const p = await open({}, [s, small, small]);
+  await ends(p);
+  await p.click('dialog [data-a=heir]');
+  await p.click('dialog [data-a=heirgo]');
+  await p.click('dialog [data-a=mode][data-v=story]');
+  await p.click('dialog [data-a=reset][data-v=normal]');
+  await p.locator('dialog h2').filter({ hasText: 'Which game goes' }).waitFor();
+  assert.deepEqual(await p.locator('dialog [data-a=into]').evaluateAll(l => l.map(e => e.dataset.v)), ['2', '3']);
+  await p.click('dialog [data-a=into][data-v="3"]');
+  assert.equal(await p.locator('dialog[open]').count(), 0, 'the family name is on the sign already');
+  assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week, (await slot(p, 3)).week], [640, 200, 1]);
+  assert.equal((await slot(p, 3)).founder.co, 'Harbor Star');
+  await p.close();
+}
+
+// a small company retires the way it always did
+{
+  const p = await open({}, [small]);
+  await ends(p);
+  assert.equal(await p.locator('dialog [data-a=heir]').count(), 0);
+  await p.close();
+}
+
+// what it looks like, and the family wall
+const later = ready({ seed: 6, hotels: 6, week: 300, cash: 9e6 });
+later.founder = G.founderOf({ n: 'Theo Reyes', co: 'Harbor Star', p: 1, logo: 'star', c: 'teal', set: 1 });
+later.fam = { gen: 9, k: 'name', a: [['Alma Reyes', 'Harbor Star', 4, 'teal', 13, 793e5], ['Maximiliana Featherstone', 'The Extraordinary Inn', 2, 'copper', 21, 3e8], ['', 'Bluebird', 6, 'moss', 1, 51e6], ['Ruben Reyes', '', 3, 'navy', 40, 12e8], ['Mei Reyes', 'Harbor Star', 0, 'red', 9, 6e7], ['Felix Reyes', 'Harbor Star', 7, 'plum', 15, 9e7]].map(([n, co, p, c, y, w]) => ({ n, co, p, logo: 'star', c, y, w, h: 9 })) };
+Object.assign(later.hq, { lv: 3, w: 0, how: 'own', next: null, since: 201, dept: { hr: 2 }, floors: [] });
+Object.assign(later, { ev: null, report: null, fresh: [] });
+const look = async (n, width, height, colorScheme) => {
+  const opt = { viewport: { width, height }, colorScheme, deviceScaleFactor: process.env.SHOT ? 2 : 1 };
+  const p = await open(opt, [s]);
+  await ends(p);
+  await shot(p, `${n}-1`);
+  await p.click('dialog [data-a=heir]');
+  await fits(p, n);
+  await shot(p, `${n}-2`);
+  await p.locator('[data-a=heirgo]').scrollIntoViewIfNeeded();
+  await shot(p, `${n}-3`);
+  await p.close();
+  const q = await open(opt, [later]);
+  await q.click('#goto');
+  await q.click('#body .tile[data-v=money]');
+  await q.click('#subs [data-v=hq]');
+  await q.click('[data-a=hqin][data-v=mus]');
+  assert.equal(await q.locator('.famwall li').count(), 7);
+  assert.match(await q.locator('#body').innerText(), /2 portraits are in storage/);
+  await fits(q, `${n} wall`);
+  await q.locator('.famwall').scrollIntoViewIfNeeded();
+  await shot(q, `${n}-wall`);
+  await q.close();
+};
+await look('narrow', 360, 740, 'light');
+await look('sideways', 740, 360, 'dark');
+if (process.env.SHOT) for (const c of ['light', 'dark']) { await look(`phone-${c}`, 390, 844, c); await look(`ipad-${c}`, 820, 1180, c); }
+
+await b.close();
+assert.deepEqual(errs, []);
+console.log('The keys change hands, and the old company is still there.');

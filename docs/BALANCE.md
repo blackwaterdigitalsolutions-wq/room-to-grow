@@ -1156,3 +1156,24 @@ Land costs $2.5M of the player's own money. Six rooms have three levels each. No
 - **Fame stops at 24**, about what the ball club brings. That is worth under 1 point of extra guests at hotels with your brand, plus slightly better job applicants.
 - **What fits.** The garage holds 2, 4 or 6 cars, the gallery 4, 8 or 12 pieces, the boathouse 1, 2 or 3. The dearest cars park first; art shows in the order it was won. Selling something makes room for the next.
 - **Leaving it alone changes nothing.** `npm run balance -- 6 normal,starlite` prints the same table, to the byte, with and without the feature, for all 15 players. It rolls no dice.
+
+## Passing the company on (#216)
+
+An heir starts a new game with one keepsake: better reputation (42 to 56), a first motel in better repair (44 to 72), the best manager with a year of pay, or a habit. A habit is half a point off loans, 3% off staff costs or 5% off building work, for good. On the first day a keepsake adds at most $100k to net worth in any city (`GIFT` in family.js).
+
+`node test/tools/family-balance.mjs 60`: Story, five years, the same 60 seeds in every row. Each cell is win rate, bust rate and middle net worth after four years.
+
+| Keepsake | Person, Standard | Person, Tough | Steady, Standard |
+|---|---|---|---|
+| None | 70%, 2%, $9.6M | 18%, 28%, $3.4M | 98%, 0%, $18.9M |
+| Name | 57%, 8%, $9.2M | 32%, 17%, $5.7M | 98%, 2%, $19.8M |
+| Hotel | 60%, 8%, $9.9M | 40%, 5%, $7.3M | 98%, 0%, $18.2M |
+| Manager | 70%, 3%, $9.8M | 52%, 5%, $8.3M | 100%, 2%, $25.0M |
+| Careful with money | 57%, 2%, $8.7M | 25%, 30%, $4.4M | 98%, 0%, $18.5M |
+| Good with people | 65%, 3%, $10.2M | 23%, 28%, $4.7M | 98%, 2%, $18.9M |
+| A builder's eye | 58%, 7%, $8.7M | 40%, 7%, $6.9M | 100%, 0%, $19.7M |
+
+- On Standard a keepsake makes little difference for the person. Differences of about 15 points between two rows of 60 games can be chance.
+- On Tough most of them help, because the first year is where people go bust. The manager helps most. All stay below a Comfortable start on Tough, which was worth $9.4M with 1% going bust.
+- Keepsakes do not add up: the third generation gets one from the second.
+- A game with no family plays out exactly as before.
