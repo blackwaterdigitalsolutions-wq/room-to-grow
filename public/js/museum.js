@@ -48,7 +48,7 @@ function museumStart(s) {
   if (was) a = was.a.slice(0, MUSMAX * 4).map(p => musOk(s, p)).filter(Boolean); else { a = []; if (s.week > 1) musOld(s, a); }
   if (!a.some(p => p.k === 'sign')) a.unshift(musFirst(s));
   a = a.filter(p => { const K = MUS[p.k], id = K.one ? p.k : K.key ? p.k + p[K.key] : ''; if (!id) return true; if (seen.has(id)) return false; seen.add(id); return true; });
-  s.mus = { a: a.sort((x, y) => x.w - y.w || (y.k === 'sign') - (x.k === 'sign')), out: was && Number.isInteger(was.out) && was.out > 0 ? was.out : 0 }; musTrim(s.mus);
+  s.mus = { a: a.sort((x, y) => x.w - y.w || (y.k === 'sign') - (x.k === 'sign')), out: was && Number.isInteger(was.out) && was.out > 0 ? was.out : 0 }; musTrim(s.mus); annualStart(s);
 }
 // what the plate under a piece says: what it is, a line about it, and when
 function musSay(s, p) {
@@ -60,3 +60,58 @@ function musSay(s, p) {
 }
 // what is in the picture of the hallway: the last six for the wall, and up to three cups
 const musRoom = s => { const a = s.mus.a, k = a.filter(p => p.k !== 'sign' && p.k !== 'award'), r = k.filter(p => p.k === 'rival').pop(); return { k: 'hall', sign: a[0].n, has: k.slice(-6).map(p => p.k), cups: Math.min(3, a.filter(p => p.k === 'award').length), foe: r ? r.o : '' }; };
+
+// Annual magazines are separate from the forty-eight objects in the hall: every
+// completed edition stays, even after the quarter books have rolled off.
+const annualName = n => typeof n === 'string' ? n.replace(/[<>"\x00-\x1f]/g, '').slice(0, MUSNAME) : '';
+const annualFields = ['rev', 'profit', 'cash', 'worth', 'debt', 'change'];
+function annualHotel(h, weeks = false) {
+  if (!h || !Number.isInteger(h.h) || h.h < 0 || !Number.isFinite(h.p) || !Number.isInteger(h.c) || !CITY[h.c] || !Number.isInteger(h.t) || !T[h.t]) return null;
+  if (weeks && (!Number.isInteger(h.weeks) || h.weeks < 1 || h.weeks > 52)) return null;
+  if (!weeks && (!Number.isInteger(h.w) || h.w < 1 || h.p >= 0)) return null;
+  return { h: h.h, n: annualName(h.n), c: h.c, t: h.t, p: h.p, ...weeks ? { weeks: h.weeks } : { w: h.w } };
+}
+function annualEdition(s, y, current) {
+  const start = (y - 1) * 52 + 1, q = [0, 13, 26, 39].map(d => s.bk.q.find(b => b && b.w === start + d));
+  if (q.some(b => !b || !b.start || !b.end)) return null;
+  const b = join(q.map(b => statement(b, b.end))), numbers = { rev: b.rev, profit: b.profit, cash: b.end.cash, worth: equity(b.end), debt: b.end.debt + b.end.notes, change: b.change };
+  if (!annualFields.every(k => Number.isFinite(numbers[k]))) return null;
+  const full = current && current.from === start && current.last === start + 51;
+  const best = full ? [...current.hotels].sort((a, b) => b.p - a.p || a.h - b.h)[0] || null : null;
+  return { y, n: current ? annualName(s.founder.co) : '', ...numbers, full: !!full, best, loss: full ? current.loss : null };
+}
+function annualStart(s) {
+  const old = s.annual || {}, done = Math.floor((s.week - 1) / 52), issues = new Map();
+  for (const p of Array.isArray(old.issues) ? old.issues : []) {
+    if (!p || !Number.isInteger(p.y) || p.y < 1 || p.y > done || issues.has(p.y) || !annualFields.every(k => Number.isFinite(p[k]))) continue;
+    const loss = p.full && annualHotel(p.loss);
+    issues.set(p.y, { y: p.y, n: annualName(p.n), ...Object.fromEntries(annualFields.map(k => [k, p[k]])), full: p.full === true, best: p.full === true && annualHotel(p.best, true) || null, loss: loss && musYear(loss.w) === p.y ? loss : null });
+  }
+  for (const y of new Set(s.bk.q.filter(b => b && Number.isInteger(b.w)).map(b => musYear(b.w)))) if (y >= 1 && y <= done && !issues.has(y)) { const p = annualEdition(s, y, null); if (p) issues.set(y, p); }
+  let current = null; const c = old.current, y = musYear(s.week);
+  if (c && Number.isInteger(c.from) && Number.isInteger(c.last) && c.from <= c.last && musYear(c.from) === y && c.last === s.week - 1 && Array.isArray(c.hotels)) {
+    const hotels = [...new Map(c.hotels.map(h => annualHotel(h, true)).filter(Boolean).map(h => [h.h, h])).values()], loss = annualHotel(c.loss);
+    current = { from: c.from, last: c.last, hotels, loss: loss && loss.w >= c.from && loss.w <= c.last ? loss : null };
+  }
+  s.annual = { issues: [...issues.values()].sort((a, b) => a.y - b.y), current };
+}
+function annualWeek(s, hs) {
+  if (!s.annual) return;
+  let c = s.annual.current;
+  if (c && c.last === s.week) return;
+  if (!c || c.last !== s.week - 1 || musYear(c.from) !== musYear(s.week)) c = s.annual.current = { from: s.week, last: s.week - 1, hotels: [], loss: null };
+  for (const h of hs) {
+    if (!Number.isFinite(h.last)) continue;
+    const p = { h: h.id, n: annualName(h.name), c: cityOf(h), t: h.t, p: h.last }, at = c.hotels.findIndex(x => x.h === h.id), was = c.hotels[at];
+    const total = { ...p, p: p.p + (was ? was.p : 0), weeks: was ? was.weeks + 1 : 1 };
+    if (was) c.hotels[at] = total; else c.hotels.push(total);
+    if (p.p < 0 && (!c.loss || p.p < c.loss.p)) c.loss = { ...p, w: s.week };
+  }
+  c.last = s.week;
+}
+function annualClose(s) {
+  if (!s.annual || s.week <= 1 || (s.week - 1) % 52) return;
+  const y = (s.week - 1) / 52, p = annualEdition(s, y, s.annual.current);
+  if (p && !s.annual.issues.some(x => x.y === y)) s.annual.issues.push(p);
+  s.annual.current = null;
+}
