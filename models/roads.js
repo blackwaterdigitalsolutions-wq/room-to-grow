@@ -1,11 +1,11 @@
 // What a city with curved streets is built with (#448). A city says where its streets run, and this file draws them, rounds every corner,
 // finds where they meet, and fills the land between them with buildings that face their own street. Nothing here follows a grid.
-// Streets are written in screen places: u runs to the right of the screen and v comes down it, so a plan reads like the picture. U() turns that into x and z.
+// Streets are written as [u, v] on a map: u is x, v is z, the same two lines the older cities stand on. So the main streets and hotels sit at the usual angle to the camera.
 import { T, Kit, random } from './tools.js';
 import { winding, house, flat, matte, TOWN } from './plan.js';
 
-const H = Math.SQRT1_2, Q = Math.PI / 2, E = Math.PI / 4;
-export const U = (u, v) => [(u + v) * H, (v - u) * H], V = (x, z) => [(x - z) * H, (x + z) * H];
+const Q = Math.PI / 2, E = Math.PI / 4;
+export const U = (u, v) => [u, v], V = (x, z) => [x, z];
 const WALK = 4.4; // how wide a pavement is
 const off = ([x, z], ry, a, b) => [x + a * Math.cos(ry) + b * Math.sin(ry), z - a * Math.sin(ry) + b * Math.cos(ry)]; // a meters along the front of something and b out from it
 export const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };

@@ -1,10 +1,11 @@
 // Port Avalon: a harbor town that grew outward from its quay (#448). The coast road bends around the harbor, a broad avenue climbs from the fish market
 // to the Circus, and seven streets leave the Circus at seven angles. The old town behind the quay is a knot of lanes, the suburbs are winding roads and dead
-// ends, and the river splits off the east side. No street is straight and no two blocks are alike.
-// Places are written as [u, v]: u runs to the right of the screen from the Circus, v comes down it. See roads.js.
+// ends, and the river splits off the east side. No two blocks are alike.
+// Two parts were laid out by a surveyor and are plain grids: the blocks behind the bank, and the new town across the river.
+// Places are written as [u, v] from the Circus: u is x and v is z. See roads.js.
 import { T, Kit, make, tree, fir, mix, ease, clamp, neon, pools, random, spread, network, drawRoads, strip, ground, fronts, curve, inside, U, V, lay, lay2, round, grow, wall, flat, matte, rail, bridge, winding, TOWN } from '../tools.js';
 
-const Q = Math.PI / 2, E = Math.PI / 4;
+const Q = Math.PI / 2, E = 0; // E: the way things face when they look straight down the map
 const RING = Array.from({ length: 27 }, (_, i) => [Math.sin(i * Math.PI / 12) * 27, -55 - Math.cos(i * Math.PI / 12) * 27]);
 // ---------- streets: [name, which street it counts for (0 Airport Road, 1 Downtown, 2 Waterfront), width, places it passes] ----------
 export const N = network([
@@ -27,11 +28,17 @@ export const N = network([
   ['lark', 0, 8, [[-392, -82], [-452, -98], [-494, -132]], { end: 1 }],
   ['heron', 2, 9, [[-552, 88], [-532, 44], [-476, 14], [-400, -22]]],
   ['finch', 2, 8, [[-486, 18], [-508, -4], [-540, -8]], { end: 1 }],
-  ['park', 1, 10, [[96, -164], [170, -168], [240, -158], [270, -118], [268, -60]]],
+  ['second', 1, 10, [[98, -168], [196, -168], [292, -168]]],
+  ['mint', 1, 10, [[172, -248], [172, -168]]],
+  ['bond', 1, 10, [[238, -246], [238, -168]]],
+  ['river', 1, 10, [[292, -238], [292, -168], [292, -57]]],
   ['mall', 0, 12, [[486, -14], [500, -92], [478, -198]]],
   ['ferry', 2, 11, [[382, -26], [388, 46], [414, 112], [474, 146], [600, 152], [760, 160]]],
   ['gull', 2, 8, [[590, 152], [610, 90], [580, 40]], { end: 1 }],
-  ['kite', 0, 8, [[498, -100], [560, -110], [610, -140]], { end: 1 }]
+  ['first', 0, 9, [[500, -100], [600, -100], [702, -100]]],
+  ['elm', 0, 9, [[566, -212], [566, -100], [566, -26]]],
+  ['oak', 0, 9, [[634, -234], [634, -100], [634, -35]]],
+  ['fir', 0, 9, [[702, -238], [702, -100], [702, -34]]]
 ]);
 
 // ---------- land and water ----------
@@ -53,20 +60,20 @@ const lots = [
 ].map(s => s.map(a => G.lot(...a)));
 const CLUB = G.take(...U(480, 62), 98, 80, E), BIG = G.take(...U(424, -124), 108, 84, E); // the one big site, for a mall or a stadium
 // lots for rentals. The first three are built on day one
-const RENT = [['hill', [92, -150]], ['rope', [-120, 26]], ['kite', [560, -110]], ['north', [-88, -170]], ['linden', [-290, -134]], ['quarry', [150, 12]], ['net', [-262, 40]], ['ferry', [520, 152]]].map(([n, p]) => G.on(n, p, 46, 34, { gap: .8, reach: 70 }));
+const RENT = [['hill', [92, -150]], ['rope', [-120, 26]], ['first', [600, -100]], ['north', [-88, -170]], ['linden', [-290, -134]], ['quarry', [150, 12]], ['net', [-262, 40]], ['ferry', [520, 152]]].map(([n, p]) => G.on(n, p, 46, 34, { gap: .8, reach: 70 }));
 const at = { club: CLUB };
 at.hall = G.take(...U(0, -124), 42, 32, E);
 at.aquarium = G.take(...U(262, 236), 46, 32, E);
-at.exchange = G.on('hill', [60, -110], 21, 19); at.bank = G.on('park', [150, -168], 42, 32, { reach: 90 }); at.auction = G.on('quarry', [214, 50], 42, 32, { reach: 80 }); at.deals = G.on('rope', [-60, 0], 26, 15);
+at.exchange = G.on('hill', [60, -110], 21, 19); at.bank = G.on('second', [205, -168], 42, 32, { reach: 90 }); at.auction = G.on('quarry', [214, 50], 42, 32, { reach: 80 }); at.deals = G.on('rope', [-60, 0], 26, 15);
 at.home = G.on('orchard', [-344, -160], 27, 16); at.church = G.on('chapel', [-196, 70], 18, 34, { reach: 90 }); at.hq = G.on('west', [-218, -70], 42, 33, { reach: 90 });
-at.school = G.on('linden', [-196, -138], 34, 32, { reach: 120 }); at.library = G.on('park', [226, -160], 34, 32, { reach: 120 }); at.wing = G.on('mill', [-256, 0], 34, 32, { reach: 80 }); at.gas = G.on('airport', [-120, -246], 24, 17, { reach: 60 });
-const TALL = [['hill', [84, -140], 'office', 21, 19], ['north', [-46, -110], 'office', 21, 19], ['quarry', [84, -4], 'office', 21, 19], ['rope', [-40, -20], 'officeFloor', 22, 18], ['park', [262, -130], 'officeFloor', 23, 19], ['airport', [250, -246], 'flats', 23, 18], ['linden', [-140, -160], 'flats', 23, 18], ['mall', [492, -60], 'flats', 23, 18]].map(([n, p, id, w, d]) => [...G.on(n, p, w, d, { reach: 70 }), id]);
+at.school = G.on('linden', [-196, -138], 34, 32, { reach: 120 }); at.library = G.on('second', [265, -168], 34, 32, { reach: 170 }); at.wing = G.on('mill', [-256, 0], 34, 32, { reach: 80 }); at.gas = G.on('airport', [-120, -246], 24, 17, { reach: 60 });
+const TALL = [['hill', [84, -140], 'office', 21, 19], ['north', [-46, -110], 'office', 21, 19], ['quarry', [84, -4], 'office', 21, 19], ['rope', [-40, -20], 'officeFloor', 22, 18], ['river', [292, -130], 'officeFloor', 23, 19], ['airport', [250, -246], 'flats', 23, 18], ['linden', [-140, -160], 'flats', 23, 18], ['mall', [492, -60], 'flats', 23, 18]].map(([n, p, id, w, d]) => [...G.on(n, p, w, d, { reach: 70 }), id]);
 const lane = (r, side) => ({ d: r.d, len: r.len, at: (u, o) => r.at(u, o + side * (r.w / 2 + 2.4)) }), big = N.all.filter(r => r.name !== 'ring' && r.len > 150 && r.w > 9);
 const plan = { lots, hq: at.hq, view: [[...U(-60, -210)], [...U(0, -40)], [...U(20, 90)]], roads: big.map(r => r.lane), walks: big.flatMap(r => [lane(r, 1), lane(r, -1)]), rentals: RENT, big: BIG };
 const tag = (p, h) => [p[0], p[1], h];
 export const city = {
   order: [0, 1, 2], styles: [['starter', 'modern', 'city'], ['city', 'modern', 'old', 'starter'], ['resort', 'old', 'resort', 'modern']], plan,
-  open: [...U(-10, 20), 330], lim: { u: [-470, 520], v: [-330, 300] }, far: [1240, 640],
+  open: [...U(0, 20), 250], lim: { x: [-540, 640], z: [-330, 300] },
   spots: () => ({ bank: tag(at.bank, 27), club: tag(at.club, 22), hall: tag(at.hall, 44), exchange: tag(at.exchange, 53), auction: tag(at.auction, 24), deals: tag(at.deals, 17), home: tag(at.home, 19), aquarium: tag(at.aquarium, 21), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? [27, 16, 27][i] : 6)])) }),
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
@@ -76,6 +83,7 @@ export const city = {
 const PASTEL = { walls: ['#f2d9a8', '#e8a87c', '#f3e7cf', '#d9775f', '#9fc4c0', '#f0c9b8', '#c9d8b6', '#e6b85c'], trims: ['#ffffff', '#fff6e2'], roofs: ['#b5533a', '#a5533a', '#8c4a3a'], pitch: .85, shop: .55 }, SUBURB = { walls: ['#f3ead6', '#e8dcc4', '#c98f6b', '#b9c9c9', '#efe0c0', '#d8b7a0'], roofs: ['#8c4a3a', '#5a4a44', '#6b737b', '#a5533a', '#4f6b66'], pitch: 1, shop: 0 }, CITYLOOK = { ...TOWN, pitch: .12, shop: .8, garden: .5 };
 const zone = (u, v, s, e) => { // e: which side of the street. The sea side of the coast road stays open, so every hotel there keeps its view
   if (u < -650 || u > 650 || s.name === 'ring' || s.name === 'coast' && (e > 0 || u > 205) || s.name === 'quarry' && v > 128) return null;
+  if (u > 505 && ['first', 'elm', 'oak', 'fir'].includes(s.name)) return { tall: 3, wide: 12, deep: 11, space: 2.5, set: 1.5 };
   if (u > 340) return s.name === 'east' ? { tall: 3, wide: 13, deep: 12 } : { tall: 2, look: SUBURB, wide: 11, deep: 10, space: 5, set: 3 };
   if (s.d === 0 && s.name !== 'airport' || u < -350) return { tall: 2, look: SUBURB, wide: 11, deep: 10, space: 5.5, set: 3.5 };
   if (s.name === 'airport') return { tall: 3, wide: 15, deep: 12, space: 1.5 };
