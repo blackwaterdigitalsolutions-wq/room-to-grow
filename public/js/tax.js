@@ -90,6 +90,7 @@ function taxWeek(s) {
     book(s, 'tax', bill);
     s.led.tax = bill;
     s.led.net -= bill;
+    if (s.qtr) s.qtr.net -= bill;
     t.paid = Math.min(TAX_PAID_MAX, t.paid + bill);
     t.last = Math.min(TAX_LAST_MAX, bill);
     say(s, `Company income tax for the quarter: ${usd(bill)}.`, 'bad');
