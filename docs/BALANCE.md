@@ -1267,3 +1267,40 @@ Same seeds, same games: 20 games of each of the 15 strategies on Standard, The S
 - **Trouble in the building.** Up to 20 hotels nothing changed. Over 20, a new fault is a line in the news and a row in Go to, and the repair costs the same. Only one left alone for 16 weeks calls, and at most once in 13 weeks.
 - **Six late calls** come from week 312 on, with 20 hotels or more, 30 to 45 weeks apart, and none comes back within three years. They roll their own dice, so they never change the rest of the game.
 - **The tax job** was not changed, only shown. A finance chief costs about $2,830 a week at skill 4.8 and takes 1.4 points off the tax rate, so tax planning alone pays for them at about $10M of taxable profit a year. At skill 10 it is 3 points, and about $8M.
+
+## Quarterly dividend and private withdrawal allowance (#450)
+
+Paired smoke comparison: `npm run balance -- 4 normal,starlite`, same four
+seeds for each of 15 strategies (60 games each before and after). All 15
+had identical win rates, median win weeks and bust rates. Median worth
+was identical for 14; everything moved from $42.1M to $41.2M.
+
+| Strategy | Win before/after | Week before/after | Bust before/after | Worth $M before/after |
+| --- | --- | --- | --- | --- |
+| idle | 0% / 0% | - / - | 0% / 0% | 1.5 / 1.5 |
+| tidy | 0% / 0% | - / - | 0% / 0% | 4.4 / 4.4 |
+| steady | 75% / 75% | 178 / 178 | 0% / 0% | 18.2 / 18.2 |
+| full | 25% / 25% | 171 / 171 | 25% / 25% | 7.6 / 7.6 |
+| roam | 75% / 75% | 191 / 191 | 0% / 0% | 13.5 / 13.5 |
+| chief | 25% / 25% | 175 / 175 | 25% / 25% | 8.0 / 8.0 |
+| person | 50% / 50% | 205 / 205 | 0% / 0% | 10.7 / 10.7 |
+| reader | 75% / 75% | 192 / 192 | 0% / 0% | 13.5 / 13.5 |
+| keeper | 25% / 25% | 167 / 167 | 25% / 25% | 7.5 / 7.5 |
+| settler | 25% / 25% | 171 / 171 | 25% / 25% | 7.6 / 7.6 |
+| reckless | 25% / 25% | 207 / 207 | 25% / 25% | 8.8 / 8.8 |
+| maxed | 25% / 25% | 193 / 193 | 25% / 25% | 8.4 / 8.4 |
+| credit | 100% / 100% | 154 / 154 | 0% / 0% | 22.7 / 22.7 |
+| builder | 100% / 100% | 185 / 185 | 0% / 0% | 18.6 / 18.6 |
+| everything | 100% / 100% | 150 / 150 | 0% / 0% | 42.1 / 41.2 |
+
+This small sample is not a recalibration of the existing win and bust
+targets. In deterministic public-company checks, a $100k quarterly
+dividend at 70% founder ownership credits $59,500 after the 15% tax;
+private $4M cash permits $1M total in that quarter, even across a save
+and reload. Both ordinary and special public payouts retain the old
+cash, coverage and broken-promise guards. The finance chief recommends
+up to 40% of quarterly profit and 10% of cash, rounded down to $10k.
+Three of five votes decide each proposal; refused proposals of that type
+wait 13 weeks. A full dividend cut reduces sentiment by 0.06 (a partial
+cut scales proportionally). The first public policy starts at zero
+until voted in. A missed payment does not silently change the policy.

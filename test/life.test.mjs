@@ -3,7 +3,7 @@ import { game as G, bad } from './load.mjs'; import { run, bots } from './tools/
 const copy = s => JSON.parse(JSON.stringify(s)), first = s => G.mine(s)[0], near = (a, b, d = 1) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const rich = (seed = 5, cash = 1e7) => { const s = G.newGame(seed); s.co.you.cash = cash; s.me.cash = cash; return s; };
 const boss = (h, o = {}) => (h.gm = { name: 'Ann Lee', face: 1, r: 'ops', k: 5, t: 'loyal', pay: 840, mood: 65, weeks: 0, ...o });
-const list = (s, sent = 1, own = .7) => { s.pub = { on: true, own, sent, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; return s; };
+const list = (s, sent = 1, own = .7) => { s.pub = { on: true, own, sent, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; G.boardSeat(s); s.board.seats.forEach(x => x.t = 100); return s; };
 const grown = run('full', 3, 'normal', 'starlite', 200).s; grown.over = null; grown.ev = null;
 
 // ---------- money ----------
@@ -21,7 +21,7 @@ test('salary: the company pays it in full and you keep 70%', () => {
 });
 test('paychecks stop when the company is overdrawn', () => { const s = G.newGame(8); G.setPay(s, 4); s.co.you.cash = -5e5; G.step(s); assert.equal(s.me.pay, 0); });
 test('dividends have limits, and tax makes the round trip a loss', () => {
-  const s = rich(); s.co.you.debt = 0; assert.equal(G.divMax(s), 8e6); assert.equal(G.dividend(s, 9e6), false); assert.equal(G.dividend(s, -5), false); assert.equal(G.dividend(s, NaN), false);
+  const s = rich(); s.co.you.debt = 0; assert.equal(G.divMax(s), 2.5e6); assert.equal(G.dividend(s, 9e6), false); assert.equal(G.dividend(s, -5), false); assert.equal(G.dividend(s, NaN), false);
   const w = G.stake(s); assert.ok(G.dividend(s, 1e6)); near(G.stake(s), w - 15e4, 2); assert.ok(G.putIn(s, 85e4)); near(G.stake(s), w - 15e4, 2);
   s.co.you.debt = 5e7; assert.equal(G.divMax(s), 0); s.co.you.debt = 0; s.co.you.cash = -5; assert.equal(G.divMax(s), 0); assert.equal(G.putIn(s, 1e12), false);
 });
