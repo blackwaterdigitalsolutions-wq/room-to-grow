@@ -85,13 +85,9 @@ const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s) + estateWorth(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
-function setPay(s, i) { if (!(PAYS[i] >= 0) || s.hold && i || i > s.me.pay && !boardOk(s, 'pay')) return false; s.me.pay = i; return true; }
-const divMax = s => s.hold || broken(s) ? 0 : Math.max(0, Math.floor(Math.min(s.co.you.cash * .8, coverage(s) > 1.2 || s.co.you.debt < 1 ? Infinity : 0) / 1e4) * 1e4);
+function setPay(s, i) { if (!Number.isInteger(i) || !(PAYS[i] >= 0) || s.hold && i) return false; if (i === s.me.pay) return true; if (s.pub.on && !cashBallot(s, 'salary', i, `Salary of ${usd(PAYS[i])} a week`)) return false; s.me.pay = i; return true; }
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
-function dividend(s, x) { if (!(x > 0) || x > divMax(s)) return false; // the board votes on payouts you ask for, see payOut
-  reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x); const got = Math.round(x * own1(s) * .85); s.me.cash += got; s.me.divs += got; say(s, `The company paid out ${usd(x)}. You kept ${usd(got)} after tax.`, 'good'); return true; }
-const payOut = (s, x) => boardOk(s, 'out') && dividend(s, x);
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
 function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || t.rare || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${thingName(k)}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
@@ -341,7 +337,7 @@ EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Callo
     o.push([`Sell down to half within ${SELLBY} weeks`, s => { r.till = s.week + SELLBY; say(s, `You have ${SELLBY} weeks to get down to half of the rooms in ${CITY[c].n}.`); }]); return o; } });
 EV.push({ t: 'The board meets', skip: 1, p: (h, s, x) => SEAT[s.board.seats[x.i].p], f: () => null,
   b: (h, s, x) => { const v = s.board.seats[x.i].v; return BRING[v].t(bringCost(s, v)); },
-  c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
+  c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) && s.board.seats[x.i].v !== 'cash' ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
 // ---------- which screens are open yet ----------
 Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, firms: s => OPEN.labs(s), stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
 Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', firms: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13; lots arrive on their own schedule.', rich: LOCK.you });

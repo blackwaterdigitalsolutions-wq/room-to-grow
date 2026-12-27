@@ -1,5 +1,5 @@
 // Room to Grow: the board. Once you are public, four directors meet every 13 weeks and vote. Rules only, no page access.
-// You and each director have one vote, and three of five win. Hold half the shares and you always win.
+// You and each director have one vote, and three of five win. Hold half the shares and you decide ordinary motions.
 // s.board = { seats: [{ p: person, v: view, t: trust 0 to 100, k: 1 once you know their view, d: week of the last dinner }],
 //   ok: { ask: approved until this week }, no: { ask: may ask again from this week }, next: week of the next meeting, n: meetings, log: last result }
 const SEAT = [
@@ -12,9 +12,9 @@ const VIEW = { grow: 'Wants more hotels and dislikes payouts.', safe: 'Worries a
 const LEAN = {
   pay: { grow: 0, safe: -.5, cash: -1, crew: -1.5 }, out: { grow: -1, safe: -.5, cash: 2, crew: -1 }, sell: { grow: 1, safe: 0, cash: -2, crew: 0 }, buy: { grow: 2, safe: 0, cash: -.5, crew: 0 },
   ads: { grow: 2, safe: -1, cash: -.5, crew: .5 }, debt: { grow: -1, safe: 2, cash: .5, crew: 0 }, bonus: { grow: 0, safe: -1, cash: -1.5, crew: 2 } };
-const BASK = { pay: { n: 'Raise your salary', len: 13 }, out: { n: 'Pay money out', len: 13 }, sell: { n: 'Sell new shares', len: 13 }, buy: { n: 'Make big purchases', len: 52 } };
+const BASK = { sell: { n: 'Sell new shares', len: 13 }, buy: { n: 'Make big purchases', len: 52 } };
 const BIG = .15, holdsVote = s => !s.pub.on || s.pub.own >= .5, bigDeal = s => mcap(s) * BIG;
-const boardOk = (s, k) => holdsVote(s) || (s.board.ok[k] || 0) > s.week, buyOk = (s, price) => price <= bigDeal(s) || boardOk(s, 'buy');
+const boardOk = (s, k) => k !== 'pay' && k !== 'out' && (holdsVote(s) || (s.board.ok[k] || 0) > s.week), buyOk = (s, price) => price <= bigDeal(s) || boardOk(s, 'buy');
 const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them at the investment house, under Investors.`;
 // trust moves a director toward your side, whichever side that is
 function boardLean(s, x, k, side = 1) { let v = LEAN[k][x.v]; if (x.v === 'safe') { const l = ltv(s); if (k === 'sell' && l > .4) v = 1.5; if (k === 'buy') v = l > .5 ? -2 : .5; } return v + side * (x.t - 50) / 20 > 0; }
@@ -31,14 +31,14 @@ function dinner(s, i) { const x = s.board.seats[i], c = dinnerCost(s); if (!s.pu
 const BRING = {
   grow: { k: 'ads', x: s => mcap(s) * .01, t: x => `"People should know our name in towns we have never seen. I want ${usd(x)} for a national campaign."`, y: 'The campaign lifts the reputation of every hotel.', go: (s, x) => { pay(s, x); mine(s).forEach(h => { h.rep = Math.min(100, h.rep + 3); }); } },
   safe: { k: 'debt', x: s => Math.min(s.co.you.debt, s.co.you.cash * .3), t: x => `"I sleep badly when we owe this much. Put ${usd(x)} against the loan."`, y: 'The loan is smaller.', go: (s, x) => { s.co.you.cash -= x; s.co.you.debt -= x; } },
-  cash: { k: 'out', x: s => Math.min(divMax(s), mcap(s) * .02), t: x => `"The people I answer to live on this. Pay ${usd(x)} out to shareholders."`, y: '', go: (s, x) => { dividend(s, x); } },
+  cash: { k: 'out', x: s => Math.min(divMax(s), mcap(s) * .02), t: x => `"The people I answer to live on this. Pay ${usd(x)} out to shareholders."`, y: '', go: (s, x) => { payDividend(s, x); } },
   crew: { k: 'bonus', x: s => mine(s).reduce((a, h) => a + h.rooms, 0) * 150, t: x => `"The night shift kept us open all winter. Share ${usd(x)} with the staff."`, y: 'Your managers are happier, and guests notice.', go: (s, x) => { pay(s, x); mine(s).forEach(h => { h.rep = Math.min(100, h.rep + 1); if (h.gm) h.gm.mood = Math.min(100, h.gm.mood + 12); }); } } };
 const bringCost = (s, v) => Math.floor(BRING[v].x(s) / 1e3) * 1e3, canBring = (s, v) => { const x = bringCost(s, v); return x >= 1e4 && x <= s.co.you.cash * .3 + 1; };
 function boardVote(s, i, yours) {
-  const b = s.board, x = b.seats[i], m = BRING[x.v], cost = bringCost(s, x.v), side = yours ? 1 : -1, for_ = b.seats.filter(q => q === x || boardLean(s, q, m.k, side)), yes = for_.length + (yours ? 1 : 0), won = holdsVote(s) ? yours : yes > 2;
+  const b = s.board, x = b.seats[i], m = BRING[x.v], cost = bringCost(s, x.v), side = yours ? 1 : -1, for_ = b.seats.filter(q => q === x || (m.k === 'out' ? cashLean(s, q, 'special', cost, side) : boardLean(s, q, m.k, side))), yes = for_.length + (yours ? 1 : 0), own = holdsVote(s) && m.k !== 'out', won = own ? yours : yes > 2;
   x.k = 1; x.t = clamp(x.t + (yours ? 10 : -8), 0, 100);
-  if (holdsVote(s) && !yours && yes > 2) for_.forEach(q => { if (q !== x) q.t = Math.max(0, q.t - 6); });
-  if (won) m.go(s, cost); boardLog(s, yes, holdsVote(s) && won !== yes > 2 ? 'Your shares decided it.' : won ? `It passed. ${m.y}`.trim() : 'It failed.');
+  if (own && !yours && yes > 2) for_.forEach(q => { if (q !== x) q.t = Math.max(0, q.t - 6); });
+  if (won) m.go(s, cost); boardLog(s, yes, own && won !== yes > 2 ? 'Your shares decided it.' : won ? `It passed. ${m.y}`.trim() : 'It failed.');
 }
 // investors have lost patience. Three votes of five replace you, so directors who trust you can save your job
 function boardOut(s) {
