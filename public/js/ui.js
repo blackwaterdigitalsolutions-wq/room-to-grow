@@ -338,7 +338,7 @@
     return `<h4>Stock options</h4><div class="lab"><span>Earned so far</span><b>${pc(v)}</b></div>${meter(v * 100)}${hint(`${v < 1 ? `Next part in ${wks(next)}. ` : ''}${up ? `Worth ${usd(optWorth(S, o))} to them today.${v < 1 ? ' They lose the rest if they leave.' : ''}` : 'Worth nothing until your share price passes what it was when you granted them.'}`)}`;
   };
   const wayOut = o => ({ sell: () => [`${o.n} for ${usd(o.x)}`, `Buyers pay less when you are short. The bank keeps ${usd(o.x - o.get)} for the loan, and you get ${usd(o.get)}.`, 'Sell'], shark: () => [`Borrow ${usd(o.x)}`, `Last Harbor Lending wants ${usd(o.owe)} back in a year, and 18% interest until then.`, 'Borrow'], hold: () => ['Ask the bank for time', `No loan payments for ${wks(bankOf(S).hold)}. The interest is added to what you owe, you cannot borrow, and your salary stops.`, 'Ask'], own: () => [`Put in ${usd(o.x)} of your own`, `You have ${usd(S.me.cash)}.`, 'Pay in'] })[o.k]();
-  const trouble = () => S.co.you.cash >= 0 && !S.hold ? '' : `<h3 class="first">${S.co.you.cash < 0 ? `You are ${usd(-S.co.you.cash)} overdrawn` : 'The bank is waiting'}</h3><p class="${S.hold ? '' : 'bad'}">${S.hold ? `Loan payments start again in ${wks(S.hold - S.week)}.` : `The bank takes over in ${wks(6 - S.late)} if the account stays empty.`}</p>${S.co.you.cash < 0 ? rescues(S).map(o => { const [l, d, b] = wayOut(o); return item(l, o.why ? o.why : d, btn(b, 'rescue', o.k, !!o.why)); }).join('') : ''}`;
+  const trouble = () => S.co.you.cash >= 0 && !S.hold ? '' : `<h3 class="first">${S.co.you.cash < 0 ? `You are ${usd(-S.co.you.cash)} overdrawn` : 'The bank is waiting'}</h3><p class="${S.hold ? '' : 'bad'}">${S.hold ? `Loan payments start again in ${wks(S.hold - S.week)}.` : `The bank takes over ${6 - S.late > 0 ? 'in ' + wks(6 - S.late) : 'now'} if the account stays empty.`}</p>${S.co.you.cash < 0 ? rescues(S).map(o => { const [l, d, b] = wayOut(o); return item(l, o.why ? o.why : d, btn(b, 'rescue', o.k, !!o.why)); }).join('') : ''}`;
   function pMoney() {
     if (bookOn === 'annual') return ['Annual reports', `<button class="back" data-a="annualback">${annualFrom === 'museum' ? 'Company museum' : 'Money'}</button>${TAB.museum.reports()}`];
     if (bookOn) return pBooks();
@@ -379,7 +379,7 @@
   const destPic = k => `<img src="img/dest-${k}${isNight() ? '-night' : ''}.webp" alt="" width="64" height="44">`;
   const needs = () => {
     const a = [], add = (t, d, k, act, v, pic = '') => a.push({ t, d, k, act, v, pic }), c = S.co.you;
-    if (c.cash < 0) add('The account is empty', S.hold ? 'The bank is waiting.' : `The bank takes over in ${wks(Math.max(0, 6 - S.late))}.`, 'money', 'go', 'money');
+    if (c.cash < 0) add('The account is empty', S.hold ? 'The bank is waiting.' : `The bank takes over ${6 - S.late > 0 ? 'in ' + wks(6 - S.late) : 'now'}.`, 'money', 'go', 'money');
     if (S.talk) { const h = S.hotels.find(x => x.id === S.talk.id); if (h) add(`${sellerOf(S, h).name} is waiting`, `You are in talks for ${h.name}.`, 'hotel', 'sel', h.id, thumb(h)); }
     for (const h of mine(S)) {
       if (h.flaw && h.flaw.known && !h.work) add(`${h.name} needs a repair`, `${FLAW[h.flaw.k].n}. It gets worse until you fix it.`, 'run', 'visit', h.id + ',run', thumb(h));
