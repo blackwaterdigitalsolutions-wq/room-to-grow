@@ -3,6 +3,8 @@
 const OWN = { you: '#cf3f2b', mer: '#23568c', cro: '#6a4596', pik: '#2f7340', mar: '#3b3b46', ind: '#7d6234' };
 const WALL = [['#f7ead2', '#dcc6a2'], ['#efc09f', '#d19b78'], ['#bfe0d8', '#92bdb5'], ['#f5d489', '#d8b15f'], ['#e39a86', '#c27562'], ['#cddcec', '#a3b8ce'], ['#f4f1ea', '#d2cbbd']];
 const LIT = 'var(--lit)', DARK = 'var(--pane)';
+// Names are plain text in saves. Escape them when used inside HTML/SVG attributes.
+const aAttr = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
 const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`;
 const slotX = h => h.d % 3 * 520 + 18 + h.slot * 99;
@@ -139,7 +141,7 @@ function hotelArt(h, sel, snow) {
   if (h.ask) s += R(x + 12, 463, 5, 53, '#5b3a24') + R(x + 77, 463, 5, 53, '#5b3a24') + R(x + 8, 466, 78, 5, '#5b3a24') + R(x + 16, 475, 62, 27, '#fff') + R(x + 18, 477, 58, 23, '#c93a26') + `<text x="${x + 47}" y="493.5" text-anchor="middle" font-size="12.500" font-weight="800" fill="#fff">FOR SALE</text>`;
   if (sel) s += `<path d="M${x + 36} ${b.top - 26}h20l-10 14z" fill="#fff" stroke="#0f5a66" stroke-width="1.500" class="bob"/><rect x="${x - 4.5}" y="513.500" width="101" height="${ph + 7}" rx="10" fill="none" stroke="#ffd34d" stroke-width="3.500"/>`;
   const t = Math.min(b.top, 380) - 20;
-  return `<g role="button" tabindex="0" data-a="sel" data-v="${h.id}" aria-label="${h.name}, ${CO[h.o]}, ${Math.round(h.occ * 100)}% full">${R(x - 2, t, 98, 560 - t, 'transparent')}${s}</g>`;
+  return `<g role="button" tabindex="0" data-a="sel" data-v="${h.id}" aria-label="${aAttr(h.name)}, ${CO[h.o]}, ${Math.round(h.occ * 100)}% full">${R(x - 2, t, 98, 560 - t, 'transparent')}${s}</g>`;
 }
 // ---------- people and traffic. Feet or wheels at 0,0, facing right ----------
 const SKN = ['#f2cda8', '#8d5b3c', '#d79f74', '#5d3a26', '#e8b98f', '#a86f48'], HRN = ['#2c221e', '#5b3a22', '#a5632f', '#b9b9b4', '#d9a54a'], FOLKC = ['#cf3f2b', '#23568c', '#e0a63d', '#2f7f86', '#8c5aa8', '#e39a86'];
@@ -363,7 +365,7 @@ function inside(h, s) {
     else g += R(x + 10, yy + 6, w - 20, 14, '#fff', 'opacity=".25"') + P(aBox([[x + 24, yy + 34, w - 64, 5], [x + 28, yy + 39, 3, 13], [x + w - 48, yy + 39, 3, 13]]), '#fff') + aCirc(x + 30, yy + 30, 4.5, SKN[2]) + R(x + 36, yy + 28, w - 88, 6, '#8fc0b0', 'rx="3"') + man(x + w * .45, yy + 52, 1, .98, 2) + P(aBox([0, 1, 2].map(j => [x + w - 32 + j * 8, yy + 40 - j * 3, 4.5, 12 + j * 3])), '#f4e6c8') + `<g class="a-lamp">${aLine(aDots([0, 1, 2].map(j => [x + w - 30 + j * 8, yy + 37 - j * 3])), '#ffb547', 4.5)}</g><g class="a-steam">${aLine(`M${x + 60} ${yy + 22}q-3-4 0-7t0-7M${x + 72} ${yy + 22}q-3-4 0-7t0-7`, '#fff', 1.8)}</g>`;
     g += R(x - 1, yy, 2, 52, frame) + (i ? R(x0, yy - 2, 360, 2, frame) : '') + gold(x + w - 10, yy + 10, k); });
   g += P(aBox([[x0 - 6, y0, 6, fl * rh + 66], [x0 + 360, y0, 6, fl * rh + 66]]), frame);
-  return `<svg class="inside" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inside ${h.name}: ${Math.round(h.occ * 100)} percent full"><defs><linearGradient id="in1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient><pattern id="${id}" width="${L0.tile[0]}" height="${L0.tile[1]}" patternUnits="userSpaceOnUse">${L0.tile[2]}</pattern></defs>${g}</svg>`;
+  return `<svg class="inside" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inside ${aAttr(h.name)}: ${Math.round(h.occ * 100)} percent full"><defs><linearGradient id="in1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient><pattern id="${id}" width="${L0.tile[0]}" height="${L0.tile[1]}" patternUnits="userSpaceOnUse">${L0.tile[2]}</pattern></defs>${g}</svg>`;
 }
 // festivals and roadworks on the street
 const bunting = d => { const x = d * 520, pt = (k, u) => [x + 10 + k * 168 + 168 * u, 396 + 72 * u * (1 - u)]; return `<g>${aLine([0, 1, 2].map(k => `M${x + 10 + k * 168} 396q84 36 168 0`).join(''), '#fff', 2)}${['#cf3f2b', '#ffd34d', '#2f7f86', '#fff'].map((c, n) => P(aSpan(27, i => i).filter(i => i % 4 === n).map(i => { const [a, b] = pt(i / 9 | 0, (i % 9 + .5) / 9); return `M${aNum(a - 7)} ${aNum(b)}h14l-7 15z`; }).join(''), c)).join('')}</g>`; };
@@ -379,11 +381,11 @@ const thumb = h => { const x = slotX(h), b = h.work && h.work.k === 'build' ? aB
 // what guests will see from the road: your portrait next to your sign. The setup screen redraws it as you choose
 function signArt(f, name) {
   const [c] = TINT[f.c], w = 262, size = Math.min(30, (w - 78) / Math.max(1, name.length) / .56);
-  return `<svg class="pic" viewBox="0 0 390 120" role="img" aria-label="Your sign: ${name}"><rect width="390" height="120" fill="var(--s1)"/>${R(0, 104, 390, 16, 'var(--walk)') + R(0, 104, 390, 2, 'var(--kerb)') + R(146, 78, 6, 28, '#4b5a5e') + R(336, 78, 6, 28, '#4b5a5e') + R(112, 24, w, 56, '#fff', 'rx="12"') + R(115, 27, w - 6, 50, c, 'rx="9.500"') + aCirc(143, 52, 17, '#ffd34d')}${P(LOGO[f.logo], TINT[f.c][1], 'transform="translate(143 52) scale(2.500)"')}<text x="170" y="${aNum(52 + size * .35)}" font-size="${aNum(size)}" font-weight="800" fill="#fff">${name}</text>${youFace(f, 92).replace('<svg', '<svg x="10" y="14"')}</svg>`;
+  return `<svg class="pic" viewBox="0 0 390 120" role="img" aria-label="Your sign: ${aAttr(name)}"><rect width="390" height="120" fill="var(--s1)"/>${R(0, 104, 390, 16, 'var(--walk)') + R(0, 104, 390, 2, 'var(--kerb)') + R(146, 78, 6, 28, '#4b5a5e') + R(336, 78, 6, 28, '#4b5a5e') + R(112, 24, w, 56, '#fff', 'rx="12"') + R(115, 27, w - 6, 50, c, 'rx="9.500"') + aCirc(143, 52, 17, '#ffd34d')}${P(LOGO[f.logo], TINT[f.c][1], 'transform="translate(143 52) scale(2.500)"')}<text x="170" y="${aNum(52 + size * .35)}" font-size="${aNum(size)}" font-weight="800" fill="#fff">${name}</text>${youFace(f, 92).replace('<svg', '<svg x="10" y="14"')}</svg>`;
 }
 // the picture in the paper: one hotel with the rest of its street around it, or whatever the story is about
 function paperPic(s, x) {
-  const back = (l, w) => R(l, 0, w, 620, 'var(--s2)'), wrap = (l, t, w, body, label) => `<svg viewBox="${aNum(l)} ${aNum(t)} ${aNum(w)} ${aNum(w * .5)}" role="img" aria-label="${label}">${body}</svg>`;
+  const back = (l, w) => R(l, 0, w, 620, 'var(--s2)'), wrap = (l, t, w, body, label) => `<svg viewBox="${aNum(l)} ${aNum(t)} ${aNum(w)} ${aNum(w * .5)}" role="img" aria-label="${aAttr(label)}">${body}</svg>`;
   if (x.pic === 'hoop') return [wrap(-20, -6, 120, aArena(), 'The arena'), 'The arena'];
   if (x.pic === 'foot') return [wrap(-20, -4, 120, aPitch(), 'The stadium'), 'The stadium'];
   if (x.pic === 'gulls') return [wrap(-20, -4, 120, aStadium(), 'The ballpark'), 'The ballpark'];

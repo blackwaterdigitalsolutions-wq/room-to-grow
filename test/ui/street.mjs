@@ -46,7 +46,19 @@ let hit = 0; for (const h of [...inn].reverse()) { await p.evaluate(id => docume
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false); await p.close();
 }
 if (!PART.startsWith('phone')) {
-{ const p = await page(360, '', { reducedMotion: 'reduce' }); await p.waitForTimeout(1500); assert.equal(await p.locator('#city #bld').count(), 1, 'reduced motion keeps the drawn street'); assert.ok(!p.got.some(u => u.includes('street3d')), 'and does not download the 3D one'); await p.close(); }
+{ const p = await page(360, '', { reducedMotion: 'reduce' }); await p.waitForTimeout(1500); assert.equal(await p.locator('#city #bld').count(), 1, 'reduced motion keeps the drawn street'); assert.ok(!p.got.some(u => u.includes('street3d')), 'and does not download the 3D one');
+  // A stored hotel name with quotes remains text, never a new SVG or HTML attribute.
+  const tag = id => p.locator(`#city [data-a=sel][data-v="${id}"]`);
+  assert.ok((await tag(other.id).getAttribute('aria-label')).startsWith(other.name + ','));
+  const name = 'A" data-save-probe="yes';
+  await p.evaluate(([id,n])=>{const s=JSON.parse(localStorage.getItem('roomtogrow1'));s.hotels.find(h=>h.id===id).name=n;localStorage.setItem('roomtogrow1',JSON.stringify(s));},[mine.id,name]);
+  await p.reload(); await p.click('[data-a=play]'); await p.waitForSelector('#city #bld');
+  assert.ok((await tag(mine.id).getAttribute('aria-label')).startsWith(name + ','));
+  assert.equal(await p.locator('[data-save-probe]').count(),0);
+  await tag(mine.id).evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true})));
+  assert.equal(await p.locator('#head').innerText(),name);
+  await p.click('[data-a=sub][data-v=fix]'); assert.equal(await p.locator('#name').inputValue(),name);
+  assert.equal(await p.locator('[data-save-probe]').count(),0); await p.close(); }
 { const p = await page(360, 'on', { reducedMotion: 'reduce', colorScheme: 'dark' }); await p.waitForSelector('#city.three .tag', { timeout: 60000 }); await pick(p, '#pickcity', '13'); await p.waitForFunction(() => document.querySelector('.street3 .tag[data-a=lot]') && !document.querySelector('.street3').info().left, null, { timeout: 60000 }); await p.waitForTimeout(1500); const see = () => p.locator('#city').screenshot(), a = await see(); await p.waitForTimeout(1200); assert.ok(a.equals(await see()), '3D turned on by hand with reduced motion stands still'); await p.close(); }
 { const p = await page(360, 'on'); await p.waitForSelector('#city.three .tag', { timeout: 60000 }); await p.route('**/city-*.js', r => r.abort()); await pick(p, '#pickcity', '6'); await p.waitForSelector('#city #bld'); assert.equal(await p.locator('#city.three').count(), 0, 'one city that cannot load falls back to the drawn street'); await p.unroute('**/city-*.js'); await pick(p, '#pickcity', '0'); await p.waitForSelector('#city.three'); await p.close(); }
 { const p = await page(360, ''); await p.route('**/street3d.js', r => r.abort()); await p.reload(); await p.click('[data-a=play]'); await p.waitForTimeout(1500); assert.equal(await p.locator('#city #bld').count(), 1, 'drawn street when 3D cannot load'); await p.close(); }

@@ -21,3 +21,24 @@ test('local save cleaning preserves the established founder-name normalization a
   s.founder.co='Fox and Co'; const raw=JSON.stringify(s);
   assert.deepEqual(load(raw),G.migrate(JSON.parse(raw)));
 });
+
+test('local and imported plain quoted hotel names survive, but markup still does not',()=>{
+  const s=ready({week:290,hotels:25}), h=s.hotels[0];
+  const cleanSave=new Function(helper+'return cleanSave;')();
+  h.name='A "quoted" name';
+  const raw=JSON.stringify(s);
+  assert.equal(load(raw).hotels[0].name,h.name);
+  assert.equal(cleanSave(s).hotels[0].name,h.name);
+  assert.deepEqual(load(raw),G.migrate(JSON.parse(raw)));
+  h.name='<img src=x onerror="alert(1)">Motel';
+  assert.doesNotMatch(load(JSON.stringify(s)).hotels[0].name,/[<>&"]/);
+  assert.doesNotMatch(cleanSave(s).hotels[0].name,/[<>&"]/);
+});
+test('the hotel-name attribute encoder keeps quote-only strings inside a single attribute',()=>{
+  const art=readFileSync(new URL('../public/js/art.js',import.meta.url),'utf8');
+  const line=art.split('\n').find(l=>l.startsWith('const aAttr = '));
+  const encode=new Function(line+'return aAttr;')();
+  assert.equal(encode('A "quoted" name'),'A &#34;quoted&#34; name');
+  assert.equal(encode('A" data-save-probe="yes'),'A&#34; data-save-probe=&#34;yes');
+  assert.equal(encode("<>&\"'"),'&#60;&#62;&#38;&#34;&#39;');
+});
