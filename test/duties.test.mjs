@@ -18,8 +18,8 @@ test('it comes to you when the job is yours, the seat is empty, or it costs more
   const held = f => { const s = firm('coo'); call(s, 'Burst pipe', G.mine(s)[0]); f(s); const was = copy(s); assert.equal(G.execTakes(s), false); assert.deepEqual(copy(s), was); };
   held(s => { s.hq.exec.coo.on.calls = 0; }); held(s => { s.hq.exec.coo = null; }); held(s => { s.hq.exec.coo.lim = 0; s.hq.exec.coo.used = { w: s.week, x: 25e4 }; }); held(s => { s.co.you.cash = 5e4; });
 });
-test('the big calls always come to you', () => {
-  for (const t of ['An offer for your hotel', 'Voss makes an offer', 'Crowley wants a quiet word', 'Housekeeping wants a raise', 'City hall wants to know', 'The board meets', 'A storm is coming', 'An offer for everything', 'Someone wants your best executive', 'The winter gala', 'Magazine cover', 'Your bonds are due', 'The account is empty']) { assert.ok(G.EV.some(e => e.t === t), t); assert.equal(G.CALLS[t], undefined, t); }
+test('your family, your standing and a fight for the company always come to you', () => {
+  for (const t of ['An offer for everything', 'The board meets', 'What is it all for?', 'The winter gala', 'A letter from Uncle Walt', 'The account is empty', 'Somebody is buying your shares', 'The vote on your company']) { assert.ok(G.EV.some(e => e.t === t), t); assert.equal(G.CALLS[t], undefined, t); }
 });
 test('the people officer keeps leads and department heads when a rival calls', () => {
   const s = firm('chro'), h = G.mine(s)[0]; h.crew = { desk: { r: 'desk', name: 'Ann Lee', face: 1, k: 6, pay: 300, mood: 60, since: 1, weeks: 20 } }; call(s, 'Someone wants to hire your people', h, { r: 'desk', o: 'mer' }); assert.ok(G.execTakes(s)); assert.ok(h.crew.desk.pay > 300);

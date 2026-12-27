@@ -8,7 +8,7 @@ Object.assign(EXEC, {
     buy: ['Buying hotels', 'Finds ones that pay for themselves, has them inspected, and borrows half at most.'],
     build: ['Building hotels', 'New hotels on empty lots, and an office in the next city once you have outgrown the last one.'],
     sell: ['Selling hotels', 'Lets the weakest go, and answers when somebody wants one of yours.'],
-    grow: ['Upgrades and wings', 'Where the extra guests would pay the builders back within about seven years.'],
+    grow: ['Upgrades and wings', 'Where the extra guests would pay the builders back within about six years.'],
     lets: ['Offices and rental buildings', 'Buys buildings that pay rent, sets the rents, and finds head office its next home.'],
     mark: ['Homes, landmarks and neighbors', 'Homes on the top floors, the old landmarks, and the shops next door.'] } },
   cio: { n: 'Chief investment officer', s: 'CIO', r: 'cap', own: 2, d: 'Puts spare company money to work.', jobs: {
@@ -81,7 +81,7 @@ function bring(s, x, k, ...a) {
   if (size > soloMax(s, x)) return file(s, x, k, a) && 'asked'; if (c > execLeft(s, x)) return false;
   const t = DECIDE[k].did(s, x, ...a); if (!DECIDE[k].go(s, x, ...a)) return false; if (c > 0) spend(s, x, c); note_(s, x, t, DECIDE[k].in ? 0 : size); if (s.hq.asks[x.r] && !okOf(s, x, s.hq.asks[x.r].k, s.hq.asks[x.r].a)) delete s.hq.asks[x.r]; return true;
 }
-const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) ? { r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in, wk: DECIDE[q.k].wk ? DECIDE[q.k].wk(s, x, ...q.a) : 0 } : null; };
+const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) && sizeOf(s, x, q.k, q.a) > soloMax(s, x) ? { /* under the line it is theirs again, and they get to it by themselves */ r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in, wk: DECIDE[q.k].wk ? DECIDE[q.k].wk(s, x, ...q.a) : 0 } : null; };
 const asksNow = s => s.hq ? Object.keys(EXEC).map(r => askOf(s, r)).filter(Boolean) : [];
 // what you say yes to yourself does not use up their year
 function sayYes(s, r) {
@@ -91,7 +91,7 @@ function sayYes(s, r) {
 function sayNo(s, r) { const q = s.hq.asks[r]; if (!q) return false; s.hq.nope[q.k] = s.week + NOKIND; s.hq.nope[moveKey(q.k, q.a)] = s.week + NOFOR; delete s.hq.asks[r]; return true; }
 function asksWeek(s) {
   const q = s.hq; for (const k in q.nope) if (q.nope[k] <= s.week) delete q.nope[k];
-  for (const r in q.asks) { const x = q.exec[r], a = q.asks[r]; if (!x || !x.on[jobOf(x, a.k)] || s.week - a.w >= ASKFOR || !okOf(s, x, a.k, a.a) || sizeOf(s, x, a.k, a.a) <= soloMax(s, x) && cashOf(s, x, a.k, a.a) > execLeft(s, x)) delete q.asks[r]; }
+  for (const r in q.asks) { const x = q.exec[r], a = q.asks[r]; if (!x || !x.on[jobOf(x, a.k)] || s.week - a.w >= ASKFOR || !okOf(s, x, a.k, a.a) || sizeOf(s, x, a.k, a.a) <= soloMax(s, x)) delete q.asks[r]; }
 }
 // ---------- property ----------
 const siteBusy = s => mine(s).filter(h => h.work && h.work.k !== 'refresh').length >= Math.max(1, Math.ceil(mine(s).length / 4)); // never most of the company at once
@@ -113,10 +113,10 @@ DO.cre = {
     if (a && (tight || a.y < .025 && s.econ.k !== 3 && a.h.cond > 55)) bring(s, x, 'sell', a.h.id);
   },
   grow(s, x) {
-    const h = turnOf(s, half(s)); if (s.week % 2 || !calm_(s) || !canWork(h) || h.cond < 55 || siteBusy(s)) return; const cash = idle(s) * .4, o = [];
+    const h = turnOf(s, s.week >> 2); if (s.week % 4 || !calm_(s) || !canWork(h) || h.cond < 55 || siteBusy(s)) return; const cash = idle(s) * .4, o = [];
     if (fits(h, 'upgrade') && workCost(s, h, 'upgrade') <= cash) { const p = upgradePlan(s, h); if (p && p.gain > 0) o.push(['upgrade', undefined, p.gain * 52 / (workBill(s, h, 'upgrade') + p.cost)]); }
     if (h.occ > .72) for (const a of [40, 20]) if (fits(h, 'wing', a) && workCost(s, h, 'wing', a) <= cash) { const g = workGain(s, h, 'wing', a); if (g > 0) o.push(['wing', a, g * 52 / workBill(s, h, 'wing', a)]); break; }
-    const b = o.sort((p, q) => q[2] - p[2])[0]; if (b && b[2] >= .14) bring(s, x, 'work', h.id, b[0], b[1]);
+    const b = o.sort((p, q) => q[2] - p[2])[0]; if (b && b[2] >= .16) bring(s, x, 'work', h.id, b[0], b[1]);
   },
   lets(s, x) {
     const f = s.fund, q = s.hq, e = econ(s), good = (used, all) => used < all * .6 || e < .95 ? 0 : used === all && e > 1.03 ? 2 : 1; if (s.week % 4 !== 2) return;
@@ -141,8 +141,8 @@ DO.cio = {
     if (s.week % 4 !== 1) return; const f = s.fund, at = y => { const [lo, hi] = yearRange(s, y); return hi > lo ? (priceOf(s, y) - lo) / (hi - lo) : .5; };
     for (const y of Object.keys(f.port)) if (STOCK[y] && !runs_(s, y) && f.port[y].n * priceOf(s, y) > f.port[y].cost * 1.6 && at(y) > .9) { const v = f.port[y].n * priceOf(s, y), p = v - f.port[y].cost; if (v > soloMax(s, x) || !fundTrade(s, y, -v - 1)) continue; note_(s, x, `sold our shares in ${STOCK[y].n}, ${usd(p)} up`); return; }
     const c = idle(s), have = fundStock(s), most = worth(s) * HOLDMOST; if (!calm_(s) || c < 1e6 || have > most) return;
-    const y = Object.keys(STOCK).filter(y => STOCK[y].v < .045 && STOCK[y].g + STOCK[y].d > .065 && (!canOwn(y) || stakeOf(s, y) < ONEMOST)).sort((a, b) => at(a) - at(b))[0]; if (!y) return;
-    const d = Math.floor(Math.min(c * .1, most - have, soloMax(s, x), execLeft(s, x), canOwn(y) ? capOf(s, y) * (ONEMOST + .005 - stakeOf(s, y)) : Infinity) / 1e4) * 1e4; if (d >= 1e4 && may(s, x, d) && fundTrade(s, y, d)) { spend(s, x, d); note_(s, x, `bought shares in ${STOCK[y].n}`, d); }
+    const y = Object.keys(STOCK).filter(y => STOCK[y].v < .045 && STOCK[y].g + STOCK[y].d > .065 && (!canOwn(y) || stakeOf(s, y) < ONEMOST) && (f.port[y] ? f.port[y].n * priceOf(s, y) : 0) < most / 3).sort((a, b) => at(a) - at(b))[0]; if (!y) return;
+    const d = Math.floor(Math.min(c * .1, most - have, most / 3, soloMax(s, x), execLeft(s, x), canOwn(y) ? capOf(s, y) * (ONEMOST + .005 - stakeOf(s, y)) : Infinity) / 1e4) * 1e4; if (d >= 1e4 && may(s, x, d) && fundTrade(s, y, d)) { spend(s, x, d); note_(s, x, `bought shares in ${STOCK[y].n}`, d); }
   },
   debts(s, x) {
     if (s.week % 4 !== 3 || !s.bond) return; for (const o of Object.keys(s.bond.held)) { if (s.co[o].gone) continue; const r = rivOf(s, o); if (r.def) { const h = mine(s, o).filter(h => !swapWhy(s, o, h)).sort((a, b) => noi(b) / value(b) - noi(a) / value(a))[0]; if (h && bring(s, x, 'swap', o, h.id)) return; } else if (rivGrade(s, o) > 4 && s.bond.held[o].f * r.px <= soloMax(s, x) && sellDebt(s, o)) { note_(s, x, `sold the ${CO[o]} debt before it got worse`); return; } }

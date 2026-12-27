@@ -42,8 +42,8 @@ const MORE = {
   family: 'FAMAT,FAMMAX,HANDED,GIFT,HABIT,famX,famOpen,habitOf,famHotels,famBoss,famKeeps,famTrim,passOn,heirStart,famStart,founderOf,rateOf,workCost',
   estate: 'ESTATE_LAND,ESTATE_FAME_MAX,ESTATE_NAME_LEN,ESTATE_ORDER,ESTATE_ROOMS,estateOn,estateRoom,estateLv,estateDoneLv,estateCost,estateNextLv,estateCap,estateCars,estateCraft,estateArt,estateShown,estateOwned,estateGain,estateUpkeep,estateWorth,estateFame,estateBuyWhy,meUpkeep,buyEstate,setEstateName,estateBuildWhy,buildEstateRoom,estateWeek,estatePaid,estateView,estateStart',
   tax: 'TAX_RATE,TAX_CFO_MAX,TAX_ALLOW,TAX_LOSS_MAX,TAX_PAID_MAX,TAX_LAST_MAX,TAX_SKIP_MAX,taxRawBase,taxStart,taxCfoCut,taxSkill,taxJob,taxRate,taxBase,taxEstimate,taxWeek,taxPosition',
-  chiefs: 'BIGS,BIGDEF,ASKFOR,NOFOR,DECIDE,LIMSHOW,soloMax,setBig,idle,file,bring,askOf,asksNow,sayYes,sayNo,asksWeek,moveKey,jobOf,sizeOf,cashOf,okOf,destFix,destBoss,chiefsStart,dealAt,takeAt,siteBusy',
-  handover: 'MOREDUTY,ADVISE,adviceNow,pickBy,callTry',
+  chiefs: 'BIGS,BIGDEF,ASKFOR,NOFOR,DECIDE,LIMSHOW,soloMax,setBig,idle,file,bring,askOf,asksNow,sayYes,sayNo,asksWeek,moveKey,jobOf,sizeOf,cashOf,okOf,destFix,destBoss,chiefsStart,dealAt,takeAt,siteBusy,fundStock,spare',
+  handover: 'MOREDUTY,ADVISE,adviceNow,runsIt,bondBy,pickBy,callTry',
   bigco: 'BIGCO,BIGCALL,BIGFROM,BIGGAP,BIGAGAIN,BIGEV,BIGAT,BILLION,isBig,troubleList,troubleGap,bigWeek,bigStart,pageRival,pageDone,lawMany,cooFix,listOf',
   news: 'NEWSLINES,newsRank,badgeLine,weekNews,weekSays_,FEEDMAX,say',
 };

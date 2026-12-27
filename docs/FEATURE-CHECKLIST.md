@@ -33,7 +33,7 @@ Status is for the full game build in issue #19, read from the code:
 | Genre feature | Inn Charge version | Status | What is missing |
 |---|---|---|---|
 | Offices with departments | Three offices to rent or buy, spare floors to rent out, eight departments | Have | |
-| Executives (COO, CFO, CTO, CMO) | Five executives who take over the hands-on work you choose, everyday calls included. Buying, building, politics, money moves and people at the top stay with you | Have | |
+| Executives (COO, CFO, CTO, CMO) | Eight executives, who between them can do every company task. They decide alone up to a line you set, and bring you anything bigger with advice. Who they are, what they may spend, the board, going public and your own life stay with you | Have | |
 | Stock options for executives | Three sizes of grant once public. They vest over four years, and your share shrinks as they are used | Have | |
 | Board meetings, executive pay | Four directors meet each quarter. Under half the shares, they vote on your raise, payouts, new shares and big purchases. You can call a meeting and set its agenda | Have | |
 | Dividends | Payouts to yourself and shareholders | Have | |

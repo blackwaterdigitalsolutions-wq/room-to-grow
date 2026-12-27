@@ -15,10 +15,8 @@ TABS.chiefs = U => {
       return `${sec('money', 'On your desk', a.length ? `${a.length} to decide` : 'Clear')}${a.length ? `<div class="memos">${a.map(sheet).join('')}</div>` : `<p class="soft">Nothing waits for a yes.</p>`}
         <h4>They decide alone up to</h4><div class="seg lims six" role="group" aria-label="The most they may decide without you">${BIGS.map((n, i) => `<button data-a="bigline" data-v="${i}" aria-pressed="${n === s.hq.big}">${LIM.find(l => l.y === n).n}</button>`).join('')}</div>${hint(`Anything bigger comes here first, and never happens without you. ${line(s)}`)}`;
     },
-    // the row in the list of what needs you
-    rows: () => asksNow(U.S).map(a => [a.n, `${a.x.name}, your ${EXEC[a.r].s}, needs a yes.`, a.x, a.in ? 0 : a.cash]),
     act: {
-      askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r); U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); U.toast(`${a.x.name} is on it.`); } },
+      askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r); U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); if (!s.fresh.length) U.toast(`${a.x.name} is on it.`); } },
       askno: r => { if (sayNo(U.S, r)) U.sfx.down(); },
       bigline: i => { if (setBig(U.S, +i)) U.sfx.tap(); } } };
 };
