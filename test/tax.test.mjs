@@ -188,4 +188,19 @@ test('a quarterly tax bill does not inflate the rescue loan or poison opsHistory
   assert.equal(withTax.x, withoutTax.x, 'rescue loan sized the same with or without the tax bill');
   assert.equal(withTax.owe, withoutTax.owe);
 });
+test('Quarter in review Cash earned equals the sum of its 13 weekly figures in a tax quarter (#424)', () => {
+  const s = ready({ seed: 3, week: 118, hotels: 12, cash: 2e6 });
+  let sum = 0;
+  G.step(s);
+  sum += s.led.net;
+  s.tax.free = 0;
+  s.ev = null;
+  while (s.week < 131) {
+    G.step(s);
+    s.ev = null;
+    sum += s.led.net;
+  }
+  assert.ok(s.tax.last > 0, 'expected a tax bill at quarter close');
+  assert.equal(s.report.net, sum, 'report.net must match sum of 13 weekly s.led.net values');
+});
 
