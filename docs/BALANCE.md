@@ -1187,3 +1187,7 @@ A buyback can keep the shares instead of canceling them. The price, the size, th
 - **Awards** are 0.1%, 0.25% or 0.5% of the company for 8, 14 or 20 points of mood, and the executive has to stay a year. Options use treasury stock before new shares, which leaves the owner with the same share either way.
 - **In the books** it is a minus line at cost. Net worth is the same with or without the line.
 - **Leaving it alone changes nothing.** `npm run balance -- 6 normal,starlite` prints the same table, to the byte, with and without the feature.
+
+## Negotiating at the table (#341)
+
+Repeating a rejected offer can still move the asking price closer to the seller's minimum, at the existing cost of patience. This is intentional: a player can hold firm, but risks the seller walking away. The purchase confirmation warns when an offer exceeds the displayed asking price on the chosen terms. No price, patience or financing values change.
