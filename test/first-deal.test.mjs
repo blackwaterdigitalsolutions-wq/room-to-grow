@@ -8,13 +8,13 @@ test('first-deal goal hint states the profit and value cap on the 12% down payme
   assert.match(hint, /profit and property value cover the loan/);
 });
 
-test('far-city goal hint explains coverage cap and best-earning selection', () => {
+test('far-city goal hint explains coverage cap and least-cash selection', () => {
   const s = G.newGame(1, 'normal', 'starlite', 2, 'story');
   s.done = [0, 1, 2, 3, 4, 5, 6];
   const f = G.farPick(s);
   if (f) {
     const hint = G.goalHint(s, 7);
-    assert.match(hint, /best-earning one that takes the least cash/);
+    assert.match(hint, /pick that takes the least cash, favouring hotels that earn well/);
     assert.match(hint, /profit and property value cover the loan|at least/);
   }
 });
