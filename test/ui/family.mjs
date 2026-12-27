@@ -150,6 +150,7 @@ const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][da
   await p.click('dialog [data-a=x]');
   assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week, (await slot(p, 3)).week], [200, 640, 200]);
   // a save code says which company it would replace
+  await p.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('no clipboard'); }; }); // so the code always lands in the box, whatever the browser allows
   await p.click('#body [data-a=savecode]');
   await p.waitForFunction(() => document.querySelector('#code').value.length > 99);
   await p.click('#body [data-a=loadcode]');
