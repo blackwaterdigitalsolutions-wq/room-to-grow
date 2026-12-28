@@ -1,7 +1,10 @@
-// The three big projects a grown company builds far from any city (#214), and what each looks like as it goes up. Looks only, no rules: it draws what it is told.
-// F: { dest: 'ski' | 'isle' | 'ship', st: stages finished, 0 to 3, busy: 1 while a stage is being built, pick: the choice made for each stage, 0 or 1, shut: 1 while it waits for repairs }
+// The destinations a grown company builds (#214, #463), and what each looks like as it goes up. The ski lodge, the island and the ship are here; the rest are in places-country.js, places-travel.js and places-resorts.js. Looks only, no rules: it draws what it is told.
+// F: { dest: which one, night: 1 after dark, st: stages finished, 0 to 3, busy: 1 while a stage is being built, pick: the choice made for each stage, 0 or 1, shut: 1 while it waits for repairs }
 import { T, Kit, random, mix, ease, dress } from './tools.js';
 import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, shine, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
+import { COUNTRY } from './places-country.js';
+import { TRAVEL } from './places-travel.js';
+import { RESORTS } from './places-resorts.js';
 
 
 // ---------- the ski lodge ----------
@@ -174,11 +177,11 @@ function ship(k, F, name) {
   if (!F.shut) for (let i = 0; i < 16; i++) person(k, -42 + r() * 84, Y, 18.6 + r() * 4, r() * 6, i % 2 ? '#ef7f3a' : GOLD);
 }
 
-// HIGH: how far up the picture the top of it reaches
 // ---------- one picture ----------
-const DRAW = { ski, isle, ship }, HIGH = { ski: 65, isle: 40, ship: 48 };
-export const PLACES = Object.keys(DRAW);
+const ALL = { ski: { draw: ski, high: 65 }, isle: { draw: isle, high: 40 }, ship: { draw: ship, high: 48 }, ...COUNTRY, ...TRAVEL, ...RESORTS };
+export const PLACES = Object.keys(ALL);
 export function place(v, F) {
-  const key = DRAW[F.dest] ? F.dest : 'ski', st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); DRAW[key](k, { dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0 }, 'NAME'); shine(k);
-  const G = k.done(key); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, HIGH[key]], live: [] }; return G;
+  // k.more: meshes of its own, such as colored light at night
+  const key = ALL[F.dest] ? F.dest : 'ski', st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); ALL[key].draw(k, { night: v.night ? 1 : 0, dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0 }, 'NAME'); shine(k);
+  const G = k.done(key); for (const m of k.more || []) G.add(m); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, ALL[key].high], live: [] }; return G;
 }

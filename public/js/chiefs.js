@@ -16,7 +16,7 @@ Object.assign(EXEC, {
     debts: ['Bonds of rivals', 'Buys them cheap when they look safe, and takes hotels for them when they are not.'],
     firms: ['Buying companies', 'The ones that are not hotels, when what they earn and save you is worth the price.'],
     rivals: ['Rivals and their owners', 'Says when a rival is worth buying, and answers when their bosses and backers call.'] } },
-  cdo: { n: 'Chief destinations officer', s: 'destinations chief', r: 'far', own: 2, d: 'Builds and runs the mountain, the island and the ship.', jobs: {
+  cdo: { n: 'Chief destinations officer', s: 'destinations chief', r: 'far', own: 2, d: 'Builds and runs the places people travel to see.', jobs: {
     plan: ['Choosing and building', 'Picks the next one and the plan for each stage, once there is money to finish it.'],
     dest: ['Keeping them open', 'Sends a repair crew after bad luck, so it opens again soon.'],
     close: ['Selling them', 'When one stops earning its keep, or the company needs the money more.'] } } });
@@ -165,7 +165,7 @@ DO.cio = {
 // ---------- far places ----------
 DO.cdo = {
   plan(s, x) {
-    if (s.week % 4 !== 2 || !s.dest.on || !calm_(s) || s.hq.asks.cdo) return; const c = idle(s), at = destSite(s), k = at || DESTKEYS.filter(k => !destAt(s, k) && DEST[k].cost * 1.15 <= c * 1.5 && destFit(s, k) > DESTFIT[0] + DESTFIT[1] * .5).sort((a, b) => destYear(s, b, []) / DEST[b].cost - destYear(s, a, []) / DEST[a].cost)[0]; if (!k || at && destAt(s, k).w) return;
+    if (s.week % 4 !== 2 || !s.dest.on || !calm_(s) || s.hq.asks.cdo) return; const c = idle(s), at = destSites(s).find(k => !destAt(s, k).w), k = at || DESTKEYS.filter(k => !destAt(s, k) && ['', 'cash'].includes(destWhy(s, k)) && DEST[k].cost * 1.15 <= c * 1.5 && destFit(s, k) > DESTFIT[0] + DESTFIT[1] * .5).sort((a, b) => destYear(s, b, []) / DEST[b].cost - destYear(s, a, []) / DEST[a].cost)[0]; if (!k) return;
     const v = destView(s, k), o = v.stages[v.st].o.map((o, j) => [o.year - o.cost * .13, j]).sort((a, b) => b[0] - a[0])[0][1]; if (v.stages[v.st].o[o].cost <= c * .6) bring(s, x, 'dest', k, o);
   },
   dest: (s, x) => destFix(s, x),
