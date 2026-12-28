@@ -12,7 +12,8 @@ const TOWNHAS = 5, TOWNPACE = .07, TOWNROOM = 3; // the town never owns more tha
 const hasLots = c => Object.hasOwn(RENTLOTS, c), lotCity = b => Math.floor(b.d / 3), streetAt = (c, at) => c * 3 + (at === BIGLOT ? RENTLOTS[c][1] : +RENTLOTS[c][0][at]);
 // ---------- a third of the lots ----------
 // One rental for every two hotel lots makes a third of the whole. The rental lots and the big site add up to about the same number, so what stands on a hotel's lot leaves one of those empty for good
-const letCap = c => Math.floor((lotsOn(c * 3) + lotsOn(c * 3 + 1) + lotsOn(c * 3 + 2)) / 2);
+// Two cities have one site more than that. There the sites are the limit, so every site on the map can be used (#577)
+const letCap = c => Math.max(Math.floor((lotsOn(c * 3) + lotsOn(c * 3 + 1) + lotsOn(c * 3 + 2)) / 2), hasLots(c) ? RENTLOTS[c][0].length + 1 : 0);
 const townLets = s => s.plots ? s.plots.held : [], letsIn = (s, c) => [...allLets(s), ...hasLots(c) ? [...townLets(s), ...s.fund.list] : []].filter(b => lotCity(b) === c), letRoom = (s, c) => letCap(c) - letsIn(s, c).length;
 const onLot = (s, d, at) => s.fund && s.fund.own.concat(townLets(s), s.fund.list, letsOf(s).own).find(b => b.at === at && (at < HOTLOT ? lotCity(b) === Math.floor(d / 3) : b.d === d));
 // a city without rental lots on its map: once it has all the rentals it may have, nothing more is for sale there

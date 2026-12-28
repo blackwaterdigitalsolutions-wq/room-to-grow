@@ -59,7 +59,7 @@ function promoWorth(s, h, k, e) { // campaign as it would stand; compare the sam
       const q = conN(x), free = nights.get(x.id) || 0, n = free + q, rate = rt(s, x);
       // market() sets nights before calculating costs and percentage fees.
       const next = { ...x, nights: n, occ: full(x) ? n / full(x) : 0 };
-      const profit = free * roomRate(s, next, rate, free) + (q ? q * x.con.rate : 0) + n * perNight(s, next) - sum(costs(s, next, n));
+      const profit = free * roomRate(s, next, rate, free) + (q ? q * x.con.rate : 0) + n * perNight(s, next) + sigLocal(s, next) - sum(costs(s, next, n));
       const paid = (PROMO[k] ? x.id === h.id : true) && v ? promoBill(next, k, v.l) : 0;
       return [a[0] + n, a[1] + profit, a[2] + paid];
     }, [0, 0, 0]);
