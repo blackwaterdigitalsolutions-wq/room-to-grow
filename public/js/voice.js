@@ -25,20 +25,48 @@ const lastBill = (s, h) => h.bill && h.bill.w > 0 && h.bill.w === s.week - 1 ? h
 // Keep it separate from economic rules: no dice, no charges, and no changes to any hotel's bill.
 function weekForecast(s) {
   const planned = s.boost; s.boost = streetNow(s);
-  const rows = mine(s).map(h => {
-    const occ = forecast(s, h, h.rate), n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
+  const bySt = new Map(), baseOcc = new Map();
+  for (const h of s.hotels) {
+    if (shut(h)) continue;
+    let a = bySt.get(h.d); if (!a) { a = []; bySt.set(h.d, a); }
+    a.push(h);
+  }
+  const rows = [];
+  for (const h of mine(s)) {
+    let occ = 0;
+    if (!shut(h)) {
+      const hs = bySt.get(h.d);
+      if (!hs.pre) {
+        const dem = D[h.d].dem * (1 + s.week * .0006) * season(h.d, s.week) * s.boost[h.d] * econ(s) ** (D[h.d].eco || 1) * (s.pull ? s.pull[h.d] : 1) * empDem(s, h.d) * townDem(s, Math.floor(h.d / 3)) * hoodDem(s, h.d) * yoursDem(s, h.d);
+        const caps = hs.map(cap), w = hs.map(x => weight(s, x, rt(s, x)));
+        hs.pre = { hs, dem, caps, w, idx: -1 };
+        for (const [x, n] of alloc(s, h.d, 1, null, hs.pre)) {
+          const f = full(x); baseOcc.set(x.id, f ? (n + conN(x)) / f : 0);
+        }
+      }
+      if (h.surge && s.boost[h.d] > 1) {
+        hs.pre.idx = hs.indexOf(h);
+        occ = forecast(s, h, h.rate, hs.pre);
+        hs.pre.idx = -1;
+      } else {
+        occ = baseOcc.get(h.id) || 0;
+      }
+    }
+    const n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
     const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h);
-    return { id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost };
-  });
+    rows.push({ id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost });
+  }
   s.boost = planned; return rows;
 }
 function weekComparison(s, expected) {
-  const rows = expected.flatMap(p => {
-    const h = s.hotels.find(x => x.id === p.id), b = h && h.bill;
-    if (!b || b.w !== s.week) return [];
+  const byId = new Map(); for (const h of s.hotels) byId.set(h.id, h);
+  const rows = [];
+  for (const p of expected) {
+    const h = byId.get(p.id), b = h && h.bill;
+    if (!b || b.w !== s.week) continue;
     const a = b.at, rev = income(b), cost = outgo(b);
-    return [{ ...p, actual: { occ: a.occ, n: b.nights, rate: a.rate, ev: a.ev, rev, cost, profit: rev - cost } }];
-  });
+    rows.push({ ...p, actual: { occ: a.occ, n: b.nights, rate: a.rate, ev: a.ev, rev, cost, profit: rev - cost } });
+  }
   const total = (where, k) => rows.reduce((n, r) => n + (where ? r.actual[k] : r[k]), 0);
   return { w: s.week, forecast: total(false, 'profit'), actual: total(true, 'profit'), revenueChange: total(true, 'rev') - total(false, 'rev'), costChange: total(false, 'cost') - total(true, 'cost'), rows: rows.sort((a, b) => Math.abs(b.actual.profit - b.profit) - Math.abs(a.actual.profit - a.profit)) };
 }

@@ -46,3 +46,12 @@ test('recession reprices equities 20-40%, spares bonds and retains deterministic
   const restored=G.migrate(JSON.parse(JSON.stringify(s))); for(let i=0;i<10;i++){for(const g of [s,restored]){g.week++;g.econ.left--;G.marketWeek(g);}}
   assert.deepEqual(restored.mkt,s.mkt);assert.equal(restored.seed,s.seed);
 });
+test('listed stocks mean-revert toward TOWN so late-game prices stay reachable (#574)', () => {
+  const s = ready({ seed: 1234 });
+  for (let w = 1; w <= 3000; w++) { G.marketWeek(s); s.week++; }
+  const town = s.mkt.q.TOWN.f / G.STOCK.TOWN.p;
+  for (const y of Object.keys(G.STOCK).filter(G.marketStock)) {
+    const rel = s.mkt.q[y].f / (G.STOCK[y].p * town);
+    assert.ok(rel > 0.15 && rel < 8, `${y} drifted to ${rel.toFixed(2)}x TOWN`);
+  }
+});
