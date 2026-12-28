@@ -42,7 +42,7 @@ function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if 
 // shares in a rival count toward running it, together with your own. See raid.js
 function fundTrade(s, y, x) { // x is dollars, negative sells
   const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] && !(RSYM[y] && live(s, y) && (x < 0 || coMay(s, y))) || !(p > 0) || !Number.isFinite(x) || !x) return false;
-  if (x > 0) { x = Math.min(x, c.cash); if (x < 100 || !coAsk(s, y, x)) return false; const q = order(s, y, x); if (!q) return false; c.cash -= q.pay; book(s, 'prop', -q.pay); s.fund.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + q.pay }; return true; }
+  if (x > 0) { x = Math.min(x, c.cash); if (x < 100) return false; const q = order(s, y, x); if (!q || !coAsk(s, y, q.pay)) return false; c.cash -= q.pay; book(s, 'prop', -q.pay); s.fund.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + q.pay }; return true; }
   if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; const proceeds = n * p * (1 - FEE); c.cash += proceeds; book(s, 'prop', proceeds); realizedShares(s, proceeds, h.cost * (left * p < 1 ? 1 : n / h.n)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
 // ---------- the week ----------
