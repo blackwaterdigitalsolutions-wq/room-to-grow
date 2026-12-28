@@ -70,3 +70,13 @@ test('seed cohort resolves near 70/20/10 and IPO odds increase in later rounds',
   for(const [k,expected] of [['fail',.7],['sale',.2],['ipo',.1]])assert.ok(Math.abs(tally[0][k]/tally[0].n-expected)<.02);
   for(let i=1;i<6;i++)assert.ok(tally[i].ipo/tally[i].n>tally[i-1].ipo/tally[i-1].n);
 });
+test('startup ownership can pass 10% and caps at 50% per payer (#570)',()=>{
+  const s=setup();s.me.cash=1e9;const c=G.startupNew(s);
+  for(let r=0;r<4;r++){
+    if(r>0){s.week=c.next;c.round++;G.startupRound(s,c);}
+    for(let k=0;k<4;k++)G.startupInvest(s,c.id,'me',2);
+  }
+  const pct=c.me.n/c.total;
+  assert.ok(pct>.10,`expected stake > 10%, got ${pct}`);
+  assert.ok(pct<=.50,`expected stake <= 50%, got ${pct}`);
+});

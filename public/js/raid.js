@@ -30,7 +30,7 @@ const blockCost = (s, y, a, b) => capOf(s, y) * (climb(s, y, b) - climb(s, y, a)
 // how many shares x dollars buys, and what is really paid
 function order(s, y, x) {
   const p = priceOf(s, y), net = x * (1 - FEE); if (!(p > 0) || !(x > 0)) return null; if (!canOwn(y)) {
-    const n = portfolioStock(y,s) ? Math.min(net / p, Math.max(0, .25 - stakeOf(s, y)) * sharesOf(s, y)) : net / p;
+    const n = portfolioStock(y,s) ? Math.min(net / p, Math.max(0, 1 - stakeOf(s, y)) * sharesOf(s, y)) : net / p;
     return n > 1e-7 ? { n, pay: Math.min(x, n * p / (1 - FEE)), px: p } : null;
   }
   const a = stakeOf(s, y), top = stakeCap(s, y), sh = sharesOf(s, y); if (top - a < 1e-7) return null; const all = blockCost(s, y, a, top); let n;
@@ -122,8 +122,10 @@ const yearRange = (s, y) => { const h = s.mkt.q[y].h.slice(-52); return [Math.mi
 function holders(s, y) {
   if (startupPublic(s,y)) {const me=heldBy(s,y,'me'),co=heldBy(s,y,'co'),founders=Math.min(startupPublic(s,y).founders,1-me-co),rest=Math.max(0,1-me-co-founders);return [['me','You',me],['co','Your company',co],['boss','Founders',founders],['rest','Other shareholders',rest]].filter(x=>x[2]>.0005).sort((a,b)=>b[2]-a[2]);}
   if (portfolioStock(y,s)) {
-    const me = heldBy(s, y, 'me'), co = heldBy(s, y, 'co'), rest = Math.max(0, .54 - me - co);
-    return [['me', 'You', me], ['co', 'Your company', co], ['boss', 'Founding shareholders', .2], ...BACKERS.map(([n, x]) => ['fund', n, x]), ['rest', 'Everybody else', rest]].filter(x => x[2] > .0005).sort((p, q) => (p[0] === 'rest') - (q[0] === 'rest') || q[2] - p[2]);
+    const me = heldBy(s, y, 'me'), co = heldBy(s, y, 'co'), a = me + co;
+    const boss = Math.min(.2, Math.max(0, 1 - a)), left = Math.max(0, 1 - a - boss);
+    const fund = Math.min(BACKED, left), rest = Math.max(0, left - fund);
+    return [['me', 'You', me], ['co', 'Your company', co], ['boss', 'Founding shareholders', boss], ...BACKERS.map(([n, x]) => ['fund', n, fund * x / BACKED]), ['rest', 'Everybody else', rest]].filter(x => x[2] > .0005).sort((p, q) => (p[0] === 'rest') - (q[0] === 'rest') || q[2] - p[2]);
   }
   const me = heldBy(s, y, 'me'), co = heldBy(s, y, 'co'), a = me + co, t = raidOf(s, y), blk = t ? t.block : 0, boss = Math.min(bossOwn(y), Math.max(0, 1 - a - blk)), left = Math.max(0, 1 - a - blk - boss), fund = Math.min(BACKED, left), rest = Math.max(0, left - fund);
   return [['me', 'You', me], ['co', 'Your company', co], ['boss', bossOf(y).name, boss], ['blk', 'A friend of theirs', blk], ...BACKERS.map(([n, x]) => ['fund', n, fund * x / BACKED]), ['rest', 'Everybody else', rest]].filter(x => x[2] > .0005).sort((p, q) => (p[0] === 'rest') - (q[0] === 'rest') || q[2] - p[2]);
