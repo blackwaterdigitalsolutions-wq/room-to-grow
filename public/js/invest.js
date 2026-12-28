@@ -1,7 +1,7 @@
 // Room to Grow: what the company does with spare money. Shares in other companies, and buildings that pay rent.
 // Rules only, no page access. Your own shares and homes are in life.js and world.js, and the two never mix.
 // s.fund = { seed, port: { TOWN: { n, cost } }, own: [building], list: [building for sale], id, div: last dividend }
-// building: { id, k: kind, d: street, v: base value, w: week it was priced, x: asking price against value, ask: 0 to 2, u: [{ r: rent, until } or null] }
+// building: { id, k: kind, d: street, v: base value, w: week it was priced, pl: the price level that week, x: asking price against value, ask: 0 to 2, u: [{ r: rent, until } or null] }
 // It draws from its own seed, so investing never changes what else happens in a game.
 // y: yearly rent when full, up: yearly upkeep, both against value. b: how hard the economy moves it
 const PLOT = {
@@ -11,7 +11,7 @@ const PLOT = {
   desks: { n: 'Office block', c: 45e5, y: .1, up: .025, b: 1.4, u: 6, d: 'Long leases, until a slump.' },
   arcade: { n: 'Shopping arcade', c: 14e6, y: .1, up: .027, b: 1.6, u: 12, d: 'Glass roof, forty shoe shops.' } };
 const CUT = .95, FRESHEN = 13, newFund = s => ({ seed: s.seed ^ 0x51ab3c, port: {}, own: [], list: [], id: 1, div: 0, reit: [] });
-const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotVal = (s, b) => Math.round(b.v * Math.pow(1.03, (s.week - b.w) / 52) * (1 + (econ(s) - 1) * PLOT[b.k].b));
+const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotVal = (s, b) => Math.round(b.v * priceNow / b.pl * (1 + (econ(s) - 1) * PLOT[b.k].b));
 const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u.filter(Boolean).length;
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotNet = (s, b) => b.u.reduce((a, t) => a + (t ? t.r : 0), 0) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
@@ -20,7 +20,7 @@ const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, 
 const lease = (s, b) => ({ r: unitRent(s, b), until: s.week + 52 + (rnd(s.fund) * 104 | 0) });
 function newPlots(s) {
   const f = s.fund, big = port(s) > 25e6 ? 5 : port(s) > 6e6 ? 4 : 3, ks = Object.keys(PLOT).slice(0, big); if (big > 4) ks.shift(); f.list = [];
-  for (let i = 0; i < 3; i++) { const k = ks.splice(rnd(f) * ks.length | 0, 1)[0], c = s.cities[rnd(f) * s.cities.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) * Math.pow(1.03, s.week / 52) / 1e4) * 1e4, w: s.week, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [] }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
+  for (let i = 0; i < 3; i++) { const k = ks.splice(rnd(f) * ks.length | 0, 1)[0], c = s.cities[rnd(f) * s.cities.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) / 1e4) * 1e4, w: s.week, pl: priceNow, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [] }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
 }
 // ---------- buildings ----------
 // a full or half empty building says what it earns today. The board has a say in big ones, as with hotels
@@ -51,7 +51,9 @@ function fundWeek(s) {
 function fundStart(s) {
   const f = s.fund = { ...newFund(s), ...s.fund }; trustStart(s); const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; if (!Number.isInteger(f.seed)) f.seed = 1; if (!Number.isInteger(f.id)) f.id = 1e6; if (!num(f.div, 0, 1e12)) f.div = 0;
   const ok = b => b && Object.hasOwn(PLOT, b.k) && Number.isInteger(b.id) && D[b.d] && num(b.v, 1, 1e9) && num(b.w, 0, s.week) && num(b.x, .5, 2) && !!ASK[b.ask] && Array.isArray(b.u) && b.u.length === PLOT[b.k].u && b.u.every(t => t === null || t && num(t.r, 0, 1e6) && num(t.until, 0, 1e6));
-  for (const k of ['own', 'list']) f[k] = Array.isArray(f[k]) ? f[k].filter(ok) : []; f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};
+  for (const k of ['own', 'list']) f[k] = Array.isArray(f[k]) ? f[k].filter(ok) : [];
+  for (const b of [...f.own, ...f.list]) if (!num(b.pl, .1, 1e3)) { b.v = Math.round(b.v * 1.03 ** ((s.week - b.w) / 52)); b.pl = priceNow; } // before #449 buildings grew 3% a year
+  f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};
   for (const y in f.port) if (!Object.hasOwn(STOCK, y) && !Object.hasOwn(RSYM, y) || !f.port[y] || !num(f.port[y].n, 0, 1e12) || !num(f.port[y].cost, 0, 1e13)) delete f.port[y];
 }
 

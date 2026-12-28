@@ -43,7 +43,7 @@ test('an answer waits its turn, and drops when it is stale, impossible or no lon
 });
 // ---------- day one ----------
 test('the property chief has rental buildings to look after on the first day, and buys hotels that earn their price', () => {
-  const s = firm('cre'); s.hq.big = 5e8; s.fund.on = 1; const n = s.fund.own.length, hs = G.mine(s).length; for (let i = 0; i < 200 && s.fund.own.length === n; i++) { s.week++; if (!s.fund.list.length && G.fundWeek) G.fundWeek(s); G.DO.cre.lets(s, s.hq.exec.cre); } const x = s.hq.exec.cre; assert.ok(s.fund.own.length > n || s.fund.list.every(b => G.plotNet(s, b) * 52 / G.plotPrice(s, b) < .045), 'buys the ones that pay');
+  const s = firm('cre'); s.hq.big = 5e8; s.fund.on = 1; const n = s.fund.own.length, hs = G.mine(s).length; for (let i = 0; i < 200 && s.fund.own.length === n; i++) { s.week++; if (!s.fund.list.length && G.fundWeek) G.fundWeek(s); G.DO.cre.lets(s, s.hq.exec.cre); } const x = s.hq.exec.cre; assert.ok(s.fund.own.length > n || s.fund.list.every(b => b.x > 1.04 || G.plotNet(s, b) * 52 / G.plotPrice(s, b) < .045), 'buys the ones that pay');
   const t = firm('cre'); t.hq.big = 5e8; for (const h of t.hotels) if (h.o !== 'you') { h.o = 'ind'; h.cool = 0; h.work = null; } for (let i = 0; i < 80 && G.mine(t).length === hs; i++) { t.week++; G.DO.cre.buy(t, t.hq.exec.cre); } assert.ok(G.mine(t).length > hs); assert.ok(G.ltv(t) < .6);
 });
 test('the investment chief buys shares on the first day, never more than 8% of the company or much of one business', () => {

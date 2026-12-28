@@ -8,8 +8,8 @@ const ACA = {
   head: { n: 'Department head', d: 'A manager learns to think about every hotel at once.', w: 20, c: 15e3, min: 4, get: 'A department head of up to five stars' },
   exec: { n: 'Executive', d: 'A department head learns the top job.', w: 26, c: 35e3, min: 2, get: 'An executive for the seat that goes with the department' } };
 const ACAOPEN = 4e4, ACARUN = 300, HOMEPAY = .88, HOMEMOOD = 8, FLOORK = 3.5; // what home-grown people ask against anyone else, and how much better they feel
-const acaCan = s => dept(s, 'hr') > 0, acaPlaces = s => acaCan(s) ? 1 + dept(s, 'hr') : 0, acaRun = s => s.aca && s.aca.on && acaCan(s) ? ACARUN : 0;
-function openAca(s) { if (!acaCan(s) || s.aca.on || s.co.you.cash < ACAOPEN) return false; s.co.you.cash -= ACAOPEN; s.aca.on = 1; say(s, 'The academy opened its doors at head office.', 'good'); return true; }
+const acaCan = s => dept(s, 'hr') > 0, acaPlaces = s => acaCan(s) ? 1 + dept(s, 'hr') : 0, acaRun = s => s.aca && s.aca.on && acaCan(s) ? ACARUN * priceNow : 0;
+function openAca(s) { if (!acaCan(s) || s.aca.on || s.co.you.cash < ACAOPEN * priceNow) return false; s.co.you.cash -= ACAOPEN * priceNow; s.aca.on = 1; say(s, 'The academy opened its doors at head office.', 'good'); return true; }
 function shutAca(s) { if (!s.aca.on) return false; s.aca.on = 0; s.aca.list = []; return true; }
 // ---------- who can go ----------
 const roleExec = r => Object.keys(EXEC).find(k => EXEC[k].r === r);
@@ -54,7 +54,7 @@ function acaGm(s, h, r, to) {
 }
 function acaHead(s, h, r) {
   const g = h && h.gm; if (!g || g.cert !== 'head' || !ROLE[r]) return false; const k = nextSkill(g, 'head');
-  s.team[r] = { r, k, name: g.name, face: g.face, pay: homePay(250 + k * 330), rose: h.name, home: 1, up: g.up || 'a hotel' }; h.gm = null; say(s, `${g.name} is the new head of ${ROLE[r].n.toLowerCase()}, home-grown.`, 'good'); return true;
+  s.team[r] = { r, k, name: g.name, face: g.face, pay: homePay(headPay(k)), rose: h.name, home: 1, up: g.up || 'a hotel' }; h.gm = null; say(s, `${g.name} is the new head of ${ROLE[r].n.toLowerCase()}, home-grown.`, 'good'); return true;
 }
 const acaSeat = (s, r) => { const e = roleExec(r), old = e && s.hq.exec[e]; return { e, old: old || null, ok: !!e && (!!old || execs(s).length < seats(s)) }; };
 function acaExec(s, r) {

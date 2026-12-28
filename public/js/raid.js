@@ -113,7 +113,7 @@ function tradeSum(s, who, y, f) {
 }
 function tradeGo(s, who, y, f) { const m = purse_(s, who), h = m.port[y], go = who === 'co' ? fundTrade : trade; if (!f || !Number.isFinite(f) || Math.abs(f) > 1) return false; return f > 0 ? go(s, y, m.cash * f) : !!h && go(s, y, h.n * priceOf(s, y) * f - (f === -1 ? 1 : 0)); }
 // ---------- what the screen shows ----------
-const eps = (s, y) => { if (!RSYM[y]) return s.mkt.q[y].f / LISTED[y].pe; const o = RSYM[y], hs = mine(s, o); return (hs.reduce((a, h) => a + noi(h), 0) - s.co[o].debt * (s.base + .015) - 52 * (1500 + 500 * hs.length)) / sharesOf(s, y); }, peOf = (s, y) => { const e = canOwn(y) ? eps(s, y) : 0; return e > 0 ? priceOf(s, y) / e : 0; };
+const eps = (s, y) => { if (!RSYM[y]) return s.mkt.q[y].f / LISTED[y].pe; const o = RSYM[y], hs = mine(s, o); return (hs.reduce((a, h) => a + noi(h), 0) - s.co[o].debt * (s.base + .015) - 52 * groupRun(hs.length)) / sharesOf(s, y); }, peOf = (s, y) => { const e = canOwn(y) ? eps(s, y) : 0; return e > 0 ? priceOf(s, y) / e : 0; };
 const yearRange = (s, y) => { const h = s.mkt.q[y].h.slice(-52); return [Math.min(...h), Math.max(...h)]; };
 // who owns it, the largest first. You are one line for your own shares and one for the company's
 function holders(s, y) {

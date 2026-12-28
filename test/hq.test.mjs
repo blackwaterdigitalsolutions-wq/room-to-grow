@@ -51,7 +51,8 @@ test('nobody looking for work shares a name with anyone else', () => {
 });
 test('renting costs little now and more each week, and the deposit comes back', () => {
   const s = firm(0), n = G.hqNext(s), c = s.co.you.cash, w = G.worth(s); assert.ok(n.dep < n.price * .03); assert.ok(G.moveHq(s, 'rent')); assert.equal(s.co.you.cash, c - n.dep); near(G.worth(s), w); const run = G.hqRun(s); for (let i = 0; i < 6; i++) G.hqWeek(s); assert.equal(s.hq.lv, 1); assert.equal(s.hq.how, 'rent'); near(G.hqRun(s) - run, n.rent + n.up);
-  const r = s.hq.rent; for (let i = 0; i < 53; i++) { s.week++; G.floorsWeek(s); } near(s.hq.rent, r * 1.04, 1); assert.equal(G.letIncome(s), 0);
+  const r = s.hq.rent; for (let i = 0; i < 53; i++) { s.week++; G.floorsWeek(s); } assert.equal(s.hq.rent, r, 'prices stood still, so the rent did too');
+  s.infl.p = 1.04; s.infl.was = Array(52).fill(1); G.econ(s); for (let i = 0; i < 52; i++) { s.week++; G.floorsWeek(s); } near(s.hq.rent, r * 1.04, 1); G.setPrice(1); assert.equal(G.letIncome(s), 0);
 });
 test('a loan pays part of an office, inside what the bank allows', () => { const s = firm(0), n = G.hqNext(s), d = s.co.you.debt, c = s.co.you.cash; assert.ok(n.loan > 0 && n.loan <= G.room(s)); assert.ok(G.moveHq(s, 'loan')); assert.equal(s.co.you.debt, d + n.loan); assert.equal(c - s.co.you.cash, n.price - n.loan); });
 test('buying, selling and leasing back never makes money', () => {

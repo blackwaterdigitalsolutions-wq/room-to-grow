@@ -114,7 +114,7 @@ From $10M on, a call comes every 3 to 5 weeks (CALL in empire.js). Each one fits
 
 ## Company investments
 
-A building bought at a fair price earns 5 to 7% a year in rent after upkeep, plus 3% growth, over ten years and 60 games of each kind. Selling one straight back loses money. The bank does not lend against them.
+A building bought at a fair price earns 5 to 7% a year in rent after upkeep, and its value follows prices (about 3% a year from year 3, see Rising prices), over ten years and 60 games of each kind. Selling one straight back loses money. The bank does not lend against them.
 
 The steady player on Standard, 60 games each, also investing:
 
@@ -362,11 +362,11 @@ Off target: on Standard, steady wins 97% and full wins 93%, over the 90% goal. E
 
 | Rule | Value |
 |---|---|
-| Rent for a year | 10% of the price, up 4% a year |
+| Rent for a year | 10% of the price, and each year it rises as much as prices did |
 | Deposit | 8 weeks of rent, returned when you leave |
 | Loan on an office | up to 70%, inside the bank's normal limits |
 | Selling | you get 95% of the price that week |
-| Office prices | climb 3% a year and follow the economy |
+| Office prices | follow prices and the economy |
 | Spare floors, all rented at a fair rent | about 9% of the price a year downtown, 10% in the tower |
 
 The chief player buys when there is plenty of cash and rents when there is not. It wins 88% on Standard, against 90% when it could only buy. Moving money in circles between buying, selling and leasing back always loses. A test checks this.
@@ -1174,30 +1174,33 @@ A signature is a kind, two parts and the materials, made better in tasting round
 - Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
 - Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
 
-## Destination projects (#214)
+## Destinations (#214, #463)
 
-Once the company is worth $25M it can build a ski lodge ($12M), a private island ($20M) or a cruise ship ($34M), one at a time, in three stages of 52 weeks. Each stage has two choices. Between stages it waits for free.
+Once the company is worth $10M it can build destinations, in three stages with two choices each. Between stages one waits for free. Prices and incomes are the owner's approved list on #453, checked against real places. This replaces the first numbers of #214 ($12M, $20M and $34M).
 
-- **What they earn.** A normal year, bad luck included, as a share of what the plan cost. The low end has almost no hotels that send it guests, the high end has all it can use. Over the eight plans for one place the range is under one point, so no choice is a trap.
+- **What they earn.** The plainest plan of each costs and earns exactly what the list says, in a normal year, bad luck included, with half the hotels it can use. That is 8 to 11 years to pay back. With none of those hotels it earns 15% less, with all of them 15% more. A test holds every place to this.
 
-| Place | Few matching hotels | All it can use | Sent by | Main risk |
+| Place | Price | Income a year | Sent by | Main risk |
 |---|---|---|---|---|
-| Ski lodge | 12% | 15% | 10 hotels of any size | 30% a year of little snow, which halves that winter |
-| Private island | 11% | 14 to 15% | 4 grand hotels | 22% a year of a storm: shut, and $800k to repair |
-| Cruise ship | 12% | 15% | hotels in 4 port cities | the economy moves it 2.2 times as hard, and 25% a year of engine trouble |
+| Ski lodge, Pine Summit | $250M | $24M | 10 hotels of any size | 30% a year of little snow, which halves that winter |
+| Private island | $400M | $38M | 4 grand hotels | 22% a year of a storm: shut, and $16M to repair |
+| Cruise ship, Coral Key | $750M | $83M | hotels in 4 port cities | the economy moves it 2.2 times as hard, and 25% a year of engine trouble |
 
-- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds far places with spare cash. Its worth against `full` on the same 20 seeds, mean and standard error (1.00 is the same):
+- **Time.** One year up to $30M, two up to $120M, three above that. One at a time, two from a $50M company, three from $250M.
+- **Selling.** Before it opens: 70% of the finished stages and 50% of the one under way. Once open: 10 normal years of income (less for some), but never more than 1.1 times what the same plan costs, so nobody gets rich by building to sell. Less any repair bill.
+- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds destinations with spare cash. 16 seeds, Classic, Standard, 30 years, all 17 on the approved list. The 14 that are not built yet had their approved price and income, with the cruise ship's stages and bad luck standing in. Measure again when those are in.
 
-| Player | Year 8 | Year 10 | Year 12 | Year 14 |
-|---|---|---|---|---|
-| All three, one after another | 0.98 +- 0.01 | 0.98 +- 0.03 | 0.98 +- 0.04 | 1.04 +- 0.05 |
-| Only the ski lodge | 0.99 +- 0.01 | 1.00 +- 0.04 | 1.00 +- 0.05 | 1.02 +- 0.05 |
-| Only the island | 0.97 +- 0.01 | 0.98 +- 0.02 | 1.00 +- 0.03 | 1.05 +- 0.03 |
-| Only the ship | 0.99 +- 0.01 | 1.01 +- 0.01 | 1.01 +- 0.02 | 1.05 +- 0.03 |
+| Year | Worth against `full`, mean and standard error | Middle game, `full` | Middle game, `settler` |
+|---|---|---|---|
+| 8 | 0.95 +- 0.02 | $40M | $40M |
+| 12 | 0.87 +- 0.04 | $138M | $118M |
+| 16 | 1.12 +- 0.09 | $241M | $254M |
+| 20 | 1.34 +- 0.11 | $303M | $408M |
+| 30 | 2.62 +- 0.25 | $401M | $881M |
 
-  It costs a few points while it is being built and gets them back a few years after it opens. No busts in either group. The gains at year 14 are all under two standard errors, so read them as "no worse", not as proof of a win. The ski lodge opened in 17 of 20 games, the island in 16 and the ship in 11, usually around year 11 or 12.
-- **Stopping halfway.** Selling before it opens returns 70% of the finished stages and 50% of the one under way. Once open, a buyer pays 7.5 normal years of profit, less any repair bill.
-- **Leaving it alone changes nothing.** 18 games of 10 years (`full`, `steady` and `chief`, six seeds each) end every year at the same net worth, to the dollar, with and without this feature. The richest passed $286M. It rolls no dice until a place is open.
+  They cost a little while they are being built and pay from about year 15. The late gain is this large because `full` lets its spare cash lie idle after year 15 or so. No busts in either group.
+- **They come in order of price.** The aquarium opened around year 11, most of the $10M to $30M ones by year 16, the sleeper train in year 19 and the northern lights resort in year 21. The ski lodge opened in 6 of 16 games, around year 29. Nobody reached the island, the ship or the sky tower: those wait for the rest of #447.
+- **Leaving it alone changes nothing.** It rolls no dice until a place is open.
 
 ## Your estate (#215)
 
@@ -1480,3 +1483,53 @@ these bot runs; the deterministic payroll test separately verifies a
 full $57,200 target bonus pool ($41,600 CEO, $15,600 executive), capped at
 $50,500 by actual pre-tax profit, allocated proportionally and rounded
 down, with the CEO's 30% withholding and company ledger reconciled.
+
+## Rising prices and the central bank (#449)
+
+Prices stand still for two years and start to move in week 105. They are not a fixed yearly percentage: a boom pushes them up, a recession holds them down, and either can bring a shortage that makes them climb faster. Wages, supplies, building work, room rates, hotels, offices and rental buildings all follow one price level. Rental buildings no longer grow a fixed 3% a year, and rent for head office rises by what prices did. The numbers are at the top of public/js/prices.js.
+
+**Prices alone**, 150 games of 20 years: 2.9% a year on average, 61% of years between 1 and 4%, 8% of years above 5%, 1.2% of years falling, and never outside -0.4% to 7.3%. The rules cap the yearly pace at -2% and 8%.
+
+**The central bank** (The Kingsbridge Reserve, made up) meets every 13 weeks and sets the base rate from the pace of prices and the economy. It moves about 3.7 times a year, between 2.75% and 10%, with 6% in the middle. It takes the place of the old random half-point moves. It works from the first year, so it changes games before week 105 too.
+
+**The tax allowance** of $250k shrinks from week 104 and is gone by week 156.
+
+This is meant to change every game, so here is before and after. `npm run balance`, 60 games each, The Starlite, same seeds, on main at 71d3c6d. Win rate, median winning week, bust rate, median worth after year 4:
+
+| | Standard, before | after | Tough, before | after |
+|---|---|---|---|---|
+| idle | 0%, -, 5%, $1.1M | 0%, -, 12%, $0.9M | 0%, -, 43%, $0.4M | 0%, -, 30%, $0.7M |
+| tidy | 0%, -, 2%, $3.5M | 0%, -, 0%, $4.1M | 0%, -, 37%, $2.7M | 0%, -, 27%, $3M |
+| steady | 77%, 177, 0%, $14.8M | 90%, 175, 0%, $17.6M | 48%, 188, 22%, $9.6M | 50%, 180, 27%, $10.3M |
+| full | 70%, 184, 0%, $12.1M | 87%, 173, 0%, $15.7M | 50%, 193, 15%, $9.9M | 47%, 184, 27%, $9.5M |
+| roam | 85%, 173, 0%, $16.9M | 98%, 172, 0%, $20.1M | 47%, 192, 20%, $9.6M | 57%, 174, 25%, $13.3M |
+| chief | 63%, 189, 0%, $10.9M | 83%, 178, 2%, $13.8M | 37%, 191, 17%, $9M | 47%, 186, 27%, $9.6M |
+| person | 33%, 189, 2%, $8M | 42%, 193, 5%, $8.8M | 10%, 194, 40%, $4.1M | 10%, 202, 32%, $4.5M |
+| reader | 38%, 193, 5%, $8.6M | 50%, 201, 3%, $9.9M | 12%, 196, 37%, $4.7M | 8%, 193, 28%, $4.5M |
+| keeper | 52%, 192, 2%, $10.4M | 82%, 175, 0%, $14.3M | 42%, 195, 15%, $9.2M | 45%, 188, 27%, $9M |
+| settler | 70%, 184, 0%, $12.1M | 87%, 173, 0%, $15.7M | 50%, 193, 15%, $9.9M | 47%, 184, 27%, $9.5M |
+| reckless | 22%, 190, 35%, $5M | 27%, 200, 27%, $6.8M | 3%, 203, 55%, $0.8M | 8%, 199, 50%, $1.5M |
+| maxed | 22%, 188, 62%, $4.6M | 25%, 195, 62%, $5.3M | 2%, 194, 58%, $2.7M | 12%, 200, 62%, $4.4M |
+| credit | 92%, 161, 15%, $22.3M | 92%, 159, 8%, $24.3M | 50%, 175, 23%, $11.5M | 55%, 173, 33%, $12.5M |
+| builder | 80%, 174, 0%, $14.3M | 68%, 173, 2%, $13M | 43%, 186, 20%, $8.7M | 47%, 185, 25%, $9.4M |
+| everything | 93%, 162, 15%, $32M | 93%, 159, 7%, $35.7M | 55%, 179, 25%, $11.8M | 57%, 176, 35%, $13.9M |
+
+The same seeds do not give the same games, because the old bank used the shared dice. Sixty games are few, so the closest question was asked again with fresh seeds, for `full`:
+
+| | Wins, before | after | Busts, before | after |
+|---|---|---|---|---|
+| Tough, 540 games | 54% | 60% | 10.7% | 12.0% |
+| Standard, 400 games | 74% | 83% | 0.8% | 0.8% |
+
+So the 15% to 27% jump in Tough busts above is mostly those 60 seeds. Winning is a little easier, probably because $10M is worth less by the end of year 4 and the bank cuts its rate in a recession. The win goal stays at $10M. On Standard, `roam` (98%) is above the 60 to 90% meant for careful play.
+
+**Long games**, `full` on Standard, 10 games, median worth:
+
+| After | Before | Now | Now, in the money of year 1 | Price level |
+|---|---|---|---|---|
+| 5 years | $15.8M | $16.0M | $14.7M | 1.09 |
+| 10 years | $77.9M | $104.8M | $81.9M | 1.28 |
+| 15 years | $278M | $330M | $221M | 1.49 |
+| 20 years | $464M | $826M | $486M | 1.70 |
+
+After 20 years the bigger number is nearly all prices: 5% more once they are taken out. Ten games are few, so read these as rough.
