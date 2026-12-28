@@ -6,7 +6,6 @@ import { Q, WOOD, DARK, BEAM, STONE, GOLD, STEEL, RED, BLUE, INK, CREAM, X0, X1,
 const digger = (k, x, y, z, ry, c = GOLD) => k.at(x, y, z, ry, q => q.box(4.2, .9, .8, 0, 0, -1.2, INK).box(4.2, .9, .8, 0, 0, 1.2, INK).box(3.4, 1.2, 2.6, -.2, .9, 0, c).box(1.7, 1.7, 1.5, .4, 2.1, .4, '#33424b').box(1.9, .2, 1.7, .4, 3.8, .4, c).slab([[1.4, 0], [4.6, 3.4], [4.9, 2.9], [1.8, -.5]], .5, 0, 2, -.6, c).slab([[4.4, 3.4], [6.6, .2], [6.1, 0], [4.2, 2.8]], .4, 0, 2, -.6, c).box(1.1, 1, 1.2, 6.2, .9, -.6, STEEL));
 // a flat shape with a wavy edge, h thick, its top at y. wob: how wavy, sx and sz: how wide each way
 const blob = (R, h, seed, wob = .12, sx = 1, sz = 1, n = 26) => { const s = new T.Shape(Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, d = R * (1 + wob * Math.sin(a * 3 + seed) + wob * .55 * Math.sin(a * 5 + seed * 2.3)); return new T.Vector2(Math.cos(a) * d * sx, Math.sin(a) * d * sz); })), g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); g.rotateX(-Q); return g; };
-const flatTo = (g, x, y, z) => g.translate(x, y, z);
 // a curl of steam, thin enough to see past
 const steam = (k, x, y, z, s = 1) => { for (const [a, b, h] of [[0, 0, 1], [1.5, -.9, .72], [-1.3, .9, .6]]) { const n = 12, side = e => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = .2 * Math.sin(Math.PI * Math.min(1, t * .92 + .06)); return [(Math.sin(t * 5.4 + a) * .55 * (.5 + t) + e * w) * s, t * 4.6 * h * s]; }); k.at(x + a * s, y, z + b * s, Q / 2, q => q.slab([...side(-1), ...side(1).reverse()], .1, 0, 0, 0, '#ffffff')); } };
 
@@ -41,7 +40,7 @@ function spring(k, F, name) {
   for (let i = 0; i < 480; i++) { const x = X0 + 2 + r() * (X1 - X0 - 4), z = Z0 + 2 + r() * (Z1 - Z0 - 4), y = mesa(x, z), q = r(); if (Math.abs(mesa(x + 1, z) - y) + Math.abs(mesa(x, z + 1) - y) > 1.2 || mesaIn(x, z, 1.1) < 1.5 || taken(x, z)) continue; if (q < .22) saguaro(k, x, y, z, .75 + r() * .45); else if (q < .5) k.ball(.6 + r() * .5, x, y + .3, z, ['#7f9a5a', '#93a866', '#6d8f5c'][i % 3], 0); else if (q < .62) k.ball(.6 + r() * .9, x, y + .2, z, BANDS[i % 6], 0); else if (q < .7) k.cone(.7, 1.1, x, y, z, '#6fa06a', 6).ball(.2, x, y + 1.2, z, '#e4586a', 0); }
   const Y = 3;
   if (!wet) { // a warm pool nobody looks after, and a miner's shack
-    const [a, b] = BIG; k.add(flatTo(blob(6, .4, 2, .16, 1.3), 0, 0, 0), a + 2, Y - .1, b, '#d9b98f').add(blob(5, .3, 2, .16, 1.3), a + 2, Y + .1, b, POOL); steam(k, a + 1, Y + .4, b, .8);
+    const [a, b] = BIG; k.add(blob(6, .4, 2, .16, 1.3), a + 2, Y - .1, b, '#d9b98f').add(blob(5, .3, 2, .16, 1.3), a + 2, Y + .1, b, POOL); steam(k, a + 1, Y + .4, b, .8);
     k.at(20, Y, 8, -.2, q => { q.box(5, 2.6, 4, 0, 0, 0, '#8f6f52').slab([[-3.2, 0], [3.2, 1.2], [3.2, 1.5], [-3.2, .3]], 5, 0, 2.5, 0, '#7f8b92').box(1.1, 1.9, .1, -1, 0, 2.02, '#3b2f26'); q.win(1.2, 1, 2.02, 1, 1, { frame: DARK }); }); glim(k, 19.6, Y + 2.3, 10.8, 8, .24); for (let i = 0; i < 6; i++) k.box(.2, 1.2, .2, 12 + i * 3, Y, 24, '#7a5a40').box(3, .13, .12, 13.5 + i * 3, Y + .8, 24, '#8f6f52');
     if (!busy) return forSale(k, 6, Y, 28); site(k, 24, Y, 22); planks(k, 12, Y, 20); digger(k, a + 12, Y, b + 6, 2.7); for (let i = 0; i < 5; i++) k.ball(1.4 + r(), a - 9 + i * 2.2, Y + .5, b + 9 + r() * 2, '#c98552', 0); for (const [x, z] of [[a - 9, b - 6], [a + 13, b - 6]]) post(k, x, Y, z, 11, 5); return person(k, a + 7, Y, b + 8, .5, '#ef7f3a'); }
   // the pools
@@ -98,7 +97,6 @@ const car = (k, x, y, z, ry, c) => k.at(x, y, z, ry, q => { q.box(4, 1, 1.9, 0, 
 // ---------- the golf resort ----------
 const HOLES = [[[-41, 33], [-39, 12], [-33, -10], [-24, -28]], [[-13, -35], [4, -31], [22, -35], [41, -29]], [[44, -14], [28, -16], [16, -20], [6, -14]], [[-27, 35], [-23, 22], [-20, 13], [-10, 1]]];
 const LAKE = [-11, 0], fair = (x, z) => Math.min(...HOLES.map(l => away(x, z, l)));
-const green_ = i => HOLES[i][3];
 const links = lake => (x, z) => { let h = 3.4 + 1.5 * Math.sin(x * .09 + 1) * Math.cos(z * .1) + .7 * Math.sin(x * .17 - z * .13) + 3 * ease(20, 46, -x) * ease(-6, 34, -z) + 2.4 * ease(16, 40, -z), t = 0; const pad = (a, b, R, y) => { const d = Math.hypot(x - a, z - b); h = mix(y, h, ease(R, R + 7, d)); }; HOLES.forEach((l, i) => pad(...l[3], 4.6, GREENY[i])); pad(30, 10, 17, 3); pad(14, 33, 5, 3); if (z > 20 && x > -14) h = mix(3, h, ease(10, 0, Math.min(z - 20, x + 14))); if (lake) { t = Math.hypot((x - LAKE[0]) / 1.25, z - LAKE[1]); h = t > 4.6 ? mix(1.6, h, ease(10.5, 15, t)) : h; } return h; };
 const GREENY = [7.2, 5.6, 4.6, 3.4];
 function golf(k, F, name) {
@@ -265,4 +263,4 @@ function safari(k, F, name) {
 }
 
 // high: how far up the picture the top of it reaches
-export const COUNTRY = { golf: { draw: golf, high: 34 }, trees: { draw: trees, high: 50 }, vine: { draw: vine, high: 43 }, spring: { draw: spring, high: 46 }, safari: { draw: safari, high: 40 } };
+export const COUNTRY = { golf: { draw: golf, high: 47 }, trees: { draw: trees, high: 52 }, vine: { draw: vine, high: 53 }, spring: { draw: spring, high: 52 }, safari: { draw: safari, high: 45 } };
