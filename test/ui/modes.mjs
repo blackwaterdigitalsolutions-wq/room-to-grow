@@ -1,10 +1,10 @@
 // Story and Tycoon from the title screen: how each one starts, what is locked, and what a finished chapter opens.
 import { pick } from '../tools/pick.mjs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 for (const [width, height, colorScheme] of [[360, 740, 'light'], [1280, 800, 'dark']]) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', colorScheme, viewport: { width, height } })).newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
   const fits = async w => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#body, dialog[open]')].every(e => e.scrollWidth <= e.clientWidth + 1)), `${w} is wider than ${width}`), saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), body = () => p.locator('#body').innerText();
-  const clear = async () => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); }, load = async s => { await p.evaluate(s => { localStorage.clear(); localStorage.setItem('rtg-3d', 'off'); if (s) localStorage.setItem('roomtogrow1', s); }, s ? JSON.stringify(s) : ''); await p.reload(); };
+  const clear = async () => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); }, load = async s => { await p.evaluate(s => { localStorage.clear(); if (s) localStorage.setItem('roomtogrow1', s); }, s ? JSON.stringify(s) : ''); await p.reload(); };
   const shutIt = async () => { if (await p.locator('#x').isVisible()) await p.click('#x'); }, place = async (v, t) => { await shutIt(); await p.click('#goto'); await p.locator(`#body .tile[data-v=${v}]`).click(); if (t) await p.locator(`#subs [data-v=${t}]`).click(); };
   await p.goto(process.env.URL || 'http://localhost:8787/'); await load();
   // checking in plays the story

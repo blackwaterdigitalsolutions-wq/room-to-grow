@@ -1,6 +1,6 @@
 // Save to iCloud in the iPhone and iPad app, with a stand-in for Apple's side that follows the rules of ios/App/App/CloudSave.swift. Two devices share it.
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], URL_ = process.env.URL || 'http://localhost:8787/', shot = process.env.SHOT;
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [], URL_ = process.env.URL || 'http://localhost:8787/', shot = process.env.SHOT;
 const game = week => { const s = ready({ week }); s.fresh = []; s.founder.set = 1; s.ch = 99; return JSON.stringify(s); };
 let box = null, fail = '', lose = false, saves = 0; // lose: the save arrives, but the answer does not
 const ck = async (k, o) => {
@@ -12,7 +12,7 @@ const ck = async (k, o) => {
 };
 const device = async (set, { width = 360, height = 740, scheme = 'light', app = true, scale = 1 } = {}) => {
   const c = await b.newContext({ viewport: { width, height }, reducedMotion: 'reduce', colorScheme: scheme, deviceScaleFactor: scale }); if (app) { await c.exposeFunction('ck_', ck); await c.addInitScript(() => { localStorage.setItem('rtg-stats', 'off'); /* the app sends play stats to the live server, and a test must not */ const f = k => async o => { const r = await window.ck_(k, o); if (r.code) throw Object.assign(new Error('no'), { code: r.code }); return r; }; window.Capacitor = { Plugins: { CloudSave: { save: f('save'), load: f('load'), remove: f('remove') } } }; }); }
-  const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_); await p.evaluate(set => { localStorage.clear(); localStorage.setItem('rtg-3d', 'off'); for (const k in set) localStorage.setItem(k, set[k]); }, set); await p.reload(); return p;
+  const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_); await p.evaluate(set => { localStorage.clear(); for (const k in set) localStorage.setItem(k, set[k]); }, set); await p.reload(); return p;
 };
 const get = (p, k) => p.evaluate(k => localStorage.getItem(k), k), week = async (p, n = 1) => { const t = await get(p, 'roomtogrow' + n); return t && JSON.parse(t).week; }, there = () => JSON.parse(box.data).slots[1].week, menu = async p => { if (!await p.locator('#cloudline').count()) await p.click('#title:visible [data-a=menu], #menu:visible'); };
 const line = (p, t) => p.locator('#cloudline').filter({ hasText: t }).waitFor(), fits = async p => assert.ok(await p.evaluate(() => [...document.querySelectorAll('#title, #body, dialog[open]')].every(e => e.scrollWidth <= e.clientWidth + 1)), 'too wide');

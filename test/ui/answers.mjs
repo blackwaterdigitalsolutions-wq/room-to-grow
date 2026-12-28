@@ -1,6 +1,6 @@
 // Offers get an answer the player can see, prices follow the terms, and costly choices ask first. Needs Chrome and a running "npm run dev".
 import { pick } from '../tools/pick.mjs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ seed: 7922, week: 151, hotels: 3, away: 1, debt: 5e6, mgrs: true });
 Object.assign(s, { ev: null, report: null, over: null }); s.co.you.cash = 9e7; s.me.cash = 4e6; s.co.mer.cool = 0; s.house.on = 1; if (!s.done.includes(10)) s.done.push(10); s.team.ops = { r: 'ops', k: 2, name: 'Nora Tan', pay: 900, face: 44 }; s.pool = [{ ...s.team.ops, k: 4, name: 'Luca Marsh', pay: 1500 }];
 const h = s.hotels.find(h => h.o === 'ind' && s.cities.includes(G.cityOf(h))); h.cool = 0; h.work = null; const own = G.mine(s)[0]; own.work = null; own.mgr = true;

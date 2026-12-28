@@ -3,31 +3,15 @@
 :root[data-theme=dark]{--a-far:.75;--a-star:.85;--a-moon:.45;--a-sand:.35}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--a-far:.75;--a-star:.85;--a-moon:.45;--a-sand:.35}}
 /* street traffic: --at is where it stands when motion is off */
-.a-go{transform:translateX(var(--at));animation:a-go 60s linear infinite}@keyframes a-go{from{transform:translateX(-130px)}to{transform:translateX(1690px)}}
-.a-left{animation-name:a-back}@keyframes a-back{from{transform:translateX(1690px)}to{transform:translateX(-130px)}}
-.a-w0{animation-duration:88s;animation-delay:-8s}.a-w1{animation-duration:74s;animation-delay:-50s}.a-w2{animation-duration:104s;animation-delay:-34s}.a-w3{animation-duration:92s;animation-delay:-41s}.a-w4{animation-duration:140s;animation-delay:-60s}.a-w5{animation-duration:84s;animation-delay:-58s}.a-w6{animation-duration:98s;animation-delay:-72s}.a-w7{animation-duration:110s;animation-delay:-13s}
-.a-c1{animation-duration:19s;animation-delay:-3s}.a-c2{animation-duration:23s;animation-delay:-11s}.a-c3{animation-duration:27s;animation-delay:-21s}.a-c4{animation-duration:36s;animation-delay:-20s}.a-c5{animation-duration:29s;animation-delay:-9s}.a-c6{animation-duration:52s;animation-delay:-17s}
 .a-l1,.a-l2{transform-origin:0 -9px;animation:a-leg .62s ease-in-out infinite alternate}.a-l2{animation-delay:-.62s}@keyframes a-leg{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
-.a-arrive{animation:a-arrive 7s linear infinite}@keyframes a-arrive{0%{transform:translateX(-26px);opacity:0}12%{opacity:1}78%{transform:translateX(22px);opacity:1}90%,100%{transform:translateX(24px);opacity:0}}
-.a-taxi{pointer-events:none;animation:a-taxi 16s ease-in-out infinite}@keyframes a-taxi{0%{transform:translateX(-190px);opacity:0}4%{opacity:1}22%,66%{transform:none;opacity:1}84%{opacity:1}90%,100%{transform:translateX(240px);opacity:0}}
 /* things that wave, blink and turn */
 .a-wave{transform-box:fill-box;transform-origin:0 50%;animation:a-wave 2.4s ease-in-out infinite}@keyframes a-wave{50%{transform:skewY(7deg) scaleX(.93)}}
 .a-lamp{animation:a-lamp 3.6s ease-in-out infinite}@keyframes a-lamp{50%{opacity:.45}}
 .a-bulb{animation:a-lamp 1.2s steps(2,jump-none) infinite}
 .a-twinkle{animation:a-lamp 3.2s ease-in-out infinite}
-.a-beam{animation:a-beam 7s ease-in-out infinite alternate}.a-beam2{animation-direction:alternate-reverse}@keyframes a-beam{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
-.a-burst{transform-box:fill-box;transform-origin:center;animation:a-burst 1.6s ease-in-out infinite}@keyframes a-burst{50%{transform:scale(1.13) rotate(7deg)}}
-.a-hook,.a-lift{animation:a-hoist 6s ease-in-out infinite}.a-lift{animation-duration:8s}@keyframes a-hoist{50%{transform:translateY(9px)}}
-.a-wheel{animation:a-spin 48s linear infinite}@keyframes a-spin{to{transform:rotate(360deg)}}
+.a-hook{animation:a-hoist 6s ease-in-out infinite}@keyframes a-hoist{50%{transform:translateY(9px)}}
 .a-swell{animation:a-swell 6s ease-in-out infinite alternate}@keyframes a-swell{to{transform:translateX(12px)}}
-.a-ship{transform:translateX(1190px);animation:a-ship 90s linear infinite}@keyframes a-ship{from{transform:translateX(1580px)}to{transform:translateX(1036px)}}
-.a-kite{animation:a-kite 7s ease-in-out infinite}@keyframes a-kite{50%{transform:translate(14px,-16px)}}
-.a-drift{animation:a-drift 60s ease-in-out infinite alternate}.a-drift2{animation-duration:84s;animation-direction:alternate-reverse}@keyframes a-drift{from{transform:translate(-90px,30px)}to{transform:translate(120px,-40px)}}
-.a-blimp{transform:translateX(560px);animation:a-blimp 110s linear infinite}@keyframes a-blimp{from{transform:translateX(-160px)}to{transform:translateX(1640px)}}
 .a-smoke,.a-steam{animation:a-smoke 5s ease-out infinite}.a-steam{animation-duration:3s}@keyframes a-smoke{0%{transform:translateY(5px);opacity:0}30%{opacity:.9}100%{transform:translate(4px,-13px);opacity:0}}
-.a-lift2{animation:a-chair 11s linear infinite}@keyframes a-chair{to{transform:translate(100px,-36.7px)}}
-.a-ski{transform:translate(1292px,410px);animation:a-ski 13s linear infinite}.a-ski2{transform:translate(1262px,338px);animation-delay:-4s}.a-ski3{transform:translate(1384px,440px);animation-delay:-8.500s}@keyframes a-ski{0%{transform:translate(1246px,286px) rotate(24deg);opacity:0}6%{opacity:1}25%{transform:translate(1262px,340px) rotate(-16deg)}50%{transform:translate(1312px,376px) rotate(26deg)}75%{transform:translate(1330px,420px) rotate(-10deg)}94%{opacity:1}100%{transform:translate(1420px,446px) rotate(6deg);opacity:0}}
-.a-fall{pointer-events:none;animation:a-fall 13s linear infinite}.a-slow{animation-duration:24s}@keyframes a-fall{to{transform:translateY(620px)}}
 /* inside a hotel, and at home */
 .a-sway{transform-box:fill-box;transform-origin:50% 100%;animation:a-sway 3.4s ease-in-out infinite}@keyframes a-sway{50%{transform:rotate(3.500deg)}}
 .a-zz{animation:a-zz 4s ease-out infinite}@keyframes a-zz{0%{transform:translateY(6px);opacity:0}35%{opacity:1}100%{transform:translate(3px,-6px);opacity:0}}
@@ -41,7 +25,6 @@
 .a-float{animation:a-hoist 4s ease-in-out infinite}.a-float,.a-boat{--d:3px}
 .a-boat{animation:a-boat 5s ease-in-out infinite}@keyframes a-boat{50%{transform:translateY(2.500px) rotate(.6deg)}}
 .a-rain{animation:a-rain 1.5s linear infinite}@keyframes a-rain{to{transform:translate(-40px,620px)}}
-
 /* Cities in 3D */
 #city.three{overflow:hidden;display:block}#city.three .street3{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}#city.three .street3:active{cursor:grabbing}#city.three canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .street3 .tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -60,7 +43,6 @@
 .street3 .pop3{position:absolute;left:50%;bottom:100%;font:800 18px/1 Figtree,sans-serif;color:#17695c;-webkit-text-stroke:4px #fff;paint-order:stroke;transform:translateX(-50%);animation:pop3 1.7s ease-out both;pointer-events:none}.street3 .pop3.dn{color:#b93522}@keyframes pop3{0%{opacity:0;translate:0 14px}20%,75%{opacity:1}100%{opacity:0;translate:0 -30px}}
 .street3 .zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}.street3 .zoom button{width:44px;height:44px;padding:0;border:0;font-size:22px}
 .street3 .tag b:last-child{grid-row:1/3}
-
 /* Inside your own hotel. A picture on the Run tab that opens the building floor by floor */
 .peek button{position:relative;display:block;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;overflow:hidden;text-align:left}.peek img{object-fit:cover;aspect-ratio:8/5}
 .peek .look{position:absolute;left:14px;bottom:14px;padding:9px 13px;border-radius:4px;background:#22313a;color:#fff;font-size:15px;font-weight:700;line-height:1.1;outline:1.5px solid #ffffffd0;outline-offset:-4px}
@@ -74,7 +56,6 @@
 /* on a phone the panel lies under the picture, so it hides nothing */
 @media(max-width:600px){.in3{display:flex;flex-direction:column}.in3 .view{position:relative;flex:1;min-height:0}.in3 .now{display:block}.in3 .zoom{bottom:12px}.in3 .levels{position:static;flex-direction:row-reverse;flex-wrap:wrap;gap:0;max-height:none;padding:6px 2px calc(6px + env(safe-area-inset-bottom));background:#22313a}.in3 .levels button{flex:1 1 40px;min-width:44px;max-width:120px;justify-content:center}.in3 .levels b{width:auto}.in3 .levels button span,.in3 .levels [aria-pressed=true] span{display:none}}
 @media(max-height:460px){.in3 .levels{flex-direction:row-reverse;flex-wrap:wrap-reverse;justify-content:flex-end;max-width:calc(100% - 80px)}}
-
 /* Your building: one floor above the other, each with its sign. Tap one to walk in. The list wears the same signs when there are no pictures */
 .floors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:4px 0;margin:0 -20px 18px;padding:0 0 10px;background:light-dark(#dcebe6,#10252e)}.floors.one{margin-top:-18px;padding:0}
 .floors button{position:relative;display:block;width:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;text-align:left;font-weight:400}.floors button:focus-visible{outline-offset:-4px}

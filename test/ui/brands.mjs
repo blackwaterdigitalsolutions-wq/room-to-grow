@@ -1,6 +1,6 @@
 // A second brand is launched, a hotel joins it and leaves it again, on a phone. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 150, null, 4).s; if (!s.over && G.mine(s).length > 2) break; }
 Object.assign(s, { ev: null, report: null, over: null, fresh: [], brand: { n: 'Harbor Inn Company', str: 60, avg: 500, camp: 0 } }); s.co.you.cash = 5e6; const h = G.mine(s)[0]; Object.assign(h, { t: 2, cond: 88, rep: 75, am: ['gym'], work: null }); h.rate = Math.round(G.fair(h) * 1.05);
 for (const colorScheme of ['light', 'dark']) {

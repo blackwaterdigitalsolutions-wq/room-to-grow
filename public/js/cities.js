@@ -3,7 +3,7 @@ const SAY_ST = { Downtown: 'downtown', Waterfront: 'on the waterfront', 'Highway
 const onSt = d => SAY_ST[D[d].name] || `on ${D[d].name}`;
 // Room to Grow: the cities after the first three. Data only. Every one is open from the first week.
 // Saves store cities and streets by position, so add new ones at the end and never move or remove one.
-// fee: what an office costs. look: the drawn street it borrows until it has its own, 0 sea, 1 snow, 2 city. fest: festivals on each street.
+// fee: what an office costs. look: which kind of town its hotel pictures are drawn for, 0 sea, 1 snow, 2 city. fest: festivals on each street.
 // streets: like D in engine.js. eco: how hard the economy hits it, 1 is normal.
 // start: hotels there on day one, all independent, or rivals grow too fast. [name, street 0 to 2, slot 0 to 4, type, rooms, condition, reputation, amenities]
 const MORE = [

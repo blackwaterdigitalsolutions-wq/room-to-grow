@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
 import { ready } from '../tools/ready.mjs';
 
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ seed: 12, hotels: 14, week: 640, cash: 41e6, rep: 78 });
 s.founder = G.founderOf({ n: 'Alma Reyes', co: 'Harbor Star', p: 4, logo: 'star', c: 'teal', set: 1 });
 s.deals = 23; s.awards = 9;
@@ -17,7 +17,7 @@ const open = async (opt, saves) => {
   const p = await (await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce', ...opt })).newPage();
   p.setDefaultTimeout(15000);
   p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(l => { if (localStorage.getItem('roomtogrow1')) return; localStorage.setItem('rtg-3d', 'off'); l.forEach((x, i) => { if (x) localStorage.setItem('roomtogrow' + (i + 1), x); }); }, saves.map(x => x && JSON.stringify(x)));
+  await p.addInitScript(l => { if (localStorage.getItem('roomtogrow1')) return; l.forEach((x, i) => { if (x) localStorage.setItem('roomtogrow' + (i + 1), x); }); }, saves.map(x => x && JSON.stringify(x)));
   await p.goto(process.env.URL || 'http://localhost:8787/');
   await p.click('[data-a=play]');
   return p;
@@ -149,7 +149,7 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(({ origin, retired }) => {
     if (localStorage.getItem('roomtogrow2')) return;
-    localStorage.setItem('rtg-3d', 'off');
+   
     localStorage.setItem('roomtogrow-slot', '1');
     if (origin) localStorage.setItem('roomtogrow1', origin);
     localStorage.setItem('roomtogrow2', retired);

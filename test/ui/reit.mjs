@@ -1,12 +1,12 @@
 // The investment house property trust: quote, cancel, confirm, reload, and screen fit.
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
-const b = await chromium.launch({ channel: process.env.CHROME || process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CHROME || process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ week: 160, hotels: 4, cash: 20e6, debt: 5e5, mgrs: true }); s.house.on = 100; s.founder = { n: 'Ann Lee', co: 'Avalon Inns', p: 0, logo: 'bell', c: 'teal', set: 1 }; s.fresh = [];
 const h = G.mine(s).find(h => !G.trustWhy(s, h)), q = G.trustPlan(s, h);
 for (const [width, colorScheme] of [[360, 'light'], [390, 'light'], [390, 'dark'], [820, 'light'], [820, 'dark']]) {
   const context = await b.newContext({ viewport: { width, height: 850 }, colorScheme, reducedMotion: 'reduce' });
   const p = await context.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errs.push(e.message));
-  await p.addInitScript(x => { if (!localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', x); localStorage.setItem('rtg-3d', 'off'); } }, JSON.stringify(s));
+  await p.addInitScript(x => { if (!localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', x); } }, JSON.stringify(s));
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=public]'); await p.click('#subs [data-v=reit]');
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), quote = p.locator(`[data-a=reitask][data-v="${h.id}"]`);
   assert.equal(await quote.isEnabled(), true);

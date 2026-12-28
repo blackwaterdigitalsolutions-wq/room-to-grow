@@ -1,6 +1,6 @@
 // Opens every section of a long-running game on a phone and a desktop. Fails on page errors, sideways scrolling, bad text or small buttons.
 import { chromium } from 'playwright-core'; import { run } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
-const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 let s; for (let i = 1; i < 40; i++) { s = run('full', i * 7919 + 3, 'normal', 'starlite', 150, null, 4).s; if (!s.over && G.mine(s).length > 2) break; }
 Object.assign(s, { ev: null, report: null, over: null }); s.me.cash = 34e5; s.co.you.cash = -123456789; for (const k of ['house', 'conv', 'jet', 'team']) s.me.things[k] = { w: 100 }; G.trade(s, 'TOWN', 4e5);
 s.me.art = [{ k: 'vase', n: 'Tide Vase', seed: 5, val: 4e4, paid: 5e4, w: 9 }]; s.auc = { k: 'paint', n: 'Three Umbrellas', seed: 4242, val: 21e4, est: 18e4, price: 81000, lead: null, caps: { mer: 15e4, cro: 12e4, gal: 9e4 }, until: s.week + 2, looked: false };
