@@ -340,7 +340,9 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 @media(max-width:599px){
   #top{top:calc(67px + var(--safe));gap:4px;left:8px;right:8px}
   #goal{width:min(100%,320px)}
-  #soon{display:none}
+  #soon{max-width:100%;min-height:44px;padding:4px 8px 4px 5px;gap:6px;font-size:13px}
+  #soon b{flex:none}
+  #soon span{min-width:0;overflow-wrap:anywhere}
   #where .pick{font-size:13px;padding:4px 8px}
   /* Keep the existing 20px gutters: full-bleed heroes and floor plans use -20px margins. */
   #app[data-world=fix] #body .board{--in:9px;margin:0 3px 22px;padding-bottom:10px}
@@ -356,7 +358,6 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #top{top:calc(59px + var(--safe));gap:6px}
   #goal{width:min(250px,38vw)}
   #where .pick{width:min(180px,28vw)}
-  #soon{display:none}
   #app.open #sheet{grid-template:auto auto minmax(0,1fr)/auto minmax(0,1fr)}
   #sheet>#toast{grid-area:2/1/3/3}
   #body{grid-area:3/2}
