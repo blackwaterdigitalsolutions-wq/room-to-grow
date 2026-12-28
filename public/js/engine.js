@@ -118,7 +118,7 @@ const LANDS = [
   // Silver Bay
   'LLMMSMLM MMLMSMS SLMMMLM',
   // Coral Key
-  'SLMMM MSLSS MMLMS',
+  'SLMMML MSLSS MMLMS',
   // Aurelia
   'LMSLS MLMSM LMLMS',
 ].join(' ').split(' ');

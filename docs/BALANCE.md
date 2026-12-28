@@ -1530,6 +1530,17 @@ Silver Bay, 15 hotel lots to 22, on the branch with Pine Summit, both measured a
 | credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 43 | 93 / 17 | 93 / 17 | 77 / 20 | 77 / 20 |
 | everything | 97 / 7 | 97 / 3 | 60 / 43 | 60 / 43 | 97 / 17 | 93 / 13 | 77 / 30 | 80 / 30 |
 
+Coral Key, 15 hotel lots to 16, on the branch with Silver Bay. All 48 results move by one game or not at all.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 90 / 0 | 53 / 37 | 57 / 37 | 90 / 3 | 90 / 3 | 87 / 0 | 90 / 0 |
+| full | 83 / 3 | 83 / 3 | 53 / 30 | 53 / 30 | 70 / 7 | 67 / 7 | 80 / 0 | 80 / 0 |
+| person | 47 / 7 | 47 / 7 | 3 / 43 | 3 / 43 | 70 / 0 | 70 / 0 | 7 / 30 | 7 / 30 |
+| reader | 40 / 3 | 40 / 3 | 10 / 43 | 10 / 40 | 80 / 0 | 80 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 0 | 97 / 0 | 60 / 43 | 60 / 43 | 93 / 17 | 93 / 17 | 77 / 20 | 77 / 17 |
+| everything | 97 / 3 | 97 / 3 | 60 / 43 | 60 / 40 | 93 / 13 | 93 / 10 | 80 / 30 | 80 / 27 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
