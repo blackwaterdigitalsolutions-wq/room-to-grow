@@ -1452,6 +1452,17 @@ The mess and 2 more in First snow.
 | credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 13 | 80 / 7 | 80 / 7 |
 | everything | 97 / 13 | 97 / 13 | 60 / 40 | 60 / 40 | 93 / 17 | 93 / 10 | 80 / 27 | 80 / 33 |
 
+Red Mesa, 15 hotel lots to 17, on the branch with Vinehurst. 47 of the 48 results move by one game or not at all. `everything` goes bust 2 games fewer in First snow.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 57 / 37 | 57 / 37 | 93 / 3 | 93 / 3 | 87 / 0 | 90 / 0 |
+| full | 83 / 3 | 83 / 3 | 47 / 30 | 43 / 30 | 67 / 7 | 67 / 7 | 77 / 0 | 77 / 0 |
+| person | 50 / 10 | 50 / 10 | 3 / 40 | 3 / 40 | 63 / 0 | 63 / 0 | 7 / 23 | 7 / 20 |
+| reader | 47 / 3 | 43 / 3 | 10 / 40 | 10 / 40 | 77 / 0 | 77 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 13 | 80 / 7 | 80 / 10 |
+| everything | 97 / 13 | 97 / 13 | 60 / 40 | 60 / 43 | 93 / 10 | 93 / 10 | 80 / 33 | 80 / 27 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
