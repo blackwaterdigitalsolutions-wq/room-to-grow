@@ -192,7 +192,7 @@ function halls(k, F, two, up) { const [X_, Z_, w, d] = HALLS, h = 12; k.at(X_, 3
   }); }
 function hall(k, F, name) {
   const { st, busy, pick } = F, r = random(516), Y = 3, begun = st > 0 || busy, open = st > 2, two = pick[0], twin = pick[1], green = pick[2]; k.night = F.night;
-  slice(k, r, 2.5, () => Y, (x, z) => begun || z > 30 || x > 40 ? (x + z * 1.3 | 0) % 7 ? '#ddd6c8' : '#d2cabb' : '#b7aa92', edges('#c9c1b0', '#9d9588', '#7b746a'), -4);
+  if (F.bare) { k.box(100, .1, 80, 0, Y - .09, 0, begun ? '#ddd6c8' : '#b7aa92'); for (const x of [-30, 30]) k.box(9, .08, 7, x, Y - .04, 43, TAR); } /* a city has its own ground. Two ways lead in from the street */ else slice(k, r, 2.5, () => Y, (x, z) => begun || z > 30 || x > 40 ? (x + z * 1.3 | 0) % 7 ? '#ddd6c8' : '#d2cabb' : '#b7aa92', edges('#c9c1b0', '#9d9588', '#7b746a'), -4);
   k.box(100, .06, 8, 0, Y, 36, TAR).box(7.4, .06, 84, 44.8, Y, 0, TAR).box(100, .04, .3, 0, Y + .05, 36, '#f3ead6').box(.3, .04, 74, 44.8, Y + .05, -5, '#f3ead6').box(91, .3, .5, -4.6, Y, 31.9, WHITE).box(.5, .3, 74, 40.9, Y, -5, WHITE); for (let i = 0; i < 9; i++) post(k, -46 + i * 10.6, Y, 31, 10, 5);
   for (const [x, z, a, c] of [[-38, 34, 0, RED], [-8, 38, 0, '#f0b51f'], [8, 34, 0, WHITE], [30, 38, 0, '#2c5d8f'], [43, 12, Q, '#f0b51f'], [46.6, -18, Q, WHITE]]) car(k, x, Y, z, a, c);
   if (!begun) { k.at(-14, Y, -14, 0, q => { q.box(30, 6, 16, 0, 0, 0, '#9c6a52').box(30.6, .6, 16.6, 0, 6, 0, '#7d5442'); for (let i = 0; i < 8; i++) q.box(2, 2.4, .1, -12.6 + i * 3.6, 2, 8.02, i % 3 ? '#3b4a50' : '#c9a877'); q.at(15, 0, 0, Q, u => u.box(4, 4, .1, 0, 0, .02, '#5b4a40')); }); for (let i = 0; i < 20; i++) k.ball(.6 + r() * .8, 8 + r() * 28, Y + .3, -26 + r() * 50, LEAF[i % 4], 0); for (let i = 0; i < 14; i++) k.box(.16, 1.8, .16, -40 + i * 5.8, Y, 28, STEEL).box(5.8, 1.4, .06, -37 + i * 5.8, Y + .2, 28, '#a9b4b8'); return forSale(k, 10, Y, 29.4); }
@@ -307,5 +307,5 @@ function sky(k, F, name) {
 
 // high: how far up the picture the top of it reaches
 export const FROST = { draw: frost, high: 60 }; // by itself, so its city does not have to carry the others
-export const SPLASH = { draw: splash, high: 57 };
-export const RESORTS = { frost: FROST, splash: SPLASH, hall: { draw: hall, high: 80 }, space: { draw: space, high: 62 }, tower: { draw: sky, high: 124 } };
+export const SPLASH = { draw: splash, high: 57 }, HALL = { draw: hall, high: 80 };
+export const RESORTS = { frost: FROST, splash: SPLASH, hall: HALL, space: { draw: space, high: 62 }, tower: { draw: sky, high: 124 } };

@@ -5,6 +5,7 @@
 // more is the south bank. GR(u, v) is on the nine blocks, u to the right and v down. See parts.js and roads.js.
 import { T, Kit, mergeGeometries, clamp, ease, mix, rough, random, draw, solid, spread, crowd, neon, pools, network, winding, tree, figure, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, beside, blob, board, turned, win, panes as rowsOf, awning, shopfront, launch } from '../parts.js';
+import { HALL } from '../places-resorts.js'; import { raise } from '../place-parts.js';
 
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H];
 
@@ -43,6 +44,7 @@ export const N = network([
 // ---------- the lots, measured against the streets so none can overlap ----------
 const P = survey(N, LAND), G = P.G;
 const MARK = M(-286, -330); P.box(MARK[0], MARK[1], 86, 62, 0);
+const EXPO = [...(p => N.roads.quays.at(N.near(N.roads.quays, ...p)[1], 0))(M(690, -21))]; { const [x, z, t] = EXPO, e = Math.cos(t) < 0 ? t + PI : t; EXPO[0] = x - 52 * Math.sin(e); EXPO[1] = z - 52 * Math.cos(e); EXPO[2] = e; } G.take(EXPO[0], EXPO[1], 102, 84, EXPO[2]); // the convention hotel, on the quay past the towers
 const lots = P.lots([
   [['strand', M(-120, -140)], ['strand', M(-310, -40)], ['strand', M(-500, 40)], ['north', M(-200, -216)], ['north', M(-470, -236)], ['fore', M(-410, -424)], ['fore', M(-160, -414)], ['north', M(-650, -202)]],
   [['quays', M(180, -80)], ['quays', M(340, 20)], ['quays', M(450, 40)], ['mint', M(20, -212)], ['mint', M(340, -230)], ['far', M(270, -414)], ['far', M(400, -400)], ['mint', M(650, -300)]],
@@ -91,12 +93,13 @@ export const city = {
   order: [1, 0, 2], styles: [['city', 'starter', 'old'], ['modern', 'modern', 'city'], ['old', 'old', 'modern']], rise: 34,
   plan, road: '#5b6067', curb: '#cfc8ba', lot: '#9fb46f', cars: 1.35, folk: 1.4,
   site: { at: MARK, y: 0 },
-  gates: { arch: [[-302.47, -2.87, 2.24, 12.4], [-9.22, -263.87, -0.59, 13.4], [107.04, 395.53, 1.86, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: north:-300 mint:60 row:40
+  gates: { arch: [[-305.62, -0.41, 2.23, 12.4], [-9.22, -263.87, -0.59, 13.4], [107.04, 395.53, 1.86, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: north:-300 mint:60 row:40
   sky: (q, night) => night ? { bg: '#22304a', hemi: ['#7f97cc', '#45465e', 1.75], sun: ['#93a9ea', .7] } : [{ bg: '#a9b39f', hemi: ['#e2ebf6', '#aaa79f', 2.05], sun: ['#ffeedd', 2.4] }, { bg: '#86ab68', hemi: ['#e4f1ff', '#b9b092', 2.2], sun: ['#fff5e2', 3] }, { bg: '#83ad60', hemi: ['#e2f1ff', '#bdb08e', 2.25], sun: ['#fff1d4', 3.3] }, { bg: '#8b9468', hemi: ['#d6e2ee', '#9b978c', 2.25], sun: ['#ffe2bd', 1.7] }][q],
   snow: q => q === 0 ? .28 : 0,
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).box(34, .06, 3, 0, .1, 0, GRAVEL).box(3, .06, 32, 0, .1, 0, GRAVEL).cyl(5, 5, .08, 0, .1, 0, GRAVEL, 18).cyl(1.7, 2, 1.2, 0, .1, 0, STONE, 12).ball(1.3, 0, 2, 0, '#c8506a', 1); for (const x of [-9.4, 9.4]) for (const z of [-9, 9]) k.box(11, .3, 4, x, .1, z, x * z > 0 ? '#d8483c' : '#ecb53c').box(11.6, .2, 4.6, x, .1, z, '#4c8a48').cyl(.16, .3, 3, x, .1, z + (z > 0 ? 4.6 : -4.6), '#75583c', 5).ball(1.9, x, 4.2, z + (z > 0 ? 4.6 : -4.6), '#5f9a4c', 1); for (const x of [-16.6, 16.6]) k.box(.2, 1, 32, x, .1, 0, DARK); },
   open: (globalThis.innerWidth || 0) > 700 ? [...M(-10, -20), 420] : [...M(-52, -14), 235], lim: { x: [-640, 560], z: [-610, 620] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 21), hall: tag(at.hall, 33), deals: tag(at.deals, 13) }),
+  dest: { k: 'hall', at: EXPO, down: 2.95, size: 1, lit: [[-28, 16, 16, '#ffd9a0'], [2, 22, 16, '#ffd9a0'], [28, 22, 16, '#ffd9a0']], draw: (v, F) => raise(HALL, 'hall', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
