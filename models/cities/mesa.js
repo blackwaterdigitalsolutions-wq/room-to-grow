@@ -60,7 +60,7 @@ export const city = {
   order: [1, 0, 2], styles: [['adobe', 'resort', 'modern'], ['adobe', 'adobe', 'starter'], ['starter', 'starter', 'adobe']], hotels: { get adobe() { return adobe; } },
   plan, rise: 50, curb: '#ead2ac', lot: '#dcb682', cars: 1.1, folk: .8,
   site: { at: MARK, y: 3 },
-  gates: { arch: [[-60.15, -10.74, 0.74, 15.4], [8.26, -51.11, 0.91, 14.4], [30.39, 48.8, -0.79, 20.4]], lamps: { '0,0': [-7, 15, 38] } }, // from test/tools/gates.mjs: oasis:-60 canyon:0 nine:0
+  gates: { arch: [[-60.15, -10.74, 0.74, 15.4], [8.26, -51.11, 0.91, 14.4], [30.39, 48.8, -0.79, 20.4]], lamps: { '0,0': [-7, 15, 38], '0,1': [-2, 15, 37] } }, // from test/tools/gates.mjs: oasis:-60 canyon:0 nine:0; give the first lamp of lot 0,1 clearance in both Node 22 and 24 (#538)
   sky: (q, night) => night ? { bg: '#3a3550', hemi: ['#6676b8', '#3a3048', 1.5], sun: ['#8f9cf0', .6] } : { bg: q === 2 ? '#ecd3a8' : SAND, hemi: ['#eaf2ff', '#d9b592', 2.1], sun: [q === 2 ? '#fffaf0' : '#ffedcc', q === 2 ? 3.5 : 3] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#d9b27c').box(34, .06, 2.4, 0, .1, 4, PALE).box(2.4, .06, 32, 0, .1, 0, PALE); for (const [x, z, s] of [[-11, -8, 1], [10, -9, .8], [-8, 11, .7], [12, 10, 1]]) cactus(k, x, z, s, .1); for (const [x, z] of [[-5, -5], [6, -3], [-13, 4], [7, 8], [14, -1]]) agave(k, x, z, .1); },
   open: (globalThis.innerWidth || 0) > 700 ? [...M(20, -30), 400] : [...M(60, -10), 225], lim: { x: [-470, 420], z: [-450, 420] },
