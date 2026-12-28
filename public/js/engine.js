@@ -157,7 +157,7 @@ function market(s, sd = .07) {
     else if (!h.work) {
       // A strong quarter is not immediate collateral. Paid work is credited separately.
       // Keep the existing response to losses, and the slower review for rival groups.
-      const change = (target(h) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1);
+      const change = (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1);
       h.val += Math.min(h.val * APPRAISE, change);
     }
   }
@@ -181,8 +181,8 @@ const APPRAISE = .02; // maximum weekly appraisal gain from trading, excluding p
 // Appraise the whole property before rent; lenders see the operator's income after rent.
 const grossNoi = h => { const a = h.hist.slice(-13); return a.length ? a.reduce((x, y) => x + y, 0) / a.length * 52 : h.val * T[h.t].cap * .8; };
 const noi = h => grossNoi(h) - trustRent(h) * 52;
-function target(h) {
-  const t = T[h.t], r = (h.rooms - .6 * (h.more || 0)) * (t.repl + amSum(h, m => m.c * .6)) * (.45 + .55 * h.cond / 100) * (.8 + .2 * D[h.d].land);
+function target(h, s) {
+  const t = T[h.t], loc = s ? hoodPrice(s, h.d) : 1, r = (h.rooms - .6 * (h.more || 0)) * (t.repl + amSum(h, m => m.c * .6)) * (.45 + .55 * h.cond / 100) * (.8 + .2 * D[h.d].land) * loc;
   if (h.work && h.work.k === 'build') return h.work.paid * .85 + (h.land || 0);
   if (!h.hist.length) return Math.max(h.val, r);
   return clamp(.35 * r + .65 * grossNoi(h) / t.cap, r * .45, r * 2.3) * mood + (h.land || 0);

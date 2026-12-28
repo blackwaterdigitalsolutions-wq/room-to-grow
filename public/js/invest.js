@@ -18,7 +18,7 @@ const PLOT = {
   stadium: { n: 'Stadium', c: 7e8, y: .132, up: .022, b: .35, u: 3, L: [260, 520], f: .2, big: 12e8, d: 'A ball club, a concert promoter and the food stands. They sign for ten years.' } };
 const CUT = .95, FRESHEN = 13, newFund = s => ({ seed: s.seed ^ 0x51ab3c, port: {}, own: [], list: [], id: 1 + [letsOf(s).own].flat().reduce((a, b) => b && Number.isInteger(b.id) ? Math.max(a, b.id) : a, 0), div: 0, reit: [] }); // your own buildings keep their numbers when the company starts over
 // what it is worth in perfect order, and as it stands
-const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotFine = (s, b) => b.v * priceNow / b.pl * (1 + (econ(s) - 1) * PLOT[b.k].b), plotVal = (s, b) => Math.round(plotFine(s, b) * (1 - RUNDOWN * (1 - b.c / 100)));
+const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotFine = (s, b) => { const e = econ(s); return b.v * priceNow / b.pl * hoodPrice(s, b.d) * (1 + (e - 1) * PLOT[b.k].b * (e < 1 ? 1.25 : 1)); }, plotVal = (s, b) => Math.round(plotFine(s, b) * (1 - RUNDOWN * (1 - b.c / 100)));
 const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u.filter(Boolean).length;
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => b.work ? 0 : Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotRent = (s, b) => Math.round(b.u.reduce((a, t) => a + (t ? t.r : 0), 0) * glutOf(s, b)), plotNet = (s, b) => plotRent(s, b) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;

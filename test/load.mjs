@@ -26,7 +26,7 @@ const MORE = {
   raid: 'LISTED,FOUNDER,BACKED,RAID,FOE,FOEMOVE,EVRAID,canOwn,raidOf,raidT,nameOf,sharesOf,capOf,heldBy,stakeOf,stakeCap,floatOf,bossOf,bossOwn,climb,blockCost,order,coMay,coAsk,raidWeek,defend,mayRun,takeControl,tradeSum,tradeGo,restCost,restCash,debtOf,mergeWhy,buyRest,mergeIn,moodCut,dealWant,dealWhy,dealOffer,runDiv,ownWorth,raidValue,ownEarn,sellOwn,perk,raidPay,divOf,eps,peOf,yearRange,holders,foeName,forYou,foeWeek,foeMove,foeOffCost,foePrice,foeVote,loseCompany,knightPay,knightSell,raidStart,runs_',
   agenda: 'CALLGAP,agendaWhy,agendaOf,setAgenda,callWhy,voteAgenda,callMeeting,agendaStart',
   mood: 'MOOD_MIN,MOOD_MAX,MOOD_HI,MOOD_LO,MOOD_TIER,moodStart,moodOf,moodTier,moodMove,moodDare,moodFriendly,moodTakeX,moodWeek,moodView,moodDeal,MOODDEAL',
-  hoods: 'HOOD_MID,HOOD_MIN,HOOD_MAX,HOOD_TIERS,hoodStart,hoodScore,hoodTier,hoodDem,hoodPrice,hoodQuality,hoodAim,hoodWeek,hoodView',
+  hoods: 'HOOD_MID,HOOD_MIN,HOOD_MAX,HOOD_TIERS,hoodStart,hoodScore,hoodTier,hoodDem,hoodPrice,hoodQuality,hoodAim,hoodWeek,hoodView,valueWhy,plotValWhy',
   yours: 'YOURS_MIN,YOURS_DEM,YOURS_NAME,openOn,isYours,yoursDem,cleanStreet,streetName,yoursStart,nameStreet,yoursWeek,yoursView',
   homes: 'target,RESID,soldRooms,homesIn,homeFloors,homesWhy,dropRooms,homesPlan,sellHomes,homesHappy,residWeek,residStart',
   pets: 'PETS,PETNAME,PETSAY,cleanPet,petIn,petName,petsStart,setPet,dropPet,petReview,reviews',
