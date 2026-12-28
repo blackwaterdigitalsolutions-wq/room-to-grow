@@ -23,7 +23,7 @@ const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotRent = (s, b) => Math.round(b.u.reduce((a, t) => a + (t ? t.r : 0), 0) * glutOf(s, b)), plotNet = (s, b) => plotRent(s, b) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
 const fundStock = s => Object.keys(s.fund.port).reduce((a, y) => a + s.fund.port[y].n * priceOf(s, y), 0);
-const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s) + trustValue(s)) : 0; // and the bonds of rivals it holds, see bonds.js
+const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s) + trustValue(s) + securityValue(s, 'co')) : 0; // and the bonds of rivals it holds, see bonds.js
 const lease = (s, b, die = s.fund) => { const L = PLOT[b.k].L || [52, 104]; return { r: unitRent(s, b), until: s.week + L[0] + (rnd(die) * L[1] | 0) }; };
 // three for sale at first. Once the company, or you, could carry a tower, there is always a small one, a middling one, and up to three of the big ones
 const plotsOpen = s => { const m = Math.max(port(s), meWorth(s)); return Object.keys(PLOT).filter((k, i) => i < 3 || (PLOT[k].big ? m > PLOT[k].big : port(s) > (i > 3 ? 25e6 : 6e6))); };
@@ -61,6 +61,7 @@ function fundWeek(s) {
   if (gone.length) say(s, `A building of yours is empty: ${plotName(gone[0])}.`, 'bad');
   if (!f.list.length || s.week % FRESHEN === 0) newPlots(s);
   if (s.co.you.cash < 0 && Object.keys(f.port).length) { for (const y of Object.keys(f.port)) if (s.co.you.cash < 0) fundTrade(s, y, s.co.you.cash * 1.01 - 1e3); say(s, 'The company was short on cash, so it sold some shares.', 'bad'); }
+  if (s.co.you.cash < 0) securitiesLiquidate(s, 'co');
 }
 // buildings from an older save had no condition. They load in perfect order. Before #449 they grew 3% a year, and they keep what they had grown
 const plotOk = (s, b) => { const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; return !!b && Object.hasOwn(PLOT, b.k) && Number.isInteger(b.id) && !!D[b.d] && num(b.v, 1, 1e12) && num(b.w, 0, s.week) && num(b.x, .5, 2) && !!ASK[b.ask] && Array.isArray(b.u) && b.u.length === PLOT[b.k].u && b.u.every(t => t === null || t && num(t.r, 0, 1e9) && num(t.until, 0, 1e6)); };
