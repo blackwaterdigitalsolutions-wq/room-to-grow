@@ -84,7 +84,7 @@ const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Ma
 const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
-const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
+const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + securityValue(s, 'me') + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
 function setPay(s, i) { if (s.pub.on || !Number.isInteger(i) || !(PAYS[i] >= 0) || s.hold && i) return false; if (i === s.me.pay) return true; s.me.pay = i; return true; }
@@ -101,6 +101,7 @@ function meWeek(s, salary = compSalary(s)) {
   homesWeek(s); clubWeek(s); estateWeek(s); letsWeek(s);
   if (!s.pub.on && m.pay && s.co.you.cash < 0) { m.pay = 0; say(s, 'The company is overdrawn, so your paychecks have stopped.', 'bad'); }
   if (m.cash < 0 && Object.keys(m.port).length) { for (const y of Object.keys(m.port)) if (m.cash < 0) trade(s, y, -1e12); say(s, 'You were short on personal cash, so your broker sold some shares.', 'bad'); }
+  if (m.cash < 0) securitiesLiquidate(s, 'me');
   while (m.cash < 0 && m.art.length) sellArt(s, 0);
   if (m.cash < 0 && letsShort(s)) say(s, 'You were short on personal cash, so you had to sell a building of your own.', 'bad');
   while (m.cash < 0) { const ks = Object.keys(m.things).sort((a, b) => THING[a].c - THING[b].c); if (!ks.length) { m.cash = 0; short = true; break; } const k = ks.find(k => thingVal(s, k) >= -m.cash) || ks[0]; say(s, `You were short on personal cash and had to sell the ${thingName(k)}.`, 'bad'); sellThing(s, k); }
