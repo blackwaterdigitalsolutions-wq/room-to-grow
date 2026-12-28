@@ -3,11 +3,14 @@
 .farpic .shot{display:block;width:100%}.farpic img{display:block;width:100%;height:auto}
 .farback{margin:0 0 12px}.farsay{margin:0 0 14px}.farpay{margin-top:12px}.farcap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 12px}
 .farwhy{border-left:4px solid var(--gold);padding-left:12px;font-weight:600;margin:12px 0 0}
-/* a pin is a postage stamp: the place in a white edge, its sign and its price */
+/* on the map: a red dot until it is open, then the place itself, which stands on the land. The picture is a separate layer, so a name is never behind a building */
 .destmap{background:var(--m-sea);overflow:hidden;margin:0 calc(var(--in)*-1)}@media(min-width:760px){.destmap{max-width:720px;margin:0 auto;border-radius:8px}}
-.town.pin{padding:0;transform:translate(-50%,-55%)}.town.pin:not(:disabled):active{transform:translate(-50%,-53%)}
-.pin img{width:clamp(46px,14.5cqw,96px);height:auto;aspect-ratio:5/4;object-fit:cover;border:2.5px solid #fffaf0;border-radius:2px;box-shadow:0 1px 3px #0006;transition:transform .15s}@media(hover:hover){.pin:hover img{transform:translateY(-3px)}}
-.pin b{margin-top:-5px;position:relative}.pin.far_ img{filter:grayscale(.8) opacity(.75)}
+.spot{position:absolute;width:17%;height:auto;transform:translate(-50%,-73.5%);pointer-events:none}
+.pin{--up:-22px;padding:14px 4px 3px}.pin i{width:16px;height:16px;border-radius:50%;background:#fffaf0;border:4px solid #c2371f;box-shadow:0 1px 3px #0009;margin-bottom:2px}.pin.own i{border-color:#e9b949}.pin.far_ i{border-color:#5d6b73}
+.pin.built{--up:-6cqw;padding-top:9.4cqw}.pin.built i{display:none}
+.mapview{overflow:hidden;position:relative}.mapview.near{aspect-ratio:1}.near .sheet{position:absolute!important;width:190%;left:var(--x);top:var(--y)}.near :is(.pin b){font-size:14px}.near .pin span{font-size:12.5px}
+.near .sheet{animation:mapnear .35s ease-out;transform-origin:0 0}@keyframes mapnear{from{transform:translate(calc(var(--x)/-1.9),calc(var(--y)/-2.66)) scale(.5263)}}@media(prefers-reduced-motion:reduce){.near .sheet{animation:none}}
+.mapcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 16px;background:var(--board);color:var(--ink)}.mapcard h3,#body .mapcard h3{margin:0;padding:0;background:none;color:inherit;font-size:19px}.mapcard p{margin:2px 0 0!important}.mapcard .row{margin:0}
 #atlas .layers{padding:10px 12px;background:#14603f}#atlas .layers .seg{margin:0}
 .farbuilt{list-style:none;margin:0;padding:0}.farbuilt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.farbuilt li:first-child{border-top:0}
 .gpic img[src*="dest-"]{width:64px;height:44px;object-fit:cover;border-radius:4px}

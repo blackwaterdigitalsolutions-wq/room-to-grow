@@ -1,0 +1,13 @@
+// Draws the map of the country (models/country.js) for the game: public/img/land.webp, and spot-<destination>.webp for each one that is built, by day and by night. Run it again after changing a city's or a destination's place in atlas.js, or how a destination looks.
+// node test/tools/country.mjs [land] [ski,isle] [--night=0,1] [--out=public/img]. With no names it draws everything. Needs Chrome
+import { createServer } from 'node:http'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { build } from 'esbuild'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs';
+const args = process.argv.slice(2), o = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.slice(2).split('='))), names = args.filter(a => !a.startsWith('--')).flatMap(a => a.split(',')), here = new URL('../../', import.meta.url).pathname, out = o.out || here + 'public/img', all = names.length ? names : ['land', ...G.DESTKEYS]; mkdirSync(out, { recursive: true });
+const { TOWNXY, DESTXY } = new Function(readFileSync(here + 'public/js/atlas.js', 'utf8') + ';return { TOWNXY, DESTXY };')();
+const code = (await build({ stdin: { resolveDir: here + 'models', contents: `import * as C from './country.js'; import { setFont } from './tools.js'; setFont('Figtree, sans-serif'); window.C = C;` }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
+const web = createServer((q, r) => { r.setHeader('content-type', q.url === '/a.js' ? 'text/javascript' : 'text/html'); r.end(q.url === '/a.js' ? code : '<!doctype html><script src=/a.js></script>'); }).listen(0); await new Promise(r => web.once('listening', r));
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); p.on('pageerror', e => console.log('ERROR', e.message)); p.on('console', m => { if (m.type() === 'error') console.log(m.text()); }); await p.goto(`http://localhost:${web.address().port}/`);
+for (const night of (o.night || '0,1').split(',').map(Number)) for (const k of all) {
+  const url = await p.evaluate(([k, q]) => k === 'land' ? window.C.land(q) : window.C.cutout(k, q), [k, k === 'land' ? { night, towns: TOWNXY, spots: Object.values(DESTXY), w: 1600 } : { night, name: G.DEST[k].n, w: 340 }]), f = `${out}/${k === 'land' ? 'land' : 'spot-' + k}${night ? '-night' : ''}.webp`, data = Buffer.from(url.split(',')[1], 'base64');
+  writeFileSync(f, data); console.log(f, Math.round(data.length / 1024), 'KB');
+}
+await b.close(); web.close();

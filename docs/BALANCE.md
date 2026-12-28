@@ -1647,3 +1647,18 @@ Real prices were the guide for the big ones: hospital naming gifts of $50M to $1
 **It does not pay for itself.** Gifts give fame, hotels that are a little better liked, and a better place in the hall of fame, where a dollar you gave away counts double. They never lower tax. A company gift comes out of the company's cash and carries the company's name; your own gift carries yours.
 
 **The company's budget.** None, 1%, 2%, 5% or 10% of the last year's profit, once a year, picked and given by the marketing chief. It starts at none, so no old save gives anything away.
+
+## Property values (#457)
+
+Values follow #449 inflation (`priceNow`) with no second 3% growth engine. On top of #449:
+- Growing streets lift hotel replacement value and rental value via `hoodPrice(s, d)` (`+4.5%` at score 75, `-4.5%` at score 25); fading streets drag them down.
+- Run-down buildings lose value via existing condition curves (`0.45 + 0.55 * cond / 100` for hotels, `1 - 0.30 * (1 - cond / 100)` for rentals), so neglected buildings gain fewer dollars as prices rise.
+- Downturns cut values more sharply than the basic #449 move: hotel appraisal `mood` uses `1.15x` slope below `1.0` (`0.7125` at `econ = 0.75`, vs `0.825` before), and rentals apply `1.25x` to their downturn slope.
+
+Ten-year drift check (seed 42, starting week 105, identical hotel worth $618k, 520 weeks):
+| Street | Score | Year-10 price level | Year-10 value |
+| --- | --- | --- | --- |
+| Growing | 75 | 1.337 | $2,431,883 |
+| Fading | 25 | 1.325 | $1,722,370 |
+
+Growing vs fading spread after ten simulated years: **41.2%**.

@@ -272,7 +272,7 @@ const ECON = [
   { n: 'Boom', v: 1.08, len: [24, 38], d: 'Everyone is traveling and sellers are greedy. A good time to sell, or to pay down debt.' },
   { n: 'Cooling', v: .95, len: [10, 18], d: 'Bookings are softening. Hold more cash than feels comfortable.' },
   { n: 'Recession', v: .75, len: [18, 30], d: 'Rooms sit empty and owners get nervous. If you kept cash, this is when you buy.' }];
-const econ = s => { const v = s.econ ? s.econ.v : 1; mood = 1 + (v - 1) * .7; priceNow = s.infl ? s.infl.p : 1; return v; };
+const econ = s => { const v = s.econ ? s.econ.v : 1; mood = v < 1 ? 1 + (v - 1) * 1.15 : 1 + (v - 1) * .7; priceNow = s.infl ? s.infl.p : 1; return v; };
 function economy(s) {
   const e = s.econ, P = ECON[e.k]; e.v += ((e.k === 3 ? LEVEL[s.level].slump : P.v) - e.v) * .12; e.left--; econ(s);
   if (e.left === 7) { const nx = (e.k + 1) % 4, right = rnd(s) < .8, say2 = { 1: 'Airlines are adding flights. Some expect a travel boom.', 2: 'Business bookings are slipping. Some expect the boom to end.', 3: 'Factories are cutting hours. Some expect a recession.', 0: 'Hiring is picking up. Some think the worst is over.' }; if (right) say(s, say2[nx], nx === 2 || nx === 3 ? 'bad' : 'good', 3); }
