@@ -100,7 +100,7 @@ const LANDS = [
   // Millbrook
   'MLMSLM MLMSS MSMLM',
   // Fort Calder
-  'MLSMM MMMLS SLSMM',
+  'MLSMMSM MMMLSM SLSMMS',
   // Lake Merrin
   'MSSSLM SMSLM SSSML',
   // Red Mesa

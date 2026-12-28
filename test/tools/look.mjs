@@ -18,7 +18,7 @@ for (const w of list('w', '360').map(Number)) {
     if (first && o.tags === '0') await p.addStyleTag({ content: '.tags,.zoom{display:none}' }); first = false;
     for (const v of list('view', 'open')) {
       await p.evaluate(v => { if (v === 'open') window.st.open(); else if (/^\d$/.test(v)) window.st.dist(+v); else if (v === 'wide') for (let i = 0; i < 6; i++) window.st.el.querySelectorAll('.zoom button')[1].click(); else window.st.at(...v.split(':').map(Number)); }, v);
-      await p.waitForFunction(() => !window.st.el.info().left, null, { timeout: 120000 }); await p.waitForTimeout(+(o.wait || 900)); const i = await p.evaluate(() => { const { triangles, calls } = window.st.el.info(); return { triangles, calls }; }), f = `${out}/${name}-${w}-s${q}${night ? 'n' : 'd'}-${v.replaceAll(':', '_')}${o.full ? '-f' + o.full : ''}${mk && '-m' + mk}.png`; await p.screenshot({ path: f }); console.log(f.split('/').pop(), i.triangles, 'triangles', i.calls, 'draws');
+      await p.waitForFunction(() => !window.st.el.info().left, null, { timeout: 120000 }); await p.waitForTimeout(+(o.wait || 900)); const i = await p.evaluate(() => { const { triangles, calls } = window.st.el.info(); return { triangles, calls }; }), f = `${out}/${name}-${w}-s${q}${night ? 'n' : 'd'}-${v.replaceAll(':', '_')}${o.full ? '-f' + o.full : ''}${mk && '-m' + mk}.png`; await p.screenshot({ timeout: 120000, path: f }); console.log(f.split('/').pop(), i.triangles, 'triangles', i.calls, 'draws');
     }
   }
   await p.close();
