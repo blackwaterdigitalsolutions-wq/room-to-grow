@@ -116,7 +116,7 @@ const LANDS = [
   // Old Carrow
   'SLSMLM LMMMSSM LMLSS',
   // Silver Bay
-  'LLMMS MMLMS SLMMM',
+  'LLMMSMLM MMLMSMS SLMMMLM',
   // Coral Key
   'SLMMM MSLSS MMLMS',
   // Aurelia
