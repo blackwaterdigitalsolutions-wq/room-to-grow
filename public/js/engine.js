@@ -110,7 +110,7 @@ const LANDS = [
   // Frosthaven
   'LMSSS SLLMM SMMLS',
   // Vinehurst
-  'MLSLS MMSLM LSSMM',
+  'MLSLSM MMSLMS LSSMM',
   // Santa Brisa
   'LSMLS SMMLM MSLLM',
   // Old Carrow
