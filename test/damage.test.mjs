@@ -14,3 +14,7 @@ test('an ordinary save is left alone, down to the last key', () => {
   const late = ready({ seed: 9, week: 260, hotels: 9, away: 3, mgrs: true, cash: 4e7 }); G.moveHq(late, 'own'); for (let i = 0; i < 60; i++) { late.ev = late.report = late.over = null; G.step(late); } late.me.cash = 9e6; for (let i = 0; i < 20; i++) { late.ev = late.report = late.over = null; G.step(late); if (late.vc.offers[0]) G.backVc(late, late.vc.offers[0].id); }
   assert.ok(late.hq.lv > 0); for (const s of [base, late, G.newGame(4, 'hard', 'mess', 4, 'story'), G.newGame(8, 'easy', 'snow', 2, 'classic'), G.newGame(8, 'normal', 'starlite', 3, 'tycoon', 9, 'tight')]) { const a = copy(s), b = copy(s); G.mendSave(b); assert.deepEqual(b, a); }
 });
+// #557
+test('a save without its net worth history plays on, at any size', () => {
+  for (const from of [base, G.newGame(4)]) for (const nw of [undefined, null, []]) { const s = copy(from); if (nw === undefined) delete s.nw; else s.nw = nw; const g = G.migrate(s); assert.deepEqual(g.nw, []); assert.ok(Number.isFinite(G.listMult(g))); play(g, 'nw'); assert.ok(g.nw.length); }
+});

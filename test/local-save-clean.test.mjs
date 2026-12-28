@@ -17,3 +17,9 @@ test('local save load strips markup from names and feed without truncating long 
 test('a game with unreadable company cash is rejected before a local save is accepted',()=>{
   for(const cash of [null,'broken']){const s=ready({week:290,hotels:4});s.co.you.cash=cash;assert.equal(load(JSON.stringify(s)),null);}
 });
+// #557: it used to load with your own cash quietly set to zero
+test('a game with unreadable personal cash is refused, and one from before personal cash still opens',()=>{
+  const s=ready({week:290,hotels:4});s.me.cash=94446;assert.equal(load(JSON.stringify(s)).me.cash,94446);
+  for(const cash of [NaN,null,'broken',{}]){const t=JSON.parse(JSON.stringify(s));t.me.cash=cash;assert.equal(load(JSON.stringify(t)),null);}
+  const old=JSON.parse(JSON.stringify(s));delete old.me.cash;assert.equal(load(JSON.stringify(old)).me.cash,0);
+});

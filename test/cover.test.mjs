@@ -36,3 +36,14 @@ test('older saves have none, odd ones are repaired, and a loaded game plays on t
   const o = copy(grown); delete o.cov; const m = G.migrate(o); assert.deepEqual([m.cov.on, m.cov.hist, m.cov.next], [{}, [], 0]); const b = copy(grown); b.cov = { on: { storm: 9, ill: 2, zap: 1 }, from: { ill: 'x' }, hist: [null, { k: 'zap' }, { w: 3, k: 'ill', t: '<b>x</b>', loss: 5, paid: 2 }, { w: 3, k: 'ill', loss: NaN, paid: 2 }], next: -4 }; const r = G.migrate(b); assert.deepEqual([r.cov.on, r.cov.from, r.cov.next, r.cov.hist], [{ ill: 2 }, { ill: 0 }, 0, [{ w: 3, k: 'ill', t: 'Illness', loss: 5, paid: 2 }]]);
   const s = firm(); for (const k in G.COVER) G.setCover(s, k, 2); const l = G.migrate(copy(s)); for (let i = 0; i < 60; i++) for (const x of [s, l]) { Object.assign(x, { over: null, report: null }); G.step(x); if (x.ev) G.resolve(x, 0); } assert.equal(JSON.stringify(s), JSON.stringify(l));
 });
+// #553: with cover, settling and fighting used to cost the same to the dollar
+test('with cover, fighting a lawsuit is a gamble: win and the lawyer is paid, lose and it is yours', () => {
+  const T = 'Somebody is suing you'; for (const l of [1, 2, 3]) {
+    const seen = {}; for (let i = 0; i < 40; i++) {
+      const s = firm(); G.setCover(s, 'suit', l); s.cov.seed = i * 7919 + 1; const h = G.mine(s)[0], lawyer = G.suitLawyer(h), lose = G.suitLoss(h), r = strike(s, T, 1), own = G.deductOf(s, 'suit'), won = r.last.loss === lawyer;
+      near(-r.cash, won ? 0 : lawyer + Math.min(lose, own)); near(r.last.paid, r.last.loss + r.cash); agrees(s); seen[won] = 1; if (won) { const t = firm(); G.setCover(t, 'suit', l); assert.ok(-strike(t, T, 0).cash > 0, 'settling is never free'); }
+    } assert.deepEqual(Object.keys(seen).sort(), ['false', 'true']);
+  }
+  const s = firm(); G.setCover(s, 'suit', 1); s.ev = { i: G.EVI(T), h: G.mine(s)[0].id, x: { c: 0 } }; assert.match(G.evView(s).b, /If you fight and win, it pays the lawyer in full/); assert.notEqual(G.evEffect(s, 0), G.evEffect(s, 1)); assert.match(G.evEffect(s, 1), /either way/);
+});
+test('without cover a lawsuit costs what it always did', () => { for (let i = 0; i < 20; i++) { const s = firm(); s.cov.seed = i * 7919 + 1; const h = G.mine(s)[0], a = G.suitLawyer(h), b = G.suitLoss(h), r = strike(s, 'Somebody is suing you', 1); assert.ok([a, a + b].includes(-r.cash)); assert.equal(r.last.paid, 0); } });

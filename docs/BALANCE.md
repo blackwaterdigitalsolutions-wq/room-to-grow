@@ -871,6 +871,11 @@ The price is 1.25 times that, times the risk of each city (0.7 to 1.6), and a qu
 two years, up to double. A lawsuit comes every 50 to 99 weeks once you own two hotels. Settling costs about what two
 and a half nights of a full hotel bring, and fighting it costs about the same on average.
 
+With lawsuit cover (#553), settling costs you the part you agreed to pay. Fighting is a gamble: win (55%) and the cover
+pays the whole lawyer, lose and you pay the lawyer and your part. So with a small part to pay, settling is cheaper on
+average, and with a large one fighting can be. Without cover nothing changed. The
+tables above are from before this. Their players fight four cases in ten, so cover now pays a little less on those.
+
 ## Four banks (#201)
 
 Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as

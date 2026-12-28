@@ -72,3 +72,17 @@ test('a challenge rejects even a valid incoming sync without touching any person
   assert.equal(f.apply(pack({ 1: f.game(25), 2: f.game(26), 3: null }, 2)), false);
   assert.deepEqual([...f.stored], old); assert.equal(f.active, null);
 });
+
+// #556
+test('a restore keeps a plain & in game text, and still strips markup and character codes', () => {
+  const f = fixture(), s = f.game(21), say = t => ({ w: 20, t, k: '' });
+  s.feed = [say('Hosted Timber & Craft Assoc. for $102k'), say('<b onclick="x">hi</b> &lt;img&gt; &#60;i &LT;')];
+  assert.equal(f.apply(pack({ 1: s, 2: null, 3: null })), true);
+  const got = JSON.parse(f.stored.get('roomtogrow1')).feed.map(x => x.t);
+  assert.ok(got.includes('Hosted Timber & Craft Assoc. for $102k')); assert.ok(got.every(t => !/[<>"]|&[#a-z]/i.test(t)));
+});
+
+test('unreadable personal cash in a synced game changes nothing here', () => {
+  const f = fixture(), old = [...f.stored], s = f.game(21); s.me.cash = null;
+  assert.equal(f.apply(pack({ 1: s, 2: null, 3: null })), false); assert.deepEqual([...f.stored], old);
+});

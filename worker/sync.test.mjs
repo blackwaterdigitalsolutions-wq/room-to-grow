@@ -34,9 +34,9 @@ test('bad codes and bad bodies are refused, code itself is never stored', async 
   assert.equal(e.DB.db.prepare('SELECT code_hash FROM saves').all().some(r => r.code_hash.includes('7K2P')), false);
 });
 
-test('three ten-year games in fifteen cities fit, and a silly size does not', async () => {
+test('three games of 1,351 weeks fit, and more than one database row holds does not', async () => {
   const e = env(), put = n => call(e, 'PUT', CODE, { base: 0, data: { slots: { 1: { week: 9, pad: 'x'.repeat(n) } } } });
-  assert.equal((await put(16e5)).status, 413); assert.equal((await put(6e5)).status, 200);
+  assert.equal((await put(2e6)).status, 413); assert.equal((await put(3 * 574e3)).status, 200);
 });
 
 const push = (e, base, week) => call(e, 'PUT', CODE, { base, data: { slots: { 1: { week }, 2: null, 3: null }, slot: 1 } });
