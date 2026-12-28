@@ -1208,11 +1208,21 @@ What one signature with a score of 4 earns a week. This is a year of the plain m
 - The design page shows what each kind would bring in at the hotels you have. Those figures come from last week's guests and were within half of a simulated year for companies past week 100, and mostly within a fifth for ten hotels or more.
 - The product chief picks the kind that earns most and never two of a kind while another pays. Before, they went round the list in order.
 
-Simulated players who make signatures, 60 games each on main 8b26b31, wins, busts and middle worth in week 208:
+Simulated players who make signatures, 60 games each on main 7a3c01d, with wins, busts and middle worth in week 208:
 
-TABLE
+| Story | Player | Wins before, now | Busts before, now | Middle worth before, now |
+|---|---|---|---|---|
+| Standard, The Starlite | full | 67%, 67% | 0%, 0% | $11.5M, $10.9M |
+| | chief | 55%, 55% | 0%, 0% | $10.7M, $10.7M |
+| | keeper | 52%, 55% | 0%, 0% | $10.3M, $10.2M |
+| Tough, The Starlite | full | 30%, 30% | 25%, 25% | $8.0M, $8.0M |
+| | chief | 25%, 25% | 25%, 25% | $7.3M, $7.3M |
+| | keeper | 22%, 22% | 25%, 25% | $7.6M, $7.6M |
+| Standard, The mess | full | 47%, 50% | 3%, 3% | $9.8M, $10.3M |
+| | chief | 40%, 43% | 5%, 5% | $9.1M, $9.2M |
+| | keeper | 40%, 38% | 5%, 5% | $8.2M, $8.2M |
 
-- `steady`, `builder`, `credit` and `person` make no signatures and end every game on the same dollar as before.
+- `steady`, `builder`, `credit` and `person` make no signatures. All 240 of their games on Standard end on the same dollar as before.
 - Older saves: a save made before this loads with its signatures, names and scores, and its rates are worked out again on loading. 106 saves from the play-through load and play 20 weeks. A dish or a drink made while every kind raised rates is worth less than a bed to a big company on dear streets: with one bed, one dish and one drink, hotel profit fell 2 to 5% up to week 364 and 6 to 8% past week 500. A new bath or bed wins it back.
 
 ## Destinations (#214, #463)
