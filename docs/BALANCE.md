@@ -1392,6 +1392,22 @@ in the last three columns one game is more than 3 points. Win rate / bust rate:
 
 The players that behave most like people do not move. The biggest changes are on Tough and go both ways, which is what 30 games
 give when a rival picks a different lot. No number was tuned.
+## A sixth lot on College Row in Millbrook (#464)
+
+Millbrook went from 15 hotel lots to 16. Same seeds before and after, on main at 10a8220, 30 games each, so one game is more than
+3 points. Win rate / bust rate:
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 77 / 0 | 77 / 0 | 43 / 27 | 43 / 27 | 90 / 0 | 90 / 0 | 63 / 0 | 63 / 0 |
+| full | 77 / 0 | 77 / 0 | 37 / 17 | 40 / 17 | 73 / 0 | 73 / 0 | 80 / 0 | 80 / 0 |
+| person | 30 / 0 | 30 / 0 | 10 / 50 | 10 / 50 | 73 / 3 | 73 / 3 | 13 / 10 | 13 / 10 |
+| reader | 37 / 7 | 37 / 7 | 7 / 43 | 7 / 43 | 73 / 0 | 77 / 0 | 10 / 20 | 13 / 20 |
+| credit | 93 / 17 | 93 / 13 | 43 / 23 | 43 / 23 | 93 / 7 | 93 / 7 | 87 / 20 | 87 / 20 |
+| everything | 90 / 20 | 93 / 17 | 50 / 23 | 50 / 23 | 100 / 10 | 100 / 10 | 83 / 33 | 83 / 30 |
+
+Easy was run too. Of all 75 results (fifteen players, five stories) none moved by more than one game, except busts of `credit` on
+Easy, 3 games in 30 before and 1 after. No number was tuned.
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
