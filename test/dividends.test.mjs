@@ -44,3 +44,17 @@ test('a director special dividend is also subject to majority votes rather than 
   const t = pub(.9); trust(t, 0); const j = t.board.seats.findIndex(q => q.v === 'cash'), before = t.co.you.cash;
   G.boardVote(t, j, true); assert.equal(t.co.you.cash, before);
 });
+test('sliced special dividends in the same quarter count cumulatively in the board vote (#575)', () => {
+  const s = pub(.9); trust(s, 75); s.co.you.cash = 1e8; s.divPolicy.last = s.week; s.divPolicy.profit = 1e7;
+  let paid = 0, blocked = false;
+  for (let i = 0; i < 12; i++) {
+    if (G.specialDividend(s, 2e6)) paid += 2e6;
+    else { blocked = true; break; }
+  }
+  assert.ok(blocked, 'board must refuse once cumulative quarterly special payouts exceed its comfort threshold');
+  assert.ok(paid > 0 && paid < 24e6, `expected partial payout before refusal, got ${paid}`);
+  assert.equal(s.divPolicy.specPaid, paid);
+  // Old saves without specQ/specPaid still hydrate cleanly
+  const old = JSON.parse(JSON.stringify(s)); delete old.divPolicy.specQ; delete old.divPolicy.specPaid;
+  const restored = G.migrate(old); assert.equal(restored.divPolicy.specPaid, 0);
+});

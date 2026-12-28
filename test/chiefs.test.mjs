@@ -65,3 +65,16 @@ test('an odd save cannot put anything on the desk that does not belong there', (
   const t = firm('cre'); t.hq.asks = { cre: { k: 'work', a: [99999, 'upgrade'], w: t.week } }; const n = G.migrate(copy(t)); assert.deepEqual(G.asksNow(n), []); G.step(n); assert.equal(n.hq.asks.cre && n.hq.asks.cre.a[0] === 99999, n.hq.asks.cre ? false : undefined);
   const u = firm('cre'); u.hq.big = 25e4; work(u, 'cre', 'grow', 60); const v = G.migrate(copy(u)); assert.deepEqual(G.asksNow(v).map(a => a.n), G.asksNow(u).map(a => a.n), 'what waits is still there after a reload');
 });
+test('property chief leaves rental buildings bought within the last 52 weeks alone (#578)', () => {
+  const s = firm('cre'); const x = s.hq.exec.cre; x.on.lets = 1; x.lim = 3; s.hq.big = 1e9;
+  s.week = 102; s.econ.v = 1; // s.week % 4 === 2
+  const recent = G.raiseLet(s, 'co', 'shops', 0, 3); assert.ok(recent);
+  delete recent.work; recent.u = recent.u.map(() => null); // vacant, negative net
+  assert.ok(G.plotNet(s, recent) < 0);
+  G.DO.cre.lets(s, x);
+  assert.ok(s.fund.own.some(b => b.id === recent.id), 'must not sell a brand-new rental');
+  // Once older than 52 weeks, it may be sold
+  recent.w = s.week - 60;
+  G.DO.cre.lets(s, x);
+  assert.ok(!s.fund.own.some(b => b.id === recent.id), 'older losing rental should be sold');
+});

@@ -96,4 +96,13 @@ test('CFO bond job is registered and buys back due-soon bonds within reserve and
   assert.equal(s.bond.list.length, 0, 'buys back due-soon bond when buffer and limit allow');
   assert.ok(s.hq.exec.cfo.log.some(l => /bought back/.test(l.t)));
 });
+test('handing hotels to bondholders lowers the credit rating rather than raising it (#579)', () => {
+  const s = ready({ hotels: 6, cash: 1e6 }); G.bondStart(s);
+  s.bond.g = 2; // A
+  const b = { id: 99, amt: 1e6, r: .06, at: 1, due: s.week, term: 3, cov: 0, off: 0, bad: 0, ext: 0, missed: 1 };
+  s.bond.list.push(b);
+  const hs = G.handSet(s, b.amt); assert.ok(hs && hs.length);
+  assert.ok(G.settle(s, b.id, 'hotels'));
+  assert.equal(s.bond.g, 3, 'handing over collateral must lower rating from A (2) to BBB (3), never raise it');
+});
 

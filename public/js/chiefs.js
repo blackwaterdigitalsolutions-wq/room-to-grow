@@ -123,7 +123,7 @@ DO.cre = {
     for (const b of f.own) { const a = askFor(s, b); if (a !== b.ask && setPlotAsk(s, b.id, a)) note_(s, x, `${a > b.ask ? 'raised' : 'changed'} the rents at ${plotName(b)}`); }
     if (q.how === 'own' && q.floors.length) { const a = good(q.floors.filter(Boolean).length, q.floors.length); if (a !== q.ask && setAsk(s, a)) note_(s, x, 'changed the rent for the empty floors at head office'); }
     if (shabby && s.co.you.cash > 0) bring(s, x, 'fixlet', shabby.id);
-    const poor = f.own.find(b => plotNet(s, b) < 0 && e > .97 && s.week - b.w > 52); if ((poor || s.co.you.cash < 0) && f.own.length) { bring(s, x, 'unplot', (poor || f.own[0]).id); return; }
+    const old = f.own.filter(b => s.week - b.w > 52), poor = old.find(b => plotNet(s, b) < 0 && e > .97); if ((poor || s.co.you.cash < 0) && old.length) { bring(s, x, 'unplot', (poor || old[0]).id); return; }
     if (!calm_(s) || s.hq.asks.cre) return; const cash = idle(s), n = hqNext(s); if (n && !n.why && n.price <= cash * .2) { bring(s, x, 'hq', 'own'); return; } if (q.how === 'rent' && q.lv && !q.w && buyCost(s).cash <= cash * .15) { bring(s, x, 'hq', 'keep'); return; }
     const held = f.own.reduce((a, b) => a + plotVal(s, b), 0), b = f.list.filter(b => plotPrice(s, b) <= cash * .25 && b.x <= 1.04 && b.c >= SHABBY && plotAdds(s, b) * 52 / plotPrice(s, b) >= .045 && !q.nope['plot,' + b.id]).sort((a, b) => plotAdds(s, b) / plotPrice(s, b) - plotAdds(s, a) / plotPrice(s, a))[0]; if (b && cash > port(s) * .08 && held + plotPrice(s, b) <= worth(s) * (cash > port(s) * .3 ? .25 : .1)) bring(s, x, 'plot', b.id); // a hotel earns more, so this is for money no hotel wants. The more of it there is, the more goes here
   },
