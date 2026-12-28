@@ -1,7 +1,7 @@
 // Room to Grow: companies you can buy that are not hotels. Rules only, no page access.
 // Each one earns a profit, helps your hotels, and has one lasting choice to make. Any of them can be left alone safely.
 // s.firms = { seed, own: { linen: { w: week bought, paid, size, pol, keep } }, got: last week's profit }
-// c: price in a normal economy, b: how hard the economy moves it. In pol, m: profit against normal, and x: what it does for you
+// c: price at the start in a normal economy. It follows prices from there. b: how hard the economy moves it. In pol, m: profit against normal, and x: what it does for you
 const OUTFIT = {
   linen: { n: 'Tidewater Linen', d: 'Washes sheets for half the hotels you know.', c: 18e5, b: .6, ask: 'Who comes first', pol: [{ n: 'Your hotels', x: .25, m: .75 }, { n: 'Everyone', x: .15, m: 1 }, { n: 'Big clients', x: .05, m: 1.25 }], fx: x => `Supplies cost ${Math.round(x * 100)}% less` },
   tours: { n: 'Compass Coach Tours', d: 'Forty coaches and one very good map.', c: 35e5, b: 1.5, ask: 'Where the coaches go', get pol() { return CITY.map((y, c) => ({ n: y.n, x: .08, m: 1, c })); }, fx: (x, p) => `${Math.round(x * 100)}% more guests look at your hotels in ${p.n}` },
@@ -9,7 +9,7 @@ const OUTFIT = {
   site: { n: 'Roomfinder', d: 'The travel site everyone checks first.', c: 12e6, b: 1.2, ask: 'What travelers see first', pol: [{ n: 'Best match', x: .02, m: 1 }, { n: 'Your hotels', x: .07, m: .9, risk: .012 }], fx: x => `${Math.round(x * 100)}% more guests look at your hotels` } };
 const REINVEST = [{ n: 'Pay it all out', k: 0 }, { n: 'Half', k: .5 }, { n: 'Grow', k: 1 }], EARN = .09, RESALE = .92, BIGGEST = 2.5, CAUGHT = .02, HOLD = 13; // weeks the builders stick to what you told them, or you could switch for the length of one bill
 const firmOf = (s, k) => s.firms && Object.hasOwn(s.firms.own, k) ? s.firms.own[k] : null, firmsOwned = s => Object.keys(OUTFIT).filter(k => firmOf(s, k));
-const firmAt = (s, k, size = 1) => Math.round(OUTFIT[k].c * size * Math.pow(1.03, s.week / 52) * (1 + (econ(s) - 1) * OUTFIT[k].b) / 1e4) * 1e4;
+const firmAt = (s, k, size = 1) => Math.round(OUTFIT[k].c * size * (1 + (econ(s) - 1) * OUTFIT[k].b) / 1e4) * 1e4;
 const firmPrice = (s, k) => firmAt(s, k), firmSale = (s, k) => Math.round(firmAt(s, k, firmOf(s, k).size) * RESALE), firmValue = s => firmsOwned(s).reduce((a, k) => a + firmSale(s, k), 0);
 const firmEarn = (s, k, pol) => { const f = firmOf(s, k) || { size: 1, pol: 1 }, p = OUTFIT[k].pol[pol ?? f.pol]; return Math.round(firmAt(s, k, f.size) * EARN * p.m / 52); };
 // what it does for your hotels right now, as a share. City 0 to 2 matters only for the coaches

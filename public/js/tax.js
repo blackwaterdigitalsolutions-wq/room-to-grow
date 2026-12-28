@@ -2,12 +2,14 @@
 // 21% of quarterly profit after all interest (bank and non-bank) and building work.
 // Taxes all operating and side income (hotels, fees, interest earned, rent, companies, landmarks, destinations).
 // Realized company share gains and losses count at sale, not mark-to-market.
-// First $250k of taxable profit is tax-free (cumulative allowance, no free first year).
+// First $250k of taxable profit is tax-free (cumulative allowance, no free first year). It is a break for a new company: what is left of it
+// shrinks week by week through year 3 and is gone when year 4 starts (#449).
 // Losses carry forward across quarters. Set-aside estimate updates weekly; bill is paid quarterly.
 // Old saves start with $250k allowance and skip weeks already in the current quarter. Weekly challenges are never taxed.
 const TAX_RATE = .21;
 const TAX_CFO_MAX = .03;
 const TAX_ALLOW = 250000;
+const TAX_FADE = [104, 156]; // the weeks the allowance shrinks over
 const TAX_LOSS_MAX = 1e11;
 const TAX_PAID_MAX = 1e12;
 const TAX_LAST_MAX = 1e10;
@@ -64,10 +66,12 @@ function taxBase(s) {
   return taxRawBase(s) - (s.tax.skip || 0) + (s.tax.shareGain || 0);
 }
 
+// what is left of the allowance this week
+const taxFree = (s, t = s.tax) => Math.min(t.free, Math.round(TAX_ALLOW * clamp((TAX_FADE[1] - (s.week || 1)) / (TAX_FADE[1] - TAX_FADE[0]), 0, 1)));
 function taxPosition(s) {
-  const t = s.tax || { loss: 0, free: TAX_ALLOW }, base = taxBase(s);
-  const afterLoss = Math.max(0, base - t.loss), taxable = Math.max(0, afterLoss - t.free);
-  return { estimate: t.off ? 0 : Math.round(taxable * taxRate(s)), lossLeft: Math.max(0, t.loss - base), freeLeft: Math.max(0, t.free - afterLoss), nextBill: 13 - (s.week - 1) % 13 };
+  const t = s.tax || { loss: 0, free: TAX_ALLOW }, base = taxBase(s), free = taxFree(s, t);
+  const afterLoss = Math.max(0, base - t.loss), taxable = Math.max(0, afterLoss - free);
+  return { estimate: t.off ? 0 : Math.round(taxable * taxRate(s)), lossLeft: Math.max(0, t.loss - base), freeLeft: Math.max(0, free - afterLoss), nextBill: 13 - (s.week - 1) % 13 };
 }
 function taxEstimate(s) {
   return !s || !s.tax || s.tax.off ? 0 : taxPosition(s).estimate;
@@ -86,11 +90,12 @@ function taxWeek(s) {
   // Explain the first likely bill while the money is still in the account.
   if (!t.explained && (t.acc > 0 || taxBase(s) > 0 && s.week % 13 === 12)) {
     t.explained = 1;
-    say(s, `A note from ${s.hq && s.hq.exec.cfo ? s.hq.exec.cfo.name : s.mode === 'tycoon' ? 'the finance office' : 'Walt'}: the first $250k of company profit is tax-free once, then bills are paid every quarter. Keep cash for the next bill; the estimate is not put aside.`, 'bad', 4);
+    say(s, `A note from ${s.hq && s.hq.exec.cfo ? s.hq.exec.cfo.name : s.mode === 'tycoon' ? 'the finance office' : 'Walt'}: ${s.week < TAX_FADE[1] ? 'the first $250k of company profit is tax-free, once, and what is left of that shrinks away during year 3. After that' : 'the company owes tax on its profit, and'} bills are paid every quarter. Keep cash for the next bill; the estimate is not put aside.`, 'bad');
   }
   if ((nextWeek - 1) % 13 !== 0) return;
 
   const base = taxBase(s);
+  t.free = taxFree(s);
   let bill = 0;
   t.saved = 0;
   if (base <= 0) {

@@ -60,7 +60,7 @@ const DO = {
     side(s, x) {
       const f = cfg(s, 'farm'), l = cfg(s, 'laundry'), a = cfg(s, 'app');
       if (f && !f.boss && s.week % 4 === 0) { // once a month, so food sales do not fill the log. A farm manager runs it alone. Seed is paid at the harvest, so it is held against the limit here
-        const had = f.next, seed = SEED * f.lv; farmRun(s, c => may(s, x, c), (t, c) => { if (c) spend(s, x, c); note_(s, x, t, c); });
+        const had = f.next, seed = SEED * priceNow * f.lv; farmRun(s, c => may(s, x, c), (t, c) => { if (c) spend(s, x, c); note_(s, x, t, c); });
         if (f.next !== had) { if (may(s, x, seed)) { spend(s, x, seed); note_(s, x, `planned ${CROP[f.next].n.toLowerCase()} for the ${SEASON[(quarterOf(s.week) + 1) % 4]}`, seed); } else f.next = had; }
       }
       if (a && a.down) { const c = fixCost(s); if (may(s, x, c) && fixGain(s) * a.down > c && fixApp(s)) { spend(s, x, c); note_(s, x, 'had the booking app fixed', c); } }

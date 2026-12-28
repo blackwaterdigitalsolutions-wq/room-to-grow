@@ -4,17 +4,17 @@ import { game as G } from '../load.mjs'; import { ready } from './ready.mjs';
 const YEARS = [10, 20], KINDS = Object.keys(G.PLOT);
 export const irr = flows => { let lo = -.9, hi = 1; const at = r => flows.reduce((a, x, i) => a + x / Math.pow(1 + r, i), 0); for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (at(m) > 0) lo = m; else hi = m; } return lo; };
 const world = (seed, cities = [0]) => { const s = ready({ seed, week: 208, hotels: 3, cash: 1e12, openCities: cities }); s.fund.own = []; s.fund.list = []; s.me.cash = 1e12; s.me.things = {}; s.me.pay = 0; return s; };
-const put = (s, k, n) => { const c = [0, 1, 2][s.seed % 3 | 0] || 0, out = []; for (let i = 0; i < n; i++) { const b = { id: 5e5 + i, k, d: c * 3 + i % 3, v: G.PLOT[k].c, w: s.week, x: 1, ask: 1, u: Array(G.PLOT[k].u).fill(null), c: 85 }; b.u = b.u.map(() => Math.random() < 0 ? null : { r: G.unitRent(s, b), until: s.week + 26 + (i * 37 + 53) % 104 }); out.push(b); } return out; };
+const put = (s, k, n) => { const c = [0, 1, 2][s.seed % 3 | 0] || 0, out = []; for (let i = 0; i < n; i++) { const b = { id: 5e5 + i, k, d: c * 3 + i % 3, v: G.PLOT[k].c, w: s.week, pl: G.priceLevel(), x: 1, ask: 1, u: Array(G.PLOT[k].u).fill(null), c: 85 }; b.u = b.u.map(() => Math.random() < 0 ? null : { r: G.unitRent(s, b), until: s.week + 26 + (i * 37 + 53) % 104 }); out.push(b); } return out; };
 // the company: company tax on what is left, no loan of its own
 export function company(seed, k, years, n = 1, cover = 2) {
   const s = world(seed); s.fund.own = put(s, k, n); s.cov.on.let = cover; const cost = s.fund.own.reduce((a, b) => a + G.plotVal(s, b), 0), flows = [-cost]; let y = 0;
-  for (let w = 0; w < years * 52; w++) { const c0 = s.co.you.cash; s.week++; G.economy(s); s.ev = null; s.feed = []; s.fresh = []; s.co.you.cash += G.rentNet(s) - G.premium(s, 'let'); G.fundWeek(s); s.fund.list = []; for (const b of s.fund.own) { b.ask = G.askFor(s, b); if (b.c < 72) G.fixPlot(s, b.id); } y += s.co.you.cash - c0; if (s.week % 52 === 0) { flows.push(y - Math.max(0, y) * G.TAX_RATE); y = 0; } }
+  for (let w = 0; w < years * 52; w++) { const c0 = s.co.you.cash; s.week++; G.economy(s); G.pricesWeek(s); s.ev = null; s.feed = []; s.fresh = []; s.co.you.cash += G.rentNet(s) - G.premium(s, 'let'); G.fundWeek(s); s.fund.list = []; for (const b of s.fund.own) { b.ask = G.askFor(s, b); if (b.c < 72) G.fixPlot(s, b.id); } y += s.co.you.cash - c0; if (s.week % 52 === 0) { flows.push(y - Math.max(0, y) * G.TAX_RATE); y = 0; } }
   flows[flows.length - 1] += s.fund.own.reduce((a, b) => a + G.plotVal(s, b) * G.CUT, 0); return { flows, r: irr(flows) };
 }
 // you: 30% on what is left, up to 60% borrowed
 export function own(seed, k, years, part = 0, n = 1, cover = 2, man = 1) {
   const s = world(seed), bs = put(s, k, n); let spent = 0; for (const b of bs) { s.fund.list = [b]; const p = G.myPlan(s, b, part); spent += p.cash; if (!G.buyMine(s, b.id, part)) throw Error('not bought'); } s.fund.list = []; G.setMyCover(s, cover); G.setMan(s, man); const flows = [-spent]; let y = 0;
-  for (let w = 0; w < years * 52; w++) { const c0 = s.me.cash; s.week++; G.economy(s); s.ev = null; s.feed = []; s.fresh = []; G.letsWeek(s); if (!man) for (const b of s.me.lets.own) { b.ask = G.askFor(s, b); if (b.c < 72) G.fixPlot(s, b.id); } y += s.me.cash - c0; if (s.week % 52 === 0) { flows.push(y); y = 0; } }
+  for (let w = 0; w < years * 52; w++) { const c0 = s.me.cash; s.week++; G.economy(s); G.pricesWeek(s); s.ev = null; s.feed = []; s.fresh = []; G.letsWeek(s); if (!man) for (const b of s.me.lets.own) { b.ask = G.askFor(s, b); if (b.c < 72) G.fixPlot(s, b.id); } y += s.me.cash - c0; if (s.week % 52 === 0) { flows.push(y); y = 0; } }
   const c0 = s.me.cash; for (const b of [...s.me.lets.own]) G.sellMine(s, b.id); flows[flows.length - 1] += s.me.cash - c0; return { flows, r: irr(flows) };
 }
 // ---------- who should own them ----------
@@ -23,7 +23,7 @@ const pick = (s, may) => s.fund.list.filter(b => b.c >= 55 && b.x <= 1.06 && G.p
 export function route(seed, who, start, years = 20, part = .6, at = {}) {
   const s = world(seed, [0, 1, 2, 3, 4]); s.co.you.cash = who === 'co' ? start : 0; s.me.cash = who === 'co' ? 0 : start; s.cov.on.let = 2; G.setMyCover(s, 2); G.setMan(s, 1); let year = 0, lost = 0; const out = {};
   for (let w = 0; w < years * 52; w++) {
-    s.week++; G.economy(s); s.ev = null; s.feed = []; s.fresh = [];
+    s.week++; G.economy(s); G.pricesWeek(s); s.ev = null; s.feed = []; s.fresh = [];
     if (who === 'co') { const c0 = s.co.you.cash; s.co.you.cash += G.rentNet(s) - G.premium(s, 'let'); G.fundWeek(s); for (const b of s.fund.own) { b.ask = G.askFor(s, b); if (b.c < 72) G.fixPlot(s, b.id); } year += s.co.you.cash - c0; if (s.week % 13 === 0) { s.co.you.cash -= Math.max(0, year) * G.TAX_RATE; year = 0; } }
     else { const n = s.me.lets.own.length; s.me.cash += Math.max(0, s.me.cash) * (s.base - .025) / 52 * .7; if (!s.fund.list.length || s.week % 13 === 0) G.newPlots(s); G.letsWeek(s); G.letsShort(s); lost += Math.max(0, n - s.me.lets.own.length); }
     if (s.week % 13 === 1) for (let i = 0; i < 3; i++) {

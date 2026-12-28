@@ -1,7 +1,7 @@
 // Room to Grow: what the company does with spare money. Shares in other companies, and buildings that pay rent.
 // Rules only, no page access. Your own shares and homes are in life.js and world.js, and the two never mix.
 // s.fund = { seed, port: { TOWN: { n, cost } }, own: [building], list: [building for sale], id, div: last dividend }
-// building: { id, k: kind, d: street, v: base value, w: week it was priced, x: asking price against value, ask: 0 to 2, u: [{ r: rent, until } or null], c: condition 0 to 100 }
+// building: { id, k: kind, d: street, v: base value, w: week it was priced, pl: the price level that week, x: asking price against value, ask: 0 to 2, u: [{ r: rent, until } or null], c: condition 0 to 100 }
 // Condition, damage, insurance, and the buildings you own yourself are in rentals.js. The rules for one building are the same whoever owns it
 // It draws from its own seed, so investing never changes what else happens in a game.
 // y: yearly rent when full, up: yearly upkeep, both against value. b: how hard the economy moves it, u: tenants
@@ -18,7 +18,7 @@ const PLOT = {
   stadium: { n: 'Stadium', c: 7e8, y: .132, up: .022, b: .35, u: 3, L: [260, 520], f: .2, big: 12e8, d: 'A ball club, a concert promoter and the food stands. They sign for ten years.' } };
 const CUT = .95, FRESHEN = 13, newFund = s => ({ seed: s.seed ^ 0x51ab3c, port: {}, own: [], list: [], id: 1 + [letsOf(s).own].flat().reduce((a, b) => b && Number.isInteger(b.id) ? Math.max(a, b.id) : a, 0), div: 0, reit: [] }); // your own buildings keep their numbers when the company starts over
 // what it is worth in perfect order, and as it stands
-const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotFine = (s, b) => b.v * Math.pow(1.03, (s.week - b.w) / 52) * (1 + (econ(s) - 1) * PLOT[b.k].b), plotVal = (s, b) => Math.round(plotFine(s, b) * (1 - RUNDOWN * (1 - b.c / 100)));
+const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotFine = (s, b) => b.v * priceNow / b.pl * (1 + (econ(s) - 1) * PLOT[b.k].b), plotVal = (s, b) => Math.round(plotFine(s, b) * (1 - RUNDOWN * (1 - b.c / 100)));
 const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u.filter(Boolean).length;
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotRent = (s, b) => Math.round(b.u.reduce((a, t) => a + (t ? t.r : 0), 0) * glutOf(s, b)), plotNet = (s, b) => plotRent(s, b) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
@@ -30,7 +30,7 @@ const plotsOpen = s => { const m = Math.max(port(s), meWorth(s)); return Object.
 function newPlots(s) {
   const f = s.fund, open = plotsOpen(s), large = open.filter(k => PLOT[k].big), ks = open.filter(k => !PLOT[k].big), one = a => a.splice(rnd(f) * a.length | 0, 1)[0]; if (ks.length > 4) ks.shift(); f.list = [];
   const kinds = large.length ? [one(ks.slice(0, 2)), one(ks.slice(2)), ...large.slice(-3)] : [one(ks), one(ks), one(ks)];
-  for (const k of kinds) { const c = s.cities[rnd(f) * s.cities.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) * Math.pow(1.03, s.week / 52) / 1e4) * 1e4, w: s.week, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [], c: 60 + (rnd(f) * 41 | 0) }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
+  for (const k of kinds) { const c = s.cities[rnd(f) * s.cities.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) / 1e4) * 1e4, w: s.week, pl: priceNow, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [], c: 60 + (rnd(f) * 41 | 0) }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
 }
 // ---------- buildings ----------
 // a full or half empty building says what it earns today. The board has a say in big ones, as with hotels
@@ -64,7 +64,7 @@ function fundWeek(s) {
 }
 // buildings from an older save had no condition. They load in perfect order
 const plotOk = (s, b) => { const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; return !!b && Object.hasOwn(PLOT, b.k) && Number.isInteger(b.id) && !!D[b.d] && num(b.v, 1, 1e12) && num(b.w, 0, s.week) && num(b.x, .5, 2) && !!ASK[b.ask] && Array.isArray(b.u) && b.u.length === PLOT[b.k].u && b.u.every(t => t === null || t && num(t.r, 0, 1e9) && num(t.until, 0, 1e6)); };
-const plotsRead = (s, a) => (Array.isArray(a) ? a.filter(b => plotOk(s, b)) : []).map(b => ({ ...b, c: Number.isFinite(b.c) ? clamp(b.c, 0, 100) : 100, ...b.paid === undefined ? {} : { paid: Number.isFinite(b.paid) && b.paid >= 0 ? b.paid : Math.round(b.v) } }));
+const plotsRead = (s, a) => (Array.isArray(a) ? a.filter(b => plotOk(s, b)) : []).map(b => ({ ...b, pl: Number.isFinite(b.pl) && b.pl > 0 ? b.pl : priceNow, c: Number.isFinite(b.c) ? clamp(b.c, 0, 100) : 100, ...b.paid === undefined ? {} : { paid: Number.isFinite(b.paid) && b.paid >= 0 ? b.paid : Math.round(b.v) } }));
 function fundStart(s) {
   const f = s.fund = { ...newFund(s), ...s.fund }; trustStart(s); const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; if (!Number.isInteger(f.seed)) f.seed = 1; if (!Number.isInteger(f.id)) f.id = 1e6; if (!num(f.div, 0, 1e12)) f.div = 0;
   for (const k of ['own', 'list']) f[k] = plotsRead(s, f[k]); f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};

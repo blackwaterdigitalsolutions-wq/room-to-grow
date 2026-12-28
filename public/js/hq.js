@@ -13,8 +13,8 @@ const DEPT = {
   eng: { n: 'Engineering', lv: 2, d: 'Rooms wear slower and waste less.', fx: l => `Rooms wear ${l * 8}% slower. Supplies cost ${l * 4}% less` },
   inv: { n: 'Investment desk', lv: 2, d: 'Spare company cash earns interest.', fx: l => `Cash above $100k earns ${(1.5 + l * .8).toFixed(1)}% a year` } };
 const dept = (s, k) => s.hq && s.hq.dept[k] || 0;
-const deptCost = (s, k) => 3e4 * (dept(s, k) + 1);
-const deptRun = (s, l) => l * (150 + 25 * mine(s).length);
+const deptCost = (s, k) => Math.round(3e4 * (dept(s, k) + 1) * priceNow);
+const deptRun = (s, l) => l * (150 + 25 * mine(s).length) * priceNow;
 const deptOpen = (s, k) => !!DEPT[k] && s.hq.lv >= DEPT[k].lv;
 const interest = s => { const l = dept(s, 'inv'), x = s.co.you.cash - 1e5; return l && x > 0 ? Math.round(x * Math.min(.015 + l * .008, s.base - .008) / 52) : 0; };
 const deptName = k => k === 'eng' ? 'engineering team' : DEPT[k].n.toLowerCase(); // as it reads inside a sentence
@@ -26,9 +26,9 @@ function deptGain(s, k) {
   if (!DEPT[k]) return 0; const x = Math.round(at(l + 1) - at(l)); if (l) s.hq.dept[k] = l; else delete s.hq.dept[k]; setPx(s); return x;
 }
 // ---------- renting, buying and moving ----------
-// q.how is rent or own. The price of an office follows the economy and climbs slowly, so an owned one can gain or lose
+// q.how is rent or own. The price of an office follows prices and the economy, so an owned one can gain or lose
 const RENT = .1, CLOSE = .95, LEND = .7;
-const hqPrice = (s, lv) => Math.round(HQ[lv].c * Math.pow(1.03, s.week / 52) * (1 + (econ(s) - 1) * 1.2));
+const hqPrice = (s, lv) => Math.round(HQ[lv].c * (1 + (econ(s) - 1) * 1.2));
 const rentOf = (s, lv) => Math.round(hqPrice(s, lv) * RENT / 52), depositOf = (s, lv) => rentOf(s, lv) * 8;
 const hqLoan = (s, lv) => Math.min(Math.round(hqPrice(s, lv) * LEND), room(s));
 const hqNext = s => { const lv = s.hq.lv + 1, n = HQ[lv]; if (!n) return null; const own = mine(s).length, price = hqPrice(s, lv), loan = hqLoan(s, lv), dep = depositOf(s, lv), cash = s.co.you.cash, why = s.hq.w ? 'moving' : own < n.need ? 'hotels' : ''; return { ...n, lv, price, loan, rent: rentOf(s, lv), dep, why, can: { rent: !why && cash >= dep, own: !why && cash >= price, loan: !why && loan > 0 && cash >= price - loan } }; };
@@ -53,7 +53,7 @@ const letIncome = s => s.hq && s.hq.how === 'own' ? s.hq.floors.reduce((a, f) =>
 function setAsk(s, i) { if (!ASK[i]) return false; s.hq.ask = i; return true; }
 function floorsWeek(s) {
   const q = s.hq, e = econ(s); if (!q.lv) return;
-  if (q.how === 'rent') { if (s.week > q.since && (s.week - q.since) % 52 === 0) { q.rent = Math.round(q.rent * 1.04); say(s, `The landlord put your office rent up to ${usd(q.rent)} a week.`, 'bad'); } return; }
+  if (q.how === 'rent') { if (s.week > q.since && (s.week - q.since) % 52 === 0) { const up = Math.round(q.rent * Math.max(1, priceNow / yearAgo(s))); if (up > q.rent) { q.rent = up; say(s, `The landlord put your office rent up to ${usd(q.rent)} a week.`, 'bad'); } } return; }
   for (let i = 0; i < q.floors.length; i++) { const f = q.floors[i]; if (f && (s.week >= f.until || e < .93 && rnd(s) < .012)) { q.floors[i] = null; say(s, `${f.n.replace(/^./, c => c.toUpperCase())} moved out of your building.`); } else if (!f && rnd(s) < ASK[q.ask].p * e) { const used = q.floors.filter(Boolean).map(f => f.n), free = TEN.filter(n => !used.includes(n)), n = free[rnd(s) * free.length | 0]; if (n) { q.floors[i] = { n, r: floorRent(s), until: s.week + 52 + (rnd(s) * 104 | 0) }; say(s, `${n.replace(/^./, c => c.toUpperCase())} rented a floor for ${usd(q.floors[i].r)} a week.`, 'good'); } } }
 }
 const hqRun = s => s.hq ? HQ[s.hq.lv].up + (s.hq.how === 'rent' ? s.hq.rent : 0) - letIncome(s) + Object.keys(DEPT).reduce((a, k) => a + deptRun(s, dept(s, k)), 0) + Object.values(s.hq.exec).reduce((a, x) => a + (x ? x.pay : 0), 0) + acaRun(s) : 0;
@@ -67,7 +67,7 @@ const EXEC = {
   chro: { n: 'Chief people officer', s: 'people chief', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before somebody walks out, and answers when a rival wants your people.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
 // saves store a limit by its position here, so new ones go at the end. LIMSHOW is the order on the screen
 const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }, { n: '$25M', y: 25e6 }, { n: '$100M', y: 1e8 }, { n: '$500M', y: 5e8 }], LIMSHOW = [0, 1, 2, 4, 5, 6, 3], KEEP = [1e5, 5e5, 2e6];
-const execPay = k => 1200 + k * 340, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
+const execPay = k => (1200 + k * 340) * priceNow, seats = s => HQ[s.hq.lv].seats, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r, d = s) { const k = +clamp(1.5 + rnd(d) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); const p = { r, k, name: FIRST[rnd(d) * FIRST.length | 0] + ' ' + LAST[rnd(d) * LAST.length | 0], face: rnd(d) * 1e6 | 0, pay: Math.round(execPay(k) * (.9 + rnd(d) * .25) / 10) * 10, mood: 68 }; return { ...p, ...barsOf(p) }; }
 const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r, EXEC[r].own ? s.hq[EXEC[r].own > 1 ? 'die3' : 'die'] : s))); }; // own: whose dice find them, so the people who were here first stay the same
 const hireFee = p => p.pay * 8;
@@ -96,7 +96,7 @@ const RUN = {
     if (x.on.rates) { const off = hs.filter(h => !h.mgr); if (off.length) { off.forEach(h => { h.mgr = true; }); note_(s, x, `took over room rates at ${off.length === 1 ? off[0].name : off.length + ' hotels'}`); } }
     if (x.on.care) for (const h of [...hs].sort((a, b) => a.cond - b.cond)) { const j = careJob(s, h); if (!j || j.k === 'refresh' && busy >= Math.max(1, Math.ceil(hs.length / 3)) || !may(s, x, j.c, j.k, h.id)) continue; if (j.k === 'fix') { s.co.you.cash -= j.c; note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, j.c); h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; note_(s, x, `started a refresh at ${h.name}`, j.c); } spend(s, x, j.c); }
     if (x.on.staff) {
-      const h = hs.find(h => !h.gm && !shut(h)); if (h) { const fit = s.gms.map((p, i) => ({ p, i })).filter(({ p }) => p.k >= 3 && p.pay < h.rooms * 24 && may(s, x, p.pay * 3)).sort((a, b) => b.p.k / b.p.pay - a.p.k / a.p.pay)[0]; if (fit) { const c = fit.p.pay * 3, n = fit.p.name; if (hireGm(s, h, fit.i)) { spend(s, x, c); note_(s, x, `hired ${n} for ${h.name}`, c); } } }
+      const h = hs.find(h => !h.gm && !shut(h)); if (h) { const fit = s.gms.map((p, i) => ({ p, i })).filter(({ p }) => p.k >= 3 && p.pay < h.rooms * 24 * priceNow && may(s, x, p.pay * 3)).sort((a, b) => b.p.k / b.p.pay - a.p.k / a.p.pay)[0]; if (fit) { const c = fit.p.pay * 3, n = fit.p.name; if (hireGm(s, h, fit.i)) { spend(s, x, c); note_(s, x, `hired ${n} for ${h.name}`, c); } } }
       const sad = hs.find(h => h.gm && h.gm.mood < 42); if (sad) { raiseGm(s, sad); note_(s, x, `gave ${sad.gm.name} a raise`); }
       else { const t = hs.find(h => h.gm && !h.gm.tr && h.gm.k < 7 && may(s, x, trainCost(h.gm))); if (t) { const c = trainCost(t.gm); if (trainGm(s, t)) { spend(s, x, c); note_(s, x, `sent ${t.gm.name} for training`, c); } } }
     }

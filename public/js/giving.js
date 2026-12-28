@@ -46,7 +46,7 @@ function fundPut(s, x, by = 'me', cause = 'beds') {
 function fundCause(s, k) { const f = fundOf(s), n = f ? fundAt(s).n : 0; if (!f || !Object.hasOwn(CAUSE, k) || f.on.includes(k) || n >= CAUSEKEYS.length) return false; f.on.push(k); while (f.on.length > n) f.on.shift(); return true; }
 function fundWeek_(s) {
   const f = fundOf(s); if (!f) return; f.e *= 1 + (FUND.earn + (econ(s) - 1) * .4 + (rnd(f) - .5) * .5) / 52; if ((s.week - f.w) % FUND.gap || s.week === f.w) return;
-  const all = f.e * FUND.pay / 52 * FUND.gap; for (const k of f.on) { const x = Math.round(all / f.on.length), n = Math.round(x / CAUSE[k].unit), c = s.cities[rnd(f) * s.cities.length | 0]; if (x < 1) continue; f.e -= x; f.out += x; f.did[k] = (f.did[k] || 0) + n; f.log.push({ w: s.week, k, c, x, n }); }
+  const all = f.e * FUND.pay / 52 * FUND.gap; for (const k of f.on) { const x = Math.round(all / f.on.length), n = Math.round(x / (CAUSE[k].unit * priceNow)), c = s.cities[rnd(f) * s.cities.length | 0]; if (x < 1) continue; f.e -= x; f.out += x; f.did[k] = (f.did[k] || 0) + n; f.log.push({ w: s.week, k, c, x, n }); }
   while (f.log.length > 12) f.log.shift();
   if ((s.week - f.w) % 52 === 0) { const y = f.log.filter(g => s.week - g.w < 52), k = f.on[(s.week / 52 | 0) % f.on.length], n = y.filter(g => g.k === k).reduce((a, g) => a + g.n, 0); say(s, `${fundName(s)} gave away ${usd(y.reduce((a, g) => a + g.x, 0))} this year. That was ${n.toLocaleString('en-US')} ${CAUSE[k].did[n === 1 ? 0 : 1]}, for one.`, 'good'); }
 }
@@ -88,5 +88,5 @@ function giveStart(s) {
 }
 // ---------- answers for the screens ----------
 const GIFTORDER = ['school', 'library', 'wing', 'chair', 'park', 'museum', 'hospital', 'campus'], ONTHEMAP = ['school', 'library', 'wing'], mapGifts = (s, c) => giftList(s, c).filter(k => ONTHEMAP.includes(k)); // the streets have room for three. The rest wait for each city to be drawn again (#448)
-function giftView(s, c) { return GIFTORDER.map(k => ({ k, ...GIFTS[k], has: gave(s, c, k), by: gave(s, c, k) ? giverOf(s, c, k) : '', name: giftName(s, k, c) })); }
+function giftView(s, c) { return GIFTORDER.map(k => { const made = gave(s, c, k), paid = made && [...s.give.log].reverse().find(g => g.k === k && g.c === c); return { k, ...GIFTS[k], c: paid ? paid.x : GIFTS[k].c, has: made, by: made ? giverOf(s, c, k) : '', name: giftName(s, k, c) }; }); }
 function fundView(s) { const f = fundOf(s); return f ? { ...f, name: fundName(s), at: fundAt(s), next: fundNext(s), year: Math.round(f.e * FUND.pay), causes: CAUSEKEYS.map(k => ({ k, ...CAUSE[k], on: f.on.includes(k), count: f.did[k] || 0 })) } : null; }

@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`), copy = o => JSON.parse(JSON.stringify(o)), KINDS = Object.keys(G.PLOT), BIG = ['tower', 'offices', 'mall', 'stadium'];
 const base = ready({ seed: 5, week: 200, hotels: 5, cash: 2e9, debt: 0, mgrs: true, openCities: [1, 2, 3] });
 const co = (o = {}) => { const s = copy(base); s.me.cash = 2e9; s.fund.list = []; s.fresh = []; s.feed = []; return Object.assign(s, o); };
-const lot = (s, k, c = 0, x = {}) => { const b = { id: s.fund.id++, k, d: c * 3, v: G.PLOT[k].c, w: s.week, x: 1, ask: 1, u: [], c: 100 }; for (let i = 0; i < G.PLOT[k].u; i++) b.u.push({ r: G.unitRent(s, b), until: s.week + 500 }); Object.assign(b, x); s.fund.list.push(b); return b; };
+const lot = (s, k, c = 0, x = {}) => { const b = { id: s.fund.id++, k, d: c * 3, v: G.PLOT[k].c, w: s.week, pl: G.priceLevel(), x: 1, ask: 1, u: [], c: 100 }; for (let i = 0; i < G.PLOT[k].u; i++) b.u.push({ r: G.unitRent(s, b), until: s.week + 500 }); Object.assign(b, x); s.fund.list.push(b); return b; };
 const weeks = (s, n, f) => { for (let i = 0; i < n; i++) { s.ev = s.report = s.over = s.page = null; if (f) f(s); G.step(s); } };
 test('the four big kinds can be bought, let, repaired, insured and sold', () => {
   for (const k of BIG) {
