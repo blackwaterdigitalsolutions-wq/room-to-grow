@@ -60,7 +60,7 @@ const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * priceNow * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
-function setPx(s) { const p = sigLift(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
+function setPx(s) { const x = s.sig.fx = sigFx(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(sigPx(x, h.d) + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
   sigWeek(s);
@@ -208,15 +208,31 @@ function buyerForecast(s, h) {
   const t = { ...s, hotels: s.hotels.map(x => x.id === h.id ? hotel : x) };
   return yearProfit(t, hotel);
 }
-// Forecast a new hotel at its settled condition and reputation, with a managed rate.
-// Compare the existing street with and without the extra supply, no live state changes.
+// Each hotel of yours on one street over a year, once a new one there has settled in: { hotel id: profit a week }. Rates move the way they really do: managers
+// chase a full house (deskRate), so extra rooms can start a price war between your own hotels. Every job on the street is done by then, so a hotel
+// you are already building there counts too. Streets do not share guests. Played on copies, so nothing is changed
+const SETTLE = 26;
+function streetRun(s, d, extra) {
+  const hotels = s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h), out = {};
+  const t = { ...s, feed: [], fresh: [], week: s.week + WEEKS.build, boost: Array(s.towns * 3).fill(1), hotels };
+  for (const h of hotels) if (h.d === d && h.work) { if (h.work.k === 'build') h.mgr = true; finish(t, h); }
+  if (extra) hotels.push({ ...extra });
+  for (let w = 0; w < SETTLE + 52; w++, t.week++) {
+    for (const [h, free] of alloc(t, d, 1)) {
+      const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0;
+      if (h.o === 'you' && w >= SETTLE) out[h.id] = (out[h.id] || 0) + (free * roomRate(t, h, h.rate, free) + (q ? q * h.con.rate : 0) + n * perNight(t, h) - sum(costs(t, h, n))) / 52;
+      h.rep += (repAim(t, h) - h.rep) * .08;
+      if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
+    }
+  }
+  return out;
+}
+// Forecast a new hotel in good condition with a managed rate, and what it takes from your other hotels on the street.
 function lotForecast(s, d, slot, type) {
-  const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 70, staff: 1, ads: 0, mgr: true, rate: 0 };
-  const t = { ...s, week: s.week + WEEKS.build, boost: Array(s.towns * 3).fill(1), hotels: [...s.hotels, h] };
-  h.rate = bestAsk(t, h); h.rep = repAim(t, h); h.rate = bestAsk(t, h);
-  const weekly = Math.round(yearProfit(t, h) / 52), nearby = mine(s).filter(x => x.d === d && !shut(x));
-  const total = x => yearly(x, () => nearby.reduce((n, a) => n + profitAt(x, a, a.mgr ? bestAsk(x, a) : a.rate), 0));
-  const displaced = Math.max(0, Math.round(total({ ...t, hotels: s.hotels }) - total(t)));
+  const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 58, staff: 1, ads: 0, mgr: true, rate: 0 };
+  h.rate = Math.round(fair(h) * .82);
+  const was = streetRun(s, d), now = streetRun(s, d, h), weekly = Math.round(now[h.id]);
+  const displaced = Math.max(0, Math.round(Object.keys(was).reduce((a, id) => a + was[id] - now[id], 0)));
   return { cost, weekly, displaced, net: weekly - displaced, payback: weekly > displaced ? cost / (weekly - displaced) / 52 : null };
 }
 const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };

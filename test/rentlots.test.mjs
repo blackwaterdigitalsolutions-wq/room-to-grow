@@ -9,11 +9,16 @@ test('a new game starts with rentals standing in every city with rental lots, an
   go(s, 1); assert.ok(s.fund.list.length > 0); assert.ok(s.fund.list.every(b => b.at !== undefined && b.x >= .96)); assert.ok(s.fund.list.every(b => s.cities.includes(Math.floor(b.d / 3))), 'only where you have an office'); noTwo(s);
 });
 test('rentals can take a third of the lots, whoever builds them', () => {
-  for (const c of Object.keys(G.RENTLOTS).map(Number)) { const hotels = [0, 1, 2].reduce((a, i) => a + G.lotsOn(c * 3 + i), 0), rents = G.RENTLOTS[c][0].length + 1; assert.equal(G.letCap(c), Math.floor(hotels / 2)); assert.ok(Math.abs(G.letCap(c) - rents) <= 1, 'the lots drawn in ' + c); }
+  for (const c of Object.keys(G.RENTLOTS).map(Number)) { const hotels = [0, 1, 2].reduce((a, i) => a + G.lotsOn(c * 3 + i), 0), rents = G.RENTLOTS[c][0].length + 1; assert.equal(G.letCap(c), Math.max(Math.floor(hotels / 2), rents)); assert.ok(G.letCap(c) - rents <= 1 && rents - Math.floor(hotels / 2) <= 1, 'the lots drawn in ' + c); }
   const s = rich(); let n = 0; for (let d = 0; d < 3; d++) for (let i = 0; i < G.lotsOn(d); i++) if (!G.lotTaken(s, d, i) && G.raiseLet(s, n % 2 ? 'me' : 'co', 'shops', d, G.HOTLOT + i)) n++;
   assert.ok(n > 0 && G.letsIn(s, 0).length <= G.letCap(0)); for (let at = 0; at < 8; at++) G.raiseLet(s, 'co', 'flats', G.streetAt(0, at), at); G.raiseLet(s, 'me', 'mall', 1, G.BIGLOT);
   assert.equal(G.letsIn(s, 0).length, 9); assert.equal(G.letRoom(s, 0), 0); const free = G.lotsMap(s, 0).find(l => !l.b); assert.ok(free); assert.equal(G.siteWhy(s, free.at === G.BIGLOT ? 'mall' : 'shops', free.d, free.at), 'third'); noTwo(s);
   go(s, 300); assert.ok(G.letsIn(s, 0).length <= 9, 'nobody in town builds past it either'); noTwo(s);
+});
+test('every rental lot and the big site can be built on, in every city (#577)', () => {
+  const s = rich({ cash: 2e10 }); s.cities = Object.keys(G.RENTLOTS).map(Number);
+  for (const c of s.cities) { for (const l of G.lotsMap(s, c)) if (!l.b) assert.ok(G.raiseLet(s, 'co', l.at === G.BIGLOT ? 'mall' : 'shops', l.d, l.at), `${G.CITY[c].n}, lot ${l.at}: ${G.raiseWhy(s, 'co', l.at === G.BIGLOT ? 'mall' : 'shops', l.d, l.at)}`); assert.ok(G.lotsMap(s, c).every(l => l.b)); }
+  noTwo(s); const b = G.migrate(copy(s)); assert.ok(s.cities.every(c => G.lotsMap(b, c).every(l => l.b)), 'and they are all there after loading');
 });
 test('forty years of townspeople building never break the rule, or leave you without a lot', () => { const s = G.newGame(11); for (let i = 0; i < 160; i++) { s.week = 13 * i + 6; G.lotsWeek(s); s.week = 13 * (i + 1); if (i % 4 === 0) G.townSells(s); for (const c of [0, 3]) { assert.ok(G.letRoom(s, c) >= 3); assert.ok(G.letsIn(s, c).length <= 5); } } noTwo(s); assert.ok(G.letsIn(s, 0).length > 3, 'and they do build'); });
 test('a rental on a hotel lot keeps hotels off it, yours and everybody else\'s', () => {

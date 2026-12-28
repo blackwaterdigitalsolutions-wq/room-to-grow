@@ -9,7 +9,7 @@ const MOVE = 6;
 // ---------- departments ----------
 const DEPT = {
   hr: { n: 'People team', lv: 1, d: 'Managers are happier, and staff cost less.', fx: l => `Staff cost ${l * 2}% less. Managers feel ${l * 5} points better` },
-  prod: { n: 'Product lab', lv: 1, d: 'Better signatures, and more money from the ones you have.', fx: l => `Signatures raise prices ${l * 15}% more, and new ones score higher` },
+  prod: { n: 'Product lab', lv: 1, d: 'Better signatures, and more from the ones you have.', fx: l => `What signatures do grows by ${l * 15}%, and new ones score higher` },
   eng: { n: 'Engineering', lv: 2, d: 'Rooms wear slower and waste less.', fx: l => `Rooms wear ${l * 8}% slower. Supplies cost ${l * 4}% less` },
   inv: { n: 'Investment desk', lv: 2, d: 'Spare company cash earns interest.', fx: l => `Cash above $100k earns ${(1.5 + l * .8).toFixed(1)}% a year` } };
 const dept = (s, k) => s.hq && s.hq.dept[k] || 0;
