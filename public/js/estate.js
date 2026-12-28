@@ -1,7 +1,7 @@
 // Room to Grow: your estate (#215). Build a mansion room by room with personal money. Rules only, no drawing.
 // s.estate = null until the land is bought, then { land: week, name: '', rooms: { hall: { lv: 1, w: 0 }, ... }, dark: 1 after a week its upkeep was not paid }.
 // Ignoring the estate changes nothing: zero upkeep, zero fame, zero value, zero randomness.
-const ESTATE_LAND = 25e5;
+const ESTATE_LAND = 25e5; // at the start. Like the rooms, it follows prices
 const ESTATE_FAME_MAX = 24;
 const ESTATE_NAME_LEN = 26;
 const ESTATE_ORDER = ['hall', 'wing', 'garage', 'gallery', 'deck', 'garden'];
@@ -54,7 +54,7 @@ function estateUpkeep(s) {
 
 function estateWorth(s) {
   if (!estateOn(s)) return 0;
-  let spent = ESTATE_LAND;
+  let spent = ESTATE_LAND * priceNow;
   for (const k of ESTATE_ORDER) {
     const lv = estateDoneLv(s, k);
     for (let i = 1; i <= lv; i++) spent += ESTATE_ROOMS[k].c[i - 1];
@@ -83,13 +83,13 @@ function estateGain(s, k) {
 function estateBuyWhy(s) {
   if (!s || !s.me) return 'notready';
   if (estateOn(s)) return 'owned';
-  if (s.me.cash < ESTATE_LAND) return 'cash';
+  if (s.me.cash < ESTATE_LAND * priceNow) return 'cash';
   return '';
 }
 
 function buyEstate(s, name = '') {
   if (estateBuyWhy(s)) return false;
-  s.me.cash -= ESTATE_LAND;
+  s.me.cash -= ESTATE_LAND * priceNow;
   s.estate = {
     land: s.week,
     name: tidy(name, ESTATE_NAME_LEN),
@@ -151,7 +151,7 @@ function estateView(s) {
   if (!estateOn(s)) {
     return {
       on: false,
-      land: ESTATE_LAND,
+      land: ESTATE_LAND * priceNow,
       canBuy: !estateBuyWhy(s),
       name: '',
       fame: 0,
@@ -186,7 +186,7 @@ function estateView(s) {
   });
   return {
     on: true,
-    land: ESTATE_LAND,
+    land: ESTATE_LAND * priceNow,
     canBuy: false,
     name: s.estate.name || `${youName(s)} Estate`,
     dark: !!s.estate.dark,

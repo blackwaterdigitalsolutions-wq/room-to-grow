@@ -11,8 +11,8 @@ const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a yea
 const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
 function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
 const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
-const flawCost = h => Math.round(Math.max(value(h), h.rooms * 15e3) * FLAW[h.flaw.k].c);
-const inspectCost = h => 6000 + h.rooms * 90;
+const flawCost = h => Math.round(Math.max(value(h), h.rooms * 15e3 * priceNow) * FLAW[h.flaw.k].c);
+const inspectCost = h => Math.round((6000 + h.rooms * 90) * priceNow);
 function inspect(s, h) { if (s.co.you.cash < inspectCost(h) || h.seen) return false; s.co.you.cash -= inspectCost(h); h.seen = true; if (h.flaw) { h.flaw.known = true; h.want -= FLAW[h.flaw.k].c * .85; if (h.ask) h.ask = Math.max(.75, h.ask - FLAW[h.flaw.k].c * .85); if (s.talk && s.talk.id === h.id) { s.talk.need -= FLAW[h.flaw.k].c * .85; s.talk.ask -= FLAW[h.flaw.k].c * .7; s.talk.line = 'All right. You found it. I can come down a little.'; } } return true; }
 function armFlaw(s, h) { h.seen = false; if (h.flaw) h.flaw.due = s.week + 3 + (rnd(s) * 8 | 0); }
 // ---------- negotiation ----------
@@ -48,15 +48,15 @@ function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = {
 // ---------- brand and franchise ----------
 const flags = s => s.hotels.filter(h => h.flag);
 const BRANDROY = .09, royalty = (s, h) => (h.rev || 0) * flagBrand(s, h).roy, fees = s => flags(s).reduce((a, h) => a + royalty(s, h), 0);
-const support = s => flags(s).length * 160 + (s.brand ? 300 : 0) + brandSupport(s);
+const support = s => (flags(s).length * 160 + (s.brand ? 300 : 0)) * priceNow + brandSupport(s);
 const feeValue = s => { if (!s.brand) return 0; s.brand.avg = s.brand.avg || 0; return Math.round(Math.max(0, s.brand.avg) * 52 * 5); };
 const BRANDFEE = 5e4, canBrand = s => !s.brand && best(s, h => h.rep) >= 70;
-function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE) return false; s.co.you.cash -= BRANDFEE; s.brand = { n, str: 22, avg: 0, camp: 0 }; hang(s, 'brand', { n: String(n).slice(0, MUSNAME) }); say(s, `${n} is now a brand.`, 'good'); return true; }
+function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE * priceNow) return false; s.co.you.cash -= BRANDFEE * priceNow; s.brand = { n, str: 22, avg: 0, camp: 0 }; hang(s, 'brand', { n: String(n).slice(0, MUSNAME) }); say(s, `${n} is now a brand.`, 'good'); return true; }
 const flagNeed = h => Math.round(12 + h.t * 8 + h.rep * .2 + D[h.d].land * 4 + (h.id * 7 % 9));
-const flagFee = h => h.rooms * 500;
+const flagFee = h => Math.round(h.rooms * 500 * priceNow);
 const flagMax = s => 1 + 2 * mine(s).length;
 function askFlag(s, h) { if (!s.brand || h.o !== 'ind' || h.flag || h.fcool > s.week || !s.cities.includes(cityOf(h))) return { ok: 0, msg: 'They are not taking calls.' }; if (flags(s).length >= flagMax(s)) return { ok: 0, msg: `You can support ${flagMax(s)} franchise hotels, two for each hotel you own plus one. Own more to sign more.` }; const b = bestFlagFor(s, h); if (b) { h.flag = b.k === 'main' ? { since: s.week } : { since: s.week, k: b.k }; s.co.you.cash += flagFee(h); say(s, `${h.name} now flies the ${b.n} flag and paid ${usd(flagFee(h))} to join.`, 'good'); return { ok: 1 }; } h.fcool = s.week + 8; return { ok: 0, msg: `${h.seller.name} would join a brand with a strength of about ${flagNeed(h)}. Yours is ${Math.round(s.brand.str)}. Ask again in 8 weeks.` }; }
-const campCost = s => 15e3 + 5e3 * (mine(s).length + flags(s).length);
+const campCost = s => Math.round((15e3 + 5e3 * (mine(s).length + flags(s).length)) * priceNow);
 function campaign(s) { if (!s.brand || s.brand.camp || s.co.you.cash < campCost(s)) return false; s.co.you.cash -= campCost(s); s.brand.camp = 8; say(s, `The ${s.brand.n} campaign is running for 8 weeks.`); return true; }
 function brandWeek(s) {
   const b = s.brand; if (!b) return; const own = mine(s).filter(h => !shut(h)), rep = own.length ? own.reduce((a, h) => a + h.rep, 0) / own.length : 0;
@@ -127,7 +127,7 @@ const WALT = [
 // ---------- the first ten weeks: one small decision at a time, in order ----------
 EV.push(
   { t: 'The contractor has a question', skip: 1, p: () => ({ name: 'Gideon Barrow', face: 280, bg: '#8a5a22' }), f: () => null, b: h => `"The beds at ${h.name} are older than my truck. I can work around them, swap them, or save you some money on the carpet instead."`,
-    c: h => [[`New beds for ${usd(h.rooms * 220)}`, s => { pay(s, h.rooms * 220); h.rep += 6; say(s, `${h.name} is getting new beds.`, 'good'); }], ['Keep to the plan', () => { }], [`Cheaper carpet, save ${usd(h.rooms * 180)}`, s => { pay(s, -h.rooms * 180); h.cheap = 1; say(s, 'The cheaper carpet will wear out sooner.'); }]] },
+    c: h => [[`New beds for ${usd(h.rooms * 220 * priceNow)}`, s => { pay(s, h.rooms * 220 * priceNow); h.rep += 6; say(s, `${h.name} is getting new beds.`, 'good'); }], ['Keep to the plan', () => { }], [`Cheaper carpet, save ${usd(h.rooms * 180 * priceNow)}`, s => { pay(s, -h.rooms * 180 * priceNow); h.cheap = 1; say(s, 'The cheaper carpet will wear out sooner.'); }]] },
   { t: 'A guest has a complaint', skip: 1, p: () => ({ name: 'Mei Tan', face: 288, bg: '#2f7f86' }), f: () => null, b: h => `A nurse on night shifts is trying to sleep through the drilling at ${h.name}. She has two more nights booked.`,
     c: h => [['Give her the nights for free', s => { pay(s, h.rate * 2); h.rep += 4; say(s, 'She told the whole hospital about it.', 'good'); }], ['Offer earplugs and an apology', s => { h.rep -= 2; say(s, 'She was polite about it. Her review was not.'); }]] },
   { t: 'The grand reopening', skip: 1, f: () => null, b: h => `The dust is gone and the sign works. What kind of place is ${h.name} going to be? ${D[h.d].name} gets ${D[h.d].mix.map((m, i) => `${Math.round(m * 100)}% ${SEG[i].toLowerCase()}`).join(', ')}. This choice stays.`,
@@ -192,7 +192,7 @@ function goalHint(s, i) {
   return GO[i].h;
 }
 // real starting cash and loan for a story and level, for the new game screen
-function startOf(scen = 'starlite', level = 'normal', mode, at, funds) { const m = mood, s = newGame(1, level, scen, 2, mode, at, funds), h = mine(s)[0]; mood = m; return { cash: s.co.you.cash, debt: Math.round(s.co.you.debt), hotels: mine(s).length, name: h.name, rooms: h.rooms, street: D[h.d].name }; }
+function startOf(scen = 'starlite', level = 'normal', mode, at, funds) { const m = mood, p = priceNow, s = newGame(1, level, scen, 2, mode, at, funds), h = mine(s)[0]; mood = m; priceNow = p; return { cash: s.co.you.cash, debt: Math.round(s.co.you.debt), hotels: mine(s).length, name: h.name, rooms: h.rooms, street: D[h.d].name }; }
 function setup(s, scen) {
   s.scen = scen; const y = s.hotels[0], c = s.co.you;
   for (const h of s.hotels) if (h.o === 'ind') { h.rooms = Math.round(h.rooms * (.88 + rnd(s) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(s) - .5) * 22, 30, 88); meet(s, h); }
@@ -228,7 +228,7 @@ function mendSave(s) {
     const x = s.team[r];
     if (!obj(x)) { if (x !== null) s.team[r] = null; continue; }
     if (!ok(x.k, 0, 10)) x.k = 1;
-    if (!ok(x.pay, 0)) x.pay = 250 + 330 * x.k;
+    if (!ok(x.pay, 0)) x.pay = headPay(x.k);
   }
   if (obj(s.hq)) {
     if (!obj(s.hq.exec)) s.hq.exec = {};
@@ -253,7 +253,7 @@ function mendSave(s) {
     if (h.gm && !(obj(h.gm) && typeof h.gm.name === 'string' && ok(h.gm.k) && ok(h.gm.pay) && ok(h.gm.mood))) h.gm = null; if (h.past !== undefined && !(obj(h.past) && Array.isArray(h.past.r) && Array.isArray(h.past.p) && h.past.p.every(x => ok(x)) && h.past.r.every(x => x === null || ok(x)))) delete h.past;
   }
 }
-function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; mendSave(s);
+function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); mendSave(s);
   if (!Number.isSafeInteger(s.birthdayCount) || s.birthdayCount < 0) s.birthdayCount = s.ev && s.ev.i === EVI('A regular has a birthday') ? 1 : 0;
   // Event indices are permanent; old saves begin with no outstanding draws.
   s.evDue = Object.fromEntries(Object.entries(s.evDue && typeof s.evDue === 'object' ? s.evDue : {}).filter(([i, n]) => String(+i) === i && DRAWN.includes(+i) && Number.isSafeInteger(n) && n !== 0 && Math.abs(n) <= s.week));
@@ -272,7 +272,7 @@ const ECON = [
   { n: 'Boom', v: 1.08, len: [24, 38], d: 'Everyone is traveling and sellers are greedy. A good time to sell, or to pay down debt.' },
   { n: 'Cooling', v: .95, len: [10, 18], d: 'Bookings are softening. Hold more cash than feels comfortable.' },
   { n: 'Recession', v: .75, len: [18, 30], d: 'Rooms sit empty and owners get nervous. If you kept cash, this is when you buy.' }];
-const econ = s => { const v = s.econ ? s.econ.v : 1; mood = 1 + (v - 1) * .7; return v; };
+const econ = s => { const v = s.econ ? s.econ.v : 1; mood = 1 + (v - 1) * .7; priceNow = s.infl ? s.infl.p : 1; return v; };
 function economy(s) {
   const e = s.econ, P = ECON[e.k]; e.v += ((e.k === 3 ? LEVEL[s.level].slump : P.v) - e.v) * .12; e.left--; econ(s);
   if (e.left === 7) { const nx = (e.k + 1) % 4, right = rnd(s) < .8, say2 = { 1: 'Airlines are adding flights. Some expect a travel boom.', 2: 'Business bookings are slipping. Some expect the boom to end.', 3: 'Factories are cutting hours. Some expect a recession.', 0: 'Hiring is picking up. Some think the worst is over.' }; if (right) say(s, say2[nx], nx === 2 || nx === 3 ? 'bad' : 'good', 3); }
@@ -293,7 +293,7 @@ const bidOk = (s, b) => { const h = s.hotels.find(x => x.id === b.h); return h &
 function takeBid(s, id) { const b = s.bids.find(x => x.id === id); if (!b || !bidOk(s, b)) return false; const h = s.hotels.find(x => x.id === b.h); h.con = { n: b.n, w: b.w, rooms: b.rooms, rate: b.rate, until: s.week + b.len, rep: b.rep }; s.bids = s.bids.filter(x => x !== b); s.cons = (s.cons || 0) + 1; say(s, `${b.n} booked ${b.rooms} rooms at ${h.name} for ${b.len} weeks.`, 'good'); return true; }
 // ---------- paint ----------
 const PAINT = 3000;
-function paint(s, h, i) { if (h.paint === i || s.co.you.cash < PAINT) return false; s.co.you.cash -= PAINT; h.paint = i; h.rep = Math.min(100, h.rep + 1); return true; }
+function paint(s, h, i) { if (h.paint === i || s.co.you.cash < PAINT * priceNow) return false; s.co.you.cash -= PAINT * priceNow; h.paint = i; h.rep = Math.min(100, h.rep + 1); return true; }
 // ---------- the building's style ----------
 // Just for looks: it is free and no rule reads h.look. Without one, a hotel wears what its city gave it. The keys match STYLE in models/street.js
 const STYLES = { starter: 'Classic', old: 'Old money', modern: 'Modern', city: 'Big city', resort: 'Resort', alpine: 'Alpine', adobe: 'Adobe', nordic: 'Nordic', villa: 'Villa', timber: 'Timber', island: 'Island' }, LOCALS = { 6: 'adobe', 8: 'nordic', 9: 'villa', 11: 'timber', 13: 'island' }; // five cities have one of their own

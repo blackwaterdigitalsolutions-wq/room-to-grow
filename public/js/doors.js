@@ -13,7 +13,7 @@ const landAt = h => { const i = STEPS.indexOf(LANDS[h.d][h.slot]); return LAND[S
 function doorOf(s, h) {
   const at = STEPS.indexOf(LANDS[h.d][h.slot]) + (h.wide || 0); if (at >= STEPS.length - 1) return null;
   const o = { seed: (s.doors.seed ^ Math.imul(h.d * 40 + h.slot * 4 + (h.wide || 0) + 1, 0x9e3779b1)) | 0 }, pick = a => a[rnd(o) * a.length | 0], m = pick(MOODS), kind = pick(DOORS);
-  const ask = Math.round(DOORC * D[h.d].land * DOORX[at] * (.85 + rnd(o) * .35) * townX(s, cityOf(h), 'build') / 1e3) * 1e3;
+  const ask = Math.round(DOORC * priceNow * D[h.d].land * DOORX[at] * (.85 + rnd(o) * .35) * townX(s, cityOf(h), 'build') / 1e3) * 1e3;
   return { name: `${pick(FIRST)} ${pick(LAST)}`, face: rnd(o) * 1e6 | 0, kind, mood: m, ask, low: m.low + rnd(o) * m.up - (econ(s) < .93 ? .05 : 0), to: LAND[STEPS[at + 1]] };
 }
 // everyone still next door to a lot, in the order you would buy them out. For the street, which draws their shops
@@ -33,7 +33,7 @@ function doorsStart(s) {
   const o = s.doors; s.doors = { seed: o && Number.isInteger(o.seed) ? o.seed : (s.seed ^ 0x2f6e2b1) | 0 };
   for (const h of s.hotels) {
     if (h.wide !== undefined) { const top = STEPS.length - 1 - STEPS.indexOf(LANDS[h.d][h.slot]); h.wide = Number.isInteger(h.wide) ? clamp(h.wide, 0, top) : 0; }
-    if (h.land !== undefined) h.land = h.wide && Number.isFinite(h.land) ? clamp(h.land, 0, 2e7) : 0; if (h.dcool !== undefined && !(Number.isInteger(h.dcool) && h.dcool <= s.week + DOORCOOL)) h.dcool = 0;
-    if (h.shop) h.shop = h.o === 'you' && DOORS.includes(h.shop.n) && Number.isFinite(h.shop.c) ? { n: h.shop.n, c: clamp(h.shop.c, 0, 2e4) } : null;
+    if (h.land !== undefined) h.land = h.wide && Number.isFinite(h.land) ? clamp(h.land, 0, 2e8) : 0; if (h.dcool !== undefined && !(Number.isInteger(h.dcool) && h.dcool <= s.week + DOORCOOL)) h.dcool = 0;
+    if (h.shop) h.shop = h.o === 'you' && DOORS.includes(h.shop.n) && Number.isFinite(h.shop.c) ? { n: h.shop.n, c: clamp(h.shop.c, 0, 2e5) } : null;
   }
 }

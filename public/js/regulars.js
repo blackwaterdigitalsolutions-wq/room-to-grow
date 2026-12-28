@@ -36,7 +36,7 @@ const REG_CAST = [
 ];
 const regById = id => REG_CAST.find(x => x.id === id) || null;
 const regBudget = (c, h) => Math.round(c.bud * (h && h.t === 3 ? 1.25 : 1));
-const regCompCost = (c, h) => Math.round(REG_COMP * (h ? T[h.t].m : 1) / 10) * 10;
+const regCompCost = (c, h) => Math.round(REG_COMP * priceNow * (h ? T[h.t].m : 1) / 10) * 10;
 
 function regsNew(seed) {
   const o = { seed: (seed ^ 0x4b1d5e3) | 0 };

@@ -26,7 +26,7 @@ TABS.aca = U => {
       const s = U.S, a = s.aca; if (!s.hq.lv) return ''; const h3 = x => `<h3>Hotel academy${x ? `<em>${x}</em>` : ''}</h3>`;
       if (!acaCan(s)) return `${h3('')}${empty(a.on || a.list.length ? 'The school is closed until the People team is back. Everyone keeps their place.' : 'Start the People team, above, to open a school for your own people.')}`;
       const pitch = `Your own people learn the next job up, and keep working while they study. It is slower than hiring. But they ask for ${Math.round((1 - HOMEPAY) * 100)}% less pay for good, mind it less, and rivals cannot tempt them.`;
-      if (!a.on) return `${h3('')}${LADDER}<p>${pitch}</p>${item('Open the academy', `${acaPlaces(s)} places at a time, more with a bigger People team. ${usd(ACARUN)} a week to run, and a fee for each course.`, btn(usd(ACAOPEN), 'acastart', '', s.co.you.cash < ACAOPEN, 'price'))}`;
+      if (!a.on) return `${h3('')}${LADDER}<p>${pitch}</p>${item('Open the academy', `${acaPlaces(s)} places at a time, more with a bigger People team. ${usd(ACARUN * priceNow)} a week to run, and a fee for each course.`, btn(usd(ACAOPEN * priceNow), 'acastart', '', s.co.you.cash < ACAOPEN * priceNow, 'price'))}`;
       const done = acaDone(s), n = homeAll(s);
       return `${h3(`${a.list.length} of ${acaPlaces(s)} places taken`)}${LADDER}<p class="soft">${pitch}${n ? ` <b>${n} home-grown ${n === 1 ? 'person works' : 'people work'} for you.</b>` : ''}</p>${done.length ? `<h4>Ready to move up</h4>${done.map(g => grad(s, g)).join('')}` : ''}${a.list.length ? `<h4>In class</h4>${a.list.map(x => student(s, x)).join('')}` : ''}<h4>Courses</h4>${Object.keys(ACA).map(c => course(s, c)).join('')}<div class="row">${btn('Close the academy', 'acashut')}</div>`;
     },
