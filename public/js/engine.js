@@ -153,7 +153,7 @@ function costs(s, h, n) {
   if (h.work && h.work.k === 'build') return { building: trustRent(h), staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
   return {
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) * (you ? 1 - perk(s, 'building') : 1) + (you && h.shop ? h.shop.c : 0) + trustRent(h),
-    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : 1 + Math.max(0, s.week) * .0021), // rival groups give raises too, which keeps them from growing forever
+    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : rivalStaffFactor(s)), // rivals develop productivity after the four-year race
     supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? (1 - firmX(s, 'linen')) * (1 - perk(s, 'supplies')) * crewSupply(h) * roomWare(h) : 1) + (you ? n * sigNight(s, h) : 0), extras: you && !c ? extraCost(s, h, n) : 0, amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n) + codeCost(s, h, n),
     ads: c ? 0 : ADS[h.ads].c + promoCost(s, h), mgr: you ? (h.gm ? h.gm.pay : h.mgr ? AGENCY * priceNow : 0) + crewPay(h) : 0, ben: benCost(s, h) };
 }
@@ -247,9 +247,10 @@ function offer(s, h, pct, fin) {
   return { ok: 0, msg: pct < need - .2 ? 'They laughed it off. No talks for 6 weeks.' : `They said no, but hinted at around ${Math.round(need * 100 + (rnd(s) - .5) * 6)}% of value. No talks for 6 weeks.` };
 }
 const group = (s, o) => ({ eq: Math.max(worth(s, o), port(s, o) * .1), hs: mine(s, o) });
-const groupNeed = (s, o) => runs_(s, symOf(o)) ? 1 : s.co[o].want * moodTakeX(s, o) - (heldPct(s, o) >= .25 ? .1 : 0) - moodCut(s, symOf(o)) - (s.co[o].cash < 2e5 ? .12 : 0);
+const groupNeed = (s, o) => runs_(s, symOf(o)) ? 1 : Math.max(rivalBidFloor(s, o), s.co[o].want * moodTakeX(s, o) - (heldPct(s, o) >= .25 ? .1 : 0) - moodCut(s, symOf(o)) - (s.co[o].cash < 2e5 ? .12 : 0));
 function takePlan(s, o, pct) { const g = group(s, o), price = Math.round(g.eq * pct * (1 - heldPct(s, o))), loan = Math.min(Math.round(price * (1 - bankOf(s).down)), room(s, g.hs, s.co[o].debt)); const overdraft = Math.max(0, -Math.round(s.co[o].cash)); return { price, loan, overdraft, total: price + overdraft, cash: price - loan + overdraft, debt: s.co[o].debt }; }
 function takeover(s, o, pct) {
+  if (!RIV.includes(o) || s.co[o].gone || !mine(s, o).length || !Number.isFinite(pct) || pct <= 0) return { ok: 0, msg: 'That group is no longer for sale.' };
   const g = group(s, o), { price, loan, cash } = takePlan(s, o, pct), c = s.co.you, r = s.co[o];
   if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };
   if (cash > c.cash) return { ok: 0, msg: `You are ${usd(cash - c.cash)} short in cash.` }; // their overdraft is yours to clear
@@ -387,7 +388,7 @@ function rivals(s) {
     if (c.cash < 0) {
       if (ltv(s, o) < .75) { c.debt += 5e5 * priceNow; c.cash += 5e5 * priceNow; }
       else { const w = hs.filter(h => !h.ask && !h.work).sort((a, b) => value(a) - value(b))[0]; if (w && !hs.some(h => h.ask)) { w.ask = .92; w.cool = 0; say(s, `${CO[o]} is short of cash and will sell ${w.name} below value.`, 'deal'); } }
-    } else if (c.cash > 2e6 * priceNow && rnd(s) < .3) { const p = clamp(c.debt - port(s, o) * .4, 0, c.cash - 15e5 * priceNow); c.debt -= p; c.cash = Math.min(c.cash - p, 3e6 * priceNow); }
+    } else if (c.cash > 2e6 * priceNow && rnd(s) < .3) { const p = clamp(c.debt - port(s, o) * .4, 0, c.cash - 15e5 * priceNow); c.debt -= p; c.cash = s.week <= END ? Math.min(c.cash - p, 3e6 * priceNow) : c.cash - p; }
     // An independent rival gets the same six weeks of grace as the player.
     // Sell one hotel to a private buyer, using the proceeds to clear the
     // overdraft first. If still short, another sale follows after six weeks.
@@ -486,7 +487,7 @@ function step(s) {
   const hs = mine(s); annualWeek(s, hs); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), salary = compSalary(s), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note: due, inv, wait, compare: weekComparison(s, expected), net: Math.round(op - int + wait - am - hq + fee - due + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
-  fundPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); compensationWeek(s, salary); taxWeek(s); s.opsHistory.push(operatingNet(s)); if (s.opsHistory.length > 4) s.opsHistory.shift(); rivals(s); s.week++;
+  fundPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); compensationWeek(s, salary); taxWeek(s); s.opsHistory.push(operatingNet(s)); if (s.opsHistory.length > 4) s.opsHistory.shift(); rivals(s); rivalDealsWeek(s); s.week++;
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
@@ -564,7 +565,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s); bigStart(s); dividendStart(s); personalTaxStart(s); compensationStart(s); pricesStart(s);
+  setup(s, scen); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s); bigStart(s); dividendStart(s); personalTaxStart(s); compensationStart(s); pricesStart(s); rivalDealsStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); delete h.bill; delete h.bill0; } // so the first ledger adds up, and nobody is shown a bill from before they owned the place
   s.evSeen = {}; s.evDue = {}; s.birthdayCount = 0; track(s); return s;
 }

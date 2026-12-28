@@ -19,10 +19,10 @@ test('looking for the new three changes nobody else and no other dice', () => {
 // ---------- the line ----------
 test('a decision over the line never happens without you, and one under it never waits for you', () => {
   const s = firm(...ALL); s.hq.big = 1e6; let mine_ = 0, alone = 0; const was = {};
-  for (const k in G.DECIDE) { was[k] = G.DECIDE[k].go; G.DECIDE[k].go = (s, x, ...a) => { const n = G.sizeOf(s, x, k, a); if (mine_) mine_--; else { alone++; assert.ok(n <= G.soloMax(s, x), `${x.r} did ${k} alone for ${n}`); } return was[k](s, x, ...a); }; }
+  for (const k in G.DECIDE) { was[k] = G.DECIDE[k].go; G.DECIDE[k].go = (s, x, ...a) => { const n = G.sizeOf(s, x, k, a); if (mine_) mine_--; else { alone++; assert.ok(!G.DECIDE[k].ceo && n <= G.soloMax(s, x), `${x.r} did ${k} alone for ${n}`); } return was[k](s, x, ...a); }; }
   try {
     for (let w = 0; w < 156; w++) { G.step(s); s.report = null; s.page = null; if (s.ev) { const c = G.evView(s).c, i = c.findIndex((o, i) => G.callCost(s, i) === 0); G.resolve(s, Math.max(0, i)); } if (s.over) s.over = null;
-      for (const a of G.asksNow(s)) { assert.ok(a.size > G.soloMax(s, a.x), `${a.n} did not need you`); assert.doesNotMatch(a.n + a.why, /undefined|NaN|Infinity|null|</); assert.match(a.n + a.why, /^[ -~]+$/); if (w % 3 === 0) { mine_ = 1; if (!G.sayYes(s, a.r)) G.sayNo(s, a.r); mine_ = 0; } } }
+      for (const a of G.asksNow(s)) { assert.ok(G.DECIDE[a.k].ceo || a.size > G.soloMax(s, a.x), `${a.n} did not need you`); assert.doesNotMatch(a.n + a.why, /undefined|NaN|Infinity|null|</); assert.match(a.n + a.why, /^[ -~]+$/); if (w % 3 === 0) { mine_ = 1; if (!G.sayYes(s, a.r)) G.sayNo(s, a.r); mine_ = 0; } } }
   } finally { for (const k in was) G.DECIDE[k].go = was[k]; }
   assert.ok(alone > 20, `${alone} decisions without you`); assert.ok(s.hq.did > 0);
 });

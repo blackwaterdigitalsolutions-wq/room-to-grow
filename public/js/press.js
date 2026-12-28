@@ -7,6 +7,8 @@ const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2
 // Lines with no pattern are private business. They stay in the news list and never make the paper.
 const sportOf = n => { const k = Object.keys(CLUBS).find(k => CLUBS[k].s === n); return k && CLUBS[k].sp !== 'base' ? CLUBS[k].sp : 'gulls'; };
 const STORY = [
+  [/^(.+) plans to take over (.+) in (\d+) weeks at (\d+)% of net worth\./, 98, m => `${m[1]} bids for ${m[2]}`, m => `The offer is ${m[4]}% of net worth. Other buyers have ${m[3]} weeks to bid.`],
+  [/^(.+) took over (.+) for (.+)\.$/, 99, m => `${m[1]} takes over ${m[2]}`, m => `The group changed hands for ${m[3]}.`],
   [/^You bought out (.+?)\./, 100, (m, me) => `${me} takes over ${m[1]}`, () => 'The whole group changes hands.'],
   [/^Your company is public\. The listing raised (.+)\.$/, 96, (m, me) => `${me} goes public`, m => `The listing raised ${m[1]}.`],
   [/^(.+) has closed its doors\.$/, 95, m => `${m[1]} closes its doors`, () => 'The group is out of business.'],
