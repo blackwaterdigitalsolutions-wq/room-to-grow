@@ -60,7 +60,10 @@ EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h,
 function rescueWeek(s) {
   if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.', 'bad'); }
   if (!s.late) s.called = 0;
-  if (s.late && !s.called && !s.ev && mine(s).length) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
+  if (s.late && mine(s).length) {
+    if (s.late === 5 && s.called < 2) { s.called = 2; s.ev = { i: EVI('The account is empty'), x: {} }; }
+    else if (!s.called && !s.ev) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
+  }
 }
 function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0;
   for (const b of [s.bk.cur, ...s.bk.q]) { for (const k of ['rent', 'firm', 'prop', 'town', 'ben', 'tax']) b[k] = b[k] || 0; for (const x of [b.start, b.end]) if (x) { x.prop = x.prop || 0; x.tre = x.tre || 0; } } // books from before the company could invest

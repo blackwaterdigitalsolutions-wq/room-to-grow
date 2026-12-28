@@ -871,6 +871,11 @@ The price is 1.25 times that, times the risk of each city (0.7 to 1.6), and a qu
 two years, up to double. A lawsuit comes every 50 to 99 weeks once you own two hotels. Settling costs about what two
 and a half nights of a full hotel bring, and fighting it costs about the same on average.
 
+With lawsuit cover (#553), settling costs you the part you agreed to pay. Fighting is a gamble: win (55%) and the cover
+pays the whole lawyer, lose and you pay the lawyer and your part. So with a small part to pay, settling is cheaper on
+average, and with a large one fighting can be. Without cover nothing changed. The
+tables above are from before this. Their players fight four cases in ten, so cover now pays a little less on those.
+
 ## Four banks (#201)
 
 Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
@@ -2064,9 +2069,10 @@ Manual training remains a player choice. Training appears separately in
 the weekly cash bridge and is not counted twice.
 
 Whole-game regression: `npm run balance -- 6 normal,starlite` (90
-games before and 90 after). Fourteen of fifteen strategies have identical
-win rate, median win week, bust rate and median worth. Chief changes from
-83% to 100% wins, median win week 187 to 196, median worth $13.5M to
-$15.5M, with zero busts in both. Steady remains 83% win/0% bust;
-full 67%/0%; credit 100%/0%; reckless 17%/50%. This small sample
-is a regression comparison, not a new balance target.
+games before and 90 after), run on main as of rtg-164. Fourteen of
+fifteen strategies have identical win rate, median win week, bust rate
+and median worth. Chief changes from 33% to 50% wins, median win week
+207 to 184, median worth $9.2M to $10.7M, with zero busts in both.
+Steady remains 67% win/0% bust; full 50%/0%; credit 100%/0%; reckless
+17%/50%. With six games each, chief's change is one more win. This small
+sample is a regression comparison, not a new balance target.

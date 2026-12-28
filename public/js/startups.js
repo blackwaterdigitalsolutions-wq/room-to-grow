@@ -78,7 +78,7 @@ function startupOffers(s,c,who) {
   const price=startupRoundPrice(c), h=startupHolding(c,who);
   return [.01,.025,.05].map((pct,i)=>{
     const n=Math.floor(c.total*pct), cost=n*price;
-    const why=n>c.pool||h.n+n>c.total*.10?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
+    const why=n>c.pool||h.n+n>c.total*.50?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
     return {i,n,cost,pct,post:(h.n+n)/c.total,why};
   });
 }

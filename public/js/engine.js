@@ -189,8 +189,7 @@ function market(s, sd = .07) {
     else if (!h.work) {
       // A strong quarter is not immediate collateral. Paid work is credited separately.
       // Keep the existing response to losses, and the slower review for rival groups.
-      const change = (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1);
-      h.val += Math.min(h.val * APPRAISE, change);
+      h.val += appraisal(s, h);
     }
   }
 }
@@ -219,6 +218,8 @@ function target(h, s) {
   if (!h.hist.length) return Math.max(h.val, r);
   return clamp(.35 * r + .65 * grossNoi(h) / t.cap, r * .45, r * 2.3) * mood + (h.land || 0);
 }
+// what one week adds to or takes off a hotel's value
+const appraisal = (s, h) => Math.min(h.val * APPRAISE, (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1));
 const value = h => Math.round(h.val) - trustBuilding(h);
 const port = (s, o = 'you') => mine(s, o).reduce((a, h) => a + value(h), 0);
 const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) - owed(s) : 0);
@@ -304,7 +305,7 @@ function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) 
 // pub.left is the week a company went private again. It waits a year before it can list once more
 const RELIST = 52, PUBRUN = 2500, relistIn = s => s.pub.on || !s.pub.left ? 0 : Math.max(0, s.pub.left + RELIST - s.week);
 const canList = s => !s.pub.on && !relistIn(s) && worth(s) >= 8e6 && mine(s).length >= 4;
-const listMult = s => { const a = s.nw[Math.max(0, s.nw.length - 27)][0], b = stake(s); return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
+const listMult = s => { const b = stake(s), a = (s.nw[Math.max(0, s.nw.length - 27)] || [b])[0]; return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
 function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: (1 - f) * own1(s), sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; s.bond.eq = 0; Object.assign(s.divPolicy, { regular: 0, last: -1, profit: 0, advice: 0, wait: {} }); boardSeat(s); compNew(s); hang(s, 'ipo', { x: Math.round(r * .94) }); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
 // selling new shares and buying them back: house.js
@@ -472,7 +473,7 @@ function evEffect(s, i, tries = evTries(s, i)) {
   if (out.length) return out.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join('; ') + (luck ? '. It could go either way' : '');
   if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : '';
 }
-function resolve(s, i) { econ(s); const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was); checkGoals(s); }
+function resolve(s, i) { econ(s); const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; const end = v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was, end && end.lawyer ? end : null); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
 // how close a hotel is to the refresh goal. Rooms wear while the builders are in, so weeks of a refresh count as progress too
@@ -573,7 +574,7 @@ function step(s) {
 }
 function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0, funds = 'usual') {
   priceNow = 1;
-  const L = LEVEL[level], s = { v: 2, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
+  const L = LEVEL[level], s = { v: 2, unlock: 0, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
   for (const o of RIV) s.co[o].overdrawn = 0;
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);

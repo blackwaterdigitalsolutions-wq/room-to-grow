@@ -43,6 +43,19 @@ test('the town\'s buildings never change the rest of the game', () => { const a 
 test('the property chief puts one up when the money is there, and asks you first when it is big', () => {
   const s = rich({ cash: 4e8 }), x = { r: 'cre', name: 'Ada', k: 8, lim: 0, on: { lets: 1 }, log: [], y: 0 }; const cost = G.raiseCost(s, 'tower', 0); assert.ok(G.DECIDE.raise.ok(s, x, 'tower', 0, 3)); assert.equal(G.DECIDE.raise.size(s, x, 'tower', 0), cost); assert.match(G.DECIDE.raise.why(s, x, 'tower', 0), /a year/); assert.ok(G.DECIDE.raise.go(s, x, 'tower', 0, 3)); assert.equal(s.fund.own.at(-1).k, 'tower'); assert.ok(!G.DECIDE.raise.ok(s, x, 'tower', 0, 3)); assert.equal(G.siteFor(s, 0, 'mall'), G.BIGLOT);
 });
+test('putting up a rental building costs the price level once, matching its value (#544)', () => {
+  for (const pl of [1, 1.55]) {
+    const s = rich({ cash: 9e8 }); s.econ.v = 1; s.infl = { ...(s.infl || { rate: 0, yr: 0, last: 0 }), p: pl }; G.econ(s);
+    for (const [k, at] of [['shops', 3], ['desks', 4], ['tower', 5]]) {
+      const d = G.streetAt(0, at), w0 = G.worth(s), p = G.raiseCost(s, k, d), b = G.raiseLet(s, 'co', k, d, at);
+      assert.ok(b, `${k} at ${pl}`);
+      const v = G.plotVal(s, b);
+      assert.ok(Math.abs(p - v) <= 1000, `${k} at ${pl}: paid ${p}, valued ${v}`);
+      assert.ok(Math.abs((G.worth(s) - w0) - (v * G.CUT - p)) <= 1000, `${k} at ${pl}: worth moved ${G.worth(s) - w0}, expected ${Math.round(v * G.CUT - p)}`);
+    }
+    s.infl.p = 1; G.econ(s);
+  }
+});
 test('the rules and the maps agree on how many rental lots there are', async () => {
   globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true }) }) };
   const names = ['avalon', ...[...readFileSync(new URL('../models/street.js', import.meta.url), 'utf8').match(/export const FILES = \[(.*)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])];

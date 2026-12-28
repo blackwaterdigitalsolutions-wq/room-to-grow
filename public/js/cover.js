@@ -27,12 +27,13 @@ function setCover(s, k, l) { if (coverWhy(s, k, l)) return false; if (l) { s.cov
 const HARM = { 'Burst pipe': { k: 'storm', cash: 1, n: 'A burst pipe' }, 'The power is out': { k: 'storm', cash: 1, n: 'A power cut' }, 'A storm is coming': { k: 'storm', cash: 0, n: 'A storm' }, 'Guests found bedbugs': { k: 'ill', cash: 1, n: 'Bedbugs' }, 'Guests fell ill': { k: 'ill', cash: 1, n: 'Bad oysters' }, 'Somebody is suing you': { k: 'suit', cash: 1, n: 'A lawsuit' } };
 const wearCost = h => h.rooms * T[h.t].ref / 60, harmMark = s => ({ cash: s.co.you.cash, cond: new Map(mine(s).map(h => [h.id, h.cond])) }); // a point of condition, at what a refresh would charge for it
 // what an event cost, once you have chosen, and what your cover pays of it
-function harmDone(s, t, was) {
+// suit: how a case you fought ended, from the choice itself. Win and your cover pays the lawyer in full. Lose and the lawyer is yours, on top of the part you agreed to pay
+function harmDone(s, t, was, suit) {
   const e = HARM[t]; if (!e || !s.cov) return null; const loss = Math.round((e.cash ? Math.max(0, was.cash - s.co.you.cash) : 0) + mine(s).reduce((a, h) => a + Math.max(0, (was.cond.get(h.id) ?? h.cond) - h.cond) * wearCost(h), 0)); if (loss < 1) return null;
-  const l = coverOf(s, e.k), own = l ? deductOf(s, e.k) : loss, paid = Math.max(0, loss - own); s.cov.hist.push({ w: s.week, k: e.k, t: e.n, loss, paid }); if (s.cov.hist.length > COVX.keep) s.cov.hist.shift();
-  if (paid) { s.co.you.cash += paid; say(s, `${e.n} cost ${usd(loss)}. Your cover paid ${usd(paid)}, and ${usd(loss - paid)} was yours.`, 'good'); } else if (l) say(s, `${e.n} cost ${usd(loss)}. That is less than the ${usd(own)} you agreed to pay yourself.`); return { loss, paid };
+  const l = coverOf(s, e.k), ours = l && suit ? suit.won ? 0 : suit.lawyer + Math.min(loss - suit.lawyer, deductOf(s, e.k)) : l ? deductOf(s, e.k) : loss, own = Math.round(ours), paid = Math.max(0, loss - own); s.cov.hist.push({ w: s.week, k: e.k, t: e.n, loss, paid }); if (s.cov.hist.length > COVX.keep) s.cov.hist.shift();
+  if (paid) { s.co.you.cash += paid; say(s, `${e.n} cost ${usd(loss)}. Your cover paid ${usd(paid)}, and ${usd(loss - paid)} was yours.`, 'good'); } else if (l) say(s, `${e.n} cost ${usd(loss)}. ${suit ? 'Your cover paid none of it, because the lawyer is yours when you lose' : `That is less than the ${usd(own)} you agreed to pay yourself`}.`); return { loss, paid };
 }
-const coverSays = (s, t) => { const e = HARM[t], l = e ? coverOf(s, e.k) : 0; return l ? ` Your cover pays what ${e.cash ? 'it costs you' : 'the damage costs'} over ${usd(deductOf(s, e.k))}.` : ''; };
+const coverSays = (s, t) => { const e = HARM[t], l = e ? coverOf(s, e.k) : 0; return l ? ` Your cover pays what ${e.cash ? 'it costs you' : 'the damage costs'} over ${usd(deductOf(s, e.k))}.${e.k === 'suit' ? ' If you fight and win, it pays the lawyer in full. If you lose, you pay the lawyer yourself.' : ''}` : ''; };
 // ---------- lawsuits ----------
 const CASES = [
   { n: 'Marlon Teague', face: 118, bg: '#4a5a6a', t: h => `"I went down on the wet tiles at ${h.name}. My back has not been the same since. My lawyer says hello."` },
@@ -42,7 +43,7 @@ const CASES = [
   { n: 'Desmond Okoro', face: 351, bg: '#8c4a3f', t: h => `"I cooked breakfast at ${h.name} for two years, and I was let go by text message. I kept the message."` }];
 const suitFor = h => Math.max(4e3, ROUND2(h.rooms * h.rate * COVX.ask)), suitLawyer = h => ROUND2(suitFor(h) * COVX.lawyer), suitLoss = h => ROUND2(suitFor(h) * COVX.lose);
 EV.push({ t: 'Somebody is suing you', skip: 1, f: () => null, p: (h, s, x) => { const c = CASES[x.c] || CASES[0]; return { name: c.n, face: c.face, bg: c.bg }; }, b: (h, s, x) => h ? (CASES[x.c] || CASES[0]).t(h) : 'The case was dropped.',
-  c: (h, s, x) => h ? [[`Settle for ${usd(suitFor(h))}`, s => pay(s, suitFor(h))], [`Fight it. The lawyer costs ${usd(suitLawyer(h))}, and losing costs ${usd(suitLoss(h))} more`, s => { pay(s, suitLawyer(h)); if (rnd(s.cov) < COVX.win) say(s, `The judge sided with ${h.name}.`, 'good'); else { pay(s, suitLoss(h)); say(s, `The judge sided with ${(CASES[x.c] || CASES[0]).n}.`, 'bad'); } }]] : [['Good', () => { }]] });
+  c: (h, s, x) => h ? [[`Settle for ${usd(suitFor(h))}`, s => pay(s, suitFor(h))], [`Fight it. The lawyer costs ${usd(suitLawyer(h))}, and losing costs ${usd(suitLoss(h))} more`, s => { const lawyer = suitLawyer(h), won = rnd(s.cov) < COVX.win; pay(s, lawyer); if (won) say(s, `The judge sided with ${h.name}.`, 'good'); else { pay(s, suitLoss(h)); say(s, `The judge sided with ${(CASES[x.c] || CASES[0]).n}.`, 'bad'); } return { won, lawyer }; }]] : [['Good', () => { }]] });
 function coverWeek(s) {
   const v = s.cov, hs = mine(s); if (hs.length < 2) return; if (!v.next) { v.next = s.week + COVX.first[0] + (rnd(v) * COVX.first[1] | 0); return; }
   if (s.week < v.next || s.ev || s.over) return; const a = hs.filter(h => !shut(h)); if (!a.length) return; s.ev = { i: EVI('Somebody is suing you'), h: a[rnd(v) * a.length | 0].id, x: { c: rnd(v) * CASES.length | 0 } }; v.next = s.week + COVX.gap[0] + (rnd(v) * COVX.gap[1] | 0);

@@ -22,7 +22,7 @@ const lotTaken = (s, d, slot) => s.hotels.some(h => h.d === d && h.slot === slot
 // ---------- putting one up ----------
 const newLet = (s, k, d, at, v = PLOT[k].c) => ({ id: s.fund.id++, k, d, v, w: s.week, pl: priceNow, x: 1, ask: 1, u: Array(PLOT[k].u).fill(null), c: 100, at });
 // The price of building is what the finished one is worth today, and never less than it is worth in an ordinary year. So nobody gets rich building and selling
-const raiseCost = (s, k, d) => { const b = { k, d, v: PLOT[k].c, pl: priceNow, c: 100 }; return Math.round(Math.max(plotFine(s, b), PLOT[k].c * priceNow * hoodPrice(s, d)) / 1e3) * 1e3; };
+const raiseCost = (s, k, d) => { const b = { k, d, v: PLOT[k].c, pl: priceNow, c: 100 }; return Math.round(Math.max(plotFine(s, b), PLOT[k].c * hoodPrice(s, d)) / 1e3) * 1e3; };
 const lotFits = (k, at) => FORBIG.includes(k) === (at === BIGLOT), lotReal = (d, at) => { const c = Math.floor(d / 3); return !!D[d] && Number.isInteger(at) && (at >= HOTLOT ? at - HOTLOT < lotsOn(d) : hasLots(c) && at >= 0 && (at === BIGLOT || at < RENTLOTS[c][0].length) && streetAt(c, at) === d); };
 const kindsFor = (s, at) => plotsOpen(s).filter(k => lotFits(k, at)); // the big kinds wait until you could carry one, as they do on the list
 // what stops anybody from building a rental here: the lot, or the city. The same for you, the company and the people of the town

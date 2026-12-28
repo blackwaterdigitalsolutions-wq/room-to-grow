@@ -26,6 +26,28 @@ const broke = (cash = -2e5) => { const s = firm(cash); s.notes = []; s.held = 0;
 test('the first overdrawn week brings a call, with at least three ways out besides waiting', () => {
   const s = broke(-1e5); s.me.cash = 5e6; s.late = 0; s.called = 0; for (let i = 0; i < 5 && !s.called; i++) { s.ev = null; s.over = null; s.report = null; s.co.you.cash = -1e5; G.step(s); } assert.equal(s.ev && G.EV[s.ev.i].t, 'The account is empty'); const c = G.evView(s).c; assert.ok(c.length >= 4, `${c.length}`); assert.ok(c.every(([l]) => !/undefined|NaN/.test(l)));
 });
+test('staying overdrawn brings a second final warning on week 5 before bust (#545)', () => {
+  const s = broke(-1e5); s.late = 0; s.called = 0; s.emp = { ...s.emp, aim: 'big' };
+  let warnings = 0;
+  for (let w = 1; w <= 5; w++) {
+    s.co.you.cash = -1e5; s.ev = null; s.over = null; s.report = null; G.step(s);
+    assert.equal(s.late, w);
+    assert.equal(s.over, null);
+    if (w === 5) {
+      assert.equal(s.called, 2);
+      assert.equal(s.ev && G.EV[s.ev.i].t, 'The account is empty', 'week 5 must always warn');
+      assert.match(G.evView(s).b, /You have 1 week/);
+    }
+    if (s.ev && G.EV[s.ev.i].t === 'The account is empty') {
+      warnings++;
+      assert.match(G.evView(s).b, new RegExp(`You have ${6 - w} week`));
+      G.resolve(s, G.evView(s).c.length - 1); // I will sort it out myself
+    }
+  }
+  assert.equal(warnings, 2, 'expected first warning and final week-5 warning');
+  s.co.you.cash = -1e5; s.ev = null; s.report = null; G.step(s);
+  assert.equal(s.over, 'bust');
+});
 test('a rescue loan covers the hole, costs more than it gives, and comes once', () => { const s = broke(), w = G.worth(s); assert.ok(G.rescue(s, 'shark')); assert.ok(s.co.you.cash > 0); assert.ok(G.worth(s) < w); assert.ok(G.hasShark(s)); s.co.you.cash = -1e5; assert.equal(G.rescue(s, 'shark'), false); agrees(s, G.nowBook(s), 'rescue'); });
 test('time from the bank stops the clock, adds the interest to the loan, and blocks new loans', () => {
   const s = broke(-5e4), d = s.co.you.debt; assert.ok(G.rescue(s, 'hold')); assert.equal(G.room(s), 0); assert.equal(G.setPay(s, 3), false); s.co.you.cash = -5e6; for (let i = 0; i < 12; i++) { s.ev = null; s.report = null; G.step(s); } assert.equal(s.over, null); assert.ok(s.co.you.debt > d); agrees(s, G.nowBook(s), 'waiting');

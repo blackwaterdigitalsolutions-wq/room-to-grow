@@ -126,5 +126,6 @@ class CloudSavePlugin: CAPPlugin, CAPBridgedPlugin {
 class GameViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         if CloudSavePlugin.allowed { bridge?.registerPluginInstance(CloudSavePlugin()) }
+        bridge?.registerPluginInstance(FullGameUnlockPlugin())
     }
 }

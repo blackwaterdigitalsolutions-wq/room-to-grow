@@ -82,3 +82,14 @@ test('late rounds can reward strong companies, and saved quotes survive the reba
   assert.equal(G.startupRoundPrice(old),20);assert.ok(G.startupRisk(old).multiple<1);
   const offer=G.startupOffers(restored,old,'co')[0]; close(offer.cost,offer.n*20);
 });
+
+test('startup ownership can pass 10% and caps at 50% per payer (#570)',()=>{
+  const s=setup();s.me.cash=1e9;const c=G.startupNew(s);
+  for(let r=0;r<4;r++){
+    if(r>0){s.week=c.next;c.round++;G.startupRound(s,c);}
+    for(let k=0;k<4;k++)G.startupInvest(s,c.id,'me',2);
+  }
+  const pct=c.me.n/c.total;
+  assert.ok(pct>.10,`expected stake > 10%, got ${pct}`);
+  assert.ok(pct<=.50,`expected stake <= 50%, got ${pct}`);
+});
