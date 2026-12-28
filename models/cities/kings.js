@@ -95,7 +95,7 @@ export const city = {
   sky: (q, night) => night ? { bg: '#22304a', hemi: ['#7f97cc', '#45465e', 1.75], sun: ['#93a9ea', .7] } : [{ bg: '#a9b39f', hemi: ['#e2ebf6', '#aaa79f', 2.05], sun: ['#ffeedd', 2.4] }, { bg: '#86ab68', hemi: ['#e4f1ff', '#b9b092', 2.2], sun: ['#fff5e2', 3] }, { bg: '#83ad60', hemi: ['#e2f1ff', '#bdb08e', 2.25], sun: ['#fff1d4', 3.3] }, { bg: '#8b9468', hemi: ['#d6e2ee', '#9b978c', 2.25], sun: ['#ffe2bd', 1.7] }][q],
   snow: q => q === 0 ? .28 : 0,
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).box(34, .06, 3, 0, .1, 0, GRAVEL).box(3, .06, 32, 0, .1, 0, GRAVEL).cyl(5, 5, .08, 0, .1, 0, GRAVEL, 18).cyl(1.7, 2, 1.2, 0, .1, 0, STONE, 12).ball(1.3, 0, 2, 0, '#c8506a', 1); for (const x of [-9.4, 9.4]) for (const z of [-9, 9]) k.box(11, .3, 4, x, .1, z, x * z > 0 ? '#d8483c' : '#ecb53c').box(11.6, .2, 4.6, x, .1, z, '#4c8a48').cyl(.16, .3, 3, x, .1, z + (z > 0 ? 4.6 : -4.6), '#75583c', 5).ball(1.9, x, 4.2, z + (z > 0 ? 4.6 : -4.6), '#5f9a4c', 1); for (const x of [-16.6, 16.6]) k.box(.2, 1, 32, x, .1, 0, DARK); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(-10, -20), 420] : [...M(-52, -14), 235], lim: { x: [-450, 430], z: [-430, 470] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(-10, -20), 420] : [...M(-52, -14), 235], lim: { x: [-600, 510], z: [-560, 560] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 21), hall: tag(at.hall, 33), deals: tag(at.deals, 13) }),
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
