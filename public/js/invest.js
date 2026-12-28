@@ -20,7 +20,7 @@ const CUT = .95, FRESHEN = 13, newFund = s => ({ seed: s.seed ^ 0x51ab3c, port: 
 // what it is worth in perfect order, and as it stands
 const plotName = b => `${PLOT[b.k].n}, ${D[b.d].name}`, plotFine = (s, b) => { const e = econ(s); return b.v * priceNow / b.pl * hoodPrice(s, b.d) * (1 + (e - 1) * PLOT[b.k].b * (e < 1 ? 1.25 : 1)); }, plotVal = (s, b) => Math.round(plotFine(s, b) * (1 - RUNDOWN * (1 - b.c / 100)));
 const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u.filter(Boolean).length;
-const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
+const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => b.work ? 0 : Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotRent = (s, b) => Math.round(b.u.reduce((a, t) => a + (t ? t.r : 0), 0) * glutOf(s, b)), plotNet = (s, b) => plotRent(s, b) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
 const fundStock = s => Object.keys(s.fund.port).reduce((a, y) => a + s.fund.port[y].n * priceOf(s, y), 0);
 const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s) + trustValue(s) + securityValue(s, 'co')) : 0; // and the bonds of rivals it holds, see bonds.js
@@ -28,15 +28,15 @@ const lease = (s, b, die = s.fund) => { const L = PLOT[b.k].L || [52, 104]; retu
 // three for sale at first. Once the company, or you, could carry a tower, there is always a small one, a middling one, and up to three of the big ones
 const plotsOpen = s => { const m = Math.max(port(s), meWorth(s)); return Object.keys(PLOT).filter((k, i) => i < 3 || (PLOT[k].big ? m > PLOT[k].big : port(s) > (i > 3 ? 25e6 : 6e6))); };
 function newPlots(s) {
-  const f = s.fund, open = plotsOpen(s), large = open.filter(k => PLOT[k].big), ks = open.filter(k => !PLOT[k].big), one = a => a.splice(rnd(f) * a.length | 0, 1)[0]; if (ks.length > 4) ks.shift(); f.list = [];
+  const f = s.fund, open = plotsOpen(s), large = open.filter(k => PLOT[k].big), ks = open.filter(k => !PLOT[k].big), one = a => a.splice(rnd(f) * a.length | 0, 1)[0]; if (ks.length > 4) ks.shift(); f.list = f.list.filter(b => b.at !== undefined); const off = s.cities.filter(c => !hasLots(c) && letRoom(s, c) > 0); townSells(s); if (!off.length) return; // cities with rental lots on their map: see rentlots.js
   const kinds = large.length ? [one(ks.slice(0, 2)), one(ks.slice(2)), ...large.slice(-3)] : [one(ks), one(ks), one(ks)];
-  for (const k of kinds) { const c = s.cities[rnd(f) * s.cities.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) / 1e4) * 1e4, w: s.week, pl: priceNow, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [], c: 60 + (rnd(f) * 41 | 0) }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
+  for (const k of kinds) { const c = off[rnd(f) * off.length | 0], b = { id: f.id++, k, d: c * 3 + (rnd(f) * 3 | 0), v: Math.round(PLOT[k].c * (.8 + rnd(f) * .5) / 1e4) * 1e4, w: s.week, pl: priceNow, x: +(.96 + rnd(f) * .14).toFixed(3), ask: 1, u: [], c: 60 + (rnd(f) * 41 | 0) }; for (let j = 0; j < PLOT[k].u; j++) b.u.push(rnd(f) < .72 ? lease(s, b) : null); f.list.push(b); }
 }
 // ---------- buildings ----------
 // a full or half empty building says what it earns today. The board has a say in big ones, as with hotels
-function buyPlot(s, id) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; book(s, 'prop', -p); f.list.splice(i, 1); f.own.push(b); b.paid = p; say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
+function buyPlot(s, id) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; book(s, 'prop', -p); f.list.splice(i, 1); f.own.push(b); b.paid = p; fullUp(s); say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
 const plotSale = (s, b) => Math.round(plotVal(s, b) * CUT);
-function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; book(s, 'prop', p); say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
+function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; book(s, 'prop', p); backToTown(s, b); say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
 function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if (!b || !ASK[i]) return false; b.ask = i; return true; }
 // ---------- shares ----------
 // shares in a rival count toward running it, together with your own. See raid.js
@@ -53,13 +53,13 @@ function fundPay(s) {
 }
 // leases end, tenants give up in a slump, and empty floors fill. Nobody signs for a building that is falling apart. True when the last one just left
 function tenantsWeek(s, b, die) {
-  const e = econ(s), p = PLOT[b.k], had = plotFull(b), draw = b.c < SHABBY ? 0 : ASK[b.ask].p * (p.f || 1) * (1 + (e - 1) * p.b);
+  if (b.work) return false; const e = econ(s), p = PLOT[b.k], had = plotFull(b), draw = b.c < SHABBY ? 0 : ASK[b.ask].p * (p.f || 1) * (1 + (e - 1) * p.b);
   b.u.forEach((t, i) => { if (t && (s.week >= t.until || e < .95 && rnd(die) < .01 * p.b)) b.u[i] = null; else if (!t && rnd(die) < draw) b.u[i] = lease(s, b, die); }); return had > 0 && !plotFull(b);
 }
 function fundWeek(s) {
   const f = s.fund, gone = f.own.filter(b => tenantsWeek(s, b, f)); for (const b of f.own) harmWeek(s, b, f, 'co');
   if (gone.length) say(s, `A building of yours is empty: ${plotName(gone[0])}.`, 'bad');
-  if (!f.list.length || s.week % FRESHEN === 0) newPlots(s);
+  if (s.week % FRESHEN === 0 || !f.list.length && (!s.plots.w || s.cities.some(c => !hasLots(c) && letRoom(s, c) > 0))) newPlots(s);
   if (s.co.you.cash < 0 && Object.keys(f.port).length) { for (const y of Object.keys(f.port)) if (s.co.you.cash < 0) fundTrade(s, y, s.co.you.cash * 1.01 - 1e3); say(s, 'The company was short on cash, so it sold some shares.', 'bad'); }
   if (s.co.you.cash < 0) securitiesLiquidate(s, 'co');
 }

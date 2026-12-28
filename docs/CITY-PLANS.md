@@ -17,24 +17,33 @@ For another city, keep the two street directions, the tight blocks and the camer
 
 - `models/roads.js`: streets, corners, crossings, and places measured to fit. Every new city can use it.
 - `models/cities/avalon.js`: the streets, lots, rental lots, big site and scenery of Port Avalon.
-- `models/gates.js`: the arch and lamps of a street you own. A new city needs a row here.
+- `models/parts.js`: what the later cities share (from Lake Merrin on): water, shores, hills, bridges, rows of buildings, trees that change with the seasons, lamps, boats. It holds the plumbing and no city's look, and it is packed into each city's own file, so a change here never touches `street3d.js`.
+- `models/gates.js`: the arch and lamps of a street you own. From Lake Merrin on, a city carries its own row (`gates`) and the spot of its landmark (`site`) in its own file, so two cities in the works do not meet in a shared file.
 - `LANDS` in `public/js/engine.js`: one letter for each hotel lot, S, M or L. Saves store a lot by its position, so add new ones at the end. `lotsOn(d)` says how many a street has. The cities are 3D only (#477).
 
 ## Steps for a city
 
 1. Write the streets and lots in its file. `node test/tools/plan-city.mjs NAME out.png` draws the plan flat and says what found no room. For Port Avalon two optional towers, on `second` and `quarry`, find none, and the build leaves them out.
 2. `node test/tools/look.mjs NAME --out=DIR` takes pictures. `--far=1` shows the whole plan, `--night=1` is night. Show the owner before going on.
-3. `node test/tools/gates.mjs NAME STREET:X STREET:X STREET:X` finds clear places for the three arches and any lamps that must move. Copy its answer into `GATES`.
-4. Add the letters to `LANDS`, then `npm run street`. Add the city to the test for Port Avalon in `test/models.test.mjs`: it checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
+3. `node test/tools/gates.mjs NAME STREET:X STREET:X STREET:X` finds clear places for the three arches and any lamps that must move. Copy its answer into `gates` in the city's own file.
+4. Add the letters to `LANDS` (one line for each city), and its line to `RENTLOTS` (see Rental lots below), then `npm run street`. The tests find a redrawn city by themselves. The one in `test/models.test.mjs` checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
 5. `G.take` puts something down without asking whether there is room, so check anything placed that way. The big site first overlapped a hotel lot because of it.
 
 ## Speed
 
 Seen on a 390 wide phone with a grand hotel on every lot, compared with the old Port Avalon: 304,000 to 344,000 triangles (was 280,000 to 312,000) and 128 to 160 draws (was 169 to 200).
 
-## Not wired up yet
+## Rental lots (#468)
 
-The game does not know the rental lots, the big site or the aquarium, so they are scenery with no name tag. `plan.rentals`, `plan.big` and `spots()` (`rent0` to `rent7`, `big`, `aquarium`) already say where they are. Rentals are #468, the aquarium is #463.
+The game puts real buildings on `plan.rentals` and `plan.big`: what the company owns, what you own, what is for sale, and what somebody in town owns. The rules are in `public/js/rentlots.js`, the nine buildings in `models/rentals.js`.
+
+A redrawn city needs one line in `RENTLOTS` in `public/js/rentlots.js`, in the order of `plan.rentals`: which street each lot counts as (0, 1 or 2), the same for the big site, and what stands on the first few lots when the game starts. Keep the rental lots plus the big site at half the number of hotel lots, so rentals are a third of the whole. `test/rentlots.test.mjs` checks the line against the plan, and `test/ui/rentlots.mjs` taps every one.
+
+Keep drawing the pre-built rentals and the empty big site in the city file. They show in the plan pictures, and `clearLots` takes everything inside those lots out before the game draws its own. So nothing that must stay (a street lamp, a road, a tree you care about) may stand inside a rental lot (46 by 34) or the big site (100 by 84).
+
+A city without its line works as before: its rentals are in the list only, held to the same third. `node test/tools/look.mjs NAME --lets=all` puts one of every kind on its lots.
+
+The aquarium is #463.
 
 ## Millbrook, the second one (#464)
 
@@ -44,6 +53,36 @@ A college town in a loop of its river. It uses the same tools and shows three th
 - **Its own buildings.** A row that `zone()` returns can have `make: (kit, random, wide, deep, floors)`. `fronts()` calls it in place of the shared `house()`. Millbrook has shops, mill terraces and houses with porches.
 - **Hills and seasons.** `ground()` is flat under the town and rises around it. Trees, fields and lawns change color with the season.
 
-16 hotel lots (six on College Row, five on the other two), 7 rental lots with 3 built, one big site. The test that nothing solid stands in a street runs for it, so copy that when you add a city to `FREE` in `test/models.test.mjs`. `test/ui/millbrook.mjs` taps every hotel at 360 wide.
+16 hotel lots (six on College Row, five on the other two), 7 rental lots with 3 built, one big site. `test/ui/taps.mjs` taps every hotel at 360 wide, in this city and in every one redrawn after it (`PART=merrin node test/ui/taps.mjs` for one).
 
 Triangles on a 390 wide phone with a grand hotel on every lot: 220,000 to 270,000, in 123 to 152 draws.
+
+## The other 13 (#464)
+
+The owner approved Millbrook on December 27, 2026 and asked for the rest: very detailed, every one unique and not a template, some kind of grid in each but never the whole city, with the maps of Coffee Inc. 2 as inspiration. What we take from those maps is how they work, never a layout or a picture: they are full from edge to edge, two street directions with block sizes that change all the time, streets that stop at a T, a few very wide avenues, water that shapes the town, one kind of building repeated in each part, and a landmark on every screen.
+
+So no two cities may share a skeleton. This is the plan. Lots are hotels / rentals.
+
+| City | Lots | Skeleton | Where the grid is |
+|---|---|---|---|
+| Lake Merrin | 16 / 6 | a drive like a horseshoe around a point in a lake, camp roads in the woods | six blocks at the ferry landing |
+| Fort Calder | 19 / 9 | square docks cut into the land, a star fort with a ring road | brick blocks between the docks |
+| Vinehurst | 17 / 7 | a fishbone: one S-shaped street with lanes like ribs | the new quarter by the cellars |
+| Red Mesa | 17 / 7 | two loops off a highway, turned a quarter of the way | motel blocks on the highway |
+| Halden Junction | 21 / 10 | a triangle of rail lines | three small grids, each at the angle of its own line |
+| Frosthaven | 15 / 6 | half circles around a cove | four blocks by the church |
+| Old Carrow | 18 / 8 | crooked lanes inside a round wall | the old Roman core, a little bent |
+| Santa Brisa | 22 / 10 | a strip like a bow along the beach, canals like a comb | beach blocks behind the strip |
+| Kingsbridge | 24 / 11 | a wide river through the middle, long diagonals, six bridges | the government quarter |
+| Pine Summit | 18 / 8 | three valleys that meet, a road in hairpins | the old mining claim, nine blocks |
+| Silver Bay | 22 / 10 | big round loops along a tram | the old foundry blocks |
+| Coral Key | 16 / 7 | an island like a horseshoe, one ring road | the old port town |
+| Aurelia | 28 / 12 | half ring boulevards and one long diagonal | blocks with cut corners, the outer city |
+
+**Lake Merrin.** The lake lies on three sides. The arm of the lake that cuts the point off from Pinewood has a red covered bridge. Hotels: six on Lakeshore, five on the other two streets. Two rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 140,000 to 280,000, in 126 to 180 draws.
+
+**Fort Calder.** Stone quays, two square docks cut into the land, and a star fort in its own moat with a ring road around it. Side streets of the ring do not line up with the brick blocks between the docks. Cranes load a ship at the deep quay. Hotels: seven on Dock Road, six on Customs Square and six on Furnace Hill. Three rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 134,000 to 217,000, in 90 to 153 draws.
+
+**Vinehurst.** A wine village built like the bones of a fish. One street winds through it like an S, five lanes run off it on each side, and halfway it splits around a long market place. Between the lanes the vines come up to the garden walls. The grid is the cellar quarter in the east, turned 20 degrees. Hills of combed vines stand all around, each field at its own angle. The colors turn in fall. Hotels: six on Vineyard Lane, six on Market Cross, five on Abbey Lane. Three rentals are built on day one. Vines are drawn in thousands, so the city keeps only those on the screen and casts shadows only from those near it. Triangles on a 390 wide phone with a grand hotel on every lot: 127,000 to 202,000, in 94 to 172 draws.
+
+**Red Mesa.** A desert town hung on its highway like two rings on a rod. Route Nine runs straight across the screen, turned an eighth from every other city. Oasis Drive loops around the only water, with a golf course and low modern houses. Canyon Road loops around the old adobe quarter, with walled courts, orchards, a round ruin and a chapel behind the houses. The grid is the motel blocks below the highway. A dirt race track, a solar field, a horse ranch and a row of old planes stand in the sand to the south. Balloons fly by day and glow on the ground at night. Hotels: six on Oasis Drive, five on Canyon Road, six on Route Nine. Three rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 249,000 to 319,000, in 137 to 176 draws.

@@ -7,6 +7,7 @@
 // season: a curve over the weeks of a year, 0 is January. Only its shape counts. sw: how hard the economy moves it. mult: how many years of income a buyer pays, 10 if left out
 // p: the yearly odds of bad luck, at: the week it can strike, bad and badD: what it is, in words, news: what the feed says
 //   then either dry: how many weeks it earns less, and loss: how much less. Or weeks: how long repairs take, and bill: what they cost as a share of the price
+// was: what stands on its site before you build, for the sign in its city, if it has a name
 // stages: three, with two choices each. One choice of each has c: 1 and e: 1, and nothing is cheaper. That is the plainest plan
 //   c: what the choice does to the price of its stage, e: to what it earns, r: to the odds of bad luck, off: how much of the season it evens out, sw: how hard the economy moves it
 const PORTS = [0, 4, 8, 10, 12, 13]; // Port Avalon, Fort Calder, Frosthaven, Santa Brisa, Silver Bay, Coral Key

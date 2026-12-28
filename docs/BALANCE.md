@@ -1411,6 +1411,58 @@ Millbrook went from 15 hotel lots to 16. Same seeds before and after, on main at
 
 Easy was run too. Of all 75 results (fifteen players, five stories) none moved by more than one game, except busts of `credit` on
 Easy, 3 games in 30 before and 1 after. No number was tuned.
+## More lots in the redrawn cities (#464)
+
+Each city gets its new lots with its new plan, so this table grows one city at a time. Same seeds before and after, 30 games each
+(so one game is more than 3 points), six players, four stories. Win rate / bust rate. No number was tuned.
+
+Lake Merrin, 15 hotel lots to 16, on main at b4663e5. 47 of the 48 results move by one game or not at all. `reader` in The mess
+wins 2 games fewer.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 47 / 30 | 47 / 30 | 90 / 3 | 90 / 3 | 77 / 3 | 77 / 3 |
+| full | 87 / 0 | 87 / 0 | 37 / 27 | 40 / 27 | 60 / 7 | 60 / 7 | 63 / 3 | 63 / 3 |
+| person | 53 / 3 | 53 / 3 | 10 / 43 | 10 / 43 | 70 / 0 | 70 / 0 | 3 / 30 | 3 / 33 |
+| reader | 47 / 3 | 50 / 3 | 7 / 40 | 7 / 40 | 87 / 0 | 80 / 0 | 13 / 13 | 13 / 13 |
+| credit | 97 / 7 | 97 / 7 | 57 / 43 | 57 / 43 | 97 / 7 | 97 / 7 | 80 / 7 | 80 / 7 |
+| everything | 97 / 17 | 97 / 13 | 53 / 60 | 53 / 57 | 93 / 10 | 93 / 10 | 83 / 23 | 83 / 23 |
+
+Fort Calder, 15 hotel lots to 19, on the branch with Lake Merrin (main at b16d5d8). 46 of the 48 results move by one game or not at
+all. `reader` in Standard wins 2 games more, `everything` in The mess goes bust 2 games more.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 90 / 0 | 87 / 0 | 50 / 37 | 53 / 37 | 93 / 3 | 93 / 3 | 90 / 0 | 87 / 0 |
+| full | 83 / 3 | 83 / 3 | 47 / 30 | 43 / 30 | 70 / 7 | 70 / 7 | 77 / 0 | 77 / 0 |
+| person | 50 / 10 | 50 / 10 | 3 / 40 | 7 / 40 | 63 / 0 | 63 / 0 | 10 / 20 | 7 / 23 |
+| reader | 40 / 3 | 47 / 0 | 10 / 40 | 10 / 40 | 70 / 0 | 73 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 17 | 93 / 13 | 77 / 7 | 80 / 7 |
+| everything | 97 / 10 | 97 / 13 | 60 / 40 | 60 / 40 | 93 / 10 | 93 / 17 | 77 / 30 | 80 / 27 |
+
+Vinehurst, 15 hotel lots to 17, on the branch with Fort Calder. 46 of the 48 results move by one game or not at all. `everything` goes bust 2 games fewer in
+The mess and 2 more in First snow.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 53 / 37 | 57 / 37 | 93 / 3 | 93 / 3 | 87 / 0 | 87 / 0 |
+| full | 83 / 3 | 83 / 3 | 43 / 30 | 47 / 30 | 70 / 7 | 67 / 7 | 77 / 0 | 77 / 0 |
+| person | 50 / 10 | 50 / 10 | 7 / 40 | 3 / 40 | 63 / 0 | 63 / 0 | 7 / 23 | 7 / 23 |
+| reader | 47 / 0 | 47 / 3 | 10 / 40 | 10 / 40 | 73 / 0 | 77 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 13 | 80 / 7 | 80 / 7 |
+| everything | 97 / 13 | 97 / 13 | 60 / 40 | 60 / 40 | 93 / 17 | 93 / 10 | 80 / 27 | 80 / 33 |
+
+Red Mesa, 15 hotel lots to 17, on the branch with Vinehurst. 47 of the 48 results move by one game or not at all. `everything` goes bust 2 games fewer in First snow.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 57 / 37 | 57 / 37 | 93 / 3 | 93 / 3 | 87 / 0 | 90 / 0 |
+| full | 83 / 3 | 83 / 3 | 47 / 30 | 43 / 30 | 67 / 7 | 67 / 7 | 77 / 0 | 77 / 0 |
+| person | 50 / 10 | 50 / 10 | 3 / 40 | 3 / 40 | 63 / 0 | 63 / 0 | 7 / 23 | 7 / 20 |
+| reader | 47 / 3 | 43 / 3 | 10 / 40 | 10 / 40 | 77 / 0 | 77 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 13 | 80 / 7 | 80 / 10 |
+| everything | 97 / 13 | 97 / 13 | 60 / 40 | 60 / 43 | 93 / 10 | 93 / 10 | 80 / 33 | 80 / 27 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
@@ -1816,3 +1868,25 @@ bust, $44.5M. Chief remains 100% win, 0% bust; median win week
 167 -> 166 and worth $21.1M -> $16.5M, expected with the CIO's new
 allocation choices. This is a small paired regression check, not a
 new difficulty calibration.
+## Rental buildings on the map (#468)
+
+- **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
+- **Putting one up** costs what the finished building is worth today, and never less than in an ordinary year. Selling costs 5%, so building to sell always loses money. Nobody pays rent while the builders are there.
+
+| What | Costs in year 2 | Weeks to build | Once let, before tax |
+| --- | --- | --- | --- |
+| Row of shops | $400k | 12 | 11.2% a year |
+| Apartments | $900k | 20 | 9.3% |
+| Warehouse | $1.6M | 12 | 10.3% |
+| Office block | $4.5M | 26 | 10.7% |
+| Shopping arcade | $14M | 30 | 10.9% |
+| Apartment tower | $45M | 52 | 9.3% |
+| Office tower | $130M | 65 | 11.1% |
+| Mall | $280M | 78 | 11.6% |
+| Stadium | $700M | 104 | 9.7% |
+
+One more hotel still earns about twice that (see #459 above).
+
+**Games that ignore it.** 900 Standard games, 15 players by 60 seeds: the same week of winning, the same busts and the same worth to the dollar as on main. The town has dice of its own.
+
+**The property chief** may put one up twice a year, with cash that is lying idle (over 15% of the hotels), inside the same limits as when it buys. Ten years with everything handed over, seeds 1 to 10: $1.37B on average, $1.43B on main. One seed swings by up to $0.7B either way (four of the ten end higher), so that is no clear difference. The first version built every quarter, picked the smallest buildings first and held 12 to 15 of them, and was cut back.

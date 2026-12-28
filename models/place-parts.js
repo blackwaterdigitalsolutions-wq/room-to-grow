@@ -1,9 +1,9 @@
 // What the far places are built from: ground cut out like cake, light for the night, builders' gear, people. Looks only.
 // models/places.js puts one picture together. Each group of places has its own file.
-import { T, mix, ease } from './tools.js';
+import { T, Kit, mix, ease, dress } from './tools.js';
 
 export const Q = Math.PI / 2, WOOD = '#8a5a38', DARK = '#5b3a26', BEAM = '#3f2a1e', STONE = '#8d8a86', SNOW = '#fafdff', GOLD = '#e9b949', STEEL = '#7f8b92', RED = '#c93a26', BLUE = '#2a7f9e', INK = '#22313a', CREAM = '#fff3cf', THATCH = ['#c9a45e', '#b98f4a'];
-export const X0 = -50, X1 = 50, Z0 = -42, Z1 = 42;
+export const X0 = -50, X1 = 50, Z0 = -42, Z1 = 42; const X0_ = X0, X1_ = X1, Z0_ = Z0, Z1_ = Z1;
 
 // ---------- light at night ----------
 // a lamp that also lights what stands near it. The light is baked into each corner as "indoors" (see mats.body), so it costs nothing and only shows at night
@@ -17,13 +17,17 @@ export function shine(k) {
 // triangles with a color each. pos: corners, col: 0 to 255 with a fourth number for how much is lit
 export function skin(k, pos, col) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(new Uint8Array(col.map(v => Math.max(0, Math.min(255, v)))), 4, true)); g.computeVertexNormals(); k.b.push(g); }
 // a block of land or sea, cut out like a slice of cake. height(x, z), tint(x, z, y, slope), nudge moves a point onto an edge that should be smooth. cut: [color, how deep] down the sides
-export function slice(k, r, step, height, tint, cut, floor, nudge) {
+// in a city (F.bare) a place that needs its own ground keeps it, but as a patch with a soft edge that sinks into the city's land: rim is 1 at that edge, and wrap(height) is the ground to stand things on
+const WIDE = 8, rimAt = (x, z) => { const w = Math.atan2(z, x); return (Math.abs(x / (X1 + WIDE)) ** 3.4 + Math.abs(z / (Z1 + WIDE)) ** 3.4) ** (1 / 3.4) * (1 + .03 * Math.sin(w * 5 + 1) + .02 * Math.sin(w * 11)); };
+export const patch = { rim: rimAt, wrap: (height, y) => (x, z) => { const e = ease(.76, .99, rimAt(x, z)); return mix(height(x, z), y - .25, e); } };
+export function slice(k, r, step, height, tint, cut, floor, nudge, bare) {
+  const wide = bare ? WIDE : 0, X0 = X0_ - wide, X1 = X1_ + wide, Z0 = Z0_ - wide, Z1 = Z1_ + wide;
   const nx = Math.round((X1 - X0) / step), nz = Math.round((Z1 - Z0) / step), P = [], pos = [], col = [], c = new T.Color(), a = new T.Vector3(), b = new T.Vector3(), n = new T.Vector3();
   for (let i = 0; i <= nx; i++) { P.push([]); for (let j = 0; j <= nz; j++) { const e = i && j && i < nx && j < nz ? .7 : 0; let x = X0 + i * (X1 - X0) / nx + (r() - .5) * e * step, z = Z0 + j * (Z1 - Z0) / nz + (r() - .5) * e * step; if (e && nudge) [x, z] = nudge(x, z, step); P[i].push([x, height(x, z), z]); } }
   const tri = (p, q, s) => { a.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); b.set(s[0] - p[0], s[1] - p[1], s[2] - p[2]); n.crossVectors(a, b).normalize(); c.set(tint((p[0] + q[0] + s[0]) / 3, (p[2] + q[2] + s[2]) / 3, (p[1] + q[1] + s[1]) / 3, n.y)).multiplyScalar(.975 + r() * .05); for (const v of [p, q, s]) { pos.push(...v); col.push(c.r * 255, c.g * 255, c.b * 255, 255); } };
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = P[i][j], q = P[i][j + 1], s = P[i + 1][j + 1], t = P[i + 1][j]; if ((i + j) % 2) { tri(p, q, s); tri(p, s, t); } else { tri(p, q, t); tri(q, s, t); } }
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = P[i][j], q = P[i][j + 1], s = P[i + 1][j + 1], t = P[i + 1][j]; if (bare && [p, q, s, t].every(v => rimAt(v[0], v[2]) > 1.01)) continue; if ((i + j) % 2) { tri(p, q, s); tri(p, s, t); } else { tri(p, q, t); tri(q, s, t); } }
   const edge = (p, q) => { let t = 0; for (const [h, deep] of cut) { const u = t + deep, y = (v, d) => Math.max(floor, v[1] - d); c.set(h); const A = [p[0], y(p, t), p[2]], B = [q[0], y(q, t), q[2]], C = [q[0], y(q, u), q[2]], D = [p[0], y(p, u), p[2]]; for (const v of [A, D, C, A, C, B]) { pos.push(...v); col.push(c.r * 255, c.g * 255, c.b * 255, 255); } t = u; } };
-  for (let i = 0; i < nx; i++) edge(P[i][nz], P[i + 1][nz]); for (let j = 0; j < nz; j++) edge(P[nx][j + 1], P[nx][j]); skin(k, pos, col);
+  if (!bare) for (let i = 0; i < nx; i++) edge(P[i][nz], P[i + 1][nz]); if (!bare) for (let j = 0; j < nz; j++) edge(P[nx][j + 1], P[nx][j]); skin(k, pos, col);
 }
 export const site = (k, x, y, z) => k.box(6, 2.8, 2.6, x, y, z, '#e9a820').box(6.1, .2, 2.7, x, y + 2.8, z, '#f3ead6').box(1.6, 1.2, .1, x - 1, y + 1, z + 1.32, '#33424b');
 export const planks = (k, x, y, z) => { for (let i = 0; i < 9; i++) k.box(8, .6, .6, x, y + Math.floor(i / 3) * .7, z + (i % 3) * .8, i % 2 ? '#c99a62' : '#d9b27c'); };
@@ -42,3 +46,11 @@ export const COATS = ['#d8412c', '#e9a820', '#2a7f9e', '#7b3560', '#2f8a5c', '#e
 export const away = (x, z, line) => { let b = 1e9; for (let i = 0; i + 1 < line.length; i++) { const [a, c] = line[i], [e, f] = line[i + 1], t = Math.max(0, Math.min(1, ((x - a) * (e - a) + (z - c) * (f - c)) / ((e - a) ** 2 + (f - c) ** 2))); b = Math.min(b, Math.hypot(x - a - (e - a) * t, z - c - (f - c) * t)); } return b; };
 export const boat = (k, x, z, ry, c, s = 1, sail = 0) => k.at(x, 0, z, ry, q => { q.slab([[-2.6 * s, 0], [2.4 * s, 0], [3.8 * s, 1.1 * s], [-2.9 * s, 1.1 * s]], 2 * s, 0, 0, 0, c).box(5 * s, .1, 1.6 * s, -.2 * s, 1.1 * s, 0, '#e8d3ac'); if (sail) q.cyl(.08, .1, 8 * s, .4 * s, 1, 0, '#f3ead6', 6).slab([[0, 0], [-3 * s, 0], [0, 6.4 * s]], .08, .2 * s, 2.2, 0, '#ffffff').slab([[0, 0], [2.6 * s, 0], [0, 5.4 * s]], .08, .7 * s, 2.2, 0, sail); else q.box(2.2 * s, 1 * s, 1.5 * s, -.3 * s, 1.1 * s, 0, '#ffffff').box(2.3 * s, .4 * s, 1.55 * s, -.3 * s, 1.4 * s, 0, '#33424b'); });
 export function jetty(k, pts, w = 1.8, lamps = 1) { for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], L = Math.hypot(c - a, d - b); k.at((a + c) / 2, 0, (b + d) / 2, Math.atan2(-(d - b), c - a), q => { q.box(L + w * .6, .24, w, 0, 1.2, 0, '#c99a62'); const n = Math.max(1, Math.round(L / 5)); for (let j = 0; j <= n; j++) for (const e of [-1, 1]) q.cyl(.14, .14, 3.1, -L / 2 + j * L / n, -1.4, e * w * .45, DARK, 6); if (lamps) for (let j = 0; j <= n; j += 2) glim(q.box(.12, 1, .12, -L / 2 + j * L / n, 1.4, w * .45, DARK), -L / 2 + j * L / n, 2.5, w * .45, 7, .2); }); } }
+
+// ---------- one place, ready to stand somewhere ----------
+// what: { draw, high } from one of the groups. F.bare: it stands in a city (city.dest), so it leaves out its own ground and sea, or lets them run out into the city's. 1, or the color of the land around it
+export function raise(what, key, v, F) {
+  // k.more: meshes of its own, such as colored light at night
+  const st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); what.draw(k, { night: v.night ? 1 : 0, dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0, bare: F.bare || 0 }, 'NAME'); shine(k);
+  const G = k.done(key); for (const m of k.more || []) G.add(m); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, what.high], live: [] }; return G;
+}

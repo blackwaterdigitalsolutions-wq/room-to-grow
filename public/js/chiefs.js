@@ -9,7 +9,7 @@ Object.assign(EXEC, {
     build: ['Building hotels', 'New hotels on empty lots, and an office in the next city once you have outgrown the last one.'],
     sell: ['Selling hotels', 'Lets the weakest go, and answers when somebody wants one of yours.'],
     grow: ['Upgrades and wings', 'Where the extra guests would pay the builders back within about six years.'],
-    lets: ['Offices and rental buildings', 'Buys buildings that pay rent, sets the rents, has them repaired, and finds head office its next home.'],
+    lets: ['Offices and rental buildings', 'Buys and puts up buildings that pay rent, sets the rents, has them repaired, and finds head office its next home.'],
     mark: ['Homes, landmarks and neighbors', 'Homes on the top floors, the old landmarks, and the shops next door.'] } },
   cio: { n: 'Chief investment officer', s: 'CIO', r: 'cap', own: 2, d: 'Puts spare company money to work.', jobs: {
     shares: ['Company shares', 'Keeps up to 8% of the company in shares, and never much of any one business.'],
@@ -41,7 +41,7 @@ const DECIDE = {
     ok: (s, x, id) => { const h = s.hotels.find(h => h.id === id); return !!h && h.o === 'ind' && !h.cool && !h.work && !(s.talk && s.talk.id === id) && s.cities.includes(cityOf(h)) && !cityFull(s, cityOf(h), [h]) && buyOk(s, dealAt(s, x, h).price); },
     why: (s, x, id) => { const h = s.hotels.find(h => h.id === id), p = dealAt(s, x, h), y = buyerForecast(s, h) || 0; return `It should earn about ${usd(y)} a year, ${percent(y / p.price)} of the price. ${p.loan ? `I would borrow ${usd(p.loan)} of it.` : 'I would pay cash.'}${h.flaw && h.flaw.known ? ` ${FLAW[h.flaw.k].n}, and I took that off the price.` : ''}`; },
     did: (s, x, id) => `bought ${s.hotels.find(h => h.id === id).name}`, go: (s, x, id) => { const h = s.hotels.find(h => h.id === id), t = s.talk; closeDeal(s, h, dealAt(s, x, h), {}); s.talk = t; return true; } },
-  build: { j: 'build', n: (s, x, d, slot, t) => `Build a ${T[t].n.toLowerCase()} ${onSt(d)} for ${usd(buildCost(s, t, d, slot))}`, size: (s, x, d, slot, t) => buildCost(s, t, d, slot), ok: (s, x, d, slot, t) => s.cities.includes(Math.floor(d / 3)) && !s.hotels.some(h => h.d === d && h.slot === slot) && t <= landOf(d, slot).t && !cityFull(s, Math.floor(d / 3), [], 60) && buyOk(s, buildCost(s, t, d, slot)),
+  build: { j: 'build', n: (s, x, d, slot, t) => `Build a ${T[t].n.toLowerCase()} ${onSt(d)} for ${usd(buildCost(s, t, d, slot))}`, size: (s, x, d, slot, t) => buildCost(s, t, d, slot), ok: (s, x, d, slot, t) => s.cities.includes(Math.floor(d / 3)) && !lotTaken(s, d, slot) && t <= landOf(d, slot).t && !cityFull(s, Math.floor(d / 3), [], 60) && buyOk(s, buildCost(s, t, d, slot)),
     why: (s, x, d, slot, t) => { const f = lotForecast(s, d, slot, t); return f.payback ? `It should add about ${usd(f.net)} a week, so it pays for itself in ${years(f.payback)}.` : 'I liked this lot better when I found it. I would leave it.'; }, did: (s, x, d) => `started a new hotel ${onSt(d)}`, go: (s, x, d, slot, t) => !!build(s, 'you', d, slot, t, freeName(s)) },
   office: { j: 'build', n: (s, x, c) => `Open an office in ${CITY[c].n} for ${usd(officeFee(s, c))}`, size: (s, x, c) => officeFee(s, c), ok: (s, x, c) => !!CITY[c] && c < s.towns && !s.cities.includes(c) && !locked(s, c), why: (s, x, c) => `There is little left worth buying where we are, and ${s.hotels.filter(h => cityOf(h) === c && h.o === 'ind').length} hotels there have no company behind them.`, did: (s, x, c) => `opened an office in ${CITY[c].n}`, go: (s, x, c) => openCity(s, c) },
   sell: { j: 'sell', in: 1, n: (s, x, id) => { const h = hotelBy(s, id); return `Sell ${h.name} for ${usd(saleOf(s, h))}`; }, size: (s, x, id) => saleOf(s, hotelBy(s, id)), cash: () => 0, ok: (s, x, id) => { const h = hotelBy(s, id); return !!h && !h.work && mine(s).length > 3; },
@@ -105,7 +105,7 @@ DO.cre = {
   build(s, x) {
     if (s.week % 13 !== 5 || !calm_(s) || s.hq.asks.cre) return; const hs = mine(s), cash = idle(s), c = s.cities[(s.week / 26 | 0) % s.cities.length];
     const next = [...CITY.keys()].filter(c => c < s.towns && !s.cities.includes(c) && !locked(s, c)).sort((a, b) => officeFee(s, a) - officeFee(s, b))[0]; if (next !== undefined && hs.length >= s.cities.length * 3 && officeFee(s, next) <= cash * .3 && bring(s, x, 'office', next)) return;
-    if (s.week % 26 !== 5 || siteBusy(s) || cityFull(s, c, [], 60)) return; const lots = [0, 1, 2].flatMap(i => [0, 1, 2, 3, 4].map(slot => ({ d: c * 3 + i, slot }))).filter(o => !s.hotels.some(h => h.d === o.d && h.slot === o.slot)).map(o => ({ ...o, t: landOf(o.d, o.slot).t })).filter(o => buildCost(s, o.t, o.d, o.slot) <= cash * .4).slice(0, 4);
+    if (s.week % 26 !== 5 || siteBusy(s) || cityFull(s, c, [], 60)) return; const lots = [0, 1, 2].flatMap(i => [0, 1, 2, 3, 4].map(slot => ({ d: c * 3 + i, slot }))).filter(o => !lotTaken(s, o.d, o.slot)).map(o => ({ ...o, t: landOf(o.d, o.slot).t })).filter(o => buildCost(s, o.t, o.d, o.slot) <= cash * .4).slice(0, 4);
     const best = lots.map(o => ({ ...o, f: lotForecast(s, o.d, o.slot, o.t) })).filter(o => o.f.payback && o.f.payback < 7).sort((a, b) => a.f.payback - b.f.payback)[0]; if (best) bring(s, x, 'build', best.d, best.slot, best.t);
   },
   sell(s, x) {
