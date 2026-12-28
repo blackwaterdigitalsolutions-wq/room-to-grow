@@ -871,7 +871,6 @@ The price is 1.25 times that, times the risk of each city (0.7 to 1.6), and a qu
 two years, up to double. A lawsuit comes every 50 to 99 weeks once you own two hotels. Settling costs about what two
 and a half nights of a full hotel bring, and fighting it costs about the same on average.
 
-
 ## Four banks (#201)
 
 Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
