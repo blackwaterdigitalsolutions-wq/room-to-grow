@@ -104,7 +104,7 @@ const LANDS = [
   // Lake Merrin
   'MSSSLM SMSLM SSSML',
   // Red Mesa
-  'SLMML MSLSS SSLSM',
+  'SLMMLM MSLSS SSLSMS',
   // Halden Junction
   'MMLLS LSMMM LLMMS',
   // Frosthaven
