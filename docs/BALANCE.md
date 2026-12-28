@@ -1519,6 +1519,17 @@ Pine Summit, 15 hotel lots to 18, on the branch with Kingsbridge. 42 of 48 resul
 | credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 17 | 77 / 27 | 77 / 20 |
 | everything | 97 / 10 | 97 / 7 | 60 / 43 | 60 / 43 | 93 / 7 | 97 / 17 | 80 / 33 | 77 / 30 |
 
+Silver Bay, 15 hotel lots to 22, on the branch with Pine Summit, both measured again after main came in with #510. All 48 results move by one game or not at all.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 90 / 0 | 87 / 0 | 57 / 37 | 53 / 37 | 90 / 3 | 90 / 3 | 90 / 0 | 87 / 0 |
+| full | 83 / 3 | 83 / 3 | 50 / 30 | 53 / 30 | 70 / 7 | 70 / 7 | 80 / 0 | 80 / 0 |
+| person | 47 / 7 | 47 / 7 | 7 / 40 | 3 / 43 | 73 / 0 | 70 / 0 | 10 / 27 | 7 / 30 |
+| reader | 37 / 0 | 40 / 3 | 10 / 40 | 10 / 43 | 77 / 0 | 80 / 0 | 17 / 23 | 13 / 20 |
+| credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 43 | 93 / 17 | 93 / 17 | 77 / 20 | 77 / 20 |
+| everything | 97 / 7 | 97 / 3 | 60 / 43 | 60 / 43 | 97 / 17 | 93 / 13 | 77 / 30 | 80 / 30 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
