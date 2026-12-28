@@ -4,6 +4,8 @@
 // Places are written as [x, z]: x runs down to the right of the screen, z down to the left. See parts.js and roads.js.
 import { T, mats, clamp, mix, ease, rough, random, draw, solid, crowd, spread, neon, network, winding, inside } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, grid, LEAF, path, disc as round, plane as sheet, board, east, win, panes, pitch, awning, shopfront, turned, bench } from '../parts.js';
+import { CRATE } from '../places-travel.js';
+import { raise } from '../place-parts.js';
 
 const CONC = '#8f979b', PALE = '#b4babb', EDGE = '#c6cac8', STEEL = '#37536b', RUST = '#a8492c', ORANGE = '#ee7a22', ORANGE2 = '#c8621a', YELLOW = '#e8b923', SOOT = '#6b4238', BRICK = '#8a5544', SLATE = '#4d565c', IRON = '#2c3438', WHITE = '#eceeea', TEAL = '#1d7f86', NAVY = '#2b4060', MUSTARD = '#d09a26', COPPER = '#6fa592', STONE = '#b9b6aa', GLASS = '#33444e', HULL = '#7e2a28', TIMBER = '#7f684f', TAR = '#565d63';
 const PAINT = [RUST, TEAL, NAVY, MUSTARD, '#dfe2de', RUST, '#46698a', TEAL], SEA = -3.2; // what the boxes come in, and how low the water stands
@@ -52,17 +54,20 @@ for (const [x, z] of TANKS) G.take(x, z, 26, 26);
 const DX = QUAY + 266, DZ = -45; // how far the ship and its cranes moved from where they were first drawn
 const BRICKS = [BRICK, '#7d4d40', '#9a6650', '#8c5f4c', '#77483c'], DOORS = [STEEL, RUST, TEAL, '#4a5a4a', MUSTARD];
 
+const BERTH = [255, 166.9]; G.take(BERTH[0], BERTH[1] + 2, 104, 48); // the empty dock where the container hotel comes
+
 export const city = {
   order: [0, 1, 2], styles: [['starter', 'starter', 'city'], ['city', 'old', 'modern'], ['starter', 'city', 'starter']], plan,
   rise: 35, curb: '#a9b0b1', lot: '#9ba19e', folk: 1, cars: 1.15,
   site: { at: FORT, y: .5 },
-  gates: { arch: [[59.65, 133, 0, 15.4], [180.56, -50, 0, 18.4], [1.31, -225.73, 1.37, 15.4]], lamps: { '1,0': [-7, 15, 37.5], '1,1': [-7, 16, 37] } }, // from test/tools/gates.mjs: quay:60 customs:180 hill:0
+  gates: { arch: [[59.65, 133, 0, 15.4], [181.06, -50, 0, 18.4], [1.31, -225.73, 1.37, 15.4]], lamps: { '1,0': [-7.5, 15, 37], '1,1': [-7, 16, 37], '1,2': [-6.5, 15, 37] } }, // from test/tools/gates.mjs: quay:60 customs:180 hill:0
   sky: (q, night) => night ? { bg: '#1c262e', hemi: ['#92a4bd', '#4a5058', 2.05], sun: ['#a9bbdf', .75] } : [{ bg: '#6a7377', hemi: ['#dfe9f4', '#8f989e', 1.95], sun: ['#dfe6ee', 1.6] }, { bg: '#88928f', hemi: ['#e4effc', '#a4aba8', 2.05], sun: ['#fdf7ec', 2.7] }, { bg: '#8b938f', hemi: ['#eaf1fa', '#b6b4aa', 2.2], sun: ['#fff0d2', 3.6] }, { bg: '#70736f', hemi: ['#e2e8ee', '#98968e', 1.95], sun: ['#ffe6c8', 2] }][q],
   green: k => { // spare ground: a five-a-side court behind a fence
     k.box(34, .1, 32, 0, 0, 0, '#9ca3a3').box(29, .06, 19, 0, .1, 1, '#5f7c82'); for (const s of [-1, 1]) k.box(29, .04, .3, 0, .18, 1 + s * 9.3, WHITE).box(.3, .04, 18.8, s * 14.2, .18, 1, WHITE).box(.3, .04, 7, s * 10.4, .18, 1, WHITE).box(.16, 2.2, .16, s * 13.8, .1, -1.2, WHITE).box(.16, 2.2, .16, s * 13.8, .1, 3.2, WHITE).box(.16, .16, 4.5, s * 13.8, 2.2, 1, WHITE); k.box(.3, .04, 18.8, 0, .18, 1, WHITE).add(new T.RingGeometry(2.6, 2.95, 20).rotateX(-Q), 0, .24, 1, WHITE);
     for (let i = 0; i < 9; i++) k.box(.1, 2.6, .1, -16 + i * 4, .1, -10.6, '#6d777b'); for (const y of [.9, 1.8, 2.6]) k.box(32, .08, .08, 0, y, -10.6, '#6d777b'); k.box(5, .5, .7, -9, .3, 13, TIMBER).box(5, .5, .7, 5, .3, 13, TIMBER); },
   open: (globalThis.innerWidth || 0) > 700 ? [40, 20, 400] : [60, 30, 230], lim: { x: [-480, 560], z: [-300, 270] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 13), hall: tag(at.hall, 30), deals: tag(at.deals, 10) }),
+  dest: { k: 'crate', at: [...BERTH, 0], down: 2.9, size: 1, lit: [[-14, 15, 15, '#ffd9a0'], [12, 15, 15, '#ffd9a0']], draw: (v, F) => raise(CRATE, 'crate', v, F) }, // on the edge of the quay
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };

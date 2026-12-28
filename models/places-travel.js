@@ -186,6 +186,9 @@ const steel = (k, x, y, z, c, { glass = 1, side = 0, rail: bal = 1, old = 0 } = 
 });
 function crate(k, F, name) {
   const { st, busy, pick } = F, r = random(58), Y = 3, step = pick[0], twin = pick[1], stay = pick[2], started = st > 0 || busy, open = st > 2;
+  // in a city it stands on the city's own quay, with the sea and the port already there
+  if (F.bare) { k.box(100, .3, 45, 0, Y - .25, 2.5, '#b9bdb8').box(100, .5, .9, 0, 3, 24.6, GOLD); for (let i = 0; i < 17; i++) k.box(1, 2.6, .5, -48 + i * 6, .2, 25.9, INK).cyl(.4, .5, .9, -48 + i * 6, 3, 23.2, INK, 8); }
+  else {
   slice(k, r, 2.4, () => 0, (x, z) => sway(x, z), [['#1c7a9c', 1.6], ['#14688c', 2.4], ['#0f4f70', 99]], -5);
   k.box(100.2, 4.4, 67.1, 0, -1.4, -8.55, '#a9ada9').box(100, .06, 60, 0, 3, -12, '#b9bdb8').box(100, .5, .9, 0, 3, 24.6, GOLD).box(100, .08, 7, 0, 3, -21.5, '#6c7479'); for (let i = 0; i < 16; i++) k.box(3, .02, .24, -46 + i * 6.2, 3.09, -21.5, CREAM); for (let i = 0; i < 17; i++) k.box(1, 2.6, .5, -48 + i * 6, .2, 25.2, INK).cyl(.4, .5, .9, -48 + i * 6, 3, 23.2, INK, 8);
   ripples(k, r, 60, (x, z) => z > 28); tug(k, -28, 33, .1, RED, 1.3); tug(k, 30, 36, 2.9, '#2f8a5c', .9);
@@ -193,7 +196,8 @@ function crate(k, F, name) {
   for (let i = 0; i < 13; i++) { const x = -45 + i * 7.4, n = 1 + (r() * 4 | 0); for (let j = 0; j < n; j++) for (const z of [-38, -34.4]) { if (z > -36 && r() < .3) continue; k.box(7, 3, 3.3, x, Y + j * 3.05, z, BOXC[(r() * 8) | 0]).box(7.04, .16, 3.34, x, Y + j * 3.05 + 2.88, z, INK); } }
   k.at(-37, Y, -32, 0, q => { q.m.multiply(new T.Matrix4().makeScale(.66, .66, .66)); const c = '#d8602c'; for (const x of [-4, 4]) for (const z of [-7, 7]) q.box(1, 27, 1, x, 0, z, c); for (const z of [-7, 7]) q.box(9, .9, .9, 0, 8, z, c); for (const x of [-4, 4]) q.box(.9, .9, 14, x, 17, 0, c); q.box(3, 1.6, 15, 0, 27, 0, c).box(46, 1.4, 2.4, 14, 27.6, 0, c).slab([[-9, 0], [-8.4, 0], [1, 11], [36, .4], [36, 0], [1, 12]], .5, 0, 29, 0, c).box(1, 12, 1, 0.6, 29, 0, c).box(3, 2.4, 3, 20, 24.6, 0, CREAM).box(.12, 9, .12, 20, 16, -1, INK).box(.12, 9, .12, 20, 16, 1, INK).box(3.3, 3, 7, 20, 13, 0, '#2a7f9e'); for (const x of [0, 18, 35]) glim(q, x, 26.9, 1.6, 15, .4); glim(q, 0, 16, 8, 14, .4); });
   k.at(-20, Y, -21.5, 0, q => { q.box(8, 2.8, 2.6, -1.6, 1, 0, '#2f8a5c').box(9, .3, 2.4, -1.4, .8, 0, INK).box(2.2, 2.6, 2.4, 4, .8, 0, RED).box(.1, 1.1, 2, 5.12, 2, 0, '#33424b'); for (const x of [-4.4, -3, 1.6, 4]) for (const e of [-1.1, 1.1]) q.at(x, 0, e, 0, u => { const g = new T.CylinderGeometry(.6, .6, .4, 10); g.rotateX(Q); u.add(g, 0, .6, 0, INK); }); glim(q, 5.2, 1.6, .8, 7, .2); });
-  for (let i = 0; i < 6; i++) post(k, -45 + i * 18, Y, 21.6, 11, 5); for (let i = 0; i < 4; i++) post(k, -36 + i * 24, Y, -16.6, 10, 5);
+  }
+  for (let i = 0; i < 6; i++) post(k, -45 + i * 18, Y, 21.6, 11, 5); if (!F.bare) for (let i = 0; i < 4; i++) post(k, -36 + i * 24, Y, -16.6, 10, 5);
   const CX = 2, CZ = -5, P = 3.62, per = step ? [11, 9, 7, 5] : [8, 8, 8, 8, 8], cols = per[0], left = CX - (cols - 1) * P / 2, SC = 1.42, big = f => k.at(CX, Y, -7, 0, q => { q.m.multiply(new T.Matrix4().makeScale(SC, SC, SC)); q.m.multiply(new T.Matrix4().makeTranslation(-CX, -Y, -CZ)); f(); }), hue = (i, l) => BOXC[((twin ? i >> 1 : i) * 3 + l * 5 + (l > 2 ? 1 : 0)) % 8];
   if (!started) { for (const [x, z, a, n] of [[-14, 2, .5, 2], [-4, -8, 0, 1], [10, -2, -.3, 1], [22, 6, .15, 1]]) for (let j = 0; j < n; j++) k.at(x, Y + j * 3.05, z, a + j * .2, q => steel(q, 0, 0, 0, ['#8a4a36', '#5b6f74', '#8f6f3a'][(x + j + 20) % 3], { glass: 0, side: 1, old: 1 })); for (let i = 0; i < 40; i++) k.bush(-24 + r() * 56, -14 + r() * 32, .3 + r() * .4, Y); for (let i = 0; i < 8; i++) k.box(.16, 1.8, .16, -28 + i * 8, Y, 19, '#7f8b92').box(8, .08, .08, -24 + i * 8, Y + 1.6, 19, '#7f8b92'); return forSale(k, 4, Y, 16); }
   const levels = st < 1 ? 1 : st < 2 ? busy ? per.length - 1 : 2 : per.length, bare = st < 1, H = Y + .3, right = left + (cols - .5) * P, top = H + levels * 3.06, half = left + ((per[levels - 1] || cols) - 1) * P / 2;
@@ -259,5 +263,6 @@ function aqua(k, F, name) {
   if (!F.shut) for (let i = 0; i < 34; i++) { const x = -36 + r() * 56, z = 6 + r() * 14; if (point(x, z) > 1.6 && Math.hypot(x + 30, z - 5) > 7.6 && !(x > 11 && z < 12)) person(k, x, Y, z, r() * 6, COATS[i % 7], 1); }
 }
 
-export const AQUA = { draw: aqua, high: 30 }; // by itself, so its city does not have to carry the others
-export const TRAVEL = { aqua: AQUA, crate: { draw: crate, high: 52 }, train: { draw: train, high: 62 }, river: { draw: river, high: 54 } };
+// each by itself, so its city does not have to carry the others
+export const AQUA = { draw: aqua, high: 30 }, CRATE = { draw: crate, high: 52 };
+export const TRAVEL = { aqua: AQUA, crate: CRATE, train: { draw: train, high: 62 }, river: { draw: river, high: 54 } };

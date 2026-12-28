@@ -4,6 +4,8 @@
 // Places are written as [x, z]: x runs down to the right of the screen, z down to the left. See parts.js and roads.js.
 import { T, mats, clamp, mix, ease, rough, random, solid, crowd, drift, network, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, grid, blob as round, nearLine, board, disc, path, turned, shopfront, bench, LEAF } from '../parts.js';
+import { VINE } from '../places-country.js';
+import { raise } from '../place-parts.js';
 const HONEY = '#e2c48c';
 const PALE = '#f1e2bf';
 const DEEP = '#c9a468';
@@ -54,17 +56,20 @@ const CROSS = P.box(-92, 87, 38, 38), CHURCH = P.box(-28, 78, 42, 30), ABBEY = P
 const HOUSE = [-420, -272], TOP = 12, DRIVE = [-148, -248], MARK = [66, -290], MTOP = 9; // the estate and the chateau's terrace, how high they stand, and the drive up to the estate
 const VINES_ = '#6e8f3c';
 
+const INN = [335, 212], LANE = [[392, 250], [414, 226], [436, 170], [446, 92]]; G.take(...INN, 128, 108); LANE.forEach(([x, z], i) => { G.take(x, z, 13, 13); if (i) G.take((x + LANE[i - 1][0]) / 2, (z + LANE[i - 1][1]) / 2, 13, 34); }); // the barn among the vines that becomes an inn, and the way there
+
 export const city = {
   order: [0, 1, 2], styles: [['old', 'villa', 'villa'], ['villa', 'city', 'old'], ['villa', 'starter', 'old']], plan,
   hotels: { get villa() { return villa; } }, // stone farmhouses that grow into wine palaces
   rise: 40, curb: '#ead7ac', lot: '#cdb974', folk: .9, cars: .6,
   site: { at: MARK, y: MTOP },
-  gates: { arch: [[-15.73, 8.58, 0.19, 12.4], [-62.72, 52.39, 1.72, 15.4], [100.69, 15.7, 0.29, 11.4]], lamps: { '1,2': [-7, 15, 36.5] } }, // from test/tools/gates.mjs: n3:0 main:-60 s5:105
+  gates: { arch: [[-15.73, 8.58, 0.19, 12.4], [-62.72, 52.39, 1.72, 15.4], [99.55, 11.87, 0.29, 11.4]], lamps: { '0,1': [-7, 14, 37], '2,2': [-7, 16.5, 37] } }, // from test/tools/gates.mjs: n3:0 main:-60 s5:105
 
   sky: (q, night) => night ? { bg: '#33301f', hemi: ['#9f97b0', '#5e5238', 1.9], sun: ['#c4b6da', .7] } : [{ bg: '#b1a67c', hemi: ['#f0eef0', '#b9a67c', 2], sun: ['#ffe9c8', 2] }, { bg: '#a3b45e', hemi: ['#f0f6ff', '#c2bd86', 2.1], sun: ['#fff4d8', 2.8] }, { bg: '#c3ae66', hemi: ['#f3f4f6', '#d0b87c', 2.1], sun: ['#ffefcc', 3.3] }, { bg: '#bda15c', hemi: ['#f4ead9', '#cfa76a', 2.05], sun: ['#ffd9a0', 2.9] }][q],
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#a9b660'); for (let i = 0; i < 4; i++) k.box(30, 1.3, 1.6, 0, .1, -12 + i * 4.4, i % 2 ? '#7d9a43' : VINES_).box(30, .3, .3, 0, 1.4, -12 + i * 4.4, GRAPE); path(k, -17, 9, 17, 8, 3, .14, GRAVEL); bench(k, -6, 5.4); bench(k, 7, 5.2); spire(k, 14, 13, .8); spire(k, -14, 13, .7); },
   open: (globalThis.innerWidth || 0) > 700 ? [-40, 10, 400] : [-60, 40, 225], lim: { x: [-470, 600], z: [-300, 280] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 30), deals: tag(at.deals, 12) }),
+  dest: { k: 'vine', at: [...INN, 0], down: 2.9, size: 1.15, land: ['#bdb285', '#adc067', '#cfba70', '#c9b06a'], draw: (v, F) => raise(VINE, 'vine', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -72,7 +77,7 @@ export const city = {
 // ---------- the hills. The village is level; the land starts to rise behind the last gardens, high to the north and west and low toward the viewer ----------
 const RIDGES = [[-300, -330, 60, 34], [-520, -330, 90, 40], [-600, -150, 80, 42], [-640, 60, 90, 38], [-560, 230, 80, 24], [-200, -350, 70, 40], [-30, -380, 80, 42], [180, -370, 70, 36], [320, -350, 80, 44], [470, -290, 80, 36], [620, -320, 90, 40], [-130, -480, 90, 50], [100, -500, 90, 48], [380, -500, 110, 50], [-380, -480, 110, 48], [760, -200, 90, 30], [-420, 330, 90, 18], [-240, 400, 90, 20], [40, 390, 90, 16], [270, 330, 90, 18], [470, 280, 90, 16], [700, 160, 100, 20], [860, -20, 110, 24], [-780, -380, 120, 40], [-820, 180, 130, 34], [-300, -680, 130, 46], [150, -660, 120, 50], [560, -540, 130, 44], [900, -300, 130, 34], [640, 420, 120, 20], [200, 540, 130, 20], [-140, 560, 130, 20]];
 const TOWN_ = N.all.filter(s => s.name !== 'main').flatMap(s => s.lane.P).concat(N.roads.main.lane.P.filter(p => p[0] > -480 && p[0] < 660)).filter((p, i) => i % 3 === 0), OUT_ = N.roads.main.lane.P.filter(p => p[0] < -470 || p[0] > 650).filter((p, i) => i % 3 === 0);
-const LEVEL = [[BIG[0], BIG[1], 70], [ABBEY[0], ABBEY[1], 66], [POND[0], POND[1], 60], [HIVES[0], HIVES[1], 40], [TABLE[0], TABLE[1], 50], [FIELD[0], FIELD[1], 50]];
+const LEVEL = [[BIG[0], BIG[1], 70], [ABBEY[0], ABBEY[1], 66], [POND[0], POND[1], 60], [HIVES[0], HIVES[1], 40], [TABLE[0], TABLE[1], 50], [FIELD[0], FIELD[1], 50], [INN[0], INN[1], 80]];
 export function ground(x, z) {
   const t = nearLine(TOWN_, x, z), edge = Math.min(t - 58, ...LEVEL.map(([a, b, r]) => Math.hypot(a - x, b - z) - r)), k = Math.min(ease(0, 80, edge), ease(12, 90, nearLine(OUT_, x, z))); if (k <= 0) return 0;
   let h = 5 + 5 * rough(x * .55 + 40, z * .55); for (const [a, b, r, top] of RIDGES) h += top * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / (r * r)); h = 52 * Math.tanh(h / 52) * k;
@@ -90,7 +95,7 @@ const GAP = 5.2;
 const SIDE = 66;
 const DEPTH = 64;
 const hash = (i, j, k = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
-const FARMS = [[-545, -120, .5], [-250, -330, -.3], [150, -320, .2], [-560, 60, .1], [-540, 210, .4], [430, -220, -.2], [700, 60, .3], [300, 260, .1], [-190, 340, -.4], [500, 200, 0], [250, -300, .3], [80, 330, -.2], [-330, 280, .3], [690, -190, 0]];
+const FARMS = [[-545, -120, .5], [-250, -330, -.3], [150, -320, .2], [-560, 60, .1], [-540, 210, .4], [430, -220, -.2], [700, 60, .3], [240, 300, .1], [-190, 340, -.4], [500, 200, 0], [250, -300, .3], [80, 330, -.2], [-330, 280, .3], [690, -190, 0]];
 const post = (i, j) => [-420 + i * SIDE + (hash(i, j) - .5) * 26, -200 + j * DEPTH + (hash(i, j, 1) - .5) * 24]; // where lanes cross
 let busy = new Set(); const CELL = 3; // ground that is taken, on squares of 3 meters
 const claim = () => { busy = new Set(); for (const t of G.taken) { const c = Math.cos(t.ry), s = Math.sin(t.ry), a = t.w / 2 + 2.6, b = t.d / 2 + 2.6; for (let u = -a; u <= a + 1; u += 2) for (let v = -b; v <= b + 1; v += 2) busy.add(Math.round((t.x + u * c + v * s) / CELL) + ',' + Math.round((t.z - u * s + v * c) / CELL)); } };
@@ -295,7 +300,7 @@ function build(place) {
   const cyp = [], plum = []; B.kit(k => { const walk = (a, b) => { const p = []; for (let t = 0; t <= 1.001; t += .125) { const x = mix(a[0], b[0], t), z = mix(a[1], b[1], t); if (open(x, z, -4)) p.push([x, z]); else if (p.length > 1) break; else p.length = 0; } return p; };
     for (let i = -11; i < 23; i++) for (let j = -10; j < 15; j++) { const a = post(i, j); if (a[0] + a[1] < -1110 || a[0] + a[1] > 1070 || a[0] - a[1] < -990 || a[0] - a[1] > 1110) continue; for (const [b, tall] of [[post(i + 1, j), (j + 9) % 3 === 0], [post(i, j + 1), (i + 9) % 3 === 0]]) { const p = walk(a, b); if (p.length < 4) continue; k.raw(strip(p, 3, .34), GRAVEL); const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * 3.6, nz = -(b[0] - a[0]) / l * 3.6; for (let d = 9; d < l - 6; d += 8.6) { const x = mix(a[0], b[0], d / l), z = mix(a[1], b[1], d / l); for (const s of tall && b[0] - a[0] < 30 ? [1, -1] : [1]) if (tall ? open(x + nx * s, z + nz * s, 3) && P.sight(x + nx * s, z + nz * s) > 20 : hash(i * 9 + d, j, 7) < .16 && open(x + nx, z + nz, 3)) (tall ? cyp : plum).push([x + nx * s, z + nz * s, tall ? 1 + r() * .25 : 1.1 + r() * .4]); } } }
     for (const [x, y, z, , a] of grass) k.at(x, y, z, a, q => q.add(new T.CylinderGeometry(1.2, 1.2, 1.7, 9).rotateX(PI / 2), 0, 0, 0, '#dcbf6c'));
-    k.raw(strip([[HOUSE[0], -132], [HOUSE[0], DRIVE[1]]], 6.4, .5), GRAVEL).raw(strip([[MARK[0] - 12, -216], [MARK[0], -226], [MARK[0], -264]], 6.4, .5), GRAVEL);
+    k.raw(strip([[HOUSE[0], -132], [HOUSE[0], DRIVE[1]]], 6.4, .5), GRAVEL).raw(strip([[MARK[0] - 12, -216], [MARK[0], -226], [MARK[0], -264]], 6.4, .5), GRAVEL).raw(strip(LANE, 5, .4), GRAVEL);
     FARMS.forEach(([x, z, a], i) => { const y = land(x, z) - .4, low = z > 170 || x > 400; k.at(x, 0, z, 0, q => { q.cyl(15, 15.6, 1, 0, y - .4, 0, '#d9c78e', 14); }); k.at(x, y + .6, z, a, q => { house(q, 13, low ? 4.2 : 6.4, 8, -2, -4, { y: 0, roof: i % 2 ? TILE : TILE2, wall: i % 3 ? HONEY : PALE }); house(q, 7, 3.8, 11, 8, 3, { y: 0, floors: 1, door: null, chimney: 0 }); if (i % 3 === 0) q.box(5, 9.4, 5, -9.4, 0, 2, HONEY).hip(6, 6.01, 2.4, .1, -9.4, 9.4, 2, TILE); pot(q, 2, 2, 0); }); for (const [b, c] of [[-13, 6], [-14, -2], [12, -9], [14, -4]]) cyp.push([x + b, z + c, low ? .8 : 1.1]); });
   }, 0, 0, 0, 0);
   for (let z = -140; z > DRIVE[1] - 1; z -= 7.4) for (const s of [-1, 1]) if (N.clear(HOUSE[0] + s * 6.2, z) > 6) cyp.push([HOUSE[0] + s * 6.2, z, 1.22]); for (let z = -230; z > -262; z -= 7) for (const s of [-1, 1]) cyp.push([MARK[0] + s * 6.4, z, 1.1]); for (const [a, b, s] of [[-33, 12, 1.2], [-31, -21, 1.5], [-24, -24, 1.35], [28, -20, 1.5], [20, -24, 1.3], [32, -10, 1.2]]) cyp.push([HOUSE[0] + a, HOUSE[1] + b, s]);
