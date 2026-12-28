@@ -229,3 +229,5 @@ and its turn in `ORDER`. The tests fail until both are there.
 
 - A test on real phones, and simpler versions of the biggest hotels if they need it
 - Extra rooms (`h.more`) do not change the building yet
+
+The map of the country is a picture, not part of the 3D the game loads. `country.js` draws the land and cuts each destination out of its ground. After moving a city or a destination in `public/js/atlas.js`, or changing how a destination looks, run `node test/tools/country.mjs` and add any new picture to `public/sw.js`.
