@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, pools, mergeGeometries } from './tools.js';
-import { gate } from './gates.js';
+import { gate, GATES } from './gates.js';
 import { landmark, clearSite, SITES } from './landmarks.js';
 import { city as avalon } from './cities/avalon.js';
 export * from './tools.js'; // the city files load these from here
@@ -10,6 +10,8 @@ export * from './tools.js'; // the city files load these from here
 // City files by the city's place in the game
 export const FILES = [, 'pine', 'kings', 'millbrook', 'calder', 'merrin', 'mesa', 'halden', 'frost', 'vine', 'brisa', 'carrow', 'silver', 'coral', 'aurelia'];
 const defs = [avalon];
+// a city drawn since #464 carries its own arch and lamps (gates) and the spot of its landmark (site)
+export const own = (name, c) => { if (c.gates) GATES[name] = c.gates; if (c.site) SITES[name] = c.site; };
 
 // ---------- where things stand ----------
 // Every city has three streets from back to front, two rows each: three plots, then two plots and a city block. order says which street sits where
@@ -52,7 +54,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     return curb; }
   // each city is built the first time it is shown, and the ones not seen for a while are let go
   const cities = [], sets = [], walkers = {}, loading = {}; let recent = [];
-  const load = c => loading[c] = loading[c] || import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href).then(m => { defs[c] = m.city; for (const k in m.city.hotels) addHotels(m.city.hotels[k]); onReady(); }).catch(() => { delete loading[c]; onMiss(c); });
+  const load = c => loading[c] = loading[c] || import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href).then(m => { defs[c] = m.city; own(FILES[c], m.city); for (const k in m.city.hotels) addHotels(m.city.hotels[k]); onReady(); }).catch(() => { delete loading[c]; onMiss(c); });
   const free = o => { scene.remove(o); drop(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); };
   function enter(c) {
     if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];

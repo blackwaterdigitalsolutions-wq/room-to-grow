@@ -1,7 +1,7 @@
 // Lot sizes: what each size holds, and that nothing already standing is touched.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs';
 const copy = o => JSON.parse(JSON.stringify(o)), rich = (seed = 3) => { const s = G.newGame(seed); s.co.you.cash = 5e8; return s; }, spot = (s, k) => { for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) if (G.LANDS[d][i] === k && !s.hotels.some(h => h.d === d && h.slot === i)) return [d, i]; };
-test('every street has five lots, or six in Port Avalon and on College Row, with at least one small and one large', () => { assert.equal(G.LANDS.length, G.D.length); assert.equal(G.ALLLOTS, 229); G.LANDS.forEach((x, d) => assert.equal(G.lotsOn(d), d < 3 || d === 9 ? 6 : 5)); for (const x of G.LANDS) { assert.match(x, /^[SML]+$/); assert.ok(x.includes('S') && x.includes('L'), x); } assert.ok(new Set(G.LANDS).size > 25, 'streets should differ'); });
+test('every street has five lots or more, every redrawn city 15 to 30, and each street at least one small and one large', () => { assert.equal(G.LANDS.length, G.D.length); assert.equal(G.ALLLOTS, G.LANDS.join('').length); G.CITY.forEach((c, i) => { const n = [0, 1, 2].map(d => G.lotsOn(i * 3 + d)), all = n[0] + n[1] + n[2]; assert.ok(Math.min(...n) > 4 && all < 31, `${c.n} has ${n}`); }); for (const x of G.LANDS) { assert.match(x, /^[SML]+$/); assert.ok(x.includes('S') && x.includes('L'), x); } assert.ok(new Set(G.LANDS).size > 25, 'streets should differ'); });
 test('every hotel that is there on day one fits its lot', () => {
   const starts = [['starlite', 'story', 0], ['mess', 'tycoon', 0], ['snow', 'tycoon', 1], ...G.CITY.map((_, i) => ['starlite', 'tycoon', i])];
   for (const [sc, md, t] of starts) for (const foes of [1, 2, 3, 4]) for (const h of G.newGame(5, 'normal', sc, foes, md, t).hotels) { const g = G.landOf(h.d, h.slot); assert.ok(h.t <= g.t && h.rooms <= g.r, `${h.name}, ${sc} ${foes}`); }
@@ -31,9 +31,10 @@ test('the sixth lots in Port Avalon can be built on, by the player and by rivals
   const o = G.migrate(copy(s)); assert.deepEqual(o.hotels.map(h => [h.id, h.d, h.slot]), [...was, [h.id, 1, 5]]);
   let built = 0; for (let i = 0; i < 12 && !built; i++) { const g = G.newGame(i + 50, 'hard', 'starlite', 4, 'tycoon', 0); for (let w = 0; w < 260; w++) { g.ev = null; g.over = null; g.co.you.cash = 1e6; G.step(g); } built += g.hotels.filter(h => h.slot === 5).length; assert.ok(g.hotels.every(h => h.slot < G.lotsOn(h.d))); } assert.ok(built > 0, 'rivals find the new lots');
 });
-test('the sixth lot on College Row in Millbrook can be built on, and an old save with every Millbrook lot taken loads as it was', () => {
-  assert.equal(G.D[9].name, 'College Row'); const s = rich(); G.openCity(s, 3); const h = G.build(s, 'you', 9, 5, 2, 'The Sixth Form'); assert.ok(h && h.slot === 5); assert.equal(G.build(s, 'you', 9, 5, 1, 'Again'), null, 'one hotel a lot');
-  // a save from the old Millbrook, where each street had five lots
-  const old = rich(); G.openCity(old, 3); for (let d = 9; d < 12; d++) for (let i = 0; i < 5; i++) if (!old.hotels.some(x => x.d === d && x.slot === i)) G.build(old, 'you', d, i, 1, `Old ${d} ${i}`); const had = copy(old.hotels.map(x => [x.id, x.name, x.d, x.slot, x.rooms])); assert.equal(had.filter(x => x[2] > 8 && x[2] < 12).length, 15);
-  const o = G.migrate(copy(old)); assert.deepEqual(o.hotels.map(x => [x.id, x.name, x.d, x.slot, x.rooms]), had); for (let w = 0; w < 30; w++) { o.ev = null; o.over = null; G.step(o); } assert.ok(o.hotels.every(x => x.slot < G.lotsOn(x.d)));
+test('the new lots of a redrawn city can be built on, and an old save with all fifteen old lots taken loads as it was', () => {
+  G.CITY.forEach((city, c) => { const more = [0, 1, 2].map(i => c * 3 + i).filter(d => G.lotsOn(d) > 5); if (!c || !more.length) return;
+    const s = rich(); G.openCity(s, c); for (const d of more) for (let i = 5; i < G.lotsOn(d); i++) { const h = G.build(s, 'you', d, i, 1, `New ${d} ${i}`); assert.ok(h && h.slot === i, `${city.n} ${d},${i}`); assert.equal(G.build(s, 'you', d, i, 1, 'Again'), null, 'one hotel a lot'); }
+    // a save from before, when each street had five lots
+    const old = rich(); G.openCity(old, c); const here = [0, 1, 2].map(i => c * 3 + i); for (const d of here) for (let i = 0; i < 5; i++) if (!old.hotels.some(x => x.d === d && x.slot === i)) G.build(old, 'you', d, i, 1, `Old ${d} ${i}`); const had = copy(old.hotels.map(x => [x.id, x.name, x.d, x.slot, x.rooms])); assert.equal(had.filter(x => here.includes(x[2])).length, 15, city.n);
+    const o = G.migrate(copy(old)); assert.deepEqual(o.hotels.map(x => [x.id, x.name, x.d, x.slot, x.rooms]), had); for (let w = 0; w < 30; w++) { o.ev = null; o.over = null; G.step(o); } assert.ok(o.hotels.every(x => x.slot < G.lotsOn(x.d))); });
 });

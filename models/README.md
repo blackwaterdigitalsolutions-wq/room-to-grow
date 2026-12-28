@@ -183,6 +183,10 @@ Every city has a plan (#150). The view and the two lines everything stands on ne
 makes a city its own is the size of its blocks, where streets stop, and what cuts through. `plan.js`
 has the parts, `cities/avalon.js` is the worked example.
 
+Cities drawn since #448 have streets that bend, from `roads.js`. Since #464 they also share `parts.js`:
+water, shores, hills, rows of buildings, trees that change with the seasons, lamps. See
+`docs/CITY-PLANS.md`.
+
 - `BLOCKS` are `[x0, z0, x1, z1]`. `STREETS` are `[x0, z0, x1, z1, width, which street it counts for]`.
 - `lots[street][slot]` is made with `south(x, z)` or `east(x, z)`, the way the hotel faces. Give a
   hotel facing +z a block 94 x 44, and one facing +x 44 x 88. Both can share a bigger block.
