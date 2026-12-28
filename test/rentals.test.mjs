@@ -14,8 +14,9 @@ test('the four big kinds can be bought, let, repaired, insured and sold', () => 
   }
 });
 test('the big ones only come up for sale once somebody could carry one, and there is always a small one', () => {
-  const kinds = s => { const a = new Set(); for (let i = 0; i < 40; i++) { G.newPlots(s); assert.ok(s.fund.list.length >= 3 && s.fund.list.some(b => !G.PLOT[b.k].big)); for (const b of s.fund.list) a.add(b.k); } return a; };
-  const s = co(); s.me.cash = 0; assert.ok(![...kinds(s)].some(k => BIG.includes(k)), 'five small hotels'); s.me.cash = 3e8; assert.deepEqual([...kinds(s)].filter(k => BIG.includes(k)), ['tower', 'offices'], 'your own money counts too'); s.me.cash = 2e9; const all = kinds(s); assert.ok(all.has('stadium') && all.has('mall'));
+  // the list is for a city that has no rental lots on its map yet. When every city has them, the same rule says what may go up on a lot
+  const off = G.CITY.findIndex((_, i) => i && !G.hasLots(i)), kinds = s => { const a = new Set(off < 0 ? [...G.kindsFor(s, 0), ...G.kindsFor(s, G.BIGLOT)] : []); if (off > 0) for (let i = 0; i < 40; i++) { G.newPlots(s); assert.ok(s.fund.list.length >= 3 && s.fund.list.some(b => !G.PLOT[b.k].big)); for (const b of s.fund.list) a.add(b.k); } return a; };
+  const s = co(off < 0 ? {} : { cities: [0, off] }); s.me.cash = 0; assert.ok(![...kinds(s)].some(k => BIG.includes(k)), 'five small hotels'); s.me.cash = 3e8; assert.deepEqual([...kinds(s)].filter(k => BIG.includes(k)), ['tower', 'offices'], 'your own money counts too'); s.me.cash = 2e9; const all = kinds(s); assert.ok(all.has('stadium') && all.has('mall'));
 });
 test('a building wears down, rents and value go with it, and nobody signs for a ruin', () => {
   const s = co(), b = lot(s, 'flats'); G.buyPlot(s, b.id); const v = G.plotVal(s, b), r = G.unitRent(s, b); let n = 0; s.fund.seed = 9; for (let i = 0; i < 520; i++) { G.harmWeek(s, b, s.fund, 'co'); n++; } assert.ok(b.c < 80, `${b.c}`); assert.ok(G.plotVal(s, b) < v && G.unitRent(s, b) < r);
