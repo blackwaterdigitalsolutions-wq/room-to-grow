@@ -144,7 +144,7 @@ function slides(k, F, big, up) { const H = big ? 33 : 24; k.at(-34, 3, -11, 0, q
 const lazing = (k, x, y, z, i) => { const g = new T.TorusGeometry(.75, .3, 5, 10); g.rotateX(Q); k.add(g, x, y + .1, z, [RED, GOLD, WHITE, '#ef7f3a', TEAL][i % 5]).ball(.32, x, y + .5, z, SKIN[i % 4], 0).box(.5, .25, 1.1, x, y + .2, z, SKIN[i % 4]); };
 function splash(k, F, name) {
   const { st, busy, pick } = F, r = random(310), Y = 3, begun = st > 0 || busy, open = st > 2, big = pick[0], curve_ = pick[1], cover = pick[2], sand = (x, z) => x > 41 + 2 * Math.sin(z * .16);
-  k.night = F.night; slice(k, r, 2, (x, z) => { const d = x - 45 - 2 * Math.sin(z * .16); return d > 0 ? Math.max(1.2, 2.6 - d * .5) : sand(x, z) ? 2.8 : Y; }, (x, z, y) => y < 2.3 ? (r() < .15 ? '#3fb0c6' : '#2199b6') : sand(x, z) || y < 2.95 ? '#f2dca6' : Math.sin(x * .3) + Math.cos(z * .4) > .8 ? '#93c96b' : GRASS, edges('#dcc48f', '#b08a5e', '#8b6a48'), -4, (x, z, step) => { for (const e of [41, 45]) { const at = e + 2 * Math.sin(z * .16); if (Math.abs(x - at) < step * .6) return [at, z]; } return [x, z]; }); if (begun) { deck(k, 80, 57, -5, Y + .08, 10, PAVE); deck(k, 62, 5, 2, Y + .07, -20, PAVE); }
+  k.night = F.night; if (F.bare /* a city has its own ground and its own beach */) { if (begun) k.box(16, .16, 7, 2, Y - .06, 41.4, PAVE); } else slice(k, r, 2, (x, z) => { const d = x - 45 - 2 * Math.sin(z * .16); return d > 0 ? Math.max(1.2, 2.6 - d * .5) : sand(x, z) ? 2.8 : Y; }, (x, z, y) => y < 2.3 ? (r() < .15 ? '#3fb0c6' : '#2199b6') : sand(x, z) || y < 2.95 ? '#f2dca6' : Math.sin(x * .3) + Math.cos(z * .4) > .8 ? '#93c96b' : GRASS, edges('#dcc48f', '#b08a5e', '#8b6a48'), -4, (x, z, step) => { for (const e of [41, 45]) { const at = e + 2 * Math.sin(z * .16); if (Math.abs(x - at) < step * .6) return [at, z]; } return [x, z]; }); if (begun) { deck(k, 80, 57, -5, Y + .08, 10, PAVE); deck(k, 62, 5, 2, Y + .07, -20, PAVE); }
   const palms = (n, f) => { for (let i = 0; i < n; i++) { const [x, z] = spot(r, 88, 76); if (f(x, z)) k.palm(x, z, .62 + r() * .3, Y); } };
   if (!begun) { palms(46, (x, z) => x < 43 && Math.hypot(x, z - 14) > 9); for (let i = 0; i < 40; i++) { const [x, z] = spot(r, 80, 76); if (x < 38) k.ball(.8 + r(), x, Y + .5, z, LEAF[i % 4], 0); } forSale(k, 0, Y, 16); k.at(30, Y, -4, .3, q => q.box(5, 2.4, 4, 0, 0, 0, '#c9a877').gable(6, 5, 2, 0, 2.4, 0, '#7d6650')); return glim(k, 31, Y + 2.2, -1, 8, .24); }
   const W = 21, D = 26, pool = up => { k.at(WAVE[0], Y, WAVE[1], 0, q => { // the wave pool: deep at the back, a beach in front
@@ -307,4 +307,5 @@ function sky(k, F, name) {
 
 // high: how far up the picture the top of it reaches
 export const FROST = { draw: frost, high: 60 }; // by itself, so its city does not have to carry the others
-export const RESORTS = { frost: FROST, splash: { draw: splash, high: 57 }, hall: { draw: hall, high: 80 }, space: { draw: space, high: 62 }, tower: { draw: sky, high: 124 } };
+export const SPLASH = { draw: splash, high: 57 };
+export const RESORTS = { frost: FROST, splash: SPLASH, hall: { draw: hall, high: 80 }, space: { draw: space, high: 62 }, tower: { draw: sky, high: 124 } };
