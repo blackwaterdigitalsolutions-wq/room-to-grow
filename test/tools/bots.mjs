@@ -42,7 +42,7 @@ const firstBuy = s => { if (!G.firstDeal(s) || s.week < 9) return; const o = s.h
 const landmark = s => { for (const c of s.cities) { if (!G.markWhy(s, c) && s.co.you.cash > G.markCost(c, G.markAt(s, c).st) * 1.3 + 2e5) G.markStart(s, c); if (G.markFound(s, c)) { const m = [0, 1, 2].reduce((a, i) => a + G.D[c * 3 + i].mix[1] - G.D[c * 3 + i].mix[0], 0); G.markAd(s, c, m > 0); } } };
 const far = (s, only) => {
   const c = s.co.you; for (const k of G.DESTKEYS) if (G.destAt(s, k) && G.destAt(s, k).fix) G.destMend(s, k); if (!s.dest.on) return;
-  const at = G.destSite(s), free = G.DESTKEYS.filter(k => (!only || k === only) && !G.destAt(s, k)).sort((a, b) => G.destYear(s, b, []) / G.DEST[b].cost - G.destYear(s, a, []) / G.DEST[a].cost), k = at || free[0]; if (!k) return;
+  const at = G.destSites(s).find(k => !G.destAt(s, k).w), free = G.DESTKEYS.filter(k => (!only || k === only) && !G.destAt(s, k) && !['city', 'other'].includes(G.destWhy(s, k)) && c.cash > G.DEST[k].cost * .5).sort((a, b) => G.destYear(s, b, []) / G.DEST[b].cost - G.destYear(s, a, []) / G.DEST[a].cost), k = at || free[0]; if (!k) return;
   const v = G.destView(s, k), i = v.st, o = v.stages[i].o.map((x, j) => [x.year - x.cost * .13, j]).sort((a, b) => b[0] - a[0])[0][1]; if (!G.destWhy(s, k, o) && c.cash > v.stages[i].o[o].cost * 1.15 + 5e5) G.destStart_(s, k, o);
 };
 export const bots = {

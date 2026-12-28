@@ -16,7 +16,7 @@ Object.assign(EXEC, {
     debts: ['Bonds of rivals', 'Buys them cheap when they look safe, and takes hotels for them when they are not.'],
     firms: ['Buying companies', 'The ones that are not hotels, when what they earn and save you is worth the price.'],
     rivals: ['Rivals and their owners', 'Says when a rival is worth buying, and answers when their bosses and backers call.'] } },
-  cdo: { n: 'Chief destinations officer', s: 'destinations chief', r: 'far', own: 2, d: 'Builds and runs the mountain, the island and the ship.', jobs: {
+  cdo: { n: 'Chief destinations officer', s: 'destinations chief', r: 'far', own: 2, d: 'Builds and runs the places people travel to see.', jobs: {
     plan: ['Choosing and building', 'Picks the next one and the plan for each stage, once there is money to finish it.'],
     dest: ['Keeping them open', 'Sends a repair crew after bad luck, so it opens again soon.'],
     close: ['Selling them', 'When one stops earning its keep, or the company needs the money more.'] } } });
@@ -65,7 +65,7 @@ const DECIDE = {
   rest: { j: 'rivals', n: (s, x, y) => `Buy the rest of ${nameOf(y)} for ${usd(restCost(s, y))}`, size: (s, x, y) => restCost(s, y), cash: (s, x, y) => restCash(s, y), ok: (s, x, y) => ['', 'cash'].includes(mergeWhy(s, y)), why: (s, x, y) => `We run it already. With the last ${percent(1 - stakeOf(s, y))} of the shares it is all ours.`, did: (s, x, y) => `bought the rest of ${nameOf(y)}`, go: (s, x, y) => !!buyRest(s, y) },
   debt: { j: 'debts', n: (s, x, o) => `Buy ${usd(debtLot(s, o))} of ${CO[o]}'s debt for ${usd(debtCost(s, o))}`, size: (s, x, o) => debtCost(s, o), ok: (s, x, o) => rivBondOk(s, o) && debtLot(s, o) >= 1e5 && buyOk(s, debtCost(s, o)), why: (s, x, o) => `It pays ${percent(RIVB.r / rivOf(s, o).px)} a year at this price, and their hotels stand behind it.`, did: (s, x, o) => `bought some of ${CO[o]}'s debt`, go: (s, x, o) => buyDebt(s, o, debtLot(s, o)) },
   swap: { j: 'debts', n: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return `Take ${h.name} for the debt ${CO[o]} cannot pay`; }, size: (s, x, o, id) => value(s.hotels.find(h => h.id === id)), cash: (s, x, o, id) => swapPlan(s, o, s.hotels.find(h => h.id === id)).cash, ok: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return !!h && ['', 'cash'].includes(swapWhy(s, o, h)); }, why: (s, x, o, id) => { const p = swapPlan(s, o, s.hotels.find(h => h.id === id)); return `It is worth ${usd(p.v)}, and we would add ${usd(p.cash)} in cash.`; }, did: (s, x, o, id) => `took ${s.hotels.find(h => h.id === id).name} from ${CO[o]} for its debt`, go: (s, x, o, id) => !!swapDebt(s, o, id) },
-  // far places
+  // destinations
   dest: { j: 'plan', n: (s, x, k, o) => { const at = destAt(s, k), i = at ? at.st : 0; return `${i ? 'Carry on with' : 'Start'} ${DEST[k].n}: ${DEST[k].stages[i].o[o].n.toLowerCase()}, for ${usd(destCost(k, i, o))}`; }, size: (s, x, k, o) => destCost(k, destAt(s, k) ? destAt(s, k).st : 0, o), ok: (s, x, k, o) => ['', 'cash'].includes(destWhy(s, k, o)), why: (s, x, k, o) => { const at = destAt(s, k), i = at ? at.st : 0, pick = [...(at ? at.pick.slice(0, i) : []), o]; return `${DEST[k].stages[i].o[o].d} Once it is open I expect about ${usd(destYear(s, k, pick))} a year.`; }, did: (s, x, k) => `put the builders to work at ${DEST[k].n}`, go: (s, x, k, o) => destStart_(s, k, o) },
   mend: { j: 'dest', n: (s, x, k) => `Repair ${DEST[k].n} for ${usd(destAt(s, k).fix)}`, size: (s, x, k) => destAt(s, k).fix, ok: (s, x, k) => !!destAt(s, k) && destAt(s, k).fix > 0, why: (s, x, k) => `It earns nothing until this is done, and about ${usd(destYear(s, k, destAt(s, k).pick) / 52)} a week after.`, did: (s, x, k) => `sent a repair crew to ${DEST[k].n}`, go: (s, x, k) => destMend(s, k) },
   undest: { j: 'close', in: 1, n: (s, x, k) => `Sell ${DEST[k].n} for ${usd(destHeld(s, k))}`, size: (s, x, k) => destHeld(s, k), cash: () => 0, ok: (s, x, k) => !!destAt(s, k), why: (s, x, k) => s.co.you.cash < 0 || ltv(s) > .7 ? 'The company needs the money more than it needs this.' : `It earns about ${usd(destYear(s, k, destAt(s, k).pick))} a year, and a buyer will pay well for that.`, did: (s, x, k) => `sold ${DEST[k].n}`, go: (s, x, k) => destSell(s, k) } };
@@ -163,10 +163,10 @@ DO.cio = {
     for (const y in RSYM) if (runs_(s, y) && !mergeWhy(s, y) && restCash(s, y) < c * .6 && bring(s, x, 'rest', y)) return; if (!(s.house && s.house.on)) return;
     const o = foes(s).filter(o => !s.co[o].gone && !s.co[o].cool && mine(s, o).length).map(o => { const p = takePlan(s, o, takeAt(s, o)); return { o, p, y: mine(s, o).reduce((a, h) => a + noi(h), 0) / Math.max(1, p.total + p.debt) }; }).filter(q => q.p.cash < c * .6 && q.y > .07).sort((a, b) => b.y - a.y)[0]; if (o) bring(s, x, 'rival', o.o);
   } };
-// ---------- far places ----------
+// ---------- destinations ----------
 DO.cdo = {
   plan(s, x) {
-    if (s.week % 4 !== 2 || !s.dest.on || !calm_(s) || s.hq.asks.cdo) return; const c = idle(s), at = destSite(s), k = at || DESTKEYS.filter(k => !destAt(s, k) && DEST[k].cost * 1.15 <= c * 1.5 && destFit(s, k) > DESTFIT[0] + DESTFIT[1] * .5).sort((a, b) => destYear(s, b, []) / DEST[b].cost - destYear(s, a, []) / DEST[a].cost)[0]; if (!k || at && destAt(s, k).w) return;
+    if (s.week % 4 !== 2 || !s.dest.on || !calm_(s) || s.hq.asks.cdo) return; const c = idle(s), at = destSites(s).find(k => !destAt(s, k).w), k = at || DESTKEYS.filter(k => !destAt(s, k) && ['', 'cash'].includes(destWhy(s, k)) && DEST[k].cost * 1.15 <= c * 1.5 && destFit(s, k) > DESTFIT[0] + DESTFIT[1] * .5).sort((a, b) => destYear(s, b, []) / DEST[b].cost - destYear(s, a, []) / DEST[a].cost)[0]; if (!k) return;
     const v = destView(s, k), o = v.stages[v.st].o.map((o, j) => [o.year - o.cost * .13, j]).sort((a, b) => b[0] - a[0])[0][1]; if (v.stages[v.st].o[o].cost <= c * .6) bring(s, x, 'dest', k, o);
   },
   dest: (s, x) => destFix(s, x),
