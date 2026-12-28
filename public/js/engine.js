@@ -96,7 +96,7 @@ const LANDS = [
   // Pine Summit
   'MSSSL LSSMM MLLSS',
   // Kingsbridge
-  'MLMSM SLLMM MMLLS',
+  'MLMSMLSM SLLMMSLM MMLLSMSL',
   // Millbrook
   'MLMSLM MLMSS MSMLM',
   // Fort Calder
