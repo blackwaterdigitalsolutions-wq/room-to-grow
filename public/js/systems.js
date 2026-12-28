@@ -49,13 +49,13 @@ function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = {
 const flags = s => s.hotels.filter(h => h.flag);
 const BRANDROY = .09, royalty = (s, h) => (h.rev || 0) * flagBrand(s, h).roy, fees = s => flags(s).reduce((a, h) => a + royalty(s, h), 0);
 const support = s => (flags(s).length * 160 + (s.brand ? 300 : 0)) * priceNow + brandSupport(s);
-const feeValue = s => { if (!s.brand) return 0; s.brand.avg = s.brand.avg || 0; return Math.round(Math.max(0, s.brand.avg) * 52 * 5); };
+const feeValue = s => { if (!s.brand) return 0; s.brand.avg = s.brand.avg || 0; return Math.round(Math.max(0, s.brand.avg) * 52 * 3); };
 const BRANDFEE = 5e4, canBrand = s => !s.brand && best(s, h => h.rep) >= 70;
 function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE * priceNow) return false; s.co.you.cash -= BRANDFEE * priceNow; s.brand = { n, str: 22, avg: 0, camp: 0 }; hang(s, 'brand', { n: String(n).slice(0, MUSNAME) }); say(s, `${n} is now a brand.`, 'good'); return true; }
 const flagNeed = h => Math.round(12 + h.t * 8 + h.rep * .2 + D[h.d].land * 4 + (h.id * 7 % 9));
 const flagFee = h => Math.round(h.rooms * 500 * priceNow);
-const flagMax = s => 1 + 2 * mine(s).length;
-function askFlag(s, h) { if (!s.brand || h.o !== 'ind' || h.flag || h.fcool > s.week || !s.cities.includes(cityOf(h))) return { ok: 0, msg: 'They are not taking calls.' }; if (flags(s).length >= flagMax(s)) return { ok: 0, msg: `You can support ${flagMax(s)} franchise hotels, two for each hotel you own plus one. Own more to sign more.` }; const b = bestFlagFor(s, h); if (b) { h.flag = b.k === 'main' ? { since: s.week } : { since: s.week, k: b.k }; s.co.you.cash += flagFee(h); say(s, `${h.name} now flies the ${b.n} flag and paid ${usd(flagFee(h))} to join.`, 'good'); return { ok: 1 }; } h.fcool = s.week + 8; return { ok: 0, msg: `${h.seller.name} would join a brand with a strength of about ${flagNeed(h)}. Yours is ${Math.round(s.brand.str)}. Ask again in 8 weeks.` }; }
+const flagMax = s => mine(s).length;
+function askFlag(s, h) { if (!s.brand || h.o !== 'ind' || h.flag || h.fcool > s.week || !s.cities.includes(cityOf(h))) return { ok: 0, msg: 'They are not taking calls.' }; if (flags(s).length >= flagMax(s)) return { ok: 0, msg: `You can support ${flagMax(s)} franchise hotel${flagMax(s) === 1 ? '' : 's'}, one for each hotel you own. Own more to sign more.` }; const b = bestFlagFor(s, h); if (b) { h.flag = b.k === 'main' ? { since: s.week } : { since: s.week, k: b.k }; s.co.you.cash += flagFee(h); say(s, `${h.name} now flies the ${b.n} flag and paid ${usd(flagFee(h))} to join.`, 'good'); return { ok: 1 }; } h.fcool = s.week + 8; return { ok: 0, msg: `${h.seller.name} would join a brand with a strength of about ${flagNeed(h)}. Yours is ${Math.round(s.brand.str)}. Ask again in 8 weeks.` }; }
 const campCost = s => Math.round((15e3 + 5e3 * (mine(s).length + flags(s).length)) * priceNow);
 function campaign(s) { if (!s.brand || s.brand.camp || s.co.you.cash < campCost(s)) return false; s.co.you.cash -= campCost(s); s.brand.camp = 8; say(s, `The ${s.brand.n} campaign is running for 8 weeks.`); return true; }
 function brandWeek(s) {
@@ -208,7 +208,7 @@ function mendSave(s) {
   const fix = (o, k, d, lo, hi) => { if (o[k] !== undefined && !ok(o[k], lo, hi)) o[k] = d; }, need = (o, k, d) => { if (!ok(o[k])) o[k] = d; }, list = (o, k, f) => { if (o[k] !== undefined && !(Array.isArray(o[k]) && o[k].every(f))) o[k] = Array.isArray(o[k]) ? o[k].filter(f) : []; };
   for (const [k, d, lo, hi] of [['base', .06, .005, .5], ['wage', 1, .1, 1e4], ['late', 0, 0, 1e4], ['ch', 99, 0, 1e3]]) fix(s, k, d, lo, hi); if (s.ch !== undefined && !Number.isInteger(s.ch)) s.ch = 99;
   for (const [k, d] of [['boost', 1], ['bw', 0], ['pull', 1]]) if (s[k] !== undefined) { if (!Array.isArray(s[k])) s[k] = Array(CITY.length * 3).fill(d); else s[k].forEach((x, i, a) => { if (!ok(x, 0, 1e4)) a[i] = d; }); }
-  list(s, 'nw', a => Array.isArray(a) && a.every(x => ok(x))); list(s, 'walt', Number.isInteger); list(s, 'bids', obj); list(s, 'notes', obj); list(s, 'cal', obj); list(s, 'pool', p => obj(p) && ok(p.k) && ok(p.pay));
+  if (s.nw === undefined) s.nw = []; list(s, 'nw', a => Array.isArray(a) && a.every(x => ok(x))); list(s, 'walt', Number.isInteger); list(s, 'bids', obj); list(s, 'notes', obj); list(s, 'cal', obj); list(s, 'pool', p => obj(p) && ok(p.k) && ok(p.pay));
   const top = Math.max(0, ...s.hotels.map(h => h.id)); if (!(Number.isSafeInteger(s.nid) && s.nid > top)) s.nid = top + 1;
   if (s.econ !== undefined && !(obj(s.econ) && int(s.econ.k, ECON.length) && ok(s.econ.v, .2, 5))) delete s.econ; else if (s.econ) fix(s.econ, 'left', 40, -1e4, 1e4);
   if (s.qtr !== undefined) { if (!obj(s.qtr) || !ok(s.qtr.net) || !ok(s.qtr.rev)) delete s.qtr; else { fix(s.qtr, 'nw', 0); if (s.qtr.riv !== undefined && !(Array.isArray(s.qtr.riv) && s.qtr.riv.every(x => ok(x)))) delete s.qtr.riv; } }
@@ -271,7 +271,7 @@ const ECON = [
   { n: 'Steady', v: 1, len: [38, 62], d: 'Travel is normal. Nothing to fear, nothing to chase.' },
   { n: 'Boom', v: 1.08, len: [24, 38], d: 'Everyone is traveling and sellers are greedy. A good time to sell, or to pay down debt.' },
   { n: 'Cooling', v: .95, len: [10, 18], d: 'Bookings are softening. Hold more cash than feels comfortable.' },
-  { n: 'Recession', v: .75, len: [18, 30], d: 'Rooms sit empty and owners get nervous. If you kept cash, this is when you buy.' }];
+  { n: 'Recession', v: .75, len: [18, 30], d: 'Rooms sit empty and owners get nervous. Prices lag behind the economy and often keep falling for weeks after a recession ends, so leave cash room when you buy.' }];
 const econ = s => { const v = s.econ ? s.econ.v : 1; mood = v < 1 ? 1 + (v - 1) * 1.15 : 1 + (v - 1) * .7; priceNow = s.infl ? s.infl.p : 1; return v; };
 function economy(s) {
   const e = s.econ, P = ECON[e.k]; e.v += ((e.k === 3 ? LEVEL[s.level].slump : P.v) - e.v) * .12; e.left--; econ(s);

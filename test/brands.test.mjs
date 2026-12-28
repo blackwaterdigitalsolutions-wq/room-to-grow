@@ -79,3 +79,15 @@ test('nobody strong enough means no flag, and a hotel you sell leaves its brand'
   G.setHotelBrand(s, h, 'biz'); G.sell(s, h); assert.equal(h.brandK, undefined);
 });
 test('a long brand name is the same after loading', () => { const { s } = family(), l = G.migrate(JSON.parse(JSON.stringify(s))); assert.equal(l.brands.list.biz.n, 'Harbor Inn Company Business'); });
+test('franchise cap tracks owned hotels and fee value uses three years (#548)', () => {
+  const s = G.newGame(12);
+  assert.equal(G.flagMax(s), G.mine(s).length);
+  s.brand = { n: 'Test', str: 60, avg: 0, camp: 0 };
+  const w0 = G.worth(s);
+  s.brand.avg = 10000;
+  assert.equal(G.worth(s) - w0, 10000 * 52 * 3);
+});
+test('recession card warns that prices lag after a recession ends (#550)', () => {
+  assert.match(G.ECON[3].d, /lag/i);
+  assert.match(G.ECON[3].d, /after a recession ends/i);
+});

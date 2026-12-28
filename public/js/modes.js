@@ -25,24 +25,47 @@ const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s
 const mainDone = s => s.done.filter(i => !GO[i].step).length; // steps are extra, so "done" counts leave them out
 // the hotel in your cities that takes the least of your cash today, at its asking price or a fair guess at one
 const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, openingAsk(s, h), {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
-// Cash guidance uses today's real loan limit and the last company result, not hotel profit.
-function purchaseWait(s, cash) {
-  const short = Math.max(0, Math.ceil(cash - s.co.you.cash)), net = s.led?.net;
-  return { short, weeks: short === 0 ? 0 : Number.isFinite(net) && net > 0 ? Math.ceil(short / net) : null };
+// Cash guidance uses today's real loan limit. The wait plays the coming weeks out with the same rules, because the bank lends more as it values your hotels up:
+// dividing the gap by one week's result said "431 weeks" for a wait that took 33 (#526)
+const LOOKAHEAD = 52, RECENT = 4; // how far it looks (past a year the dates were wrong more often than right), and the weeks that count as "now"
+const usualNet = s => { const a = s.opsHistory || []; return a.length ? a.reduce((x, y) => x + y, 0) / a.length - (s.led && s.led.tax || 0) : s.led ? s.led.net : NaN; };
+// cashAt says what the deal takes that week. Your hotels go on earning what they earned lately, and the seller's price holds still. Tried on and put back, so nothing changes
+function weeksToCash(s, cashAt) {
+  const net = usualNet(s), c = s.co.you, hs = mine(s), was = hs.map(h => [h.val, h.hist]), debt = c.debt; if (!(net > 0)) return null;
+  const usual = hs.map(h => { const a = h.hist.slice(-RECENT); return a.reduce((x, y) => x + y, 0) / a.length; });
+  try {
+    for (let w = 1; w <= LOOKAHEAD; w++) {
+      hs.forEach((h, i) => { if (h.work) return; if (h.hist.length) h.hist = [...h.hist.slice(-12), usual[i]]; h.val += appraisal(s, h); });
+      if (!s.hold) c.debt -= Math.min(c.debt, c.debt * .0005);
+      const need = cashAt(); if (c.cash + net * w >= need) return { weeks: w, then: Math.round(need) };
+    }
+    return null;
+  } finally { hs.forEach((h, i) => { [h.val, h.hist] = was[i]; }); c.debt = debt; }
+}
+// weeks: null when the company is not making money, or when the cash is not in sight at this pace (far). then: the cash the deal should take by that week
+function purchaseWait(s, cash, cashAt = () => cash) {
+  const short = Math.max(0, Math.ceil(cash - s.co.you.cash)); if (!short) return { short, weeks: 0, then: cash, far: false };
+  const x = weeksToCash(s, cashAt); return { short, weeks: x ? x.weeks : null, then: x ? x.then : null, far: !x && usualNet(s) > 0 };
 }
 function secondHotelPlan(s) {
   if (mine(s).length !== 1) return null;
   const f = s.hotels.filter(h => h.o !== 'you' && (h.ask || h.o === 'ind') && !h.cool && !h.work && s.cities.includes(cityOf(h)))
-    .map(h => ({ h, ...plan(s, h, openingAsk(s, h), {}, 1) })).sort((a, b) => a.cash - b.cash || a.h.id - b.h.id)[0];
-  return f ? { ...f, ...purchaseWait(s, f.cash) } : null;
+    .map(h => { const ask = openingAsk(s, h); return { h, ask, ...plan(s, h, ask, {}, 1) }; }).sort((a, b) => a.cash - b.cash || a.h.id - b.h.id)[0];
+  return f ? { ...f, ...purchaseWait(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash) } : null;
 }
-const purchaseHint = (s, cash) => {
-  const p = purchaseWait(s, cash);
-  return !p.short ? 'You have the cash at this price.' : p.weeks === null ? `${usd(p.short)} short. Get weekly company cash flow positive before saving for this deal.` : `${usd(p.short)} short, about ${p.weeks} week${p.weeks === 1 ? '' : 's'} at last week's company result if it stays the same.`;
+// a forecast, so it is rounded
+const waitWeeks = p => p.weeks > 10 ? Math.round(p.weeks / 5) * 5 : p.weeks;
+const waitShort = p => !p.short ? 'cash ready' : `${usd(p.short)} short${p.weeks === null ? '' : `, ~${waitWeeks(p)} wk`}`;
+const purchaseHint = (s, cash, cashAt) => {
+  const p = purchaseWait(s, cash, cashAt), falls = p.then !== null && cash - p.then > cash * .1;
+  if (!p.short) return 'You have the cash at this price.';
+  const why = falls ? ` The bank lends more as your hotel${mine(s).length > 1 ? 's gain' : ' gains'} value, so the cash needed should fall to about ${usd(Math.round(p.then / 1e4) * 1e4)} by then.` : '';
+  if (p.weeks === null) return `${usd(p.short)} short. ${p.far ? 'It is too early to put a date on it. More weekly profit helps twice: it adds cash, and the bank lends more against it.' : 'Get weekly company cash flow positive before saving for this deal.'}`;
+  return `${usd(p.short)} short, about ${waitWeeks(p)} week${p.weeks === 1 ? '' : 's'} away if profit stays like the last month.${why}`;
 };
 const saveHint = s => {
   const f = secondHotelPlan(s);
-  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms. ${purchaseHint(s, f.cash)} Keep the rooms earning, hold back on optional spending, and check the Property office as values and loan limits change.` : GO[STEPGOALS[2]].h;
+  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms. ${purchaseHint(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash)} Keep the rooms earning and hold back on optional spending.` : GO[STEPGOALS[2]].h;
 };
 // the critic comes when she comes, so the hint says what a visit today would find and where the most points are
 function starHint(s) {
