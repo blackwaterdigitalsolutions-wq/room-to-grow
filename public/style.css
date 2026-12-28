@@ -333,11 +333,9 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #sheet header #next2{padding-inline:8px}
   #body{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
   #subs button{min-height:48px}
-  #fsign{position:static}
-  dialog:has(#fsign){scroll-padding-top:0}
+  /* Keep the sticky live sign on tall phones while shrinking its artwork. */
   #fsign svg{max-height:95px}
   #fface .fpick button svg{max-width:100%;height:44px}
-  dialog:has(#fsign) .in{padding:12px 14px 20px}
 }
 @media(max-width:599px){
   #top{top:calc(67px + var(--safe));gap:4px;left:8px;right:8px}
