@@ -5,6 +5,7 @@
 // from straight up. GR(u, v) is on the straight blocks: u along the beach, v away from it. See parts.js and roads.js.
 import { T, mats, mergeGeometries, clamp, ease, mix, rough, random, draw, solid, spread, crowd, drift, palm, neon, pools, network, winding, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob, beside, board, turned, win, panes, awning, shopfront, launch, sail as sloop } from '../parts.js';
+import { SPLASH } from '../places-resorts.js'; import { raise } from '../place-parts.js';
 
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], BAY = [380, 500], SHORE = 500, B0 = M(...BAY), rad = PI / 180;
 const BE = (a, r) => M(BAY[0] + r * Math.sin(a * rad), BAY[1] - r * Math.cos(a * rad)), RIM = (r, a, b, step = 4) => { const n = Math.max(2, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => BE(a + (b - a) * i / n, r)); };
@@ -27,14 +28,15 @@ export const N = network([
   ...[-230, -120, -10, 100, 210].map((u, i) => ['c' + i, [0, 1, 1, 0, 0][i], 8, [...(i % 4 ? [GR(u, -(580 - Math.sqrt(580 * 580 - u * u)))] : []), GR(u, 68), GR(u, 138), GR(u, 208)]]),
   ...FING.map(([f, l], i) => ['f' + i, 2, 7, [M(ROOT + 26, f), M(ROOT - l * .5, f + l * .5 * LEAN), M(ROOT - l + 24, f + (l - 24) * LEAN)], { end: 1 }]),
   ['head', 0, 8, [M(652, -30), M(640, 30), M(668, 98), M(738, 128), M(806, 88), M(818, -14)]],
-  ['cause', 2, 9, [GR(45, 208), GR(45, 304), GR(45, 484), GR(45, 764)]]
+  ['cause', 2, 9, [GR(45, 208), GR(45, 304), GR(45, 484), GR(45, 764)]],
+  ['slide', 1, 8, [M(558, -266), M(557, -300), M(557, -340)]] // to the gate of the water park
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
 const P = survey(N, LAND), G = P.G;
 const MARK = M(330, 250); // an island in the bay
 const at_ = u => BE(-27.5 + Math.asin(u / 580) / rad, 580); // the place on Ocean Mile that looks at u on the blocks
-P.box(MARK[0], MARK[1], 86, 62, 0);
+P.box(MARK[0], MARK[1], 86, 62, 0); const PARK = M(555, -386); G.take(...PARK, 98, 84, E); // the water park, on the lagoon behind Ocean Mile
 const HALL = P.on('blocks', GR(45, 138), 73, 37.6);
 const lots = P.lots([
   [['ocean', BE(-58.5, 580)], ['ocean', BE(-48, 580)], ['ocean', at_(-65)], ['ocean', at_(45), { gap: .1, reach: 12 }], ['ocean', BE(-12, 580)], ['ocean', BE(-2.5, 580)], ['ocean', BE(7, 580)], ['ocean', BE(16.5, 580)]],
@@ -82,11 +84,12 @@ export const city = {
   rise: -85, order: [2, 1, 0], styles: [['resort', 'modern', 'resort'], ['resort', 'city', 'starter'], ['resort', 'old', 'modern']],
   plan, road: '#6d727d', curb: PALE, lot: '#a5bf7c', cars: .8, folk: 1.1,
   site: { at: MARK, y: 0 },
-  gates: { arch: [[48.5, -0.03, -0.15, 16.4], [-24.22, -20.22, -0.31, 13.4], [-147.01, -96.7, -0.31, 12.4]], lamps: { '0,1': [-7, 15.5, 38], '1,0': [-7, 15, 36.5], '1,4': [-7, 16, 37], '1,7': [-5.5, 15, 37], '2,1': [-7, 13, 37], '2,5': [-8.5, 15, 37] } }, // from test/tools/gates.mjs: ocean:49 mile:0 lagoon:0
+  gates: { arch: [[48.43, 0.47, -0.14, 16.4], [-18.94, -36.9, -0.31, 13.4], [-146.09, -99.55, -0.31, 12.4]], lamps: { '0,1': [-7, 15.5, 36.5], '1,1': [-7.5, 15, 37], '1,4': [-7, 15.5, 36.5], '1,7': [-8.5, 14.5, 37], '2,3': [-7, 15, 37.5], '2,5': [-6.5, 15, 37] } }, // from test/tools/gates.mjs: ocean:49 mile:0 lagoon:0
   sky: (q, night) => night ? { bg: '#0d3d66', hemi: ['#93a6d8', '#4c4a5e', 1.6], sun: ['#b4c2f4', .8] } : { bg: '#1686b8', hemi: [q ? '#eaf2ff' : '#dde8f6', '#d6bfa0', q === 2 ? 2.3 : 2.1], sun: [['#f2f1f4', '#fff6e8', '#fff8ec', '#ffe4c0'][q], [2.3, 3, 3.3, 2.7][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, [[-3, 16], [-5, 6], [-14, 0], [-5, -5], [0, -13], [5, -5], [14, 0], [5, 6], [3, 16]], .16, PALE); k.cyl(3.4, 3.6, .6, 0, .1, 0, WHITE, 12).cyl(3, 3, .1, 0, .65, 0, LAGOON, 12).cyl(.3, .5, 1.8, 0, .7, 0, WHITE, 6); for (const [x, z, c] of [[-11, -10, PINK], [11, -10, MANGO], [-11, 10, MANGO], [11, 10, PINK]]) { leafy(k, x, z, .95, .1); for (let i = 0; i < 6; i++) k.ball(.6, x + Math.cos(i) * 2, .3, z + Math.sin(i) * 2, i % 2 ? c : LEAF, 0); } },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(60, -20), 420] : [...M(40, 10), 235], lim: { x: [-430, 470], z: [-620, 460] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(60, -20), 420] : [...M(40, 10), 235], lim: { x: [-430, 470], z: [-670, 460] },
   spots: () => tags(RENT, BIG, 3, { bank: tag([at.bank[0] + 24 * Math.cos(at.bank[2]), at.bank[1] - 24 * Math.sin(at.bank[2])], 15), hall: tag([at.hall[0] - 12 * Math.cos(at.hall[2]), at.hall[1] + 12 * Math.sin(at.hall[2])], 24), deals: tag([at.hall[0] + 26 * Math.cos(at.hall[2]), at.hall[1] - 26 * Math.sin(at.hall[2])], 11) }),
+  dest: { k: 'splash', at: [...PARK, E], down: 2.95, size: 1, lit: [[-26, 20, 16, '#7fd6e8'], [20, 14, 16, '#7fd6e8'], [0, -18, 16, '#ffd9a0']], draw: (v, F) => raise(SPLASH, 'splash', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -258,7 +261,7 @@ function build(place) {
   // docks behind the villas, a boat at every other one
   const BOATS = ['#ffffff', PINK, LAGOON, MANGO, '#2f7fd0', CORAL]; FING.forEach(([f, l, up, dn], i) => { for (const [s, h] of [[-1, up], [1, dn]]) for (let u = 34; u < l - 14; u += 18.4) { const [e, g] = tooth(f, l, s * h), x = ROOT - u * C(LEAN) + s * h * S(LEAN) * .4, y = f + u * S(LEAN) + s * h, [X, Z] = M(x, y + s * 3.4); B.kit(k => { k.box(1.8, .3, 7, 0, .1, 0, WOOD).box(.3, 2, .3, .7, -1.6, s * 3, DARKWOOD).box(.3, 2, .3, -.7, -1.6, s * 3, DARKWOOD); if ((i + Math.round(u)) % 3) k.at(3.6, -.9, s * 1.4, Q, q => q.slab([[-3.4, .9], [3.8, 1.2], [2.8, 0], [-3.2, 0]], 2.2, 0, 0, 0, BOATS[Math.round(u + i) % 6], .1).box(2.4, .9, 1.5, -.7, .9, 0, WHITE).box(2.7, .16, 1.8, -.7, 1.8, 0, BOATS[Math.round(u * 3 + i) % 6])); }, X, Z, E - LEAN, 0); } });
   // white towers where the bay ends, and behind the last blocks
-  for (const [e, f, n, c] of [[620, -84, 15, PINK], [672, -78, 20, LAGOON], [800, -70, 17, MANGO], [856, -84, 22, CORAL], [920, -76, 14, LAGOON], [660, 40, 12, CORAL], [710, 70, 16, PINK], [600, -330, 13, MANGO], [830, -370, 18, LAGOON], [900, -200, 15, PINK], [-222, 600, 13, LAGOON], [-214, 800, 15, PINK]]) for (let i = 0; i < 24; i++) { const [x, z] = M(e + (r() - .5) * i * 5, f + (r() - .5) * i * 5); if (!G.free(x, z, 32, 23, E, { road: 7, dry: 5, gap: 1 }) || P.high(x, z, 30, 22, E) < n * 3.2 + 6) continue; G.take(x, z, 32, 23, E); B.kit(k => tower(k, 25, 16, n, c), x, z, E, -.05); TUBES.push([x, z, 27, 19, E, -n]); break; }
+  for (const [e, f, n, c] of [[620, -84, 15, PINK], [672, -78, 20, LAGOON], [800, -70, 17, MANGO], [856, -84, 22, CORAL], [920, -76, 14, LAGOON], [660, 40, 12, CORAL], [710, 70, 16, PINK], [672, -376, 13, MANGO], [830, -370, 18, LAGOON], [900, -200, 15, PINK], [-222, 600, 13, LAGOON], [-214, 800, 15, PINK]]) for (let i = 0; i < 24; i++) { const [x, z] = M(e + (r() - .5) * i * 5, f + (r() - .5) * i * 5); if (!G.free(x, z, 32, 23, E, { road: 7, dry: 5, gap: 1 }) || P.high(x, z, 30, 22, E) < n * 3.2 + 6) continue; G.take(x, z, 32, 23, E); B.kit(k => tower(k, 25, 16, n, c), x, z, E, -.05); TUBES.push([x, z, 27, 19, E, -n]); break; }
 
   // ---------- the lagoon: islands with mangroves, a wooden walk from one to the next, flamingos ----------
   const ISLES = [[-190, -300, 40, 20], [-60, -366, 34, 17], [-330, -262, 30, 15], [64, -452, 40, 18], [-470, -330, 44, 20], [-250, -420, 36, 16], [210, -500, 34, 15], [-520, -80, 26, 13], [-560, 110, 30, 14], [-500, 290, 34, 16], [-90, -500, 30, 14]].map(([e, f, a, b]) => [...M(e, f), a, b]), grove = [], EB = (x, z, a, b, i) => blob(0, 0, a, b, i + 3).map(([u, v]) => [x + u * C(E) + v * S(E), z - u * S(E) + v * C(E)]);
