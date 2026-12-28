@@ -1,6 +1,6 @@
 // What a loan costs (#389): borrowing lifts the rate on the whole loan, so the figure on the page has to be the change in the whole week's interest.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
-const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, t) => assert.ok(Math.abs(a - b) <= Math.max(2, Math.abs(b) * .015), `${t}: ${a} against ${b}`); // hotel values move a little in the week that is played
+const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, t) => assert.ok(Math.abs(a - b) <= Math.max(2, Math.abs(b) * .025), `${t}: ${a} against ${b}`); // hotel values move a little in the week that is played, and past 55% debt the rate moves more with them (#348)
 // the interest a played week really charges, on the loan and on a credit line in use
 const charged = s => { const c = copy(s); c.ev = null; const line = G.creditCost(c); G.step(c); return c.led.int + line; };
 test('the figure for a new loan and for paying back is what the next week really charges', () => {

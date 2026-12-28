@@ -106,9 +106,11 @@ const WEALTH = ['nodebt', 'ten', 'mess', 'snow', 'rich'];
 for (const b of BADGE) if (WEALTH.includes(b[0])) { const f = b[3]; b[3] = s => s.funds !== 'rich' && f(s); }
 
 // ---------- starting in a city of your choice ----------
-const EARNS = 900, TIMES = 6; // what a tired motel makes in a lean week, and the extra loan a better one takes on, in years of what more it makes
+const EARNS = 900, TIMES = 6, EASE = { 3: 26e4, 4: 49e4, 5: 25e4, 7: 51e4, 14: 5e5 }; // what a tired motel makes in a lean week, and the extra loan a better one takes on, in years of what more it makes. EASE: how much smaller the loan is in Millbrook, Fort Calder, Lake Merrin, Halden Junction and Aurelia, where a full one sank most games on Tough
 // the motel you would run there: the cheapest one an owner still holds
 const inns = (s, c) => s.hotels.filter(h => h.o === 'ind' && cityOf(h) === c).sort((a, b) => a.t - b.t || value(a) - value(b));
+// how hard each city is to start in, by city: 0 hard, 1 fair, 2 kind. Measured with the person player, see "Starting cities" in docs/BALANCE.md
+const STARTIS = [1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2, 1, 1, 2, 1], startWord = c => ['Hard start', 'Fair start', 'Kind start'][STARTIS[c]];
 function modeStart(s, mode, at, funds) {
   s.mode = Object.hasOwn(MODE, mode) ? mode : 'classic'; s.heard = 0; s.funds = s.mode === 'tycoon' ? fundsOf(funds) : 'usual'; if (s.mode !== 'tycoon') return;
   s.told = 1; s.ch = 99; const more = Math.round(LEVEL[s.level].cash * (FUNDS[s.funds].x - 1)); s.co.you.cash += more; s.qtr.nw += more; if (s.scen !== 'starlite') return;
@@ -119,7 +121,7 @@ function modeStart(s, mode, at, funds) {
     // forty rooms, or fewer where the street cannot fill them. Judged by its worst season, because that is the one that breaks people
     const lean = n => { h.rooms = n; h.rate = Math.round(fair(h) * .85); return Math.min(...[0, 13, 26, 39].map(w => { s.week = 1 + w; const p = profitAt(s, h, h.rate); s.week = 1; return p; })); };
     let n = 40; while (lean(n) < 0 && n > 24) n -= 2; const low = lean(n); h.last = Math.round(yearly(s, () => profitAt(s, h, h.rate))); h.hist = Array(8).fill(h.last); h.val = target(h);
-    c.debt = Math.round(LEVEL[s.level].debt + Math.min(h.val - was, Math.max(0, low - EARNS) * 52 * TIMES)); // a dearer place comes with a bigger loan, but never more than it can carry
+    c.debt = Math.round(LEVEL[s.level].debt + Math.min(h.val - was, Math.max(0, low - EARNS) * 52 * TIMES) - (EASE[at] || 0)); // a dearer place comes with a bigger loan, but never more than it can carry
     const e = inns(s, at)[0]; if (e) { e.ask = 1.03; e.listed = 6; }
     s.cal = []; seedCal(s, at); calendar(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) };
   }
