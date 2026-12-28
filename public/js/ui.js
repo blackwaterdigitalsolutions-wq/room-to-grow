@@ -934,7 +934,7 @@
     stop(); hold = true; fd = { ...S.founder }; if (!$('dlg').open) back = edit ? spot() : { c: 'city', id: 'goal' };
     $('dlg').innerHTML = `<div id="fsign"></div><div class="in"><h2 id="dlgt" tabindex="-1">${edit ? 'You and your company' : 'Put up your sign'}</h2><p id="dlgb" class="vh">Everything here can be changed later in your home.</p>
       ${!edit ? `<p>${firstGoalText(S)} Leave the names blank if you prefer. Company name sets your company (head office and press); your first hotel keeps its own name until you rename it under Improve.</p>` : ''}<label for="fname">Your name</label><input type="text" id="fname" maxlength="${NAMELEN}" autocomplete="off" placeholder="Your choice (optional)" value="${fd.n}"><label for="fco">Company name</label><input type="text" id="fco" maxlength="${COLEN}" autocomplete="off" placeholder="${esc((mine(S)[0] || H()).name)}" value="${fd.co}">
-      <h3>Portrait</h3><div id="fface"></div><h3>Logo and color</h3><div id="flogo"></div><div class="col">${btn(edit ? 'Save' : 'Open the doors', 'fdok', '', false, 'go')}${edit ? btn('Cancel', 'x') : btn('Back', 'title')}</div></div>`;
+      <h3>Portrait</h3><div id="fface"></div><h3>Logo and color</h3><div id="flogo"></div><div class="col">${btn(edit ? 'Save' : 'Open the doors', 'fdok', '', false, 'go')}${edit ? btn('Cancel', 'x') : ''}</div></div>`;
     paintSetup(); if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0;
   }
   function paintSetup() {
