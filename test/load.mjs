@@ -36,7 +36,7 @@ const MORE = {
   pets: 'PETS,PETNAME,PETSAY,cleanPet,petIn,petName,petsStart,setPet,dropPet,petReview,reviews',
   brands: 'BRAND_UNLOCK,BRAND_TIERS,brandsStart,brandsUnlocked,activeBrands,launchBrandTier,setHotelBrand,hotelFitsBrand,brandHotels,bestFlagFor,brandSupport,brandsWeek,brandsView,brandPull,brandGain,flagBrand,brandFees,BRANDROY,royalty',
   cars: 'rareCars,thingName,carsLeft,carLot,wheelsStart,nextLot,CARGAP,CARAT',
-  sigs: 'SIGPART,SIGMAT,SIGNAME,SIGROUND,SIGIDLE,SIGKEEP,sigFee,sigOk,sigNamed,sigMix,sigSuits,sigFit,sigTeam,sigTop,sigScore,sigNext,sigSays,sigLift,sigNight,sigMoney,sigWorth,sigMats,sigReady,sigLed,sigChef,sigDone,sigPlan,sigChief,sigWeek,sigsStart,tasteSig,swapSig,nameSig,serveSig,dropSig,reworkSig,menuSig,labSig,giveSig,setPx',
+  sigs: 'SIGPART,SIGMAT,SIGNAME,SIGROUND,SIGIDLE,SIGKEEP,sigFee,sigOk,sigNamed,sigMix,sigSuits,sigFit,sigTeam,sigTop,sigScore,sigNext,sigSays,SIGFX,sigFx,sigPx,sigBar,sigLocal,sigRep,sigNight,sigMoney,sigWorth,sigMats,sigKinds,sigDoes,sigIdea,sigReady,sigLed,sigChef,sigDone,sigPlan,sigChief,sigWeek,sigsStart,tasteSig,swapSig,nameSig,serveSig,dropSig,reworkSig,menuSig,labSig,giveSig,setPx',
   laws: 'CODE,CODEKEYS,LAWS,codeOn,codeKnown,obeys,codePart,codeBill,codeCost,codeHits,codeOdds,codeFine,shutFor,caught,setCode,codeMixed,codeHeld,codeView,codeRecord,codeWeek,codeStart,alerts,because,evView',
   supply: 'SHELF,SPOIL,storeOn,weeksLeft,storeWeeks,spareOf,spareWeeks,spoilOf,openStore,FOODPX,foodBill,sellPrice,sellWorth,sellSpare,GENE,GENEMAX,BREEDWK,breedCost,startBreed,breedGain,bossPay,setBoss,bestCrop,goodTime,farmRun,yieldX,weather,PAYBACK,farmView',
   dividends: 'setDividend,specialDividend,dividendQuarter,dividendAdvice,privateLeft,cashVoteWait',

@@ -1,9 +1,9 @@
 // Room to Grow: signatures you design yourself (#278). Rules only, no drawing.
-// Pick a kind, two parts and the materials, name it, then hold tasting rounds until you like the score. The best three on the menu raise what every hotel can charge.
+// Pick a kind, two parts and the materials, name it, then hold tasting rounds until you like the score. The best three are on the menu at every hotel, and each kind does something of its own there (SIGFX).
 // s.sig.list: { k: kind, n: name, q: score from 1 to 5, at: week }, and for one that was designed also a and b: its parts, m: materials, pol: how far the recipe got. off: 1 takes it off the menu
 // s.sig.w: the one being worked on. { k, a, b, m, n, pol, r: rounds held, left: weeks until this round ends, t: 1 once guests have tried this exact version, by: you or cto, seen: week you last touched it, auto: the lab holds the rounds, of: place in the list it will replace }
 // A save from before this has w = { k, left } and no parts. That one ends the old way. Signatures without parts keep their name and score, and cost nothing
-// s.sig.die is dice of its own, so a game without signatures plays out as it always did. s.sig.up is what the ones on the menu cost for each guest night
+// s.sig.die is dice of its own, so a game without signatures plays out as it always did. s.sig.up is what the ones on the menu cost for each guest night, and s.sig.fx what they do
 const SIG = { bed: { n: 'The bed', w: ['Cloud', 'Feather', 'Harbor', 'Hush'], e: 'Bed' }, dish: { n: 'A breakfast dish', w: ['Golden', 'Sunday', 'Lighthouse', 'Maple'], e: 'Toast' }, drink: { n: 'A house drink', w: ['Sunset', 'Velvet', 'Copper', 'Alpine'], e: 'Fizz' }, bath: { n: 'A bath ritual', w: ['Salt', 'Cedar', 'Slow', 'Moon'], e: 'Soak' }, hello: { n: 'A welcome', w: ['Warm', 'Lantern', 'Porch', 'First'], e: 'Hello' } };
 // like: how much business, leisure and group guests care for it, up to 3. w: its word in the suggested name, "The (b) (a)"
 const SIGPART = {
@@ -19,7 +19,19 @@ const SIGPART = {
     b: ['The touch', { name: { n: 'They know your name', w: 'First Name', like: [2.6, 2.5, .8] }, map: { n: 'A hand-drawn map', w: 'Hometown', like: [1, 3, 2] }, bags: { n: 'Bags carried up', w: 'Easy', like: [3, 1.8, 1.6] }, song: { n: 'A little song', w: 'Singing', like: [.3, 1.8, 3] } }] } };
 // up: points of score. c: cost for each guest night at a standard hotel. The finest only pays where rates are high
 const SIGMAT = [{ n: 'Everyday', up: 0, c: 0 }, { n: 'Fine', up: .6, c: .25 }, { n: 'Finest', up: 1.2, c: .7 }];
-const SIGNAME = 26, SIGPX = .006, SIGKEEP = 20, SIGFIT = 2, SIGTEAM = 1.2, SIGIDLE = 8, SIGFLOOR = 1e5;
+// What a kind does at every hotel you own, for each point of its score (#562). Each one pays best somewhere else, so where your hotels are decides the menu.
+// px: what every room is worth, and spa: the same, times the part of a street's guests who are on leisure (both through h.px, see setPx).
+// local: dollars a week that people from the street spend, however full the hotel is, and bar: dollars a guest night at a standard hotel. Both in week 1 prices.
+// rep: points of reputation (repAim), which stops at 100
+// d: where it pays, for the design page. does: the effect in words, from what sigFx adds up
+const SIGFX = {
+  bed: { k: 'px', by: .006, d: 'Every room is worth more, so rates can go up. It pays best where they are high already.', does: f => `Rates ${(f.px * 100).toFixed(1)}% higher` },
+  dish: { k: 'local', by: 100, d: 'People from the street come in for it, so it pays even when rooms are empty. It pays best with many small hotels.', does: f => `${usd(f.local * priceNow)} a week at each hotel` },
+  drink: { k: 'bar', by: .65, d: 'It pays best at busy hotels with low rates. A motel sells it for a little less, and a grand hotel for more.', does: f => `$${(f.bar * priceNow).toFixed(2)} from each guest night` },
+  bath: { k: 'spa', by: .012, d: 'It pays best on streets where people come for a vacation.', does: f => `Leisure guests pay ${(f.spa * 100).toFixed(1)}% more` },
+  hello: { k: 'rep', by: 1.5, d: 'It pays best at hotels that still have a name to make. Reputation stops at 100.', does: f => `Reputation ${f.rep.toFixed(1)} higher` } };
+const SIGNONE = { px: 0, spa: 0, local: 0, bar: 0, rep: 0 }, sigKind = k => sigHas(SIGFX, k) ? SIGFX[k] : SIGFX.bed; // an unknown kind from an old save counts as a bed
+const SIGNAME = 26, SIGKEEP = 20, SIGFIT = 2, SIGTEAM = 1.2, SIGIDLE = 8, SIGFLOOR = 1e5;
 const SIGROUND = { first: .6, cost: .2, w1: 4, w: 2, pol0: .4, lo: .4, luck: .25, swap: .8 }; // three rounds cost and take what a whole test did before: sigCost and 8 weeks
 const sigCost = s => (4e4 + 12e3 * mine(s).length) * priceNow, sigFee = (s, first) => Math.round(sigCost(s) * (first ? SIGROUND.first : SIGROUND.cost));
 const bestThree = l => l.filter(x => !x.off).sort((a, b) => b.q - a.q).slice(0, 3), topSigs = s => bestThree(s.sig.list);
@@ -41,14 +53,28 @@ const sigNext = (s, d) => +(sigScore(s, d, sigPolish(d.pol, .5)) - sigScore(s, d
 function sigSays(s, d) { const mix = sigMix(s), a = sigPart(d, 'a'), b = sigPart(d, 'b'); return mix.map((m, i) => { const up = a.like[i] >= b.like[i]; return { i, part: m, like: (a.like[i] + b.like[i]) / 6, best: up ? a : b, worst: up ? b : a }; }); }
 // ---------- what it earns ----------
 const sigCostOf = l => l.reduce((a, x) => a + (x.m ? SIGMAT[x.m].c : 0), 0), sigNight = (s, h) => s.sig && s.sig.up ? s.sig.up * priceNow * T[h.t].m : 0;
-const sigLift = (s, l) => l.reduce((a, x) => a + x.q * SIGPX, 0) * (1 + dept(s, 'prod') * .15);
-// dollars a week from last week's guests, going from one menu to another. up: from higher rates, cost: for materials
-function sigMoney(s, from, to) { const px = sigLift(s, to) - sigLift(s, from), c = sigCostOf(to) - sigCostOf(from); let up = 0, cost = 0; for (const h of mine(s)) if (!shut(h)) { const n = h.nights || 0; up += n * rt(s, h) * px / (1 + amSum(h, m => m.p) + (h.px || 0)); cost += n * c * priceNow * T[h.t].m; } return { up, cost, net: up - cost }; }
+// everything a menu does, added up. s.sig.fx keeps it for the menu you have: setPx works it out again when the menu, a score or the product lab changes
+function sigFx(s, l) { const f = { ...SIGNONE }, lab = 1 + dept(s, 'prod') * .15; for (const x of l) { const e = sigKind(x.k); f[e.k] += x.q * e.by * lab; } return f; }
+const sigDoes = (s, x) => sigKind(x.k).does(sigFx(s, [x]));
+const sigPx = (f, d) => f.px + f.spa * D[d].mix[1], sigNow = s => s.sig && s.sig.fx || SIGNONE;
+const sigBar = (s, h) => sigNow(s).bar * priceNow * T[h.t].m, sigLocal = (s, h) => h.o === 'you' && !shut(h) ? sigNow(s).local * priceNow : 0, sigRep = s => sigNow(s).rep;
+// dollars a week from last week's guests, going from one menu to another. up: from rates, guests at the table and the bar, and a better name once word is out, cost: for materials
+// A better reputation counts for what it adds to a room's worth in fair(). The extra guests are left out: a full hotel has no room for them
+function sigMoney(s, from, to) {
+  const a = sigFx(s, from), b = sigFx(s, to), c = sigCostOf(to) - sigCostOf(from), now = s.sig.fx, aim = (h, f) => { s.sig.fx = f; const x = repAim(s, h); s.sig.fx = now; return x; }; let up = 0, cost = 0;
+  for (const h of mine(s)) if (!shut(h)) {
+    const n = h.nights || 0, take = n * rt(s, h), m = priceNow * T[h.t].m, rep = a.rep === b.rep ? 0 : aim(h, b) - aim(h, a);
+    up += take * (sigPx(b, h.d) - sigPx(a, h.d)) / (1 + amSum(h, m => m.p) + (h.px || 0)) + n * (b.bar - a.bar) * m + (b.local - a.local) * priceNow + take * rep * .33 / (55 + .22 * h.cond + .33 * h.rep); cost += n * c * m;
+  }
+  return { up, cost, net: up - cost };
+}
 const sigWith = (s, x, of) => bestThree(of === undefined ? [...s.sig.list, x] : s.sig.list.map((y, i) => i === of ? x : y));
 // a design at this score, against the menu as it is now
-const sigWorth = (s, d, q) => sigMoney(s, topSigs(s), sigWith(s, { q, m: d.m }, d.of));
+const sigWorth = (s, d, q) => sigMoney(s, topSigs(s), sigWith(s, { k: d.k, q, m: d.m }, d.of));
+// what each kind would bring in a week at your hotels, at the same score and with the materials you have already: next to the best two you serve, like sigMats
+const SIGTRY = 3, sigKinds = s => Object.keys(SIG).map(k => { const a = topSigs(s).slice(0, 2), x = { k, q: SIGTRY, m: 0 }; return { k, does: sigDoes(s, x), up: Math.round(sigMoney(s, a, [...a, x]).up) }; });
 // each choice of materials at your hotels: what it costs a week, and what the higher score brings in on a finished recipe
-const sigMats = s => SIGMAT.map((x, m) => { const a = topSigs(s).slice(0, 2), r = sigMoney(s, [...a, { q: 3, m: 0 }], [...a, { q: 3 + x.up, m }]); return { m, n: x.n, night: x.c * priceNow, score: x.up, cost: Math.round(r.cost), up: Math.round(r.up) }; });
+const sigMats = (s, k = 'bed') => SIGMAT.map((x, m) => { const a = topSigs(s).slice(0, 2), r = sigMoney(s, [...a, { k, q: 3, m: 0 }], [...a, { k, q: 3 + x.up, m }]); return { m, n: x.n, night: x.c * priceNow, score: x.up, cost: Math.round(r.cost), up: Math.round(r.up) }; });
 // ---------- what the player does ----------
 const sigBusy = s => !!s.sig.w, sigReady = s => { const w = s.sig.w; return !!w && !!w.a && !w.left; };
 const sigTouch = (s, w) => { w.by = 'you'; w.seen = s.week; };
@@ -84,6 +110,8 @@ function sigPlan(s, k, sure = 1) {
   const take = x => { const l = Object.keys(SIGPART[k][x][1]).sort((p, q) => sigSuits(s, k, x, q) - sigSuits(s, k, x, p)); return l[sure < 1 && rnd(s.sig.die) > sure ? 1 : 0]; }, d = { k, a: take('a'), b: take('b'), m: 0 };
   d.m = [0, 1, 2].map(m => ({ m, x: sigWorth(s, { ...d, m }, sigScore(s, { ...d, m }, .9)).net })).sort((p, q) => q.x - p.x)[0].m; return { ...d, n: sigNamed(d) };
 }
+// the kind that would bring in the most at your hotels, beside the best two on the menu and never a second of either
+function sigIdea(s) { const on = topSigs(s).slice(0, 2).map(x => x.k); return sigKinds(s).filter(x => !on.includes(x.k)).sort((a, b) => b.up - a.up)[0].k; }
 // one step a visit: design, taste, or put it on the menu. Yours is left alone unless you have not touched it for SIGIDLE weeks
 function sigChief(s, x) {
   const w = s.sig.w; if (w && (!w.a || w.left)) return;
@@ -92,8 +120,8 @@ function sigChief(s, x) {
     if (sigDone(s, w)) { const n = w.n; if (serveSig(s)) note_(s, x, `put ${n} on the menu`); return; }
     const c = sigFee(s); if (may(s, x, c) && tasteSig(s, 'cto')) { spend(s, x, c); note_(s, x, `held another tasting of ${w.n}`, c); } return;
   }
-  const top = topSigs(s), c = sigFee(s, 1); if (top.length > 2 && top[2].q >= 4 || !may(s, x, c)) return; const ks = Object.keys(SIG), k = ks[s.sig.list.length % ks.length];
-  if (top.length > 2) { const d = sigPlan(s, k); if (sigScore(s, d, .9) < top[2].q + .2) return; } // nothing to gain with the team there is
+  const top = topSigs(s), c = sigFee(s, 1); if (top.length > 2 && top[2].q >= 4 || !may(s, x, c)) return; const k = sigIdea(s);
+  if (top.length > 2) { const d = sigPlan(s, k), q = sigScore(s, d, .9); if (q < top[2].q + .2 || sigWorth(s, d, q).net <= 0) return; } // nothing to gain with the team there is
   const d = sigPlan(s, k, .5 + x.k * .05); if (startSig(s, d, 'cto')) { spend(s, x, c); note_(s, x, `is testing ${d.n}`, c); }
 }
 // ---------- each week, and older saves ----------
@@ -112,5 +140,5 @@ function sigsStart(s) {
   if (w && w.a === undefined) w = w.left ? { k: w.k, left: w.left } : null;
   else if (w && !sigOk(w)) w = null;
   else if (w) { w.n = sigTidy(w); if (!num(w.pol, 0, 1)) w.pol = SIGROUND.pol0; if (!num(w.r, 0, 1e4)) w.r = 0; w.t = w.t && w.r ? 1 : 0; if (w.by !== 'cto') w.by = 'you'; if (!Number.isInteger(w.seen)) w.seen = s.week; if (w.auto) w.auto = 1; else delete w.auto; if (w.of !== undefined && !(Number.isInteger(w.of) && g.list[w.of])) delete w.of; }
-  g.w = w; g.up = sigCostOf(topSigs(s));
+  const old = !g.fx || typeof g.fx !== 'object'; g.w = w; g.up = sigCostOf(topSigs(s)); g.fx = sigFx(s, topSigs(s)); if (old && g.list.length) setPx(s); // before #562 every kind raised rates, so what each hotel can charge is worked out again
 }
