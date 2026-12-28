@@ -63,7 +63,7 @@ export function ground(N, land) {
 }
 // Rows of ordinary buildings along every street, each facing its own street. zone(u, v) says what kind belongs there, or null for none
 export function fronts(B, r, N, G, zone, rows = 1) {
-  const put = (x, z, w, d, turn, o) => { let n = Math.round((turn) / Q), ry = turn - n * Q; if (n % 2) [w, d] = [d, w]; const seed = 1 + Math.floor(r() * 99999); B.kit(k => house(k, random(seed), w, d, o.tall, o.look || TOWN), x, z, ry, .02); };
+  const put = (x, z, w, d, turn, o) => { let n = Math.round((turn) / Q), ry = turn - n * Q; if (n % 2) [w, d] = [d, w]; const seed = 1 + Math.floor(r() * 99999); B.kit(k => (o.make || house)(k, random(seed), w, d, o.tall, o.look || TOWN), x, z, ry, .02); }; // make: a city's own kind of building
   for (let row = 0; row < rows; row++) for (const s of N.all) for (const e of [-1, 1]) for (let u = 3; u < s.len - 3;) {
     const [px, pz] = s.at(u, 0), o = zone(...V(px, pz), s, e); if (!o || row >= (o.rows || 1)) { u += 8; continue; } const w = (o.wide || 12) * (.78 + r() * .5), d = (o.deep || 11) * (.85 + r() * .25), set = s.w / 2 + WALK + (o.set ?? .5) + row * (o.deep * 1.1 + (o.yard ?? 7)) + d / 2, [x, z, t] = s.at(Math.min(s.len - .1, u + w / 2), e * set);
     if (G.free(x, z, w, d, t, { gap: o.gap ?? .3 })) { G.take(x, z, w, d, t); put(x, z, w, d, t, o); u += w + (o.space || .7); } else u += 2.5; }

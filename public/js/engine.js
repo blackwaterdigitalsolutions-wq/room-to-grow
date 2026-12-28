@@ -86,11 +86,11 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
 // ---------- demand ----------
 const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0)) * starPay(h);
 // Every lot has a size, and the size says how big the hotel on it can get: the most rooms, the best type, and how much of the
-// street's land price a new build pays. LANDS has one letter for each lot, street by street. Port Avalon's streets have six, the others five (#448).
+// street's land price a new build pays. LANDS has one letter for each lot, street by street. Port Avalon's streets have six (#448), and so has College Row in Millbrook (#464). The others have five.
 // Saves store a lot by its position, so a new one goes at the end. A hotel that is
 // already too big for its lot stays as it is. It just cannot grow there
 const LAND = { S: { n: 'small', r: 60, t: 2, x: .7 }, M: { n: 'medium', r: 120, t: 2, x: 1 }, L: { n: 'large', r: 400, t: 3, x: 1.4 } };
-const LANDS = ('SLMMLM SLSSMM LSLSMS MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSL MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
+const LANDS = ('SLMMLM SLSSMM LSLSMS MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSLM MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
   + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
 const lotsOn = d => LANDS[d].length, ALLLOTS = LANDS.reduce((n, x) => n + x.length, 0);
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;

@@ -35,3 +35,15 @@ Seen on a 390 wide phone with a grand hotel on every lot, compared with the old 
 ## Not wired up yet
 
 The game does not know the rental lots, the big site or the aquarium, so they are scenery with no name tag. `plan.rentals`, `plan.big` and `spots()` (`rent0` to `rent7`, `big`, `aquarium`) already say where they are. Rentals are #468, the aquarium is #463.
+
+## Millbrook, the second one (#464)
+
+A college town in a loop of its river. It uses the same tools and shows three things Port Avalon does not:
+
+- **A river through the town.** `RIVER` is a line, `LAND` is made by moving it sideways, and the water, banks, towpath and mill pond all follow it. `swell()` makes it wider in one place. Bridges are found where a street crosses it.
+- **Its own buildings.** A row that `zone()` returns can have `make: (kit, random, wide, deep, floors)`. `fronts()` calls it in place of the shared `house()`. Millbrook has shops, mill terraces and houses with porches.
+- **Hills and seasons.** `ground()` is flat under the town and rises around it. Trees, fields and lawns change color with the season.
+
+16 hotel lots (six on College Row, five on the other two), 7 rental lots with 3 built, one big site. The test that nothing solid stands in a street runs for it, so copy that when you add a city to `FREE` in `test/models.test.mjs`. `test/ui/millbrook.mjs` taps every hotel at 360 wide.
+
+Triangles on a 390 wide phone with a grand hotel on every lot: 220,000 to 270,000, in 123 to 152 draws.
