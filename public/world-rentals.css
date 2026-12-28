@@ -1,0 +1,13 @@
+/* Rental buildings: a street to scale, where a lit window is a tenant. See docs/DESIGN.md */
+.letrow{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;margin:4px calc(var(--in,16px)*-1) 18px;padding:26px 14px 0;background:linear-gradient(var(--s1),var(--s2));scrollbar-width:none;-webkit-overflow-scrolling:touch}.letrow::-webkit-scrollbar{display:none}
+.letrow button{flex:none;display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);min-width:44px;min-height:44px;align-content:end}.letrow svg{display:block}
+.letrow button span{align-self:stretch;justify-self:stretch;text-align:center;background:var(--walk);border-top:4px solid var(--kerb);margin:0 -3px;padding:6px 6px 8px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}.letrow button:focus-visible{outline-offset:-3px}
+.letrow::before,.letrow::after{content:"";flex:1 0 0;align-self:flex-end;height:39px;background:var(--walk);border-top:4px solid var(--kerb);margin:0 -14px}
+.letsay{margin:0 0 16px;font-size:17px;line-height:1.4}
+.letline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:60px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 0;font-weight:400;color:var(--ink)}
+.letline b{font-size:17px}.letline .soft,.letline .soft .bad{font-size:15px}.letline .soft{display:block;line-height:1.35;margin-top:2px}.letline .r{text-align:right;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}.letline .r b{display:block;color:var(--ink)}.letline .r b.bad{color:var(--hot);font-size:15px}
+.letline.sale{grid-template-columns:76px minmax(0,1fr) auto}.letpic{display:flex;align-items:flex-end;height:72px;background:linear-gradient(var(--s1),var(--s2));border-bottom:4px solid var(--kerb);overflow:hidden}.letpic svg{width:100%;height:100%}
+.letbig{margin:10px calc(var(--in,16px)*-1) 14px;height:230px;background:linear-gradient(var(--s1),var(--s2));border-bottom:12px solid var(--walk)}.letbig svg{display:block;width:100%;height:100%}.letback{margin:2px 0 0}
+.letbill .sum{font-size:18px;border-top:2px solid var(--ink)}.letbill .sum span,.letbill .sum b{font-weight:800}.letpay{margin-top:12px}.letpay button{flex:1;min-height:50px}
+@media(min-width:600px){.letways{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:760px){.letbig{height:300px}.letrow{padding-top:36px}}

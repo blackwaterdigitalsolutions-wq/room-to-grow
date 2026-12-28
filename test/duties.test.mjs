@@ -28,7 +28,7 @@ test('the people officer keeps leads and department heads when a rival calls', (
 test('a lawsuit is settled by the finance officer', () => { const s = firm('cfo'), h = G.mine(s)[0], c = s.co.you.cash; call(s, 'Somebody is suing you', h, { c: 0 }); assert.ok(G.execTakes(s)); assert.equal(c - s.co.you.cash, G.suitFor(h)); });
 test('finance pays down the credit line and buys the cover you have not chosen', () => {
   const s = firm('cfo'); s.opsHistory = [1e4, 1e4, 1e4, 1e4]; s.cl = { lim: 2e6, used: 1e6, auto: 0, at: 1, k: 0, over: 0 }; run(s, 'cfo', 'debt', 1); assert.equal(s.cl.used, 0);
-  assert.ok(G.setCover(s, 'ill', 1)); run(s, 'cfo', 'cover'); assert.deepEqual(Object.keys(s.cov.on).sort(), Object.keys(G.COVER).sort()); assert.equal(s.cov.on.ill, 1, 'your own choice stays');
+  assert.ok(G.setCover(s, 'ill', 1)); run(s, 'cfo', 'cover'); assert.deepEqual(Object.keys(s.cov.on).sort(), G.coverKinds(s).sort()); assert.equal(s.cov.on.ill, 1, 'your own choice stays');
 });
 test('operations sets staffing by what it earns, and never moves a hotel to lean', () => {
   const s = firm('coo'), hs = G.mine(s); hs.forEach(h => { h.staff = 1; }); run(s, 'coo', 'level', 10); assert.ok(hs.every(h => h.staff >= 1)); for (const h of hs) if (h.staff === 2) assert.ok(G.staffView(s, h)[2].profit > 0);

@@ -1,0 +1,50 @@
+// Giving: every step from a scholarship to a foundation, by you or by the company, and what it does for your name and the ending (#462)
+import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
+const near = (a, b, d = 2) => assert.ok(Math.abs(a - b) <= d, `${a} is not near ${b}`), copy = o => JSON.parse(JSON.stringify(o)), KEYS = Object.keys(G.GIFTS);
+const base = ready({ seed: 5, week: 600, hotels: 6, cash: 5e9, debt: 0, mgrs: true, openCities: [1, 2, 3] });
+const rich = () => { const s = copy(base); s.me.cash = 5e9; s.fresh = []; s.feed = []; Object.assign(s.founder, { n: 'Nora Marsh', co: 'Wetherby and Sons' }); return s; };
+const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.ev = s.report = s.over = s.page = null; G.step(s); } };
+const cmo = s => { s.hq.lv = 3; s.hq.floors = Array(8).fill(null); G.newExecs(s); G.hireExec(s, s.hq.pool.findIndex(p => p.r === 'cmo')); const x = s.hq.exec.cmo; x.lim = 3; for (const j in G.EXEC.cmo.jobs) x.on[j] = 1; s.hq.big = 5e8; return x; };
+test('there are eight gifts in three steps, each dearer than the last step, and every one has a cause', () => {
+  assert.deepEqual([...KEYS].sort(), [...G.GIFTORDER].sort()); for (const k of KEYS) assert.ok(G.CAUSE[G.GIFTS[k].cause], k); const top = i => Math.max(...KEYS.filter(k => G.GIFTS[k].step === i).map(k => G.GIFTS[k].c)); assert.ok(top(0) < top(1) && top(1) < top(2)); assert.ok(G.FUND.steps.at(-1).at === 1e9);
+});
+test('each gift changes reputation in that city, your fame and the ending', () => {
+  for (const k of KEYS) {
+    const s = rich(), rep = G.giftRep(s, 0), far = G.giftRep(s, 1), f = G.giftFame(s), a = G.legacy(s), m = s.me.cash; assert.ok(G.giveGift(s, 0, k)); near(s.me.cash, m - G.GIFTS[k].c); assert.ok(G.giftRep(s, 0) > rep); assert.equal(G.giftRep(s, 1), far); assert.ok(G.giftFame(s) > f);
+    const b = G.legacy(s); assert.equal(b.given, G.GIFTS[k].c); assert.equal(b.gifts, 1); assert.ok(b.gave.includes('1 place carries your name')); assert.ok(G.hallScore(b) > G.hallScore(a), `${k}: a better place in the hall of fame`); assert.equal(G.giveGift(s, 0, k), false, 'one of each in a city');
+  }
+});
+test('whoever pays gets the name on it', () => {
+  const s = rich(), c = s.co.you.cash, m = s.me.cash; assert.ok(G.giveGift(s, 0, 'library', 'co')); assert.equal(s.me.cash, m); near(s.co.you.cash, c - 15e5); assert.equal(G.giftName(s, 'library', 0), 'Wetherby and Sons Library'); assert.ok(G.giveGift(s, 1, 'library', 'me')); assert.equal(G.giftName(s, 'library', 1), 'Marsh Library'); assert.equal(G.giveGift(s, 0, 'library', 'me'), false);
+  const fame = G.giftFame(s); const t = rich(); G.giveGift(t, 0, 'library'); G.giveGift(t, 1, 'library'); assert.ok(G.giftFame(t) > fame, 'your own money does more for your own name'); assert.equal(G.giftRep(s, 0), G.giftRep(t, 0));
+  assert.equal(G.edition ? G.story(s, { t: 'The Wetherby and Sons Library opened in Port Avalon.', k: 'good' }).sub : 'A gift from Wetherby and Sons.', 'A gift from Wetherby and Sons.'); assert.equal(G.story(s, { t: 'The Marsh Library opened in Port Avalon.', k: 'good' }).sub, 'A gift from Nora Marsh.'); for (const k of KEYS) assert.equal(G.story(s, { t: `The ${G.giftName(s, k)} opened in Port Avalon.`, k: 'good' }).gift, k); assert.equal(G.story(s, { t: 'The Wetherby and Sons Hospital opened in Port Avalon.', k: 'good' }).gift, 'hospital');
+});
+test('a company gift is not a cost of doing business, so it never makes a tax bill smaller', () => { const s = rich(), was = G.taxRawBase(s); G.giveGift(s, 0, 'museum', 'co'); assert.equal(G.taxRawBase(s), was); weeks(s, 1); assert.ok(!bad(s)); });
+test('a listed company needs the board for a big gift, and one in trouble gives nothing', () => { const s = rich(); s.co.you.cash = 4e8; G.goPublic(s, .3); s.pub.own = .4; const w = G.giftWhy(s, 0, 'campus', 'co'); assert.equal(w, G.buyOk(s, 3e8) ? '' : 'board'); s.hold = 1; assert.equal(G.giftWhy(s, 0, 'school', 'co'), 'hold'); assert.equal(G.giveGift(s, 0, 'school', 'co'), false); assert.equal(G.giftWhy(s, 0, 'school', 'me'), ''); });
+test('with less than a gift costs, or no office in the city, nothing happens', () => { const s = rich(); s.me.cash = 1e5; assert.equal(G.giveGift(s, 0, 'school'), false); s.me.cash = 5e9; const c = G.CITY.keys(); const far = [...c].find(c => !s.cities.includes(c)); assert.equal(G.giveGift(s, far, 'school'), false); assert.equal(G.giveGift(s, 0, 'constructor'), false); });
+// ---------- the foundation ----------
+test('a foundation opens with $100M, keeps its money at work, and gives away about a twentieth of it a year', () => {
+  const s = rich(); assert.equal(G.fundPut(s, 5e7), false); assert.ok(G.fundPut(s, 1e8, 'me', 'health')); assert.equal(G.fundName(s), 'The Marsh Foundation'); assert.deepEqual(G.fundOf(s).on, ['health']); const f = G.fundOf(s); s.econ = { k: 0, left: 1e6, v: 1 };
+  for (let i = 0; i < 520; i++) { s.week++; G.fundWeek_(s); } assert.ok(f.out > 3.5e7 && f.out < 7e7, `${f.out}`); assert.ok(f.e > 8e7 && f.e < 1.6e8, `${f.e}`); assert.ok(f.did.health > 1e4 && !f.did.learn); assert.ok(f.log.length <= 12); assert.match(s.feed.map(x => x.t).join(), /The Marsh Foundation gave away .* patients treated for free, for one\./);
+});
+test('more money lets it look after more causes, and lifts every hotel you own, wherever it is', () => {
+  const s = rich(); let rep = G.giftRep(s, 2), fame = G.giftFame(s), n = 0; for (const x of [1e8, 1.5e8, 2.5e8, 5e8]) { assert.ok(G.fundPut(s, x)); assert.ok(G.giftRep(s, 2) > rep && G.giftFame(s) > fame && G.fundOf(s).on.length > n); rep = G.giftRep(s, 2); fame = G.giftFame(s); n = G.fundOf(s).on.length; } assert.equal(n, G.CAUSEKEYS.length); assert.equal(G.fundNext(s), null); assert.equal(G.fundCause(s, 'arts'), false);
+  assert.equal(G.legacy(s).title, 'The Great Giver'); const t = rich(); G.fundPut(t, 1e8, 'me', 'arts'); assert.ok(G.fundCause(t, 'green')); assert.deepEqual(G.fundOf(t).on, ['green']);
+});
+test('the company can open one, and it carries the company\'s name', () => { const s = rich(); assert.ok(G.fundPut(s, 2e8, 'co')); assert.equal(G.fundName(s), 'The Wetherby and Sons Foundation'); assert.ok(G.fundFame(s) > 0 && G.fundFame(s) <= 10); const f = G.fundFame(s); G.fundPut(s, 3e8, 'me'); assert.ok(G.fundFame(s) > f, 'your own money in it does more for your name'); });
+test('your own gifts count in full in the ending, and the company\'s by how much of it is yours', () => { const s = rich(); s.pub = { on: true, own: .4, sent: 1, faith: 70, q: 0, want: 5e4, since: s.week, cool: 0 }; const w = G.givenAway(s); assert.ok(G.giveGift(s, 0, 'park', 'co')); near(G.givenAway(s) - w, 15e6 * .4); G.giveGift(s, 1, 'park', 'me'); near(G.givenAway(s) - w, 15e6 * 1.4); });
+// ---------- the company's giving, handed over ----------
+test('the marketing chief gives once a year, for the causes and out of the budget you set', () => {
+  const s = rich(), x = cmo(s); s.led = { net: 2e6, tax: 0 }; s.opsHistory = [2e6, 2e6, 2e6, 2e6]; const year = () => { for (let i = 0; i < 52; i++) { s.week++; x.used = { w: s.week, x: 0 }; G.DO.cmo.give(s, x); } }; year(); assert.equal(s.give.co.length, 0, 'no budget, no gifts'); assert.ok(G.setGive(s, 3)); year(); assert.equal(s.give.co.length, 0, 'no cause, no gifts'); G.setCause(s, 'learn'); year(); assert.equal(s.give.co.length, 1); const k = s.give.co[0].replace(/^\d+/, ''); assert.equal(G.GIFTS[k].cause, 'learn'); assert.ok(s.give.pot >= 0); assert.match(x.log[0].t, /^gave /); assert.equal(s.me.gifts.length, 0); near(G.giveYear(s), 2e6 * .05 * 52);
+});
+test('over your line it waits on your desk, and once every city has everything it goes into a foundation', () => {
+  const s = rich(), x = cmo(s); s.led = { net: 9e6, tax: 0 }; G.setGive(s, 4); for (const k of ['learn', 'health', 'arts', 'green']) G.setCause(s, k); s.hq.big = 25e4; s.give.pot = 5e7; s.week = 52 * 12 + G.GIVEAT; G.DO.cmo.give(s, x); assert.equal(s.give.co.length, 0); assert.match(G.asksNow(s)[0].n, /^Give .* a museum wing/); assert.ok(G.sayYes(s, 'cmo')); assert.equal(s.give.co.length, 1); assert.ok(s.give.pot < 2e7);
+  for (const c of s.cities) for (const k of KEYS) if (!G.gave(s, c, k)) s.give.co.push(c + k); s.hq.big = 5e8; s.give.pot = 1.2e8; G.DO.cmo.give(s, x); assert.ok(G.fundOf(s) && G.fundOf(s).by === 'co');
+});
+test('a billionaire has something to spend on: every city takes about half a billion, and a foundation takes the rest', () => { const all = KEYS.reduce((a, k) => a + G.GIFTS[k].c, 0); assert.ok(all > 4e8); assert.ok(all * G.CITY.length + 1e9 > 7e9); });
+test('older saves keep their gifts and count them, and broken ones do not crash', () => {
+  const s = rich(); s.me.gifts = ['0school', '1wing']; delete s.give; const m = G.migrate(copy(s)); assert.deepEqual(m.me.gifts, ['0school', '1wing']); assert.equal(m.give.me, 63e5); assert.equal(m.give.fund, null); assert.ok(G.legacy(m).given === 63e5); weeks(m, 3); assert.ok(!bad(m));
+  s.give = { co: ['0school', '0library', '0library', '99park', 5, '1constructor'], me: 'x', rate: 77, cause: { learn: 1, z: 1 }, pot: -5, fund: { in: 3e8, e: 'x' }, log: [null, { k: 'z' }] }; const b = G.migrate(copy(s)); assert.deepEqual(b.give.co, ['0library']); assert.deepEqual([b.give.rate, b.give.pot, b.give.fund], [0, 0, null]); assert.deepEqual(b.give.cause, { learn: 1 });
+  s.give = { fund: { in: 3e8, e: 2e8, w: 9, on: ['z', 'arts'], did: { arts: 4.4, q: 1 }, log: [{ w: 1, k: 'arts', c: 0, x: 5, n: 1 }, { k: 'q' }], meIn: 9e9 } }; const f = G.migrate(copy(s)); assert.equal(f.give.fund.on.length, 2); assert.equal(f.give.fund.meIn, 3e8); assert.deepEqual(f.give.fund.did, { arts: 4 }); assert.equal(f.give.fund.log.length, 1); weeks(f, 14); assert.ok(!bad(f));
+});
+test('not giving changes nothing else in the game', () => { const a = rich(), b = copy(a); b.give.cause = { learn: 1 }; weeks(a, 20); weeks(b, 20); assert.equal(a.seed, b.seed); near(a.co.you.cash, b.co.you.cash, 1); });

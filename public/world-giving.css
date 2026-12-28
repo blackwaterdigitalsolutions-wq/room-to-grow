@@ -1,0 +1,11 @@
+/* Giving: a hill where a gift stands once it is paid for, and letterhead for the foundation. See docs/DESIGN.md */
+.hill{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:14px calc(var(--in,16px)*-1) 18px;padding:12px 0 0;background:linear-gradient(var(--s1),var(--s2))}
+.hill button{display:grid;grid-template-rows:auto 1fr;justify-items:center;gap:0;min-height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-weight:400}.hill svg{display:block;width:100%;height:auto}
+.hill span{align-self:stretch;justify-self:stretch;padding:7px 5px 12px;background:var(--walk);border-top:9px solid var(--leaf);font-size:13.5px;line-height:1.25;text-align:center;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.hill b{display:block;font-weight:800;margin-bottom:2px}
+.hill button[aria-pressed=true]{background:none;color:var(--ink)}.hill button[aria-pressed=true] span{background:var(--bg)}.hill button[aria-pressed=true] svg{background:linear-gradient(transparent,light-dark(#fff8,#fff2))}.hill button:focus-visible{outline-offset:-3px}
+.ghost>*,.ghost g>*{fill:none!important;stroke:var(--ink);stroke-width:1.6;stroke-dasharray:4 4;opacity:.62}
+.causes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}.causes button{border-radius:6px;min-height:46px;flex:0 0 auto;padding:8px 16px}
+.fundhead{display:grid;justify-items:start;gap:2px;padding:6px 0 14px;border-bottom:6px double var(--line)}.fundhead svg{width:96px;height:auto;margin-left:-10px}.fundhead h2{font:700 34px/1.1 "Oleo Script",cursive;overflow-wrap:anywhere}.fundhead p{margin:4px 0 0;color:var(--soft)}
+.funddid{display:grid;gap:2px;margin:18px 0 6px}.funddid p{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;margin:0;font-size:18px}.funddid b{font-size:32px;line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums}
+.fundlog{list-style:none;margin:0;padding:0}.fundlog li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:11px 0;font-size:16px}.fundlog .soft{display:block;font-size:14.5px}.fundlog b{font-variant-numeric:tabular-nums}.fundfx{margin-top:4px}
+@media(min-width:760px){.hill{grid-template-columns:repeat(8,minmax(0,1fr))}}
