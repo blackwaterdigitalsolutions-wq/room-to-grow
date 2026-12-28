@@ -208,7 +208,7 @@ function finish(s, h) {
   if (h.o === 'you') say(s, k === 'build' ? `${h.name} is open for business.` : k === 'amen' && AM[a] ? `${AM[a].n} now open at ${h.name}.` : k === 'better' && AM[a] ? `The better ${AM[a].n.toLowerCase()} at ${h.name} ${a === 'conf' ? 'are' : 'is'} open.` : k === 'wing' ? `${addN(a)} new rooms are open at ${h.name}.` : k === 'upgrade' ? `${h.name} is now a ${T[h.t].n.toLowerCase()}. Rooms start at $${h.rate} while word gets around.` : k === 'shut' ? `${h.name} is open again.` : `The work at ${h.name} is finished.`, 'good');
 }
 // ---------- value and lending ----------
-const APPRAISE = .02; // maximum weekly appraisal gain from trading, excluding paid improvements
+const APPRAISE = .02, FIRST_APPRAISE = .03; // maximum weekly appraisal gain from trading, excluding paid improvements. The bank catches up faster with your first hotel, until you buy a second (#526)
 // Appraise the whole property before rent; lenders see the operator's income after rent.
 const grossNoi = h => { const a = h.hist.slice(-13); return a.length ? a.reduce((x, y) => x + y, 0) / a.length * 52 : h.val * T[h.t].cap * .8; };
 const noi = h => grossNoi(h) - trustRent(h) * 52;
@@ -219,7 +219,7 @@ function target(h, s) {
   return clamp(.35 * r + .65 * grossNoi(h) / t.cap, r * .45, r * 2.3) * mood + (h.land || 0);
 }
 // what one week adds to or takes off a hotel's value
-const appraisal = (s, h) => Math.min(h.val * APPRAISE, (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1));
+const appraisal = (s, h) => Math.min(h.val * (h.o === 'you' && firstDeal(s) ? FIRST_APPRAISE : APPRAISE), (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1));
 const value = h => Math.round(h.val) - trustBuilding(h);
 const port = (s, o = 'you') => mine(s, o).reduce((a, h) => a + value(h), 0);
 const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) - owed(s) : 0);

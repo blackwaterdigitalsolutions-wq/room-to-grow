@@ -32,7 +32,7 @@ test('reading the new estimate every week neither consumes dice nor changes the 
     assert.deepEqual(b,c);
   }
 });
-// #526: a motel worth more every week. Its value climbs 2% a week, and the bank lends against it.
+// #526: a motel worth more every week. Its value climbs up to 3% a week, and the bank lends against it.
 const rising=()=>{const s=player(),h=G.mine(s)[0];h.val=9e5;h.hist=Array(13).fill(9500);s.co.you.cash=9e4;s.co.you.debt=794000;s.opsHistory=[5000,5000,5000,5000];s.led={net:1500};return s;};
 test('the wait counts the bank lending more as the hotel gains value, not one weak week of profit',()=>{
   const s=rising(),before=JSON.stringify(s),f=G.secondHotelPlan(s),flat=Math.ceil(f.short/s.led.net);

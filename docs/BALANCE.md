@@ -525,6 +525,7 @@ week, which could add $50k to $100k in collateral after a few profitable weeks.
 Rival groups keep their slower review rate, under the same growth ceiling.
 Losses still flow through at the old rate. Paid improvements keep their
 immediate value credit. Existing saves retain their current appraisals.
+Since #526 a first hotel can gain 3% a week until there is a second (FIRST_APPRAISE).
 
 This is a pacing limit, not a claim that hotel prices rise 2% every week.
 The income target can stop or reverse growth, and construction spending is
@@ -2028,3 +2029,27 @@ Marketing prices and demand rules are unchanged. Campaign estimates use
 forecast billable nights (including percentage fees), and nearly full
 motels show the lower margin of the normal and busy-week cases rather than
 assuming there will be spare rooms to fill.
+
+## A shorter wait for the second hotel (#526)
+
+Two testers stopped at one motel around week 20. The bank lends against the first hotel, and its appraisal rose at most 2% a week, far behind what it earned. Until you have had a second hotel, it can now rise 3% a week (FIRST_APPRAISE in engine.js). Selling back down to one hotel does not bring that back. Starting cash and debt are unchanged.
+
+Reader in Story, 100 games on each level, middle week. "Can" is the first week the company has the cash the goal card asks for:
+
+| Level | Can, before | Can, now | Buys, before | Buys, now | Ch 5 ends, before | Ch 5 ends, now | Win, before | Win, now | Bust, before | Bust, now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Relaxed | 34 | 27 | 40 | 34 | 182 | 180 | 85% | 96% | 0% | 0% |
+| Standard | 50 | 39 | 67 | 58 | 198 | 194 | 63% | 66% | 4% | 2% |
+| Tough | 80 | 68 | 103 | 97 | 286 | 295 | 27% | 23% | 27% | 27% |
+
+Person, 300 games each, run just before #563 and #565 were merged in, as were the other players below. Win is by week 208, bust is over five years. The second hotel comes sooner and the difficulty stays about where it was:
+
+| Game | Second hotel, before | Now | Win, before | Now | Bust, before | Now |
+|---|---|---|---|---|---|---|
+| Standard, Story | 67 | 55 | 60% | 58% | 3% | 3% |
+| Standard, classic | 67 | 55 | 38% | 41% | 4% | 5% |
+| Tough, Story | 109 | 103 | 18% | 20% | 32% | 35% |
+
+- Idle, tidy, steady, full, reckless, credit and everything moved by no more than 15 points of wins or busts in 40 games each on Standard, Tough and First snow, which is within what 40 games can tell apart. Idle still never wins.
+- 40 games also showed person falling from 53% to 28% on Standard. 300 games showed no fall, so judge by those.
+- Most Tycoon starts in dear cities barely move: Silver Bay 162 to 152 weeks, Aurelia stays at 166 (9 games each). That is #347.
