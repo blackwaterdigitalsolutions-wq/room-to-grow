@@ -81,7 +81,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
 
   // ---------- hotels, lots and your own buildings ----------
   // things: key -> what stands there now. look: a string that changes only when the model has to be rebuilt
-  let things = new Map(); let here = 0, queue = [], ready = false, night = null, cover = 0, mood = '', dirty = true, shade = true, mounted = false, running = false;
+  let things = new Map(); let here = 0, queue = [], ready = false, night = null, cover = 0, mood = '', shownLet = '', dirty = true, shade = true, mounted = false, running = false;
   const ring = (() => { const g = new T.Group(), m = new T.MeshBasicMaterial({ color: '#ffd34d' }); for (const [w, d, x, z] of [[74, 1.4, 0, 19.2], [74, 1.4, 0, -19.2], [1.4, 39.8, 36.6, 0], [1.4, 39.8, -36.6, 0]]) { const b = new T.Mesh(new T.BoxGeometry(w, .5, d), m); b.position.set(x, .3, z); g.add(b); } g.visible = false; scene.add(g); return g; })();
   const ownLit = o => o.traverse(m => { if (m.name !== 'lit') return; const g = new T.BufferGeometry(); g.index = m.geometry.index; g.attributes = m.geometry.attributes; g.boundingSphere = m.geometry.boundingSphere; m.geometry = g; }); // same data, its own count of lit windows
   const fill = (o, occ) => o.traverse(m => { if (m.name === 'lit') lightUp(m.geometry, occ); });
@@ -136,6 +136,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     queue = queue.filter(t => things.get(t.key) === t);
     for (const t of things.values()) if (t.kind === 'hotel' && t.want.on) { ring.position.set(t.cx, 0, t.cz); ring.rotation.y = t.ry; } const letOn = (d.lets || []).find(l => l.tag && l.tag.on), lt = letOn && things.get('let' + letOn.at); ring.scale.set(1, 1, 1); if (lt) { ring.position.set(lt.cx, 0, lt.cz); ring.rotation.y = lt.ry; ring.scale.set(lt.size[0], 1, lt.size[1]); } ring.visible = d.hotels.some(h => h.on) || !!d.lotOn || !!lt; if (d.lotOn) { const [x, z, ry = 0] = cell(...d.lotOn.split(',').map(Number)); ring.position.set(x, 0, z); ring.rotation.y = ry; }
     if (pad !== d.pad) { pad = d.pad; if (W) aim(); }
+    if ((letOn ? here + ',' + letOn.at : '') !== shownLet) { shownLet = letOn ? here + ',' + letOn.at : ''; if (lt && !moved && W) seen(lt); } // a rental building you open slides into view, from the map or from the list
     busy = d.busy.map(b => clamp(b, .5, 1.7));
     const look2 = [at, d.night, d.season].join(); if (mood !== look2) {
       mood = look2; night = d.night; const season = d.season; cover = def.snow ? +def.snow(season) : 0; const snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
@@ -163,7 +164,8 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   const slide = (dx, dy) => { const [x, z] = across(dx, dy); tx -= x; tz -= z; aim(); };
   function zoom(k, px = W / 2, py = (Hh + pad) / 2) { fly = null; const [lo, hi] = lim(), n = clamp(s * k, lo, hi), [x, z] = across(px - W / 2, py - (Hh + pad) / 2), f = 1 - s / n; tx += x * f; tz += z * f; s = n; home = s; aim(); wake(); }
   function go(x, z, n = s) { const [lo, hi] = lim(); n = clamp(n, lo, hi); if (calm || !mounted) { tx = x; tz = z; s = n; aim(); return wake(); } fly = { x, z, n, x0: tx, z0: tz, n0: s, k: 0 }; wake(); }
-  function look(id, fit) { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (!t) return; const h = (t.top || 14) * .82, lift = h / 2 / SIN * HALF, need = Math.min(W / 88, (Hh - pad) / (h + 52)); const [mx, mz] = aside(t.cx, t.cz, t.ry, PLOT.x * .3); go(mx - lift, mz - lift, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
+  function look(id, fit) { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (t) seen(t, fit); }
+  function seen(t, fit) { const h = (t.top || 14) * .82, lift = h / 2 / SIN * HALF, need = Math.min(W / 88, (Hh - pad) / (h + 52)); const [mx, mz] = aside(t.cx, t.cz, t.ry, PLOT.x * .3); go(mx - lift, mz - lift, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
   const calmly = f => { const was = mounted; mounted = false; f(); mounted = was; }; // jump, do not slide
   const dist = i => { const n = Math.min(W / 270, (Hh - pad) / 150); if (def.plan) return go(...def.plan.view[i], Math.max(n, 1.2)); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
@@ -220,6 +222,6 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-  el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
+  el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = things.get(id) || [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
   return { el, data, look, pics, shot, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }
