@@ -4,6 +4,8 @@
 // Places are written as [x, z]. K(s, t) is s meters down the freight line and t meters to the lower left of it. See parts.js and roads.js.
 import { T, mats, clamp, random, draw, solid, spread, crowd, drift, neon, pools, tree, fir, network, winding, strip, bridge } from '../tools.js';
 import { face, PI, Q, pick, survey, works, tags, tag, nearLine, board, win, panes as rowsOf, pitch, awning, shopfront, turned, bench, LEAF } from '../parts.js';
+import { TRAIN } from '../places-travel.js';
+import { raise } from '../place-parts.js';
 const IRON = '#2f4f45';
 const IRON2 = '#47705f';
 const SOOT = '#7d4a3a';
@@ -67,6 +69,8 @@ at.deals = [at.hall[0] + 23 * Math.cos(CA), at.hall[1] - 23 * Math.sin(CA), CA];
 const HALL = P.box(578, 226, 98, 78, BA), MARK = [692, 226], DEPOT = P.box(692, 228, 90, 66), WHEEL = P.box(...K(-352, 226), 72, 37, CA), PARCELS = P.on('c1', K(270, 72), 72, 37), GOODS = P.on('c1', K(-232, 72), 74, 34), SQUARE = P.on('c1', K(73, 72), 37, 37), FOOD = P.box(232, 44, 37, 37), TOYS = P.box(240, -89, 37, 37), WEDGE = [-1, 1].map(s => { const at = (d, w, l) => P.box(SX + s * d * .477, -121 + d * .879, w, l, s * .497); at(41, 9, 9); at(58, 26, 18); return [SX + s * 53 * .477, -121 + 53 * .879, s * .497]; }), CABIN = P.box(...K(262, -26), 12, 8, CA);
 const plan = P.plan(lots, RENT, BIG, [[110, -80], [330, 60], K(0, 120)], { far: {} });
 
+const WORKS = [285, -302]; G.take(...WORKS, 104, 86); // where the sleeper train is built and comes home to
+
 export const city = {
   order: [0, 1, 2], styles: [['city', 'old', 'old'], ['modern', 'city', 'modern'], ['starter', 'city', 'starter']],
   plan, curb: '#c3b9a8', lot: '#a69a86', folk: 1.6, cars: 1.1,
@@ -74,8 +78,9 @@ export const city = {
   gates: { arch: [[198.9, -121, 0, 17.4], [138.73, 92.56, 1.09, 13.4], [209.81, 268.8, 1.02, 14.4]], lamps: { '0,0': [-8, 15.5, 37], '0,2': [-7, 15, 38], '0,5': [-8, 15, 37], '2,2': [-7, 15, 34], '2,3': [-8.5, 15, 37], '2,4': [-7, 13.5, 37], '2,6': [-7, 17.5, 37] } }, // from test/tools/gates.mjs: term:200 brink:150 c1:260
   sky: (q, night) => night ? { bg: '#2b3140', hemi: ['#7186b4', '#40405a', 1.7], sun: ['#93a7e0', .6] } : [{ bg: '#8f8f8e', hemi: ['#dfe8f4', '#a39c96', 2], sun: ['#ffe3c8', 2.1] }, { bg: '#988d7f', hemi: ['#eaf2ff', '#b9ac98', 2.1], sun: ['#fff4e2', 3] }, { bg: '#a39683', hemi: ['#eaf2ff', '#c4b298', 2.15], sun: ['#fff0d2', 3.4] }, { bg: '#8c8377', hemi: ['#e2e9f2', '#a3968a', 2], sun: ['#ffd9ac', 2.3] }][q],
   green: k => { k.box(34, .1, 32, 0, 0, 0, PAVE).box(30, .06, 28, 0, .1, 0, '#c6bba9').cyl(6.4, 6.4, .3, 0, .1, 0, STONE, 20).cyl(5.8, 5.8, .1, 0, .36, 0, '#7f9a5e', 20).cyl(.2, .34, 3, 0, .4, 0, '#a8977f', 6).ball(2, 0, 4.6, 0, '#5f8a4c', 1).ball(1.5, 1.2, 5.8, -.4, '#6d9853', 1).ball(1.4, -1, 6, .5, '#578247', 1); for (const [x, z] of [[-11, -10], [11, -10], [-11, 10], [11, 10]]) k.box(2.6, .9, 2.6, x, .16, z, STONE).ball(1.3, x, 1.5, z, '#66854f', 1); for (const s of [-1, 1]) k.box(4, .4, .9, s * 10, .5, 0, TIMBER).box(3, .4, .6, s * 10, .16, 0, DARK); },
-  open: (globalThis.innerWidth || 0) > 700 ? [170, -20, 400] : [112, -78, 235], lim: { x: [-380, 740], z: [-240, 420] },
+  open: (globalThis.innerWidth || 0) > 700 ? [170, -20, 400] : [112, -78, 235], lim: { x: [-380, 740], z: [-300, 420] },
   spots: () => tags(RENT, BIG, 4, { bank: tag(at.bank, 17), hall: tag(at.hall, 26), deals: tag(at.deals, 12) }),
+  dest: { k: 'train', at: [...WORKS, 0], down: 2.95, size: 1, lit: [[-30, 22, 14, '#ffd9a0'], [0, 22, 14, '#ffd9a0'], [28, 22, 14, '#ffd9a0']], draw: (v, F) => raise(TRAIN, 'train', v, F) }, // the car works beside the main line
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -224,8 +229,8 @@ function build(place) {
   { const t = train(3, 15, '#e6dcc6', IRON, '#8f9694'), l = [[X1 + 58, .3, TRACK[0], 1, 0, '#ffc24a'], [SX + 101, .3, TRACK[6], 1, 0, '#ffffff'], [-160, .3, TRACK[1], 1, 0, '#8fc0a8']]; spread(town, t.body, l, { cell: 900 }); spread(town, t.shine, l, { cell: 900, shadow: false, material: shineMat }); }
   const wagons = (k, x0, z, n, y = 0, s = 3) => { const c = ['#8c4636', '#6b6a60', '#4f6a60', '#a2784a', '#5d5b66', '#c9a24a']; for (let i = 0; i < n; i++) { const x = x0 + i * 12.6; if ((i * 5 + s) % 9 === 0) continue; k.box(11.4, .5, 2.6, x, y + .8, z, DARK); (i * 7 + s) % 5 ? k.box(11, 2.6, 3, x, y + 1.3, z, c[(i * 3 + s) % 6]).box(11.2, .25, 3.2, x, y + 3.9, z, '#96918a') : k.box(11, 1.4, 3, x, y + 1.3, z, c[(i + s) % 6]).box(10.6, .3, 2.6, x, y + 2.6, z, i % 2 ? '#3a3632' : '#b98a56'); } };
   B.kit(k => { wagons(k, 60, -252.4, 17); wagons(k, -260, -257.4, 9, 0, 1); wagons(k, 180, -257.4, 14, 0, 2); wagons(k, -400, -252.4, 8, 0, 5); }, 0, 0, 0, 0);
-  B.kit(k => { k.box(2000, 2.6, .8, 100, 0, -266, SOOT).box(2000, .35, 1.2, 100, 2.6, -266, STONE); for (let i = 0; i < 90; i++) k.box(1, 2.6, .5, -600 + i * 16, 0, -265.4, BRICK); }, 0, 0, 0, 0); W.lay([[-1500, -276], [1500, -276], [1500, -268], [-1500, -268]], 0, '#6d6a66');
-  { const X = [[enginework, -150, -306], [gasholder, -40, -310], [watertank, -84, -290], [coal, -84, -322], [parcels, 60, -300], [goodsyard, 170, -300], [enginework, 300, -306], [gasholder, 396, -312], [watertank, 236, -296]]; X.forEach(([f, x, z]) => { G.take(x, z, 96, 60); B.kit(f, x, z, 0, .01); }); }
+  B.kit(k => { for (const [a, b] of [[-900, 342], [356, 1100]]) k.box(b - a, 2.6, .8, (a + b) / 2, 0, -266, SOOT).box(b - a, .35, 1.2, (a + b) / 2, 2.6, -266, STONE); /* open where the car works' line comes through */ for (const x of [342, 356]) k.box(1.6, 3.6, 1.6, x, 0, -266, BRICK).box(2, .4, 2, x, 3.6, -266, STONE); for (let i = 0; i < 90; i++) if (i !== 59) k.box(1, 2.6, .5, -600 + i * 16, 0, -265.4, BRICK); }, 0, 0, 0, 0); W.lay([[-1500, -276], [1500, -276], [1500, -268], [-1500, -268]], 0, '#6d6a66');
+  { const X = [[enginework, -150, -306], [gasholder, -40, -310], [watertank, -84, -290], [coal, -84, -322], [parcels, 60, -300], [goodsyard, 170, -300], [gasholder, 396, -312]]; X.forEach(([f, x, z]) => { G.take(x, z, 96, 60); B.kit(f, x, z, 0, .01); }); }
 
   // ---------- the freight line in its cutting ----------
   { const n = 11, L = (CUT[1] - CUT[0]) / n; for (let i = 0; i < n; i++) B.kit(k => { k.box(L + .1, .4, HALF * 2 + 1, 0, DEEP - .4, 0, '#78716a').box(L + .1, 6.1, 1, 0, DEEP, -HALF - .3, BRICK); for (let j = 0; j < 9; j++) { const x = -L / 2 + 7 + j * 14.1; k.box(1.5, 5.8, .8, x, DEEP, -HALF + .5, SOOT); k.box(8.4, 1.3, .1, x + 7, DEEP, -HALF + .24, '#6b3f33').add(disc(4.2, 10, true), x + 7, DEEP + 1.3, -HALF + .29, '#6b3f33'); } for (const z of [-9.4, -2.2, 6]) { k.box(L + .1, .1, 3.6, 0, DEEP, z, BALLAST); for (const s of [-.95, .95]) k.box(L + .1, .22, .2, 0, DEEP + .1, z + s, '#4f4b48'); } }, ...K(CUT[0] + (i + .5) * L, 0), CA, 0);

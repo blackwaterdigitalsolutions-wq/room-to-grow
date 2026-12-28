@@ -4,6 +4,7 @@
 // clockwise from straight up. Both give [x, z]. See parts.js and roads.js.
 import { T, mats, clamp, ease, rough, random, draw, solid, spread, crowd, drift, pools, network, winding, tree, mix, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, beside, disc, turned } from '../parts.js';
+import { RIVER_BOAT } from '../places-travel.js'; import { raise } from '../place-parts.js';
 
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], O = [0, -20], A = (a, r) => { const t = a * PI / 180; return M(O[0] + r * Math.sin(t), O[1] - r * Math.cos(t)); }, POLAR = (x, z) => { const [e, f] = EF(x, z), u = e - O[0], v = O[1] - f; return [Math.atan2(u, v) * 180 / PI, Math.hypot(u, v)]; };
 const RING = 336; // from the middle of town to the wall
@@ -50,6 +51,8 @@ const RENT = P.rent([['south', M(-250, 380)], ['bar', M(100, -400)], ['stone', M
 const HALL = P.box(...M(-60, 113), 72, 37, E - .04), at = { hall: HALL, bank: P.on('r3', RM(28, -61), 26, 24), school: P.on('north', M(-200, -260), 34, 32), library: P.on('bar', M(100, -300), 34, 32), wing: P.on('south', M(-340, 340), 34, 32) };
 at.deals = [at.hall[0] + 21 * Math.cos(at.hall[2]), at.hall[1] - 21 * Math.sin(at.hall[2]), at.hall[2]];
 const COLLEGE = P.box(...M(-218, -124), 62, 40, E - .1), KEEP = P.box(...M(182, 290), 46, 46, E), MILL = P.box(...M(-238, 171), 16, 12, E - .5), ABBEY = P.box(...M(-430, 22), 62, 32, E), CRICKET = P.box(...M(-60, 492), 108, 108, E), FAIR = P.box(...M(-90, -410), 120, 80, E), COACH = P.box(...M(400, -110), 46, 30, E), MAZE = P.box(...M(46, -306), 36, 34, E), MARKET = P.box(...M(24, 106), 66, 38, E - .1);
+const [LX, LZ, LT] = (() => { const [[x, z], [a, b], [c, d]] = [206, 172, 238].map(e => NEAR.find(p => EF(...p)[0] > e)); return [x, z, Math.atan2(b - d, c - a)]; })(), // the riverboat's landing: outside the wall, under the castle
+  BOAT = (u, v) => [LX + u * Math.cos(LT) + v * Math.sin(LT), LZ - u * Math.sin(LT) + v * Math.cos(LT)]; G.take(...BOAT(0, -9), 78, 20, LT);
 const plan = P.plan(lots, RENT, BIG, [M(-60, 100), M(0, 0), M(150, -100)], { far: {} });
 
 export const city = {
@@ -62,6 +65,7 @@ export const city = {
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).cyl(5, 5, .06, 0, .1, 0, '#a99f8d', 18).cyl(2, 2.2, .5, 0, .1, 0, STONE2, 10).cyl(.5, .8, 5, 0, .5, 0, OAK, 7).ball(3.6, 0, 7.6, 0, '#5d7f45', 1).ball(2.6, 2.4, 8.8, -.6, '#6b8c4c', 1).ball(2.5, -2.2, 8.6, .8, '#547540', 1).box(30, .9, .7, 0, .1, -15, STONE).box(.7, .9, 13, -16, .1, -8, STONE); for (const [x, z] of [[-11, -9], [11, -9], [-11, 10], [11, 10]]) yew(k, x, z, .8, 1); k.box(3, .5, .9, 7, .1, 2, STONE2).box(3, .5, .9, -7, .1, 2, STONE2); },
   open: (globalThis.innerWidth || 0) > 700 ? [...M(-20, 0), 420] : [...M(-36, 10), 225], lim: { x: [-430, 430], z: [-420, 440] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 14), hall: tag(at.hall, 26), deals: tag(at.deals, 14) }),
+  dest: { k: 'river', at: [...BOAT(-8, 9), LT], down: 2.4, size: 1, lit: [[-20, 4, 14, '#ffd9a0'], [2, 4, 14, '#ffd9a0'], [24, 4, 14, '#ffd9a0']], draw: (v, F) => raise(RIVER_BOAT, 'river', v, F) }, // moored under the castle, on the city's own river
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
