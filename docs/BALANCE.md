@@ -1964,7 +1964,7 @@ allocation choices. This is a small paired regression check, not a
 new difficulty calibration.
 ## Rental buildings on the map (#468)
 
-- **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
+- **The limit.** At most one rental for every two hotel lots, so a third of the whole: from 7 in Frosthaven to 14 in Aurelia. Fort Calder (10) and Halden Junction (11) have one site more than half their hotel lots, so there the number of sites is the limit and every site can be used (#577). It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
 - **Putting one up** costs what the finished building is worth today, and never less than in an ordinary year. Selling costs 5%, so building to sell always loses money. Nobody pays rent while the builders are there.
 
 | What | Costs in year 2 | Weeks to build | Once let, before tax |
