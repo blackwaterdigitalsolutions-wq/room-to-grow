@@ -12,9 +12,9 @@ const COVX = { load: 1.25, claim: .25, years: 104, most: 2, term: 52, keep: 24, 
 const cityAvg = (c, f) => [0, 1, 2].reduce((a, i) => a + f(D[c * 3 + i]), 0) / 3, looks_ = c => CITY[c].look ?? [0, 1, 2][c];
 const RISKY = { storm: c => [1.3, 1.15, .85][looks_(c)], ill: c => .8 + .5 * cityAvg(c, d => d.mix[1]), suit: c => clamp(.6 + .35 * cityAvg(c, d => d.land), .7, 1.6) };
 const ROUND2 = x => { const m = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(1, x))) - 1); return Math.round(x / m) * m; };
-const coverOf = (s, k) => s.cov && s.cov.on[k] || 0, deductOf = (s, k, l = coverOf(s, k)) => ROUND2(DEDUCT[l] * allRooms(s));
+const coverOf = (s, k) => s.cov && s.cov.on[k] || 0, deductOf = (s, k, l = coverOf(s, k)) => ROUND2(DEDUCT[l] * priceNow * allRooms(s));
 const claimsOf = (s, k) => s.cov.hist.filter(x => x.k === k && x.paid > 0 && s.week - x.w < COVX.years).length, claimUp = (s, k) => Math.min(COVX.most, 1 + COVX.claim * claimsOf(s, k));
-const coverAt = (s, h, k, l) => l ? h.rooms * COVPAY[k][s.emp && s.emp.on ? 1 : 0][l] * COVX.load * RISKY[k](cityOf(h)) * claimUp(s, k) / 52 : 0;
+const coverAt = (s, h, k, l) => l ? h.rooms * COVPAY[k][s.emp && s.emp.on ? 1 : 0][l] * priceNow * COVX.load * RISKY[k](cityOf(h)) * claimUp(s, k) / 52 : 0;
 // what one kind costs a week, at any step, and by city
 const premium = (s, k, l = coverOf(s, k)) => Math.round(mine(s).reduce((a, h) => a + coverAt(s, h, k, l), 0)), coverRun = s => s.cov ? Object.keys(s.cov.on).reduce((a, k) => a + premium(s, k), 0) : 0;
 const coverWait = (s, k) => coverOf(s, k) ? Math.max(0, (s.cov.from[k] || 0) + COVX.term - s.week) : 0; // cover runs for a year, so nobody drops it the week after a storm

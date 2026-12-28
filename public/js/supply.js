@@ -27,7 +27,7 @@ const GENE = {
   yield: { n: 'Bigger harvests', fx: l => `Harvests are ${l * 8}% bigger.` },
   hardy: { n: 'Hardier plants', fx: l => `Bad weather hurts ${l * 30}% less, and spare food spoils ${l * 30}% slower.` },
   taste: { n: 'Better taste', fx: l => `Reputation drifts up ${l * .5} where you serve food, and buyers pay ${l * 6}% more.` } };
-const GENEMAX = 3, BREEDWK = 52, breedCost = (b, k) => 3e4 * (b.gene[k] + 1);
+const GENEMAX = 3, BREEDWK = 52, breedCost = (b, k) => Math.round(3e4 * (b.gene[k] + 1) * priceNow);
 const yieldX = b => 1 + .08 * b.gene.yield, weather = (b, r) => { const x = (r - .5) * 2 * LUCK; return x < 0 ? x * (1 - .3 * b.gene.hardy) : x; }; // r is the roll. Hardier plants soften the bad half only
 function startBreed(s, k) { const b = cfg(s, 'farm'); if (!b || b.breed || !Object.hasOwn(GENE, k) || b.gene[k] >= GENEMAX) return false; const c = breedCost(b, k); if (s.co.you.cash < c) return false; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.breed = { k, w: BREEDWK }; return true; }
 // what one more step brings in a week, before what it costs. For hardier plants it is only a rough guess (4% of the harvest), so the screen does not show it
@@ -38,11 +38,11 @@ function breedGain(s, k) {
 }
 // ---------- the farm manager ----------
 // they earn more as the farm feeds more, so a small company can afford one too
-const bossPay = (s, b) => Math.round((60 + foodBill(s) * .25 * b.lv * .05) / 10) * 10, PAYBACK = 156;
+const bossPay = (s, b) => Math.round((60 * priceNow + foodBill(s) * .25 * b.lv * .05) / 10) * 10, PAYBACK = 156;
 function setBoss(s) { const b = cfg(s, 'farm'); if (!storeOn(b)) return false; b.boss = b.boss ? 0 : 1; return true; }
 // the best crop for a season, or mixed when a single crop would not cover its seed
 function bestCrop(s, b, q) {
-  const unit = foodBill(s) * .25 * SEASONWK, most = storeOn(b) ? Infinity : .9 / (b.lv * .25), get = c => Math.min(most, CROP[c].y[q] * yieldX(b)) * unit * b.lv - (c === 'mix' ? 0 : SEED * b.lv * 1.2);
+  const unit = foodBill(s) * .25 * SEASONWK, most = storeOn(b) ? Infinity : .9 / (b.lv * .25), get = c => Math.min(most, CROP[c].y[q] * yieldX(b)) * unit * b.lv - (c === 'mix' ? 0 : SEED * priceNow * b.lv * 1.2);
   return Object.keys(CROP).reduce((a, c) => get(c) > get(a) ? c : a, 'mix');
 }
 // wait only when a dearer season is close enough to beat what would spoil

@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s));
 const grown = ready({ seed: 3, week: 110, hotels: 3, city: 0, cash: 5e6, cond: 80, rep: 65 });
-const firm = (hr = 2) => { const s = copy(grown); s.hq.lv = 2; s.hq.floors = []; s.hq.dept.hr = hr; s.co.you.cash = 5e6; s.crew.run = 0; return s; }, open = hr => { const s = firm(hr); assert.ok(G.openAca(s)); return s; };
+const firm = (hr = 2) => { const s = copy(grown); G.econ(s); s.hq.lv = 2; s.hq.floors = []; s.hq.dept.hr = hr; s.co.you.cash = 5e6; s.crew.run = 0; return s; }, open = hr => { const s = firm(hr); assert.ok(G.openAca(s)); return s; };
 const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.week++; G.acaWeek(s); } }, lead = (s, h, r, k = 4) => { h.crew = { ...h.crew, [r]: { r, name: 'Ada Lovelorn', face: 5, k, pay: 300, mood: 70, since: 1, weeks: 20 } }; return h.crew[r]; };
 
 test('a game that never opens the academy plays out exactly as before', () => { const a = firm(), b = copy(a); assert.ok(G.openAca(b)); G.shutAca(b); b.co.you.cash += G.ACAOPEN; for (let i = 0; i < 12; i++) for (const s of [a, b]) { s.ev = null; s.report = null; G.step(s); } a.news = b.news; a.feed = b.feed; assert.deepEqual(a.hotels, b.hotels); assert.equal(a.seed, b.seed); assert.equal(a.co.you.cash, b.co.you.cash); });

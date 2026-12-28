@@ -9,9 +9,9 @@ const BYLAW = {
   limit: { n: 'Building limits', w: 'quiet', dem: 1.03, build: 1.25, d: 'New rooms and building work cost 25% more. Fewer new hotels, so 3% more guests for the ones there.' },
   hush: { n: 'Quiet nights', w: 'quiet', dem: .98, rep: 3, d: 'Music stops at ten. 2% fewer guests, but they sleep better.' },
   bread: { n: 'Local breakfasts', w: 'quiet', dem: 1.01, rep: 2, amen: 1.3, d: 'Hotels buy from city farms. Amenities cost 30% more, and guests notice the jam.' },
-  fest: { n: 'A festival fund', w: 'open', dem: 1.05, fee: 14, d: 'Every hotel pays $14 a room each week. 5% more guests come.' },
+  fest: { n: 'A festival fund', w: 'open', dem: 1.05, fee: 14, get d() { return `Every hotel pays ${usd(this.fee)} a room each week. 5% more guests come.`; } },
   tram: { n: 'A tram line', w: 'open', dem: 1.05, dig: .95, d: 'Ten weeks of dug up streets, then 5% more guests.' },
-  awning: { n: 'Striped awnings', w: 'open', rep: 3, once: 220, d: 'Every hotel puts up the same awning, $220 a room. The street looks wonderful.' },
+  awning: { n: 'Striped awnings', w: 'open', rep: 3, once: 220, get d() { return `Every hotel puts up the same awning, ${usd(this.once)} a room. The street looks wonderful.`; } },
   permit: { n: 'Quicker permits', w: 'open', build: .88, d: 'Building work costs 12% less.' } };
 const LETTERS = 20, LAWFOR = 104, TALK = 6, DIG = 10, RACE = 8, NOTICED = 4e6, LOBBY = .1, PUSHES = 2, FAVOR = 25, FAVORX = .15, MAYORX = .1, STAND = .14;
 const MAYOR = { open: 'Wants visitors, noise and full restaurants.', quiet: 'Wants trees, sleep and shorter queues.' };
@@ -31,7 +31,7 @@ const newMayor = (s, w) => ({ ...candidate(s), w });
 const standGoal = (s, c) => { const hs = mine(s).filter(h => cityOf(h) === c); return hs.length ? clamp(5 + hs.reduce((a, h) => a + h.rep, 0) / hs.length * .5 + giftList(s, c).length * 12 + (s.law[c] && s.law[c].free ? 10 : 0) + Math.min(10, hs.length), 0, 100) : 0; };
 // ---------- votes ----------
 const passOdds = (s, c, v = hallOf(s, c).vote) => { const h = hallOf(s, c); return clamp(.5 + (BYLAW[v.k].w === h.mayor.w ? MAYORX : -MAYORX) + v.side * (STAND * h.st / 100 + v.paid * LOBBY + (v.asked ? FAVORX : 0)), .05, .95); };
-const lobbyCost = (s, c) => Math.round(clamp(cityVal(s, c) * .001, 1e4, s.week < 260 ? 15e4 : Infinity) / 1e3) * 1e3;
+const lobbyCost = (s, c) => Math.round(clamp(cityVal(s, c) * .001, 1e4 * priceNow, s.week < 260 ? 15e4 * priceNow : Infinity) / 1e3) * 1e3;
 // changing sides wastes what you spent, so take one and mean it
 function takeSide(s, c, side) { const h = hallOf(s, c), v = h && h.vote; if (!v || ![1, 0, -1].includes(side) || side === v.side) return false; Object.assign(v, { side, paid: 0, asked: 0 }); return true; }
 function lobby(s, c) { const h = hallOf(s, c), v = h && h.vote, x = lobbyCost(s, c); if (!v || !v.side || v.paid >= PUSHES || s.co.you.cash < x) return false; pay(s, x); v.paid++; return true; }
@@ -47,7 +47,7 @@ function propose(s, c) {
 }
 const lawA = k => BYLAW[k].n.replace(/^./, x => x.toLowerCase());
 // ---------- elections ----------
-const backCost = (s, c) => Math.round(clamp(cityVal(s, c) * .003, 3e4, 4e5) / 1e3) * 1e3, winOdds = (s, c, w) => { const h = hallOf(s, c), r = h.race, x = .5 + (h.mayor.w === w ? .05 : -.05) + (r.back ? (r.back === w ? 1 : -1) * (.12 + STAND * h.st / 100) : 0); return clamp(x, .1, .9); };
+const backCost = (s, c) => Math.round(clamp(cityVal(s, c) * .003, 3e4 * priceNow, 4e5 * priceNow) / 1e3) * 1e3, winOdds = (s, c, w) => { const h = hallOf(s, c), r = h.race, x = .5 + (h.mayor.w === w ? .05 : -.05) + (r.back ? (r.back === w ? 1 : -1) * (.12 + STAND * h.st / 100) : 0); return clamp(x, .1, .9); };
 function backMayor(s, c, w) { const h = hallOf(s, c), x = backCost(s, c); if (!h || !h.race || h.race.back || !MAYOR[w] || s.co.you.cash < x) return false; pay(s, x); h.race.back = w; return true; }
 const runners = h => h.mayor.w === 'open' ? { open: h.mayor, quiet: h.race.a } : { open: h.race.a, quiet: h.mayor };
 function elect(s, c) {
