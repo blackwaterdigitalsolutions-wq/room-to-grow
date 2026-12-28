@@ -106,7 +106,7 @@ const LANDS = [
   // Red Mesa
   'SLMMLM MSLSS SSLSMS',
   // Halden Junction
-  'MMLLS LSMMM LLMMS',
+  'MMLLSMS LSMMMSL LLMMSSM',
   // Frosthaven
   'LMSSS SLLMM SMMLS',
   // Vinehurst
