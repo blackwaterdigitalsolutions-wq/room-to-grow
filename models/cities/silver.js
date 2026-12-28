@@ -86,7 +86,7 @@ export const city = {
   rise: 40, order: [1, 2, 0], styles: [['modern', 'modern', 'starter'], ['city', 'modern', 'city'], ['modern', 'resort', 'modern']],
   plan, road: ROAD, curb: PALE, dash: '#f2f5f4', lot: '#9fb978', cars: .8, folk: 1.3,
   site: { at: MARK, y: 0 },
-  gates: { arch: [[-276.97, 703.59, 2.3, 13.4], [465.67, -585.03, 2.33, 13.4], [-289.01, 13.22, -0.71, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: south:-420 east:560 bay:-300
+  gates: { arch: [[-282.91, 708.95, 2.31, 13.4], [465.67, -585.03, 2.33, 13.4], [-289.01, 13.22, -0.71, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: south:-420 east:560 bay:-300
   sky: (q, night) => night ? { bg: '#2f4458', hemi: ['#9db4e0', '#4d5a68', 1.75], sun: ['#b4c8f4', .8] } : { bg: ['#aebcc4', '#b9d08f', '#a9cb7f', '#b6b878'][q], hemi: [['#dfe8f2', '#eaf2ff', '#eaf2ff', '#f0eee6'][q], '#b8bbb4', [2.15, 2.3, 2.35, 2.2][q]], sun: [['#e6edf4', '#fffaf0', '#fffaf2', '#ffeccf'][q], [2.1, 2.95, 3, 2.9][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, oval(0, 0, 13, 11.5, 28), .16, PATH, oval(0, 0, 10.6, 9.2, 28)); lay(k, oval(1, 1, 6, 4.4, 18), .16, '#a5c97f'); for (const [x, z, s] of [[-13, -11, 1], [13, -11, 1.1], [-13, 11, .9], [13, 11, 1], [0, 0, 1.4], [3.6, 1.6, 1]]) k.cyl(.16 * s, .3 * s, 2 * s, x, .1, z, '#8a6a4c', 5).ball(1.9 * s, x, 3.3 * s, z, GRASSY, 1); },
   open: (globalThis.innerWidth || 0) > 700 ? [...M(-40, 0), 430] : [...M(-120, 40), 235], lim: { x: [-780, 570], z: [-600, 560] },
