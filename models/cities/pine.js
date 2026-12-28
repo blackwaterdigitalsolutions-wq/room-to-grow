@@ -58,7 +58,7 @@ export const city = {
   sky: (q, night) => ({ bg: night ? ['#38506e', '#1d3f4c', '#1b3f3c', '#2e3a44'][q] : ['#dbe6ee', '#a9c97e', '#94bf68', '#b8a860'][q], hemi: [night ? '#6d8fd0' : ['#e2efff', '#dff0ff', '#d8efff', '#fff0dc'][q], night ? '#4a5378' : '#b0ab90', night ? q ? 1.8 : 1.4 : q ? 2.25 : 1.95], sun: [night ? '#8fb0ff' : ['#fff4e2', '#fff3da', '#fff1d6', '#ffeccb'][q], night ? .8 : q ? 3.2 : 2.8] }),
   snow: q => +(q === 0), cold: true,
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b55e').box(34, .06, 2.4, 0, .1, 4, GRAVEL); for (const [x, z] of [[-11, -8], [9, -9], [-3, 11]]) k.pine(x, z, 1.5, .1); k.box(3, .3, 1.6, 8, .1, 9, '#e87a9a').box(3, .3, 1.6, -9, .1, 9, GOLD); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(20, 20), 420] : [...M(-52, 20), 235], lim: { x: [-480, 510], z: [-360, 470] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(20, 20), 420] : [...M(-52, 20), 235], lim: { x: [-480, 600], z: [-400, 470] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 26), deals: tag(at.deals, 15), chalet: tag(CHALET, 17) }),
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
