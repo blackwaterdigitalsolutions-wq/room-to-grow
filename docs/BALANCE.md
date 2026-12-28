@@ -1645,3 +1645,56 @@ Ten-year drift check (seed 42, starting week 105, identical hotel worth $618k, 5
 | Fading | 25 | 1.325 | $1,722,370 |
 
 Growing vs fading spread after ten simulated years: **41.2%**.
+
+## Rival acquisition ladder (#460)
+
+The existing four-rival selection already has a useful spread in the
+opening: seed 3, Standard/Starlite, indicative price at 115% of equity:
+Pikestaff $6.9M, Crownline $18.4M, Marrowby $28.6M, Meridian $40.5M.
+The Rivals and Buyouts pages rank the surviving groups by equity (first
+target, middle targets, major rival). The one-, two- and three-rival
+settings retain their chosen smaller cast rather than creating surprise
+opponents. The player can buy any available company at any time.
+
+From week 209 onward, a rival with enough cash and borrowing room can
+announce a six-week bid for any other independent rival. Financing is
+limited to 72% combined property LTV, at least 20% of the equity price
+from the buyer's cash, and a remaining cash reserve of 1.5% of combined
+property value (at least $100k in today's money). Another announcement
+cannot start until 156 weeks after the last closes or falls through;
+the weekly chance after that is 1/104, giving about one deal in five
+years while eligible. At least one group is left, and a majority-owned
+or controlled group is protected. Shareholders receive the actual
+closing price; bonds transfer to the buyer at face value. The player
+can match the bid before it closes, and the investment chief must always
+ask the CEO, even when the deal falls under the delegated limit.
+
+The old rival real-wage loading grew without bound (over 2x by year 10),
+on top of the indexed nominal costs introduced by #449. It is unchanged
+through week 208, then eases to 1x at roughly year 10 as mature chains
+improve productivity. After the race, rivals retain cash after repayment
+rather than losing all cash above $3M times the price index. No rich-list
+values or appraisals were inflated separately.
+
+Paired smoke run (main 93f8325 versus this change):
+`npm run balance -- 8 normal,starlite`, 120 games per version.
+All 15 strategies had unchanged win rates and median win weeks. Steady:
+88% wins, 0% bust; full: 100%, 0%; idle: 0%, 13%, both versions.
+Five-year bust rates changed in three strategies (one game each):
+reckless 38% to 50%, maxed 63% to 50%, credit 13% to 0%.
+Fourteen median worth figures matched; roam $19.7M to $21.1M in this
+small run (separate paired 207-turn rerun gave identical worth and seeds
+for all eight roam games). These are smoke measurements rather than a
+claim that debt or difficulty has been recalibrated.
+
+Twelve 20-year Standard/Starlite steady-bot runs with four rivals, seeds
+3 + 7919*i, reached week 1041. NPC deals per run:
+0, 2, 3, 2, 3, 3, 3, 2, 3, 3, 3, 2 (29 across 192 post-race
+game-years, or one every 6.6 years including years with only one rival
+left). Each run ended with at least one surviving group, and the biggest
+one was worth more than its year-10 counterpart in all 12 runs.
+Largest surviving group at year 20: $400M-$1.10B, median about $621M.
+In the first eight matched runs on main, the largest rival at year 20
+was only $34M-$136M, median about $79M; with the new rules those eight
+ended at $400M-$878M, median about $606M. The original 24-seed year-3
+rival growth regression (peak under 2.8x through week 260) still passes.
