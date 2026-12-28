@@ -72,3 +72,5 @@ So no two cities may share a skeleton. This is the plan. Lots are hotels / renta
 | Aurelia | 28 / 12 | half ring boulevards and one long diagonal | blocks with cut corners, the outer city |
 
 **Lake Merrin.** The lake lies on three sides. The arm of the lake that cuts the point off from Pinewood has a red covered bridge. Hotels: six on Lakeshore, five on the other two streets. Two rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 140,000 to 280,000, in 126 to 180 draws.
+
+**Fort Calder.** Stone quays, two square docks cut into the land, and a star fort in its own moat with a ring road around it. Side streets of the ring do not line up with the brick blocks between the docks. Cranes load a ship at the deep quay. Hotels: seven on Dock Road, six on Customs Square and six on Furnace Hill. Three rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 134,000 to 217,000, in 90 to 153 draws.

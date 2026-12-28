@@ -1428,6 +1428,18 @@ wins 2 games fewer.
 | credit | 97 / 7 | 97 / 7 | 57 / 43 | 57 / 43 | 97 / 7 | 97 / 7 | 80 / 7 | 80 / 7 |
 | everything | 97 / 17 | 97 / 13 | 53 / 60 | 53 / 57 | 93 / 10 | 93 / 10 | 83 / 23 | 83 / 23 |
 
+Fort Calder, 15 hotel lots to 19, on the branch with Lake Merrin (main at b16d5d8). 46 of the 48 results move by one game or not at
+all. `reader` in Standard wins 2 games more, `everything` in The mess goes bust 2 games more.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 90 / 0 | 87 / 0 | 50 / 37 | 53 / 37 | 93 / 3 | 93 / 3 | 90 / 0 | 87 / 0 |
+| full | 83 / 3 | 83 / 3 | 47 / 30 | 43 / 30 | 70 / 7 | 70 / 7 | 77 / 0 | 77 / 0 |
+| person | 50 / 10 | 50 / 10 | 3 / 40 | 7 / 40 | 63 / 0 | 63 / 0 | 10 / 20 | 7 / 23 |
+| reader | 40 / 3 | 47 / 0 | 10 / 40 | 10 / 40 | 70 / 0 | 73 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 40 | 93 / 17 | 93 / 13 | 77 / 7 | 80 / 7 |
+| everything | 97 / 10 | 97 / 13 | 60 / 40 | 60 / 40 | 93 / 10 | 93 / 17 | 77 / 30 | 80 / 27 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
