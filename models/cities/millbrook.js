@@ -3,6 +3,8 @@
 // from its tip one street goes straight on to a stone footbridge. So the bell tower, the green, the bridge and the playing fields stand on one line.
 // Places are written as [x, z]: x runs down to the right of the screen, z down to the left. See roads.js.
 import { T, clamp, mix, ease, rough, random, solid, terrain, spread, crowd, drift, neon, pools, Kit, make, network, drawRoads, ground as grounds, fronts, curve, inside, lay, round, flat as sheet, bridge as span } from '../tools.js';
+import { GOLF } from '../places-country.js';
+import { raise } from '../place-parts.js';
 
 const BRICK = '#a5563f', BRICK2 = '#92493a', SLATE = '#56626f', SLATE2 = '#4a5562', CREAM = '#f4ead2', WHITE = '#fbf7ec', NAVY = '#26405e', GOLD = '#e0a83a', STONE = '#b9b1a0', PATH = '#e2d5b6', WOOD = '#9a7048', DARK = '#3b3f45', PANE = '#7d9cab', GLOW = '#ffc66a', RED = '#b8402f', BLUE = '#7f9db0', BUTTER = '#ecd590', SAGE = '#8ea58a';
 const PI = Math.PI, Q = PI / 2, AXIS = -58; // the line from the bell tower to the footbridge
@@ -56,12 +58,12 @@ const RENT = [['prospect', [-150, -258]], ['cloth', [-130, 126]], ['weaver', [-3
 const at = {}; at.bank = G.on('high', [-140, -90], 21, 18, { reach: 90 }); at.hall = G.on('high', [-122, -54], 32, 24, { reach: 90 }); at.church = G.on('high', [-100, -14], 17, 32, { reach: 90 });
 at.deals = G.on('dyer', [10, 143], 74, 24, { reach: 60 }); at.cottages = G.on('loom', [-372, 161], 38, 28, { reach: 90 });
 at.library = G.on('prospect', [-58, -262], 34, 32, { reach: 120 }); at.school = G.on('orchard', [150, -220], 34, 32, { reach: 90 }); at.wing = G.on('row', [500, -88], 34, 32, { reach: 90 });
-const ORCHARD = [165, 345, -.12], BARNS = [[232, 330, -.2], [-420, 262, .15], [560, 150, -.1]], YARDS = [[ORCHARD[0], ORCHARD[1], 68, 58], ...BARNS.map(([x, z]) => [x, z, 32, 32]), [MX + 58, MZ + 7, 30, 14]];
+const ORCHARD = [165, 345, -.12], BARNS = [[232, 330, -.2], [-420, 262, .15], [560, 150, -.1]], LINKS = [376, 262], DRIVE = [[524, 62], [518, 110], [512, 170], [500, 246], [480, 295], [453, 295]], YARDS = [[...LINKS, 166, 142], ...DRIVE.slice(0, 5).flatMap((p, i) => [p, [(p[0] + DRIVE[i + 1][0]) / 2, (p[1] + DRIVE[i + 1][1]) / 2]]).map(([x, z]) => [x, z, 13, 26]), [ORCHARD[0], ORCHARD[1], 68, 58], ...BARNS.map(([x, z]) => [x, z, 32, 32]), [MX + 58, MZ + 7, 30, 14]];
 // fields: middle, size, turn, and what grows there (0 hay, 1 stubble, 2 clover)
-const FIELDS = [[-482, 20, 60, 42, -.2, 0], [-562, 34, 84, 64, -.05, 2], [-560, 240, 96, 70, .3, 1], [-440, 330, 110, 70, .1, 0], [-300, 330, 96, 74, -.06, 2], [330, 210, 96, 80, .1, 0], [440, 200, 90, 90, .06, 1], [330, 312, 92, 74, -.08, 2], [430, 320, 80, 90, 0, 0], [430, -214, 96, 66, .16, 1], [545, -200, 90, 90, .1, 0], [-520, -230, 80, 70, .2, 2], [-590, -300, 100, 70, .3, 0], [180, -290, 70, 50, -.3, 1], [-150, -350, 110, 54, .04, 0], [20, -352, 120, 56, -.05, 2]];
-const WALLSOF = [[[-516, -22], [-516, 100]], [[-380, 286], [-376, 372]], [[-500, 286], [-244, 288]], [[268, 260], [500, 256]], [[384, 150], [386, 256], [380, 380]], [[494, -262], [496, -140]], [[-208, -318], [96, -322]], [[-86, -322], [-90, -384]], [[-470, -270], [-560, -188]]], HEDGES = [[[270, 160], [500, 146]], [[-250, 286], [-240, 380]], [[-640, 84], [-522, 76]], [[364, -186], [370, -262]], [[96, -322], [220, -330]]];
-const COPSES = [[-262, -262, 34, 30, 26], [-420, -210, 36, 26, 26], [-300, -318, 70, 24, 40], [-150, 318, 40, 18, 18], [-190, 372, 60, 26, 34], [90, 372, 50, 22, 26], [150, -165, 26, 30, 16], [190, -262, 26, 34, 22], [330, -215, 60, 26, 34], [250, 170, 18, 40, 14], [420, 262, 60, 12, 16], [-262, -78, 46, 9, 10], [-196, -52, 26, 34, 20], [-470, 210, 40, 26, 26], [-350, 262, 50, 20, 22], [500, 300, 40, 60, 30]]; // small woods: middle, half as wide, half as deep, how many
-const SHEEP = [[250, 296], [256, 300], [247, 304], [262, 293], [268, 303], [-300, 312], [-292, 320], [-308, 324], [-318, 316], [-286, 332], [-324, 334], [-28, -348], [-20, -352], [-34, -356], [-14, -344]];
+const FIELDS = [[-482, 20, 60, 42, -.2, 0], [-562, 34, 84, 64, -.05, 2], [-560, 240, 96, 70, .3, 1], [-440, 330, 110, 70, .1, 0], [-300, 330, 96, 74, -.06, 2], [430, -214, 96, 66, .16, 1], [545, -200, 90, 90, .1, 0], [-520, -230, 80, 70, .2, 2], [-590, -300, 100, 70, .3, 0], [180, -290, 70, 50, -.3, 1], [-150, -350, 110, 54, .04, 0], [20, -352, 120, 56, -.05, 2]];
+const WALLSOF = [[[-516, -22], [-516, 100]], [[-380, 286], [-376, 372]], [[-500, 286], [-244, 288]], [[494, -262], [496, -140]], [[-208, -318], [96, -322]], [[-86, -322], [-90, -384]], [[-470, -270], [-560, -188]]], HEDGES = [[[270, 160], [500, 146]], [[-250, 286], [-240, 380]], [[-640, 84], [-522, 76]], [[364, -186], [370, -262]], [[96, -322], [220, -330]]];
+const COPSES = [[-262, -262, 34, 30, 26], [-420, -210, 36, 26, 26], [-300, -318, 70, 24, 40], [-150, 318, 40, 18, 18], [-190, 372, 60, 26, 34], [90, 372, 50, 22, 26], [150, -165, 26, 30, 16], [190, -262, 26, 34, 22], [330, -215, 60, 26, 34], [250, 170, 18, 40, 14], [-262, -78, 46, 9, 10], [-196, -52, 26, 34, 20], [-470, 210, 40, 26, 26], [-350, 262, 50, 20, 22], [500, 300, 40, 60, 30]]; // small woods: middle, half as wide, half as deep, how many
+const SHEEP = [[250, 296], [256, 300], [247, 304], [262, 293], [246, 288], [-300, 312], [-292, 320], [-308, 324], [-318, 316], [-286, 332], [-324, 334], [-28, -348], [-20, -352], [-34, -356], [-14, -344]];
 
 // ---------- the rise of the land: flat under the town, hills all round, and a knoll for the observatory ----------
 const WAYOUT = [N.roads.row, N.roads.mill].flatMap(r => r.lane.P.filter(p => Math.abs(p[0]) > 440)), far2 = (x, z, x0, z0, x1, z1) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0));
@@ -89,6 +91,7 @@ export const city = {
   // a wide screen is short, so the tower needs a view from further back
   open: (globalThis.innerWidth || 0) > 700 ? [-34, -62, 300] : [22, -34, 190], lim: { x: [-430, 440], z: [-300, 330] },
   spots: () => ({ bank: tag(at.bank, 15), hall: tag(at.hall, 26), deals: tag(at.deals, 15), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? 16 : 6)])) }),
+  dest: { k: 'golf', at: [...LINKS, 0], down: 2.9, size: 1.42, land: '#7fae50', draw: (v, F) => raise(GOLF, 'golf', v, F) }, // the sheep farm south of the river, and the golf resort that takes its place
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -296,6 +299,7 @@ diffuseColor.rgb *= .84 + .3 * a; diffuseColor.rgb = mix(diffuseColor.rgb, leaf,
   // ---------- the river front: boathouse, footbridge, and the fields on the far bank ----------
   B.kit(boathouse, BOAT, 256, 0, 0); B.kit(k => { k.box(30, .3, 5, 0, -.6, 13, '#b98e60'); for (let i = 0; i < 10; i++) flat(k, -14.4 + i * 3, -13 + i * 3, 10.6, 15.4, -.22, '#a57a50'); for (let i = 0; i < 6; i++) k.box(.3, i % 5 ? 2 : 5.4, .3, -14.6 + i * 5.84, -2, 15.4, WOOD); shell(k, 2, LOW + .25, 17.2, 0, RED, 15); for (const x of [-14.6, 14.6]) k.box(.24, 4, .24, x, 0, 9.2, WOOD); }, BOAT, 256, 0, 0);
   B.kit(bridge, AXIS, BRZ, 0, 0); B.kit(cafe, CAFE[0] + 18, CAFE[1], 0, .02); B.kit(sports, ...FIELD, .02); B.kit(k => { path(k, AXIS, BRZ + 33, AXIS, 338, 3.4, .06); path(k, AXIS, 322, CAFE[0] - 16, 322, 3, .07); path(k, AXIS, 338, FIELD[0] + 24, 338, 3, .07); path(k, AXIS, BRZ - 33, AXIS, 238, 4, .06); }, 0, 0, 0, 0);
+  B.kit(k => { for (let i = 0; i < DRIVE.length - 1; i++) path(k, ...DRIVE[i], ...DRIVE[i + 1], 5, .07 + i * .004, '#cbb98f'); }, 0, 0, 0, 0); // the farm track
   for (const [x, z, ry] of BARNS) B.kit(k => { barn(k); k.box(26, .06, 24, 0, 0, 6, '#cbb98f'); }, x, z, ry, land(x, z) + .04);
   { const r = N.roads.lane; for (let u = 60, i = 0; u < r.len - 40; u += 15, i++) { const [x, z, t] = r.at(u, r.w / 2 + 6.6); if (Math.hypot(x - BOAT, z - 252) < 34 || Math.abs(x - AXIS) < 6 || off(x, z) < 18.5 || N.clear(x, z) < 4.6) continue; if (i % 3) tree1(x, z, 1.25, i % 6 === 1); else B.kit(q => bench(q, 0, 0, 0, .05), x, z, t, 0); } }
 

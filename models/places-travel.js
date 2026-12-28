@@ -259,4 +259,5 @@ function aqua(k, F, name) {
   if (!F.shut) for (let i = 0; i < 34; i++) { const x = -36 + r() * 56, z = 6 + r() * 14; if (point(x, z) > 1.6 && Math.hypot(x + 30, z - 5) > 7.6 && !(x > 11 && z < 12)) person(k, x, Y, z, r() * 6, COATS[i % 7], 1); }
 }
 
-export const TRAVEL = { aqua: { draw: aqua, high: 30 }, crate: { draw: crate, high: 52 }, train: { draw: train, high: 62 }, river: { draw: river, high: 54 } };
+export const AQUA = { draw: aqua, high: 30 }; // by itself, so its city does not have to carry the others
+export const TRAVEL = { aqua: AQUA, crate: { draw: crate, high: 52 }, train: { draw: train, high: 62 }, river: { draw: river, high: 54 } };

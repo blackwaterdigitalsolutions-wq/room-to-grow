@@ -4,7 +4,7 @@
 // Two parts were laid out by a surveyor and are plain grids: the blocks behind the bank, and the new town across the river.
 // Places are written as [u, v] from the Circus: u is x and v is z. See roads.js.
 import { T, Kit, make, tree, fir, mix, ease, clamp, neon, pools, random, spread, network, drawRoads, strip, ground, fronts, curve, inside, U, V, lay, lay2, round, grow, wall, flat, matte, rail, bridge, winding, TOWN } from '../tools.js';
-import { TRAVEL } from '../places-travel.js';
+import { AQUA } from '../places-travel.js';
 import { raise } from '../place-parts.js';
 
 const Q = Math.PI / 2, E = 0; // E: the way things face when they look straight down the map
@@ -75,7 +75,7 @@ export const city = {
   order: [0, 1, 2], styles: [['starter', 'modern', 'city'], ['city', 'modern', 'old', 'starter'], ['resort', 'old', 'resort', 'modern']], plan,
   open: [...U(0, 20), 250], lim: { x: [-540, 640], z: [-330, 342] },
   spots: () => ({ bank: tag(at.bank, 27), club: tag(at.club, 22), hall: tag(at.hall, 44), exchange: tag(at.exchange, 53), auction: tag(at.auction, 24), deals: tag(at.deals, 17), home: tag(at.home, 19), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? [27, 16, 27][i] : 6)])) }),
-  dest: { k: 'aqua', at: [...U(250, 239.5), 0], down: 2.4, size: 1.18, lit: [[-24, 14, 13, '#ffd9a0'], [2, 20, 17, '#7fd6e8'], [26, 14, 12, '#ffd9a0']], draw: (v, F) => raise(TRAVEL.aqua, 'aqua', v, F) }, // the destination of this city, drawn on the city's own ground
+  dest: { k: 'aqua', at: [...U(250, 239.5), 0], down: 2.4, size: 1.18, lit: [[-24, 14, 13, '#ffd9a0'], [2, 20, 17, '#7fd6e8'], [26, 14, 12, '#ffd9a0']], draw: (v, F) => raise(AQUA, 'aqua', v, F) }, // the destination of this city, drawn on the city's own ground
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
