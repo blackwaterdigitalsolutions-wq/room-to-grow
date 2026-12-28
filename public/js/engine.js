@@ -52,8 +52,8 @@ const ROLE = {
   fin: { n: 'Finance', d: k => `Loan rate ${(k * .12).toFixed(2)} points lower` },
   mkt: { n: 'Marketing', d: k => `Demand ${k * 2}% higher at every hotel` },
   dev: { n: 'Development', d: k => `Building work ${k * 3}% cheaper` } };
-// riv: how often rivals act, slump: how much travel is left in a recession
-const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72 } };
+// riv: how often rivals act, slump: how much travel is left in a recession, first: how much more is left in the first one
+const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .12 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
 const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar'];
 const FIRST = ['Nora', 'Desmond', 'Priya', 'Luca', 'Ines', 'Tobias', 'Amara', 'Wen', 'Odette', 'Ruben', 'Salma', 'Gideon', 'Mei', 'Callum', 'Yara', 'Felix'];
 const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'Romero', 'Haddad', 'Novak', 'Barrow', 'Ishii', 'Castellan', 'Pryce', 'Moreau'];
@@ -231,7 +231,10 @@ const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.
 const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash at Vale Savings. Other banks have their own, see banks.js. Every bank asks for less on the first one, and in Story on the first one out of town
 const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : bankOf(s).down;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
+// a company with two hotels or more pays extra on debt past 55% of what they are worth. It fades out while its hotels go from $15M to $30M, and each bank adds as much as it is steep. Never in the first year, because the mess starts with three hotels and more debt than they are worth (#348)
+const HEAVY = { from: .55, room: .3, x: 1.5, small: 15e6, big: 3e7, after: 52 };
+const heavyRate = s => s.week <= HEAVY.after || mine(s).length < 2 ? 0 : clamp(ltv(s) - HEAVY.from, 0, HEAVY.room) * bankOf(s).steep * HEAVY.x * clamp((HEAVY.big - port(s)) / (HEAVY.big - HEAVY.small), 0, 1);
+const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
 const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv, n / (bankOf(s).cover * (rateOf(s) + .026))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
@@ -573,7 +576,7 @@ function step(s) {
 }
 function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0, funds = 'usual') {
   priceNow = 1;
-  const L = LEVEL[level], s = { v: 2, unlock: 0, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: 58, v: 1 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
+  const L = LEVEL[level], s = { v: 2, unlock: 0, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: calmStart(seed), v: 1, n: 0 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
   for (const o of RIV) s.co[o].overdrawn = 0;
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);
