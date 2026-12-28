@@ -848,7 +848,8 @@
   const street = pops => {
     if (!intro && streetCity !== city && !hurt && missed !== city) {
       streetCity = city; $('city-build').hidden = true; clearTimeout(late); late = 0;
-      if (!citiesSeen.has(city)) {
+      // Initial renderer creation is already asynchronous. Yield only for another city's synchronous build.
+      if (st3 && !citiesSeen.has(city)) {
         streetWait = true; leave3(); plainCity(); showBar();
         // Let the loading label paint before the first city model builds.
         requestAnimationFrame(() => requestAnimationFrame(() => { streetWait = false; if (S && !intro) street(); }));
