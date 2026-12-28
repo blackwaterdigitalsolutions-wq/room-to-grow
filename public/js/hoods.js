@@ -90,3 +90,26 @@ function hoodView(s, d) {
     pricePct,
   };
 }
+function valueWhy(s, h) {
+  const parts = [], hp = hoodPrice(s, h.d), e = s.econ ? s.econ.k : 0;
+  if (pricesMove(s)) { const y = inflation(s); parts.push(y > .001 ? `prices up ${pctSay(y)} a year` : y < -.001 ? `prices down ${pctSay(y)} a year` : 'prices flat'); }
+  if (hp > 1.005) parts.push(`${D[h.d].name} growing (+${Math.round((hp - 1) * 100)}%)`);
+  else if (hp < .995) parts.push(`${D[h.d].name} fading (-${Math.round((1 - hp) * 100)}%)`);
+  if (h.cond < 55) parts.push('run-down condition drags value');
+  else if (h.cond >= 80) parts.push('strong condition supports value');
+  if (e === 3) parts.push('recession cuts value sharply');
+  else if (e === 1) parts.push('boom lifts value');
+  return parts.length ? `Value drivers: ${parts.join(', ')}.` : 'Value is steady on a quiet street.';
+}
+function plotValWhy(s, b) {
+  const parts = [], hp = hoodPrice(s, b.d), e = s.econ ? s.econ.k : 0, p = b.pl ? priceNow / b.pl - 1 : 0;
+  if (Math.abs(p) >= .005) parts.push(p > 0 ? `prices up ${pctSay(p)} since listed` : `prices down ${pctSay(p)} since listed`);
+  if (hp > 1.005) parts.push(`${D[b.d].name} growing (+${Math.round((hp - 1) * 100)}%)`);
+  else if (hp < .995) parts.push(`${D[b.d].name} fading (-${Math.round((1 - hp) * 100)}%)`);
+  if (b.c < SHABBY) parts.push('falling apart drags value sharply');
+  else if (b.c < 60) parts.push('worn condition drags value');
+  else if (b.c >= 85) parts.push('good condition supports value');
+  if (e === 3) parts.push('recession cuts value sharply');
+  else if (e === 1) parts.push('boom lifts value');
+  return parts.length ? `Value drivers: ${parts.join(', ')}.` : 'Value is steady on a quiet street.';
+}
