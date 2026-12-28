@@ -47,3 +47,14 @@ test('executives in an older save get sensible bars, the same on every load, and
   const a = G.migrate(copy(old)), b = G.migrate(copy(old)); assert.deepEqual(a.hq, b.hq); for (const y of G.execs(a)) { assert.ok(y.lead >= 2 && y.lead <= 9, y.lead); assert.ok(y.loy >= 20 && y.loy <= 90, y.loy); } assert.equal(a.hq.exec.coo.on.rates, 0); assert.deepEqual(a.hq.exec.coo.opt, x.opt); assert.equal(a.hq.exec.coo.pay, x.pay); assert.ok(Math.abs(G.leadLift(a)) < 5);
   const bad = copy(s); bad.hq.exec.coo.lead = 'x'; bad.hq.exec.coo.loy = 1e9; bad.hq.die = { seed: null }; const m = G.migrate(bad); assert.ok(m.hq.exec.coo.lead >= 1 && m.hq.exec.coo.loy <= 100); assert.ok(Number.isInteger(m.hq.die.seed));
 });
+test('poach event skips executives already paid far above market so pay cannot compound forever (#572)', () => {
+  const s = firm(); const coo = seat(s, 'coo');
+  const poach = G.CALL.find(e => e.t === 'Someone wants your best executive');
+  assert.ok(poach, 'poach call must exist');
+  coo.pay = Math.round(G.execPay(coo.k) * 1.65);
+  assert.equal(poach.w(s), 0);
+  const cfo = seat(s, 'cfo');
+  cfo.pay = Math.round(G.execPay(cfo.k));
+  assert.ok(poach.w(s) > 0);
+  assert.equal(poach.x(s).r, 'cfo');
+});

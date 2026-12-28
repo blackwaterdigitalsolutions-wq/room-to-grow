@@ -5,23 +5,25 @@ const privateQuarter = s => Math.floor((s.week - 1) / 13);
 const payoutRoom = s => s.hold || broken(s) || !(coverage(s) > 1.2 || s.co.you.debt < 1) ? 0 : divRound(s.co.you.cash * .8);
 function dividendStart(s) {
   const d = s.divPolicy || {}, amount = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
-  s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };
+  s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, specQ: Number.isInteger(d.specQ) && d.specQ <= privateQuarter(s) ? d.specQ : -1, specPaid: Number.isFinite(d.specPaid) && d.specPaid >= 0 ? d.specPaid : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };
   for (const k of ['regular', 'special', 'salary']) if (Number.isInteger(d.wait?.[k]) && d.wait[k] <= s.week + 13) s.divPolicy.wait[k] = d.wait[k];
 }
+const specThisQ = s => { const d = s.divPolicy; return d.specQ === privateQuarter(s) ? d.specPaid : 0; };
 const privateLeft = s => { const d = s.divPolicy; return d.q === privateQuarter(s) ? Math.max(0, d.limit - d.taken) : divRound(s.co.you.cash * .25); };
 const divMax = s => Math.min(payoutRoom(s), s.pub.on ? Infinity : privateLeft(s));
 const dividendProfit = s => s.divPolicy.last >= 0 ? s.divPolicy.profit : operatingNet(s) * 13;
 const dividendAdvice = s => divRound(Math.min(payoutRoom(s), s.co.you.cash * .1, Math.max(0, dividendProfit(s)) * .4));
 const cashVoteWait = (s, k) => Math.max(0, (s.divPolicy.wait[k] || 0) - s.week);
 function cashLean(s, seat, k, x, side = 1) {
-  const profit = dividendProfit(s), cash = Math.max(1, s.co.you.cash), debt = ltv(s);
+  const prior = k === 'special' ? specThisQ(s) : 0, total = x + prior;
+  const profit = dividendProfit(s), cash = Math.max(1, s.co.you.cash + prior), debt = ltv(s);
   if (k === 'salary') {
     const change = (PAYS[x] - PAYS[s.me.pay]) * 13;
     return LEAN.pay[seat.v] + side * (seat.t - 50) / 20 + (change <= 0 ? 3 : change <= Math.max(0, profit) * .1 ? 1 : -1.5) - (debt > .5 ? 1 : 0) > 0;
   }
   const cut = k === 'regular' && x < s.divPolicy.regular;
-  const impact = x <= Math.max(0, profit) * .5 ? 1 : x > Math.max(0, profit) ? -2 : 0;
-  return LEAN.out[seat.v] + side * (seat.t - 50) / 20 + (cut ? (seat.v === 'cash' ? -2 : 3) : impact + (x <= cash * .1 ? 1 : -2) - (debt > .5 ? 2 : 0)) > 0;
+  const impact = total <= Math.max(0, profit) * .5 ? 1 : total > Math.max(0, profit) ? -2 : 0;
+  return LEAN.out[seat.v] + side * (seat.t - 50) / 20 + (cut ? (seat.v === 'cash' ? -2 : 3) : impact + (total <= cash * .1 ? 1 : -2) - (debt > .5 ? 2 : 0)) > 0;
 }
 function cashBallot(s, k, x, label) {
   if (!s.pub.on || s.board.seats.length !== 4 || cashVoteWait(s, k)) return false;
@@ -44,7 +46,12 @@ function dividend(s, x) {
   if (!payDividend(s, x)) return false; d.taken += x; return true;
 }
 function specialDividend(s, x) {
-  return Number.isFinite(x) && x > 0 && x <= payoutRoom(s) && cashBallot(s, 'special', x, `Special dividend of ${usd(x)}`) && payDividend(s, x);
+  if (!(Number.isFinite(x) && x > 0 && x <= payoutRoom(s))) return false;
+  if (!cashBallot(s, 'special', x, `Special dividend of ${usd(x)}`) || !payDividend(s, x)) return false;
+  const d = s.divPolicy, q = privateQuarter(s);
+  if (d.specQ !== q) { d.specQ = q; d.specPaid = 0; }
+  d.specPaid += x;
+  return true;
 }
 const payOut = (s, x) => dividend(s, x);
 function setDividend(s, x) {
