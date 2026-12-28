@@ -342,7 +342,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #goal{width:min(100%,320px)}
   #soon{display:none}
   #where .pick{font-size:13px;padding:4px 8px}
-  #body{padding-inline:12px}
+  /* Keep the existing 20px gutters: full-bleed heroes and floor plans use -20px margins. */
   #app[data-world=fix] #body .board{--in:9px;margin:0 3px 22px;padding-bottom:10px}
   #app[data-world=fix] #body .board .item{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 0}
   #app[data-world=fix] #body .board .item::before{display:none}

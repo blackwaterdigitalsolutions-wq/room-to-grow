@@ -39,8 +39,8 @@ for(const [width,height,colorScheme] of sizes){
   // The report also persists in a page header; the goal offers real shortfall guidance.
   await p.click('#goal');assert.match(await p.locator('#body').innerText(),/company cash at today's opening terms/);assert.ok(await p.locator('#report-page').isVisible());
   await p.click('#subs [data-v=lots]');await p.locator('#body [data-a=lot]').first().click();assert.match(await p.locator('#head').innerText(),/lot/i);
-  await p.click('#x');assert.equal(await p.locator('#head').innerText(),'Lots');await p.click('#x');
-  await p.click('#goto');await p.locator('#body [data-a=sel][data-v='+JSON.stringify(G.mine(s)[0].id)+']').first().click(); // the owned hotel on Go to
+  await p.click('#x');assert.equal(await p.locator('#head').innerText(),'Property office');assert.equal(await p.locator('#subs [data-v=lots]').getAttribute('aria-current'),'page');assert.ok(await p.locator('#body [data-a=lot]').first().isVisible());await p.click('#x');
+  await p.click('#goto');await p.locator('#body [data-a=sel][data-v='+JSON.stringify(String(G.mine(s)[0].id))+']').first().click(); // the owned hotel on Go to
   if(!await p.locator('#rate').count())await p.click('#subs [data-v=run]');
   const r=p.locator('#rate'), target=await r.evaluate(e=>e.value===e.max?e.min:e.max);
   await r.fill(target);
