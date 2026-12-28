@@ -901,7 +901,7 @@
       const full = (tipOn === tab && tipFits ? `<div class="first-time"><p>${TIP[tab]}</p>${btn('Got it', 'tipoff')}</div>` : '') + (first ? `<div class="hero">${picOf(pl)}</div>` : '') + b + (tipOn !== tab && tipFits ? `<button class="whyb" data-a="why">What is this for?</button>` : '');
       if (!same && last) spots[last] = y; el.classList.remove('in');
       el.innerHTML = full; if (tab !== 'news') boards(el); if (el.querySelector('button, a, input, select, textarea, [tabindex]')) el.removeAttribute('tabindex'); else el.tabIndex = 0; // a page with nothing to press must still scroll from the keyboard
-      if (!same) { void el.offsetWidth; el.classList.add('in'); } split(); el.scrollTop = same ? y : goBack ? spots[k] || 0 : 0; goBack = false; last = k; TAB.cars.ready();
+      if (!same) { void el.offsetWidth; el.classList.add('in'); } split(); el.scrollTop = same ? y : goBack ? spots[k] || 0 : 0; goBack = false; last = k; TAB.cars.ready(); TAB.perks.ready();
       if (old.length) { const ms = [...el.querySelectorAll('.meter i')]; if (ms.length === old.length) { const to = ms.map(e => e.style.width); if (to.some((w, i) => w !== old[i])) { ms.forEach((e, i) => { e.style.width = old[i]; }); void el.offsetWidth; ms.forEach((e, i) => { e.style.width = to[i]; }); } } }
     }
     street(pops); looks(); still(); rooms(); charts(); if (at && lost()) refocus(at); const was = $('dlg').open; dialog(); if (was && !$('dlg').open && lost()) back ? refocus(back) : $(nextBtn()).focus({ preventScroll: true }); save();

@@ -781,32 +781,64 @@ Is chasing five stars worth it? In 20 games each (steady and full, year 3), agai
 hotel makes about $550 a week less with one star, $290 less with two, $390 more with four and $780 more
 with five, on a profit of about $11,500 a week. That pays for care and one good amenity, not for a rebuild.
 
-## Staff benefits (#196)
+## Staff benefits (#196, #452)
 
-Six benefits for everyone who works for the company (`perks.js`), each in three steps. They need the People
-team. Every step costs part of the payroll, of the profit, or some laundry. Every step lifts mood, keeps rivals
-from hiring people away, and adds a little reputation. With everything off a game plays out to the dollar as before.
+Thirteen benefits for everyone who works for the company (`perks.js`), each set as an amount of money. They need a
+People team or a chief people officer. Every one lifts mood, keeps rivals from hiring people away, and adds a little
+reputation. With everything off a game plays out to the dollar as before.
 
-60 games (steady and full, to week 110), then two years of the market alone, with the season but no luck,
-events or deals. Profit of the player's hotels after the cost, against no benefits, and how many managers and
-team leads left in all 60:
+What each does at its top amount. Dollars are week-one money and follow wages.
 
-| Benefits | Year 1 | Year 2 | People who left |
-|---|---|---|---|
-| None | | | 12 |
-| Step 1 of everything | +0.6% | +1.8% | 4 |
-| Step 2 of everything | -0.1% | +2.1% | 0 |
-| Step 3 of everything | -3.1% | 0.0% | 0 |
-| Health cover, step 1 | +0.3% | +0.6% | 9 |
-| Retirement match, step 1 | 0.0% | +0.5% | 10 |
-| Paid leave, step 1 | +0.1% | +0.3% | 10 |
-| Training days, step 1 | +0.3% | +0.6% | 9 |
-| Profit sharing, step 1 | +0.3% | +0.8% | 7 |
-| Free staff stays, step 1 | 0.0% | +0.4% | 7 |
+| Benefit | One step | Top | Who uses it | Mood | Fewer hired away | Reputation |
+|---|---|---|---|---|---|---|
+| Health cover | $5 a week | $50 | everyone | 6 | 22% | 1.8 |
+| Paid leave | $200 a year | $2,000 | everyone | 5 | 12% | 1.5 |
+| Free staff meals | on, $14 a week | | everyone | 3 | 5% | 0.7 |
+| Retirement match | 1% of pay | 8% | half | 2 | 30% | 0.6 |
+| Frontline bonuses | $100 a year | $1,500 | everyone | 5 | 10% | 1.1 |
+| Parental leave and childcare | $500 a year | $8,000 | 1 in 10 | 3 | 20% | 0.5 |
+| Training days | $4 a week | $40 | everyone | 2 | 8% | 1.2 |
+| Help with tuition | $500 a year | $8,000 | 6 in 100 | 2 | 12% | 0.35 |
+| Profit sharing | 0.5% of profit | 4% | everyone | 5 | 18% | 1.1 |
+| Stock options | on, 0.05% of the company a quarter | | everyone | 4 | 25% | 0.4 |
+| Free staff stays | $100 a year | $800 | everyone | 3 | 8% | 0.6 |
+| Team outings | $2 a week | $20 | everyone | 3 | 5% | 0.6 |
+| Support for volunteering | $10 a week | $100 | 8 in 100 | 2 | 5% | 0.45 |
 
-So benefits are a small, slow gain for a patient company, and the top step is a matter of taste. A company
-that never opens the screen gives up less than 2% of its profit. The bots do not use benefits, so the tables
-above still hold.
+Training also makes skills grow up to 70% faster. The first dollars do the most: a quarter of the top amount has 56%
+of the effect, half has 82% (`benFx`). A hotel has one person for every $640 of its weekly payroll, plus its manager
+and team leads.
+
+57 games (steady and full, to week 110), then two years of the market alone, with the season but no luck, events or
+deals. Profit of the player's hotels after the cost, against no benefits:
+
+| Every benefit at | Year 1 | Year 2 |
+|---|---|---|
+| A quarter of the top | +0.5% | +1.5% |
+| Half | -2.8% | -1.2% |
+| Three quarters | -7.8% | -6.0% |
+| The top | -12.4% | -10.7% |
+| What the people chief would choose, with no limit | +1.0% | +2.0% |
+
+One benefit alone at a quarter of its top moves the second year by -0.2% to +0.5%. So the sensible amount is low,
+"all the way up" loses money, and a company that never opens the screen gives up about 2% of its profit. That table
+leaves out what better people are worth: fewer managers hired away, and faster learning.
+
+The people chief (`benefits.js`) spends where a dollar brings in the most, changes one benefit at a time, and keeps a
+year of benefits inside half of what they may spend in a year. That amount counts against their limit, so the other
+half is left for hiring and training. They raise nothing while cash is under what you told them to leave, or after four
+weeks that lost money in all. A raise that adds more in a year than they may decide alone ($1M to start with) waits on
+your desk with their advice.
+
+No player in `npm run balance` hires a people chief or uses benefits, so those tables hold. The `chief`
+player was run again to check: 60 games on Standard and 60 on Tough end the same as before. As a trial, seven of its
+companies were given a people chief at week 240 and played three more years with and without this job. The middle
+result was 0.5% lower with it and the average 4.8% higher, with single games from -33% to +82%, so luck decides far
+more than the job does.
+
+With all eight executives and a yes to everything (`node test/tools/delegate.mjs all 3,11 10`), the company is worth
+$1,005M and $1,189M after ten years, against $970M and $943M just before benefits were set in amounts. Never looking at
+the desk gives $296M and $277M, against $301M and $292M. Two games each, so read the direction and not the size.
 
 ## Insurance and lawsuits (#205)
 
