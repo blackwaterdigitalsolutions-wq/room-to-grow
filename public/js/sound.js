@@ -13,7 +13,7 @@ const SND = (() => {
   const lastPlay = {};
 
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (ac) { if (ac.state !== 'running' && ac.state !== 'closed') { const p = ac.resume(); if (p && p.catch) p.catch(() => { }); } return ac; }
     const AC = typeof AudioContext !== 'undefined' ? AudioContext
       : typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null;
     if (!AC) return null;
@@ -130,8 +130,8 @@ const SND = (() => {
     if (musicOn) startMusic();
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('pointerdown', unlock);
-    document.addEventListener('keydown', unlock);
+    // an iPhone only counts the end of a touch, not its start, so the first tap needs these too
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, unlock, true);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopMusic();
       else if (unlocked && musicOn) startMusic();

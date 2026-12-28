@@ -24,7 +24,7 @@ const stepsOn = s => s.mode === 'story' && [0, 1, 2].every(i => s.done.includes(
 const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s.week >= GO[i].till)) : undefined; // the one on the goal card
 const mainDone = s => s.done.filter(i => !GO[i].step).length; // steps are extra, so "done" counts leave them out
 // the hotel in your cities that takes the least of your cash today, at its asking price or a fair guess at one
-const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, h.ask || 1.12, {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
+const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, openingAsk(s, h), {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
 const saveHint = s => { const f = nearPick(s); return f ? `${f.h.name} takes the least cash today, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}. The bank lends more as your own hotel gains value and profit, so that should come down.` : GO[STEPGOALS[2]].h; };
 // the critic comes when she comes, so the hint says what a visit today would find and where the most points are
 function starHint(s) {
@@ -48,7 +48,7 @@ const farOpen = s => s.mode === 'story' && partOf(s) === 1 && !s.done.includes(7
 const officeFee = (s, i) => farOpen(s) && s.cities.length === 1 ? 0 : CITY[i].fee;
 // the hotel out there that takes the least of your cash, office included, out of those that earn more than their loan costs
 function farPick(s) {
-  if (!farOpen(s)) return null; const y = .09, l = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && !locked(s, cityOf(h)) && cityOf(h) !== cityOf(mine(s)[0])).map(h => ({ h, cash: plan(s, h, h.ask || 1.12, {}, 1).cash + (s.cities.includes(cityOf(h)) ? 0 : officeFee(s, cityOf(h))) }));
+  if (!farOpen(s)) return null; const y = .09, l = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && !locked(s, cityOf(h)) && cityOf(h) !== cityOf(mine(s)[0])).map(h => ({ h, cash: plan(s, h, openingAsk(s, h), {}, 1).cash + (s.cities.includes(cityOf(h)) ? 0 : officeFee(s, cityOf(h))) }));
   const good = l.filter(x => noi(x.h) > value(x.h) * y); return (good.length ? good : l).sort((a, b) => a.cash - b.cash)[0] || null;
 }
 const modeName = s => s.mode === 'story' ? 'Story' : s.mode === 'tycoon' ? s.scen === 'town' || s.scen === 'starlite' ? 'Tycoon' : `Tycoon, ${SCEN[s.scen].n}` : (SCEN[s.scen] || SCEN.starlite).n;

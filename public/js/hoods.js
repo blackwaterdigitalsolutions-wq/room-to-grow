@@ -99,7 +99,10 @@ function valueWhy(s, h) {
   else if (h.cond >= 80) parts.push('strong condition supports value');
   if (e === 3) parts.push('recession cuts value sharply');
   else if (e === 1) parts.push('boom lifts value');
-  return parts.length ? `Value drivers: ${parts.join(', ')}.` : 'Value is steady on a quiet street.';
+  // the bank moves its figure a little each week toward this, so one good week can come with a lower value
+  const now = value(h), goal = h.o === 'you' && !h.work ? target(h, s) - trustBuilding(h) : now, way = goal < now * .97 ? 'down' : goal > now * 1.03 ? 'up' : '';
+  const says = parts.length ? `Value drivers: ${parts.join(', ')}.` : way ? '' : 'Value is steady on a quiet street.';
+  return says + (way ? `${says && ' '}Bank value is on its way ${way} toward about ${usd(goal)}. It follows the last 13 weeks of profit, the condition (${Math.round(h.cond)}) and the economy, a little each week.` : '');
 }
 function plotValWhy(s, b) {
   const parts = [], hp = hoodPrice(s, b.d), e = s.econ ? s.econ.k : 0, p = b.pl ? priceNow / b.pl - 1 : 0;
