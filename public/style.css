@@ -295,7 +295,9 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 #toast.on .report-link{background:#fff;color:#0f3d46}
 #report-map[hidden],#report-page[hidden]{display:none}
 #act #report-map{flex:1.15;font-size:15px;padding-inline:8px}
-#report-page{flex:none;padding-inline:10px;font-size:14px}
+#sheet header #report-page{flex:none;width:auto;min-width:44px;height:48px;padding:0 10px;font-size:14px;white-space:nowrap}
+#sheet header>div{min-width:0}
+#subhead{overflow-wrap:anywhere}
 #show #auto[aria-pressed=true]{background:var(--btn);color:#fff;outline:2px solid #ffd34d}
 #goal .second-progress{display:block;font-size:13px;font-weight:800;color:var(--ink);margin:4px 0 0}
 #body{min-height:0}
@@ -327,7 +329,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #news{padding:6px 10px;font-size:13px;border-radius:6px;min-height:44px}
   #news span span{-webkit-line-clamp:1}
   #sheet header{gap:5px}
-  #sheet header #report-page{min-height:44px;padding-inline:6px}
+  #sheet header #report-page{height:44px;min-height:44px;padding-inline:6px}
   #sheet header #next2{padding-inline:8px}
   #body{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
   #subs button{min-height:48px}
