@@ -106,41 +106,6 @@ function meWeek(s, salary = compSalary(s)) {
   while (m.cash < 0) { const ks = Object.keys(m.things).sort((a, b) => THING[a].c - THING[b].c); if (!ks.length) { m.cash = 0; short = true; break; } const k = ks.find(k => thingVal(s, k) >= -m.cash) || ks[0]; say(s, `You were short on personal cash and had to sell the ${thingName(k)}.`, 'bad'); sellThing(s, k); }
   estatePaid(s, short);
 }
-// ---------- the market ----------
-// b: how much it follows the economy, v: weekly swing, g: yearly growth, d: yearly dividend
-const STOCK = {
-  TOWN: { n: 'Main Street Fund', d0: 'A bit of everything', p: 50, b: 1, v: .016, g: .06, d: .02, sec: 'Fund' }, BOND: { n: 'City Bonds', d0: 'Slow, safe and dull', p: 100, b: -.25, v: .004, g: .005, d: .042, sec: 'Fund' },
-  WING: { n: 'Tern Airways', d0: 'Flies your guests in', p: 38, b: 2.4, v: .042, g: .09, d: .01, sec: 'Travel' }, SNAX: { n: 'Pebble Foods', d0: 'Vending machines and granola', p: 64, b: .3, v: .018, g: .045, d: .034, sec: 'Food' }, VOLT: { n: 'Everlight Power', d0: 'Keeps the signs on', p: 72, b: .1, v: .014, g: .03, d: .046, sec: 'Power' },
-  CHIP: { n: 'Quillon Systems', d0: 'Makes the chips in everything', p: 120, b: 1.7, v: .046, g: .11, d: 0, sec: 'Tech' }, BOTS: { n: 'Tidy Robotics', d0: 'Robots that fold towels, mostly', p: 21, b: 1.5, v: .075, g: .13, d: 0, sec: 'Tech' }, BLDR: { n: 'Barrow and Sons', d0: 'Builds half the city', p: 44, b: 2, v: .034, g: .08, d: .02, sec: 'Building' }, PILL: { n: 'Sable Health', d0: 'Medicine and patience', p: 88, b: .2, v: .028, g: .075, d: .014, sec: 'Health' }, BANK: { n: 'Vale National', d0: 'Yes, that Marguerite Vale', p: 57, b: 1.6, v: .03, g: .06, d: .03, sec: 'Bank' } };
-const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
-const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
-const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
-function newMarket(s) { s.mkt = { q: {}, hot: null, phase: s.econ ? s.econ.k : 0 }; for (const y in STOCK) s.mkt.q[y] = { p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] }; for (const y in RSYM) if (s.co[RSYM[y]].gone !== 'none') { const p = rivalPrice(s, y, 1); s.mkt.q[y] = { p, f: 1, h: [p] }; } }
-const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
-const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
-const heldPct = (s, o) => stakeOf(s, symOf(o)); // your own shares and the company's, counted once. See raid.js
-const live = (s, y) => !RSYM[y] || !s.co[RSYM[y]].gone;
-// the average price x dollars of shares would pay. A big order pushes it up, and it counts what you already hold, so slicing an order into small pieces saves nothing
-const costOf = (s, y, x) => { const q = x > 0 && order(s, y, x / (1 - FEE)); return q ? q.px : priceOf(s, y); };
-function trade(s, y, x) { // x is dollars, negative sells
-  const m = s.me, p = priceOf(s, y); if (!(p > 0) || !live(s, y) || !Number.isFinite(x) || !x) return false; const h = m.port[y];
-  if (x > 0) { x = Math.min(x, m.cash); if (x < 100) return false; const q = order(s, y, x); if (!q) return false; const pay = Math.min(m.cash, q.pay); m.cash -= pay; m.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + pay }; return true; }
-  if (!h) return false; const n = Math.min(h.n, -x / p); const left = h.n - n; m.cash += personalSale(s, n * p * (1 - FEE), h.cost * (left * p < 1 ? 1 : n / h.n)); if (left * p < 1) delete m.port[y]; else m.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
-}
-const MNEWS = { up: ['beat every forecast', 'landed a huge contract', 'is the talk of the market', 'raised its outlook'], down: ['missed its numbers', 'lost its biggest customer', 'is under investigation', 'recalled its newest product'] };
-function marketWeek(s) {
-  const k = s.mkt, phase = s.econ.k, changed = k.phase !== phase;
-  k.phase = phase; // the outlook is already priced in; only surprises drive the next return
-  if (k.hot && s.week > k.hot.to) k.hot = null;
-  if (!k.hot && rnd(s) < .09) { const ys = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund'), y = ys[rnd(s) * ys.length | 0], up = rnd(s) < .54; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][rnd(s) * 4 | 0]}.` }; const j = up ? 1.07 : .92; k.q[y].f *= j; k.q[y].p *= j; }
-  for (const y in STOCK) { const c = STOCK[y], q = k.q[y]; const shock = bell(s), news = bell(s); // unchanged number of random draws
-    const vol = c.v * (changed ? 1 + Math.abs(c.b) * .45 : 1);
-    q.p = Math.max(.5, +(q.p * Math.exp((c.g - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3)); q.f = q.p; q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
-  for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
-  for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); const net = personalSale(s, x, h.cost); s.me.cash += net; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(net)} after tax.`, x > 0 ? '' : 'bad'); }
-  for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, h.cost); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
-  if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { const net = personalIncome(s, 'dividends', d); s.me.cash += net; if (d > 500) say(s, `Your shares paid ${usd(net)} in dividends after tax.`, 'good'); } }
-}
 // ---------- startups ----------
 const VCN = [['Pillow', 'Key', 'Lobby', 'Porter', 'Snooze', 'Harbor', 'Tandem', 'Kite', 'Maple', 'Orbit'], ['ly', 'Works', 'Loop', 'Nest', 'Post', 'Grid', 'Kit', 'Lane']];
 const VCD = ['An app that finds lost luggage by smell.', 'Self-making beds. The demo bed is very confident.', 'Keys you cannot lose, because they follow you.', 'Room service by drone, windows permitting.', 'Turns old hotel soap into new hotel soap.', 'A translator for people who mumble.', 'Tiny saunas for tiny apartments.', 'Rents out empty lobbies at night.', 'Maps of every quiet place in a city.', 'Umbrellas that text you when it rains.'];
@@ -205,7 +170,7 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s, salary) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s, salary); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
+function lifeWeek(s, salary) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s, salary); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s); coverStart(s);
   acaStart(s);
@@ -219,8 +184,8 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
-  for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); giveStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); if (!s.mkt) newMarket(s); if (!Number.isInteger(s.mkt.phase) || s.mkt.phase < 0 || s.mkt.phase > 3) s.mkt.phase = s.econ ? s.econ.k : 0; return s;
+  for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); lotsStart(s); giveStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town

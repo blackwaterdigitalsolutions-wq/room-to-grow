@@ -17,9 +17,9 @@ const FOUNDER = { mer: .2, cro: .1, pik: .36, mar: .4 }, BACKERS = [['Ferrow Pen
 const RAID = { free: .05, slope: 1.4, fund: .2, boss: .4, half: .5, all: .995, merge: 1.08, runs: .04, resale: .95, stag: 26, wait: 5, luck: .11, most: 3, block: .15, talk: 13 };
 const canOwn = y => !!RSYM[y] || Object.hasOwn(LISTED, y), raidOf = (s, y) => s.raid && s.raid.t[y] || null, nameOf = y => RSYM[y] ? CO[RSYM[y]] : STOCK[y].n;
 const raidT = (s, y) => s.raid.t[y] || (s.raid.t[y] = { seen: 0, mood: '', sh: 1, def: {}, block: 0, next: 0, run: 0, quiet: 0, cool: 0, asked: 0 });
-const sharesOf = (s, y) => (RSYM[y] ? SHARES : LISTED[y].sh) * ((s.raid && s.raid.own[y] || raidOf(s, y) || {}).sh || 1), capOf = (s, y) => priceOf(s, y) * sharesOf(s, y);
-const heldBy = (s, y, who) => { const p = who === 'co' ? s.fund && s.fund.port[y] : s.me && s.me.port[y]; return p && canOwn(y) ? p.n / sharesOf(s, y) : 0; };
-const stakeOf = (s, y) => canOwn(y) ? Math.min(1, heldBy(s, y, 'me') + heldBy(s, y, 'co')) : 0, runs_ = (s, y) => !!(raidOf(s, y) && raidOf(s, y).run) || !!(s.raid && s.raid.own[y]);
+const sharesOf = (s, y) => (RSYM[y] ? SHARES : (LISTED[y] || STOCK[y]).sh) * ((s.raid && s.raid.own[y] || raidOf(s, y) || {}).sh || 1), capOf = (s, y) => priceOf(s, y) * sharesOf(s, y);
+const heldBy = (s, y, who) => { const p = who === 'co' ? s.fund && s.fund.port[y] : s.me && s.me.port[y]; return p && marketStock(y) ? p.n / sharesOf(s, y) : 0; };
+const stakeOf = (s, y) => marketStock(y) ? Math.min(1, heldBy(s, y, 'me') + heldBy(s, y, 'co')) : 0, runs_ = (s, y) => !!(raidOf(s, y) && raidOf(s, y).run) || !!(s.raid && s.raid.own[y]);
 const bossOwn = y => RSYM[y] ? FOUNDER[RSYM[y]] : LISTED[y].own, floatOf = (s, y) => 1 - bossOwn(y) - BACKED, bossOf = y => RSYM[y] ? { ...CEO[RSYM[y]], bg: { mer: '#2a55a5', cro: '#a8322a', pik: '#6d7b2f', mar: '#5a3b6e' }[RSYM[y]] } : { name: LISTED[y].boss, face: LISTED[y].face, bg: LISTED[y].bg };
 // the most you could hold today. The boss and a rescuer sell only once the company is yours to run
 const stakeCap = (s, y) => runs_(s, y) ? 1 : 1 - bossOwn(y) - (raidOf(s, y) ? raidOf(s, y).block : 0);
@@ -29,14 +29,17 @@ const climb = (s, y, x) => { const f = floatOf(s, y), k = RSYM[y] ? 0 : RAID.fre
 const blockCost = (s, y, a, b) => capOf(s, y) * (climb(s, y, b) - climb(s, y, a));
 // how many shares x dollars buys, and what is really paid
 function order(s, y, x) {
-  const p = priceOf(s, y), net = x * (1 - FEE); if (!(p > 0) || !(x > 0)) return null; if (!canOwn(y)) return { n: net / p, pay: x, px: p };
+  const p = priceOf(s, y), net = x * (1 - FEE); if (!(p > 0) || !(x > 0)) return null; if (!canOwn(y)) {
+    const n = portfolioStock(y) ? Math.min(net / p, Math.max(0, .25 - stakeOf(s, y)) * sharesOf(s, y)) : net / p;
+    return n > 1e-7 ? { n, pay: Math.min(x, n * p / (1 - FEE)), px: p } : null;
+  }
   const a = stakeOf(s, y), top = stakeCap(s, y), sh = sharesOf(s, y); if (top - a < 1e-7) return null; const all = blockCost(s, y, a, top); let n;
   if (net >= all) return { n: (top - a) * sh, pay: all / (1 - FEE), px: all / ((top - a) * sh) };
   if (!RSYM[y] && a + net / p / sh <= RAID.free) n = net / p; else { let lo = a, hi = top; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (blockCost(s, y, a, m) < net) lo = m; else hi = m; } n = (hi - a) * sh; } return n > 0 ? { n, pay: x, px: net / n } : null;
 }
 const coMay = (s, y) => !RSYM[y] || s.mode === 'tycoon' || s.pub.on || canList(s) || !!(s.house && s.house.on); // the company buys into rivals through the investment house
 // the board looks at everything the company has put into one name, so small slices do not slip past it
-const coAsk = (s, y, x) => buyOk(s, x + (canOwn(y) && s.fund.port[y] ? s.fund.port[y].cost : 0));
+const coAsk = (s, y, x) => buyOk(s, x + (marketStock(y) && s.fund.port[y] ? s.fund.port[y].cost : 0));
 // ---------- what your stake sets off ----------
 const hasD = (t, k) => !!t.def[k], defs = t => Object.keys(t.def).length;
 const EVRAID = { call: 'Their boss is calling', half: 'You own more than half', knight: 'Somebody wants your shares', foe: 'Somebody is buying your shares', vote: 'The vote on your company' };
@@ -102,21 +105,25 @@ function sellOwn(s, y) { if (!s.raid.own[y]) return false; const x = ownWorth(s,
 function perk(s, k) { const r = s.raid; let a = famX(s, k); if (!r) return a; for (const y in r.own) if (LISTED[y].k === k) a += LISTED[y].x; for (const y in r.t) if (r.t[y].run && LISTED[y] && LISTED[y].k === k) a += LISTED[y].x; return a; }
 // what is all yours pays you every week. What you run pays the same rate as dividends, and leaves you alone if it is a rival
 function raidPay(s) { let x = 0; for (const y in s.raid.own) x += ownEarn(s, y); if (!x) return; s.co.you.cash += x; book(s, 'firm', x); s.led.firm = (s.led.firm || 0) + x; s.led.net += x; s.qtr.net += x; }
-const divOf = (s, y) => STOCK[y] ? canOwn(y) && runs_(s, y) ? runDiv(y) : STOCK[y].d : RIVALD;
+const divOf = (s, y) => STOCK[y] ? stockDividend(s, y, canOwn(y) && runs_(s, y) ? runDiv(y) : STOCK[y].d) : RIVALD;
 // ---------- one trade, before and after you make it ----------
 const purse_ = (s, who) => who === 'co' ? { cash: s.co.you.cash, port: s.fund.port } : { cash: s.me.cash, port: s.me.port };
 // f runs from -1, sell it all, to 1, spend it all. Nothing here changes the game
 function tradeSum(s, who, y, f) {
-  const m = purse_(s, who), h = m.port[y], p = priceOf(s, y), a = stakeOf(s, y), sh = canOwn(y) ? sharesOf(s, y) : 0;
+  const m = purse_(s, who), h = m.port[y], p = priceOf(s, y), a = stakeOf(s, y), sh = marketStock(y) ? sharesOf(s, y) : 0;
   if (f < 0) { const n = h ? h.n * -f : 0, proceeds = n * p * (1 - FEE), basis = h ? h.cost * ((h.n - n) * p < 1 ? 1 : -f) : 0, q = who === 'me' ? personalSaleQuote(s, proceeds, basis) : { net: proceeds, tax: 0 }; return { buy: false, n, px: p, get: q.net, tax: q.tax, to: sh ? a - n / sh : 0, gain: proceeds - basis, why: h ? '' : 'none' }; }
   const x = Math.max(0, m.cash) * f, q = x >= 100 && order(s, y, x); return { buy: true, n: q ? q.n : 0, px: q ? q.px : p, pay: q ? q.pay : 0, to: q && sh ? a + q.n / sh : a, max: !!q && q.pay < x * .999, why: x < 100 ? 'cash' : !q ? 'max' : who === 'co' && !coMay(s, y) ? 'house' : who === 'co' && !coAsk(s, y, q.pay) ? 'board' : '' };
 }
 function tradeGo(s, who, y, f) { const m = purse_(s, who), h = m.port[y], go = who === 'co' ? fundTrade : trade; if (!f || !Number.isFinite(f) || Math.abs(f) > 1) return false; return f > 0 ? go(s, y, m.cash * f) : !!h && go(s, y, h.n * priceOf(s, y) * f - (f === -1 ? 1 : 0)); }
 // ---------- what the screen shows ----------
-const eps = (s, y) => { if (!RSYM[y]) return s.mkt.q[y].f / LISTED[y].pe; const o = RSYM[y], hs = mine(s, o); return (hs.reduce((a, h) => a + noi(h), 0) - s.co[o].debt * (s.base + .015) - 52 * groupRun(hs.length)) / sharesOf(s, y); }, peOf = (s, y) => { const e = canOwn(y) ? eps(s, y) : 0; return e > 0 ? priceOf(s, y) / e : 0; };
+const eps = (s, y) => { if (!RSYM[y]) return s.mkt.q[y].f / (LISTED[y] || STOCK[y]).pe; const o = RSYM[y], hs = mine(s, o); return (hs.reduce((a, h) => a + noi(h), 0) - s.co[o].debt * (s.base + .015) - 52 * groupRun(hs.length)) / sharesOf(s, y); }, peOf = (s, y) => { const e = marketStock(y) ? eps(s, y) : 0; return e > 0 ? priceOf(s, y) / e : 0; };
 const yearRange = (s, y) => { const h = s.mkt.q[y].h.slice(-52); return [Math.min(...h), Math.max(...h)]; };
 // who owns it, the largest first. You are one line for your own shares and one for the company's
 function holders(s, y) {
+  if (portfolioStock(y)) {
+    const me = heldBy(s, y, 'me'), co = heldBy(s, y, 'co'), rest = Math.max(0, .54 - me - co);
+    return [['me', 'You', me], ['co', 'Your company', co], ['boss', 'Founding shareholders', .2], ...BACKERS.map(([n, x]) => ['fund', n, x]), ['rest', 'Everybody else', rest]].filter(x => x[2] > .0005).sort((p, q) => (p[0] === 'rest') - (q[0] === 'rest') || q[2] - p[2]);
+  }
   const me = heldBy(s, y, 'me'), co = heldBy(s, y, 'co'), a = me + co, t = raidOf(s, y), blk = t ? t.block : 0, boss = Math.min(bossOwn(y), Math.max(0, 1 - a - blk)), left = Math.max(0, 1 - a - blk - boss), fund = Math.min(BACKED, left), rest = Math.max(0, left - fund);
   return [['me', 'You', me], ['co', 'Your company', co], ['boss', bossOf(y).name, boss], ['blk', 'A friend of theirs', blk], ...BACKERS.map(([n, x]) => ['fund', n, fund * x / BACKED]), ['rest', 'Everybody else', rest]].filter(x => x[2] > .0005).sort((p, q) => (p[0] === 'rest') - (q[0] === 'rest') || q[2] - p[2]);
 }
@@ -148,7 +155,7 @@ function foeVote(s) { const f = s.raid.foe; if (!f) return; if (forYou(s) > .5) 
 function loseCompany(s) {
   const f = s.raid.foe, o = f.o !== 'fund' && !s.co[f.o].gone ? f.o : null, hs = mine(s), keep = [...hs].filter(h => !h.work).sort((a, b) => value(a) - value(b))[0] || hs[0], paid = foePrice(s), cash = Math.max(3e5, paid - value(keep)), n = foeName(f); let took = 0;
   for (const h of hs) if (h !== keep) { took += value(h); h.o = o || 'ind'; release(h); h.mgr = true; h.want = 1.15; h.cool = 26; if (!o) meet(s, h); } if (o) s.co[o].debt += took * .55;
-  compLeave(s, compCashOut(s)); s.hotels.forEach(h => { h.flag = null; }); Object.assign(s.co.you, { cash, debt: 0 }); s.pub = { on: false, own: 1, sent: 1 }; s.tre = noKept(); s.brand = null; brandsStart(s); s.biz = {}; s.notes = []; s.cl = null; s.lock = null; s.sur = s.weak = s.hold = s.late = 0; s.fund = s.firms = null; fundStart(s); firmsStart(s); s.dest = { ...s.dest, p: {} }; s.marks = {}; s.raid.own = {}; s.raid.foe = null; s.raid.calm = s.week + FOE.calm; for (const y in s.raid.t) s.raid.t[y].run = 0; if (s.bond) { s.bond = null; bondStart(s); } s.team = { ops: null, fin: null, mkt: null, dev: null }; s.bids = []; s.me.pay = 0;
+  compLeave(s, compCashOut(s)); s.hotels.forEach(h => { h.flag = null; }); Object.assign(s.co.you, { cash, debt: 0 }); s.pub = { on: false, own: 1, sent: 1 }; s.tre = noKept(); s.brand = null; brandsStart(s); s.biz = {}; s.notes = []; s.cl = null; s.lock = null; s.sur = s.weak = s.hold = s.late = 0; [...s.fund.own, ...s.fund.list].forEach(b => backToTown(s, b)); s.fund = s.firms = null; fundStart(s); lotsStart(s); firmsStart(s); s.dest = { ...s.dest, p: {} }; s.marks = {}; s.raid.own = {}; s.raid.foe = null; s.raid.calm = s.week + FOE.calm; for (const y in s.raid.t) s.raid.t[y].run = 0; if (s.bond) { s.bond = null; bondStart(s); } s.team = { ops: null, fin: null, mkt: null, dev: null }; s.bids = []; s.me.pay = 0;
   Object.assign(s.hq, { lv: 0, w: 0, how: 'own', rent: 0, dep: 0, next: null, floors: [], dept: {} }); for (const k in s.hq.exec) s.hq.exec[k] = null; s.board.seats = []; shutAca(s); if (s.ben) s.ben.amt = {}; if (s.cov) { s.cov.on = {}; s.cov.from = {}; } delete s.bk; moneyStart(s); s.qtr = { net: 0, rev: 0, nw: stake(s), riv: RIV.map(o => worth(s, o)) }; setPx(s); say(s, `${n} won the vote and took the company. You got ${usd(paid)} for your part: ${keep.name}, and ${usd(cash)} in cash. Time to build another one.`, 'bad');
 }
 // ---------- the calls ----------

@@ -26,16 +26,24 @@ For another city, keep the two street directions, the tight blocks and the camer
 1. Write the streets and lots in its file. `node test/tools/plan-city.mjs NAME out.png` draws the plan flat and says what found no room. For Port Avalon two optional towers, on `second` and `quarry`, find none, and the build leaves them out.
 2. `node test/tools/look.mjs NAME --out=DIR` takes pictures. `--far=1` shows the whole plan, `--night=1` is night. Show the owner before going on.
 3. `node test/tools/gates.mjs NAME STREET:X STREET:X STREET:X` finds clear places for the three arches and any lamps that must move. Copy its answer into `gates` in the city's own file.
-4. Add the letters to `LANDS` (one line for each city), then `npm run street`. The tests find a redrawn city by themselves. The one in `test/models.test.mjs` checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
+4. Add the letters to `LANDS` (one line for each city), and its line to `RENTLOTS` (see Rental lots below), then `npm run street`. The tests find a redrawn city by themselves. The one in `test/models.test.mjs` checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
 5. `G.take` puts something down without asking whether there is room, so check anything placed that way. The big site first overlapped a hotel lot because of it.
 
 ## Speed
 
 Seen on a 390 wide phone with a grand hotel on every lot, compared with the old Port Avalon: 304,000 to 344,000 triangles (was 280,000 to 312,000) and 128 to 160 draws (was 169 to 200).
 
-## Not wired up yet
+## Rental lots (#468)
 
-The game does not know the rental lots, the big site or the aquarium, so they are scenery with no name tag. `plan.rentals`, `plan.big` and `spots()` (`rent0` to `rent7`, `big`, `aquarium`) already say where they are. Rentals are #468, the aquarium is #463.
+The game puts real buildings on `plan.rentals` and `plan.big`: what the company owns, what you own, what is for sale, and what somebody in town owns. The rules are in `public/js/rentlots.js`, the nine buildings in `models/rentals.js`.
+
+A redrawn city needs one line in `RENTLOTS` in `public/js/rentlots.js`, in the order of `plan.rentals`: which street each lot counts as (0, 1 or 2), the same for the big site, and what stands on the first few lots when the game starts. Keep the rental lots plus the big site at half the number of hotel lots, so rentals are a third of the whole. `test/rentlots.test.mjs` checks the line against the plan, and `test/ui/rentlots.mjs` taps every one.
+
+Keep drawing the pre-built rentals and the empty big site in the city file. They show in the plan pictures, and `clearLots` takes everything inside those lots out before the game draws its own. So nothing that must stay (a street lamp, a road, a tree you care about) may stand inside a rental lot (46 by 34) or the big site (100 by 84).
+
+A city without its line works as before: its rentals are in the list only, held to the same third. `node test/tools/look.mjs NAME --lets=all` puts one of every kind on its lots.
+
+The aquarium is #463.
 
 ## Millbrook, the second one (#464)
 

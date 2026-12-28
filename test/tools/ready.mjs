@@ -5,6 +5,7 @@ import { game as G } from '../load.mjs';
 export function ready(opts = {}) {
   const {
     seed = 3,
+    rivals = 2,
     level = 'normal',
     scen = 'starlite',
     week = 100,
@@ -20,7 +21,7 @@ export function ready(opts = {}) {
     doneAll = true,
     openCities = null,
   } = opts;
-  const s = G.newGame(seed, level, scen);
+  const s = G.newGame(seed, level, scen, rivals);
   s.week = week;
   s.over = null;
   s.ev = null;
