@@ -1698,3 +1698,52 @@ In the first eight matched runs on main, the largest rival at year 20
 was only $34M-$136M, median about $79M; with the new rules those eight
 ended at $400M-$878M, median about $606M. The original 24-seed year-3
 rival growth regression (peak under 2.8x through week 260) still passes.
+
+## The six-sector exchange (#461)
+
+The 48 approved listed companies include the four rival hotel groups;
+the existing TOWN and BOND funds remain separate. Rival listings still
+depend on the chosen opponents and whether they are in business. All
+eight existing takeover companies retain their symbols and benefits.
+The 36 new names are portfolio stocks, with a combined personal/company
+limit of 25% rather than new takeover benefits that were not specified.
+The investment chief's existing diversification and board spending limits
+also apply to these stocks.
+
+The market's additional dice are saved separately, and the original
+market's number of draws from the main dice is unchanged. On entry into
+a recession, the equity valuation target is 66-78% of normal. It falls
+toward that target over the first five weeks, then begins recovering
+while the hotel economy is still in recession. Weekly earnings and
+individual price moves remain uncertain, so the economy card is not
+a reliable trading signal (#440's existing regression still passes).
+BOND is excluded from the broad equity repricing. Cyclical dividend-paying
+companies reduce their dividend yield by 40% during recessions; the
+existing quarterly cash and tax paths are retained for both owners.
+
+Market-only simulation: `node test/tools/market-balance.mjs 60 20`.
+60 seeded Standard games, 20 years each, 44 non-rival equities, equal
+weights reset weekly, dividends reinvested, no trading fees or taxes.
+The rival hotel valuations were excluded because the simulation does
+not run the hotel businesses; the separate rules test covers the rival
+quote behavior and saved market dice.
+
+| Measure | Result |
+| --- | --- |
+| Median annual total return | 10.27% |
+| Range of annualized total returns | 6.54%-11.30% |
+| Median worst peak-to-trough drawdown | 31.56% |
+| Range of worst drawdowns | 28.90%-33.57% |
+| Median recession peak-to-trough drawdown | 26.26% |
+| Median weeks from trough to previous high, recovered 20%+ falls | 16 |
+
+This is a stylized game market, not a forecast of real investments.
+The return includes dividends; the drawdown and recovery are price-only.
+
+Paired hotel-balance smoke check: `npm run balance -- 8 normal,starlite`
+on main 09b2528 and this branch, 120 games per version. All 15 strategies
+matched exactly in win rate, median win week, bust rate and median
+worth. Steady: 88% win, week 164, 0% bust, $21.7M; full: 100% win,
+week 175, 0% bust, $15.1M; chief: 100% win, week 167, 0% bust,
+$21.1M; idle: 0% win, 13% bust, $1.0M. This small paired run is
+a regression check, not a new difficulty calibration.
