@@ -112,7 +112,7 @@ const LANDS = [
   // Vinehurst
   'MLSLSM MMSLMS LSSMM',
   // Santa Brisa
-  'LSMLS SMMLM MSLLM',
+  'LSMLSMLM SMMLMSMS MSLLMS',
   // Old Carrow
   'SLSMLM LMMMSSM LMLSS',
   // Silver Bay
