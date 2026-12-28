@@ -37,7 +37,7 @@ Seen on a 390 wide phone with a grand hotel on every lot, compared with the old 
 
 The game puts real buildings on `plan.rentals` and `plan.big`: what the company owns, what you own, what is for sale, and what somebody in town owns. The rules are in `public/js/rentlots.js`, the nine buildings in `models/rentals.js`.
 
-A redrawn city needs one line in `RENTLOTS` in `public/js/rentlots.js`, in the order of `plan.rentals`: which street each lot counts as (0, 1 or 2), the same for the big site, and what stands on the first few lots when the game starts. Keep the rental lots plus the big site at half the number of hotel lots, so rentals are a third of the whole. `test/rentlots.test.mjs` checks the line against the plan, and `test/ui/rentlots.mjs` taps every one.
+A redrawn city needs one line in `RENTLOTS` in `public/js/rentlots.js`, in the order of `plan.rentals`: which street each lot counts as (0, 1 or 2), the same for the big site, and what stands on the first few lots when the game starts. Keep the rental lots plus the big site at half the number of hotel lots, give or take one, so rentals are a third of the whole. The limit itself comes from the hotel lots. `test/rentlots.test.mjs` checks the line against the plan, and `test/ui/rentlots.mjs` taps every one.
 
 Keep drawing the pre-built rentals and the empty big site in the city file. They show in the plan pictures, and `clearLots` takes everything inside those lots out before the game draws its own. So nothing that must stay (a street lamp, a road, a tree you care about) may stand inside a rental lot (46 by 34) or the big site (100 by 84).
 
