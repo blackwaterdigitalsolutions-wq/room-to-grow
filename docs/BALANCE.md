@@ -1448,3 +1448,84 @@ these bot runs; the deterministic payroll test separately verifies a
 full $57,200 target bonus pool ($41,600 CEO, $15,600 executive), capped at
 $50,500 by actual pre-tax profit, allocated proportionally and rounded
 down, with the CEO's 30% withholding and company ledger reconciled.
+
+## Bigger rentals, and who should own them (#459, #466)
+
+**Nine kinds of building.** Five were there. Four are new: an apartment tower ($45M), an office tower ($130M), a shopping mall ($280M) and a stadium ($700M). The first five ask more rent than they did (8.5% to 10.5% of the value a year before), because a building can now burn, flood and wear out. Yearly rent when full, and yearly running costs, as a part of the value:
+
+| | Shops | Apartments | Warehouse | Offices | Arcade | Tower | Office tower | Mall | Stadium |
+|---|---|---|---|---|---|---|---|---|---|
+| Price | $400k | $900k | $1.6M | $4.5M | $14M | $45M | $130M | $280M | $700M |
+| Rent | 15.3% | 12.8% | 13.4% | 14.7% | 15.2% | 12.7% | 15.2% | 16.3% | 13.2% |
+| Costs | 2.6% | 2.2% | 1.8% | 2.5% | 2.8% | 2.1% | 2.6% | 3.1% | 2.2% |
+
+**What can go wrong.** Condition falls 2.5 points a year. A shabby building asks less, fills slower and sells for up to 30% less; below 40 nobody signs. A full repair costs 0.33% of the price a point. A fire comes once in 60 years, a storm once in 25, a burst pipe once in 14 and a tenant who sues once in 30, moved by the city's own risks. Insurance has the same four steps as the hotels (you pay 0.2%, 1%, 3% or all of a loss) and is priced at 1.25 times what it pays out.
+
+**What they pay.** `node test/tools/rentals.mjs`. One building bought at its value, insured at the middle step, repaired below 72, kept 10 or 20 years and sold, after tax and the 5% it costs to sell. A year on your own money, mean of 60 games:
+
+| | Company, 10 years | You, cash, 10 | You, 60% loan, 10 | Company, 20 years | You, cash, 20 | You, 60% loan, 20 |
+|---|---|---|---|---|---|---|
+| Shops | 8.5% | 6.4% | 8.6% | 8.1% | 6.1% | 7.6% |
+| Apartments | 7.6% | 5.8% | 7.5% | 7.7% | 6.0% | 7.3% |
+| Warehouse | 7.9% | 6.1% | 8.0% | 7.7% | 6.0% | 7.3% |
+| Offices | 8.2% | 6.3% | 8.5% | 7.9% | 6.1% | 7.7% |
+| Arcade | 8.2% | 6.3% | 8.4% | 7.9% | 6.0% | 7.4% |
+| Apartment tower | 7.7% | 5.8% | 7.5% | 7.7% | 6.0% | 7.3% |
+| Office tower | 8.1% | 6.0% | 7.9% | 7.9% | 6.0% | 7.4% |
+| Mall | 8.6% | 6.6% | 9.1% | 8.2% | 6.3% | 8.0% |
+| Stadium | 6.6% | 5.0% | 5.6% | 6.7% | 5.1% | 5.7% |
+
+One more ordinary hotel, bought for cash, run by a manager and refreshed when worn, earns about 20% a year over the same ten years (24 games). So a rental is a calm place for money that has nowhere better to go, not a way to skip the hotels. The stadium is the trophy: it pays the least.
+
+**A city fills up.** Every further building of one kind in one city takes 7% off the rent of all of them there, whoever owns them. What the next one adds a year, as a part of its price: an apartment tower 10.6%, then 8.8%, 7.2%, 5.8%, 4.5%, and the ninth 0.7%. Four of a kind in one city pay 5 to 6.5% a year instead of 7 to 8.5%.
+
+**Company or your own (#466).** The rent of a company building is taxed at 21% and stays in the company. Your own is taxed at 30%, after running costs and loan interest, and it is yours. The bank lends you up to 60% at its base rate for 30 years, for a 1% fee. After eight missed weeks it takes the building and lends you nothing for two years.
+
+Every quarter the best building the money can buy, everything earned put back in. Times your money, mean of 60 games, one in ten does worse than the number after it. Pocket is after everything is sold, and for the company also after paying it out to you:
+
+| $3M to start with | 10 years, paper | 10 years, pocket | 20 years, paper | 20 years, pocket |
+|---|---|---|---|---|
+| Company money, the company buys | 2.07 (1.91) | 1.76 (1.62) | 4.03 (3.20) | 3.42 (2.72) |
+| Company money, paid out to you first, cash | 1.58 (1.46) | 1.53 (1.42) | 2.79 (2.21) | 2.65 (2.15) |
+| Company money, paid out to you first, 60% loans | 1.76 (1.59) | 1.67 (1.51) | 3.28 (2.49) | 3.05 (2.37) |
+| Your own money, cash | 1.86 (1.75) | 1.80 (1.69) | 3.26 (2.64) | 3.11 (2.56) |
+| Your own money, 30% loans | 1.93 (1.81) | 1.85 (1.74) | 3.40 (2.64) | 3.22 (2.55) |
+| Your own money, 60% loans | 2.02 (1.82) | 1.92 (1.73) | 3.77 (2.89) | 3.52 (2.76) |
+
+| $50M to start with | 10 years, paper | 10 years, pocket | 20 years, paper | 20 years, pocket |
+|---|---|---|---|---|
+| Company money, the company buys | 1.50 (1.42) | 1.27 (1.20) | 2.56 (2.19) | 2.18 (1.86) |
+| Company money, paid out to you first, cash | 1.32 (1.27) | 1.28 (1.24) | 2.08 (1.74) | 1.99 (1.69) |
+| Company money, paid out to you first, 60% loans | 1.24 (1.19) | 1.20 (1.16) | 1.92 (1.44) | 1.81 (1.39) |
+| Your own money, cash | 1.51 (1.45) | 1.48 (1.43) | 2.33 (1.96) | 2.24 (1.91) |
+| Your own money, 30% loans | 1.47 (1.42) | 1.44 (1.40) | 2.20 (1.81) | 2.11 (1.76) |
+| Your own money, 60% loans | 1.48 (1.37) | 1.44 (1.33) | 2.66 (2.12) | 2.51 (2.04) |
+
+So it is a real choice. Money that is already in the company does best left there: taking it out costs 15% at the door, and the loan does not win that back. Money that is already yours does best with a loan, by 7% after 10 years and 13% after 20 with $3M, for a wider spread and about one building in 20 games lost to the bank. With $50M the loan costs a little over 10 years and wins over 20. Which one is ahead also depends on what you want: company money buys hotels, and your own is out of reach when the company fails.
+
+**The property chief.** It buys rentals only with cash that is lying idle (over 8% of the hotels), up to 10% of what the company is worth, or 25% when idle cash passes 30% of the hotels. Ten years of the handed-over company (`node test/tools/delegate.mjs all`), ten seeds: $945M on average, $925M on main. The seeds spread from $710M to $1.23B, so that is no difference.
+
+**Games that ignore it.** Damage, tenants and the giving have dice of their own. 96 old saves, half of the ones kept from the by-hand games, load and play 52 weeks to the same dollar as on main, apart from the one that owns a rental building.
+
+## Giving (#462)
+
+**The steps.** Nothing is locked: the price is the step. The first three were there and keep their price and what they do.
+
+| Gift | Price | Better liked in that city, points | Step |
+|---|---|---|---|
+| Scholarship | $300k | 1.0 | Early |
+| Library | $1.5M | 1.5 | Early |
+| Hospital wing | $6M | 2.5 | Early |
+| University chair | $2.5M | 0.5 | Middle |
+| Named park | $15M | 0.8 | Middle |
+| Museum wing | $40M | 0.7 | Middle |
+| Whole hospital | $120M | 1.6 | Late |
+| University campus | $300M | 1.4 | Late |
+
+Real prices were the guide for the big ones: hospital naming gifts of $50M to $100M, a museum wing at $125M, a university campus at $500M.
+
+**The foundation.** From $100M. It gives away 5% a year, as real ones do, and earns 6.2%, so it outlasts you. At $100M, $250M, $500M and $1B put in, it looks after 1, 2, 3 and 5 causes, and every hotel of yours is 0.4, 0.8, 1.4 and 2.2 points better liked.
+
+**It does not pay for itself.** Gifts give fame, hotels that are a little better liked, and a better place in the hall of fame, where a dollar you gave away counts double. They never lower tax. A company gift comes out of the company's cash and carries the company's name; your own gift carries yours.
+
+**The company's budget.** None, 1%, 2%, 5% or 10% of the last year's profit, once a year, picked and given by the marketing chief. It starts at none, so no old save gives anything away.

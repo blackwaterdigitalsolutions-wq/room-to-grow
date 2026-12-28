@@ -9,7 +9,7 @@ const CAUSE = {
   arts: { n: 'Museums', unit: 40, did: ['free museum visit', 'free museum visits'], d: 'Free days, and buses to bring the schools.' },
   green: { n: 'Parks', unit: 9000, did: ['acre kept wild', 'acres kept wild'], d: 'Rivers, woods and beaches nobody can build on.' },
   beds: { n: 'Beds', unit: 85, did: ['night in a warm bed', 'nights in a warm bed'], d: 'A room for the night, for people who have none.' } }, CAUSEKEYS = Object.keys(CAUSE);
-// step: how far along you have to be to think of it. as: how it reads after a name
+// step: early, middle or late, by size alone. Nothing is locked. as: how it reads after a name
 Object.assign(GIFTS.school, { cause: 'learn', step: 0 }); Object.assign(GIFTS.library, { cause: 'learn', step: 0 }); Object.assign(GIFTS.wing, { cause: 'health', step: 0 });
 Object.assign(GIFTS, {
   chair: { n: 'University chair', as: 'Chair of Hospitality', c: 25e5, f: 3, rep: .5, cause: 'learn', step: 1, d: 'One professor, paid for as long as there is a university.' },
