@@ -1979,3 +1979,30 @@ One more hotel still earns about twice that (see #459 above).
 **Games that ignore it.** 900 Standard games, 15 players by 60 seeds: the same week of winning, the same busts and the same worth to the dollar as on main. The town has dice of its own.
 
 **The property chief** may put one up twice a year, with cash that is lying idle (over 15% of the hotels), inside the same limits as when it buys. Ten years with everything handed over, seeds 1 to 10: $1.37B on average, $1.43B on main. One seed swings by up to $0.7B either way (four of the ten end higher), so that is no clear difference. The first version built every quarter, picked the smallest buildings first and held 12 to 15 of them, and was cut back.
+
+### Startup fundraising and IPOs (#467)
+
+Run `node test/tools/startup-balance.mjs 30000` to reproduce the cohort below.
+Each row represents an investor entering that round (conditional on the
+company reaching it). Five independently drawn 1-5 strengths alter failure
+odds; failure returns zero, acquisitions return cost, and IPO outcomes use
+the actual listing price. These are gross realized exit multiples before
+trading fees and tax, not annualized returns.
+
+| Round | Entrants | Fail % | Acquisition % | IPO % | Mean multiple | Max observed | Theoretical cap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seed | 30000 | 70.13 | 19.94 | 9.92 | 1.703 | 191.56 | 200 |
+| A | 21035 | 57.40 | 28.44 | 14.15 | 1.356 | 95.78 | 100 |
+| B | 14959 | 46.32 | 33.78 | 19.90 | 0.790 | 28.73 | 30 |
+| C | 10766 | 36.62 | 35.73 | 27.65 | 0.567 | 9.58 | 10 |
+| D | 7492 | 24.64 | 35.62 | 39.74 | 0.567 | 6.70 | 7 |
+| E | 5056 | 12.24 | 28.88 | 58.88 | 0.512 | 4.79 | 5 |
+
+Rounds are 39 weeks apart, with an eight-week offer window. Each round
+issues shares equal to 25% of the previous outstanding count. The syndicate
+fills the rest of the raise. A break-even acquisition uses a modeled
+cost preference for player investors. Late rounds have higher IPO chances
+but pay a substantially higher entry price and can lose money even at IPO;
+the player should not treat venture investing as a guaranteed path to wealth.
+The above caps are provisional balance choices. IPO gains are not taxed
+until the shares are sold; later public-market returns are not capped.

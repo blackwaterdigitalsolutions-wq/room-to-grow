@@ -82,7 +82,7 @@ const owns = (s, k) => !!(s.me && s.me.things[k]);
 const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Math.round(clubOwn(s, k) * clubWorth(s, k) * .94); const y = (s.week - s.me.things[k].w) / 52, home = t.cat === 'home'; // a home follows prices, and a bit more. Everything else goes by what it cost the day you got it
   return Math.round((t.c * (home ? 1 : (s.me.things[k].p || 1) / priceNow) * Math.max(.25, Math.pow(1 + t.g - (home ? PRICES.usual : 0), y)) + (s.me.things[k].add || 0)) * .94); };
 const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
-const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
+const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0) + startupValue(s, 'me');
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + securityValue(s, 'me') + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
 const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
@@ -108,10 +108,16 @@ function meWeek(s, salary = compSalary(s)) {
   estatePaid(s, short);
 }
 // ---------- startups ----------
-const VCN = [['Pillow', 'Key', 'Lobby', 'Porter', 'Snooze', 'Harbor', 'Tandem', 'Kite', 'Maple', 'Orbit'], ['ly', 'Works', 'Loop', 'Nest', 'Post', 'Grid', 'Kit', 'Lane']];
-const VCD = ['An app that finds lost luggage by smell.', 'Self-making beds. The demo bed is very confident.', 'Keys you cannot lose, because they follow you.', 'Room service by drone, windows permitting.', 'Turns old hotel soap into new hotel soap.', 'A translator for people who mumble.', 'Tiny saunas for tiny apartments.', 'Rents out empty lobbies at night.', 'Maps of every quiet place in a city.', 'Umbrellas that text you when it rains.'];
+// Existing contracts remain valid, but new pitches use the funding-round system.
 function vcWeek(s) {
-  const v = s.vc; v.offers = v.offers.filter(o => o.until > s.week); if (v.offers.length < 2 && rnd(s) < .14) { const q = rnd(s), size = clamp(Math.round(s.me.cash * (.08 + rnd(s) * .2) / 1e4) * 1e4, 25e3, 5e6); v.offers.push({ id: s.nid++, n: VCN[0][rnd(s) * 10 | 0] + VCN[1][rnd(s) * 8 | 0], d: VCD[rnd(s) * VCD.length | 0], ask: size, q, team: clamp(Math.round(1 + q * 3 + rnd(s) * 1.6), 1, 5), idea: clamp(Math.round(1 + q * 2 + rnd(s) * 2.4), 1, 5), until: s.week + 6 }); }
+  const v = s.vc; v.offers = v.offers.filter(o => o.until > s.week);
+  // Keep the original pitch-arrival dice and ID cadence for players who
+  // ignore investing. No new one-shot contracts are offered.
+  v.compat = (v.compat || []).filter(w => w > s.week);
+  if (v.offers.length + v.compat.length < 2 && rnd(s) < .14) {
+    for (let i = 0; i < 7; i++) rnd(s);
+    s.nid++; v.compat.push(s.week + 6);
+  }
   for (const x of v.held) if (s.week >= x.due) { const r = rnd(s), m = r < .66 - x.q * .24 ? 0 : r < .9 - x.q * .18 ? .3 + rnd(s) * 1.2 : r < .985 - x.q * .05 ? 2 + rnd(s) * 2 : 7 + rnd(s) * 6, out = Math.round(x.in * m); const net = personalSale(s, out, x.in); s.me.cash += net; x.done = 1; say(s, m === 0 ? `${x.n} shut down. Your ${usd(x.in)} is gone.` : `${x.n} was sold. Your ${usd(x.in)} came back as ${usd(net)} after tax.`, m > 1 ? 'good' : 'bad'); if (m > 7) s.me.glow += 10; }
   v.held = v.held.filter(x => !x.done);
 }
@@ -171,7 +177,7 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s, salary) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); auctionWeek(s); meWeek(s, salary); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
+function lifeWeek(s, salary) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); startupWeek(s); auctionWeek(s); meWeek(s, salary); hqWeek(s); lawWeek(s); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s); coverStart(s);
   acaStart(s);
@@ -185,8 +191,8 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
-  for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); lotsStart(s); giveStart(s); for (const y in s.me.port) if (!STOCK[y] && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [] }; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); return s;
+  for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); lotsStart(s); giveStart(s); for (const y in s.me.port) if (!stockOf(s,y) && !RSYM[y]) delete s.me.port[y];
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [], compat: [] }; s.vc.compat = Array.isArray(s.vc.compat) ? s.vc.compat.filter(w => Number.isSafeInteger(w) && w > s.week && w <= s.week + 6).slice(0,2) : []; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
@@ -308,5 +314,5 @@ EV.push({ t: 'The board meets', skip: 1, p: (h, s, x) => SEAT[s.board.seats[x.i]
   b: (h, s, x) => { const v = s.board.seats[x.i].v; return BRING[v].t(bringCost(s, v)); },
   c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) && s.board.seats[x.i].v !== 'cash' ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
 // ---------- which screens are open yet ----------
-Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, firms: s => OPEN.labs(s), stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 && s.me.cash > 15000 || s.vc.held.length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
-Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', firms: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call once you have $15,000 of your own money, after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13; lots arrive on their own schedule.', rich: LOCK.you });
+Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, firms: s => OPEN.labs(s), stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 || s.vc.held.length > 0 || startupList(s).length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });
+Object.assign(LOCK, { people: 'Refresh your hotel first.', labs: 'Opens when you own two hotels.', firms: 'Opens when you own two hotels.', stocks: 'Opens in week 14, or once you have paid yourself a little.', vc: 'Founders call after week 25.', shop: LOCK.you, auction: 'The auction house opens in week 13; lots arrive on their own schedule.', rich: LOCK.you });

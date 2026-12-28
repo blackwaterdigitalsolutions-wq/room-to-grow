@@ -242,7 +242,7 @@ function mendSave(s) {
   if (obj(s.me)) { need(s.me, 'glow', 0); need(s.me, 'fame', 0); if (!int(s.me.pay, PAYS.length)) s.me.pay = 0; }
   // the books, the market and the people looking for work start over when a part of them is broken
   const sums = b => obj(b) && ok(b.w) && obj(b.start) && [...LINES, ...MOVES, 'taken', 'far'].every(k => b[k] === undefined || ok(b[k])) && [b.start, b.end].every(x => x === undefined || obj(x) && Object.values(x).every(y => ok(y))); if (s.bk !== undefined && !(obj(s.bk) && sums(s.bk.cur) && Array.isArray(s.bk.q) && s.bk.q.every(sums))) delete s.bk;
-  if (s.mkt !== undefined && !(obj(s.mkt) && obj(s.mkt.q) && Object.entries(s.mkt.q).every(([y, q]) => (STOCK[y] || RSYM[y]) && obj(q) && ok(q.p) && ok(q.f) && Array.isArray(q.h) && q.h.length && q.h.every(x => ok(x))) && OLD_MARKET.every(y => s.mkt.q[y]))) delete s.mkt;
+  if (s.mkt !== undefined && !(obj(s.mkt) && obj(s.mkt.q) && Object.entries(s.mkt.q).every(([y, q]) => (stockOf(s,y) || RSYM[y]) && obj(q) && ok(q.p) && ok(q.f) && Array.isArray(q.h) && q.h.length && q.h.every(x => ok(x))) && OLD_MARKET.every(y => s.mkt.q[y]))) delete s.mkt;
   if (s.gms !== undefined && !(Array.isArray(s.gms) && s.gms.every(p => obj(p) && typeof p.name === 'string' && ok(p.k) && ok(p.pay)))) delete s.gms; if (s.care !== undefined && !int(s.care, CARE.length)) s.care = 0;
   if (obj(s.emp)) { fix(s.emp, 'n', 0); fix(s.emp, 'on', 0); fix(s.emp, 'next', 0); fix(s.emp, 'rate', 0); if (Array.isArray(s.emp.due)) s.emp.due = s.emp.due.filter(x => obj(x) && ok(x.w)); } if (obj(s.hq)) { fix(s.hq, 'w', 0); list(s.hq, 'pool', p => obj(p) && typeof p.name === 'string' && Object.hasOwn(EXEC, String(p.r)) && ok(p.k) && ok(p.pay)); if (Array.isArray(s.hq.floors)) s.hq.floors = s.hq.floors.map(f => obj(f) && typeof f.n === 'string' && ok(f.r) && ok(f.until) ? f : null); }
   if (s.vc !== undefined && !(obj(s.vc) && Array.isArray(s.vc.offers) && Array.isArray(s.vc.held))) delete s.vc; else if (s.vc) { s.vc.offers = s.vc.offers.filter(o => obj(o) && ok(o.id) && ok(o.ask, 0) && ok(o.q) && ok(o.until)); s.vc.held = s.vc.held.filter(o => obj(o) && ok(o.in) && ok(o.q) && ok(o.due)); }
@@ -253,7 +253,7 @@ function mendSave(s) {
     if (h.gm && !(obj(h.gm) && typeof h.gm.name === 'string' && ok(h.gm.k) && ok(h.gm.pay) && ok(h.gm.mood))) h.gm = null; if (h.past !== undefined && !(obj(h.past) && Array.isArray(h.past.r) && Array.isArray(h.past.p) && h.past.p.every(x => ok(x)) && h.past.r.every(x => x === null || ok(x)))) delete h.past;
   }
 }
-function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); mendSave(s); securitiesStart(s);
+function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); startupStart(s); mendSave(s); securitiesStart(s);
   if (!Number.isSafeInteger(s.birthdayCount) || s.birthdayCount < 0) s.birthdayCount = s.ev && s.ev.i === EVI('A regular has a birthday') ? 1 : 0;
   // Event indices are permanent; old saves begin with no outstanding draws.
   s.evDue = Object.fromEntries(Object.entries(s.evDue && typeof s.evDue === 'object' ? s.evDue : {}).filter(([i, n]) => String(+i) === i && DRAWN.includes(+i) && Number.isSafeInteger(n) && n !== 0 && Math.abs(n) <= s.week));
