@@ -60,9 +60,9 @@ const DECIDE = {
   door: { j: 'mark', n: (s, x, id) => { const h = hotelBy(s, id), p = doorOf(s, h); return `Buy the ${p.kind} next to ${h.name} for ${usd(p.ask)}`; }, size: (s, x, id) => doorOf(s, hotelBy(s, id)).ask, ok: (s, x, id) => { const h = hotelBy(s, id); return !!h && !!doorOf(s, h) && !doorWait(s, h) && buyOk(s, doorOf(s, h).ask); }, why: (s, x, id) => `${hotelBy(s, id).name} is full most nights and has no land left to grow on.`, did: (s, x, id) => `bought out a neighbor of ${hotelBy(s, id).name}`, go: (s, x, id) => !!buyDoor(s, hotelBy(s, id), 1).ok },
   // investments
   firm: { j: 'firms', n: (s, x, k) => `Buy ${OUTFIT[k].n} for ${usd(firmPrice(s, k))}`, size: (s, x, k) => firmPrice(s, k), ok: (s, x, k) => !firmOf(s, k) && buyOk(s, firmPrice(s, k)), why: (s, x, k) => `It earns about ${usd(firmEarn(s, k) * 52)} a year and saves or brings our hotels about ${usd(Math.max(0, firmHelps(s, k)) * 52)} on top.`, did: (s, x, k) => `bought ${OUTFIT[k].n}`, go: (s, x, k) => buyFirm(s, k) },
-  rival: { j: 'rivals', n: (s, x, o) => `Buy out ${CO[o]} for ${usd(takePlan(s, o, takeAt(s, o)).price)}`, size: (s, x, o) => { const p = takePlan(s, o, takeAt(s, o)); return p.total + p.debt; }, cash: (s, x, o) => takePlan(s, o, takeAt(s, o)).cash, ok: (s, x, o) => !s.co[o].gone && !s.co[o].cool && mine(s, o).length > 0 && buyOk(s, takePlan(s, o, takeAt(s, o)).price),
+  rival: { ceo: true, j: 'rivals', n: (s, x, o) => `Buy out ${CO[o]} for ${usd(takePlan(s, o, takeAt(s, o)).price)}`, size: (s, x, o) => { const p = takePlan(s, o, takeAt(s, o)); return p.total + p.debt; }, cash: (s, x, o) => takePlan(s, o, takeAt(s, o)).cash, ok: (s, x, o) => !s.co[o].gone && !s.co[o].cool && mine(s, o).length > 0 && buyOk(s, takePlan(s, o, takeAt(s, o)).price),
     why: (s, x, o) => { const p = takePlan(s, o, takeAt(s, o)), hs = mine(s, o); return `We get ${hs.length} hotel${hs.length === 1 ? '' : 's'} that earn${hs.length === 1 ? 's' : ''} about ${usd(hs.reduce((a, h) => a + noi(h), 0))} a year, and take on ${usd(p.debt)} of debt. It takes ${usd(p.cash)} of our cash.`; }, did: (s, x, o) => `bought out ${CO[o]}`, go: (s, x, o) => !!takeover(s, o, takeAt(s, o)).ok },
-  rest: { j: 'rivals', n: (s, x, y) => `Buy the rest of ${nameOf(y)} for ${usd(restCost(s, y))}`, size: (s, x, y) => restCost(s, y), cash: (s, x, y) => restCash(s, y), ok: (s, x, y) => ['', 'cash'].includes(mergeWhy(s, y)), why: (s, x, y) => `We run it already. With the last ${percent(1 - stakeOf(s, y))} of the shares it is all ours.`, did: (s, x, y) => `bought the rest of ${nameOf(y)}`, go: (s, x, y) => !!buyRest(s, y) },
+  rest: { ceo: true, j: 'rivals', n: (s, x, y) => `Buy the rest of ${nameOf(y)} for ${usd(restCost(s, y))}`, size: (s, x, y) => restCost(s, y), cash: (s, x, y) => restCash(s, y), ok: (s, x, y) => ['', 'cash'].includes(mergeWhy(s, y)), why: (s, x, y) => `We run it already. With the last ${percent(1 - stakeOf(s, y))} of the shares it is all ours.`, did: (s, x, y) => `bought the rest of ${nameOf(y)}`, go: (s, x, y) => !!buyRest(s, y) },
   debt: { j: 'debts', n: (s, x, o) => `Buy ${usd(debtLot(s, o))} of ${CO[o]}'s debt for ${usd(debtCost(s, o))}`, size: (s, x, o) => debtCost(s, o), ok: (s, x, o) => rivBondOk(s, o) && debtLot(s, o) >= 1e5 && buyOk(s, debtCost(s, o)), why: (s, x, o) => `It pays ${percent(RIVB.r / rivOf(s, o).px)} a year at this price, and their hotels stand behind it.`, did: (s, x, o) => `bought some of ${CO[o]}'s debt`, go: (s, x, o) => buyDebt(s, o, debtLot(s, o)) },
   swap: { j: 'debts', n: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return `Take ${h.name} for the debt ${CO[o]} cannot pay`; }, size: (s, x, o, id) => value(s.hotels.find(h => h.id === id)), cash: (s, x, o, id) => swapPlan(s, o, s.hotels.find(h => h.id === id)).cash, ok: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return !!h && ['', 'cash'].includes(swapWhy(s, o, h)); }, why: (s, x, o, id) => { const p = swapPlan(s, o, s.hotels.find(h => h.id === id)); return `It is worth ${usd(p.v)}, and we would add ${usd(p.cash)} in cash.`; }, did: (s, x, o, id) => `took ${s.hotels.find(h => h.id === id).name} from ${CO[o]} for its debt`, go: (s, x, o, id) => !!swapDebt(s, o, id) },
   // destinations
@@ -78,10 +78,10 @@ function file(s, x, k, a) { const q = s.hq; if (q.asks[x.r] || q.nope[k] > s.wee
 // they do it, or they bring it to you. A thing under the line that the year cannot pay for any more waits for the next one
 function bring(s, x, k, ...a) {
   if (!okOf(s, x, k, a)) return false; const size = sizeOf(s, x, k, a), c = cashOf(s, x, k, a); if (c > spare(s)) return false;
-  if (size > soloMax(s, x)) return file(s, x, k, a) && 'asked'; if (c > execLeft(s, x)) return false;
+  if (DECIDE[k].ceo || size > soloMax(s, x)) return file(s, x, k, a) && 'asked'; if (c > execLeft(s, x)) return false;
   const t = DECIDE[k].did(s, x, ...a); if (!DECIDE[k].go(s, x, ...a)) return false; if (c > 0) spend(s, x, c); note_(s, x, t, DECIDE[k].in ? 0 : size); if (s.hq.asks[x.r] && !okOf(s, x, s.hq.asks[x.r].k, s.hq.asks[x.r].a)) delete s.hq.asks[x.r]; return true;
 }
-const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) && sizeOf(s, x, q.k, q.a) > soloMax(s, x) ? { /* under the line it is theirs again, and they get to it by themselves */ r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in, wk: DECIDE[q.k].wk ? DECIDE[q.k].wk(s, x, ...q.a) : 0 } : null; };
+const askOf = (s, r) => { const x = s.hq.exec[r], q = x && s.hq.asks[r]; return q && okOf(s, x, q.k, q.a) && (DECIDE[q.k].ceo || sizeOf(s, x, q.k, q.a) > soloMax(s, x)) ? { /* under the line it is theirs again, and they get to it by themselves */ r, x, k: q.k, w: q.w, n: DECIDE[q.k].n(s, x, ...q.a), why: DECIDE[q.k].why(s, x, ...q.a), size: sizeOf(s, x, q.k, q.a), cash: cashOf(s, x, q.k, q.a), in: !!DECIDE[q.k].in, wk: DECIDE[q.k].wk ? DECIDE[q.k].wk(s, x, ...q.a) : 0 } : null; };
 const asksNow = s => s.hq ? Object.keys(EXEC).map(r => askOf(s, r)).filter(Boolean) : [];
 // what you say yes to yourself does not use up their year
 function sayYes(s, r) {
@@ -91,7 +91,7 @@ function sayYes(s, r) {
 function sayNo(s, r) { const q = s.hq.asks[r]; if (!q) return false; s.hq.nope[q.k] = s.week + NOKIND; s.hq.nope[moveKey(q.k, q.a)] = s.week + NOFOR; delete s.hq.asks[r]; return true; }
 function asksWeek(s) {
   const q = s.hq; for (const k in q.nope) if (q.nope[k] <= s.week) delete q.nope[k];
-  for (const r in q.asks) { const x = q.exec[r], a = q.asks[r]; if (!x || !x.on[jobOf(x, a.k)] || s.week - a.w >= ASKFOR || !okOf(s, x, a.k, a.a) || sizeOf(s, x, a.k, a.a) <= soloMax(s, x)) delete q.asks[r]; }
+  for (const r in q.asks) { const x = q.exec[r], a = q.asks[r]; if (!x || !x.on[jobOf(x, a.k)] || s.week - a.w >= ASKFOR || !okOf(s, x, a.k, a.a) || !DECIDE[a.k].ceo && sizeOf(s, x, a.k, a.a) <= soloMax(s, x)) delete q.asks[r]; }
 }
 // ---------- property ----------
 const siteBusy = s => mine(s).filter(h => h.work && h.work.k !== 'refresh').length >= Math.max(1, Math.ceil(mine(s).length / 4)); // never most of the company at once
@@ -159,7 +159,7 @@ DO.cio = {
     if (!calm_(s) || s.hq.asks.cio) return; const free = Object.keys(OUTFIT).filter(k => !firmOf(s, k) && firmPrice(s, k) <= c * .35), n = free[(q >> 1) % Math.max(1, free.length)]; if (n && firmBrings(s, n) * 52 > firmPrice(s, n) * .1) bring(s, x, 'firm', n);
   },
   rivals(s, x) {
-    if (s.week % 13 !== 11 || !calm_(s) || s.hq.asks.cio) return; const c = idle(s);
+    if (!calm_(s) || s.hq.asks.cio) return; const bid = s.rivalDeals && s.rivalDeals.pending; if (bid && rivalPending(s, bid.target) && file(s, x, 'rival', [bid.target])) return; if (s.week % 13 !== 11) return; const c = idle(s);
     for (const y in RSYM) if (runs_(s, y) && !mergeWhy(s, y) && restCash(s, y) < c * .6 && bring(s, x, 'rest', y)) return; if (!(s.house && s.house.on)) return;
     const o = foes(s).filter(o => !s.co[o].gone && !s.co[o].cool && mine(s, o).length).map(o => { const p = takePlan(s, o, takeAt(s, o)); return { o, p, y: mine(s, o).reduce((a, h) => a + noi(h), 0) / Math.max(1, p.total + p.debt) }; }).filter(q => q.p.cash < c * .6 && q.y > .07).sort((a, b) => b.y - a.y)[0]; if (o) bring(s, x, 'rival', o.o);
   } };
