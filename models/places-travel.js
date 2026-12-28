@@ -87,7 +87,9 @@ function valley(k, F, name) {
 // the yard where the cars are built
 function yard(k, F) {
   const { st, busy, pick } = F, r = random(41), Y = 3, steam = !pick[0], LINES = [9, 20, 31], onLine = z => LINES.some(l => Math.abs(z - l) < 2.6), started = st > 0 || busy;
-  slice(k, r, 1.9, () => Y, (x, z) => onLine(z) ? '#a39d94' : z < -2 && z > -37 && x > -44 && x < 44 ? '#c2b7a3' : r() < .3 ? '#8fb65c' : '#83ad55', [['#8a7a5c', 1], ['#8b6b4a', 2], ['#6a5140', 99]], -5);
+  // in a city it lies on the city's own ground, and one of its lines runs out to the main line
+  if (F.bare) { k.box(88, .12, 36, 0, Y - .06, -19.5, '#b3a998').box(100, .1, 32, 0, Y - .06, 20.5, '#9b9384'); k.at(68.5, Y, 37.8, -.352, q => { q.box(40, .1, 4.4, 0, -.05, 0, '#a39d94'); tie(q, 0, 0, 39.4); }); for (const z of LINES) for (const x of z > 30 ? [-49.4] : [-49.4, 49.4]) k.box(.5, 1.5, 3, x, Y, z, RED); }
+  else slice(k, r, 1.9, () => Y, (x, z) => onLine(z) ? '#a39d94' : z < -2 && z > -37 && x > -44 && x < 44 ? '#c2b7a3' : r() < .3 ? '#8fb65c' : '#83ad55', [['#8a7a5c', 1], ['#8b6b4a', 2], ['#6a5140', 99]], -5);
   for (const z of LINES) k.at(0, Y, z, 0, q => tie(q, 0, 0, 100)); const at = (x, l, f) => k.at(x, Y + .3, LINES[l], 0, f);
   // the works: brick, with a roof like the teeth of a saw
   k.at(-8, Y, -19, 0, q => { q.box(60, 9, 24, 0, 0, 0, BRICK).box(60.6, .7, 24.6, 0, 0, 0, STONE).box(60.6, .5, 24.6, 0, 9, 0, '#e6d3b5'); for (let i = 0; i < 6; i++) { const x = -25 + i * 10; q.slab([[-5, 0], [5, 0], [5, 4.6]], 24, x, 9.5, 0, SLATE); q.at(x + 5.02, 0, 0, Q, u => { for (let j = 0; j < 5; j++) u.pane(-9 + j * 4.5, 11.4, .05, 3.8, 2.8); });
@@ -100,15 +102,15 @@ function yard(k, F) {
     at(24, 1, q => engine(q, steam, { old: 1 })); for (const [x, l, look] of [[-6, 1, 'cabin'], [-17, 1, 'bags'], [-22, 2, 'dine']]) at(x, l, q => car(q, { look, old: 1 })); for (let i = 0; i < 60; i++) { const x = -44 + r() * 86, z = 5 + r() * 32; k.bush(x, z, .3 + r() * .45, Y); } return forSale(k, 14, Y, 38); }
   const row = cars(pick), line = row.map((look, i) => i < 4 ? [15 - i * LEN - (steam ? 2.8 : 0), 1, look] : [16 - (i - 4) * LEN, 2, look]);
   if (st < 1) { at(31, 1, q => engine(q, steam, { old: 1 })); k.at(30, Y, 24.4, 0, q => scaffold(q, 15, 5, 0, 0, -1.4)); for (const [x, l] of line.slice(0, 2)) at(x, l, q => { bogie(q, -2.9); bogie(q, 2.9); q.box(9.5, .4, 2.8, 0, 1.05, 0, '#c46a4a'); }); }
-  else { at(34, 1, q => engine(q, steam, { hot: 0 }));
+  else { at(34, 1, q => engine(q, steam, { hot: F.bare && st > 2 && !F.shut ? 1 : 0 }));
     line.forEach(([x, l, look], i) => { const dome = look === 'dome' && st < 3; if (st < 2 && !busy) return at(x, l, q => { bogie(q, -2.9); bogie(q, 2.9); q.box(9.5, .4, 2.8, 0, 1.05, 0, '#c46a4a'); }); at(x, l, q => car(q, st < 2 && i % 3 || dome ? { raw: 1 } : { look, c: paint(pick) })); });
     if (st < 2 && busy) { k.at(line[1][0], Y, 22.6, 0, q => scaffold(q, 18, 5, 0, 0, 0)); crane(k, 34, Y, 4, 20, 26, Math.PI); }
     if (st === 2 && busy) { if (pick[2]) { at(-28, 2, q => engine(q, steam, { old: 1 })); k.at(-29, Y, 33.6, 0, q => scaffold(q, 14, 5, 0, 0, 0)); } else k.at(line[1][0], Y, 22.6, 0, q => scaffold(q, 10, 6, 0, 0, 0)); }
     if (st > 2 && pick[2]) at(-28, 2, q => engine(q, steam, { hot: 0 })); }
-  site(k, -38, Y, 2.4); planks(k, -26, Y, 1.4); for (let i = 0; i < 8; i++) k.at(30 + (i % 4) * 1.9, Y + (i > 3 ? 1 : 0), 0, Q, q => { const g = new T.CylinderGeometry(.55, .55, .3, 10); g.rotateX(Q); q.add(g, 0, .55, 0, '#39454d'); });
+  if (!F.bare || st < 3) { site(k, -38, Y, 2.4); planks(k, -26, Y, 1.4); } for (let i = 0; i < 8; i++) k.at(30 + (i % 4) * 1.9, Y + (i > 3 ? 1 : 0), 0, Q, q => { const g = new T.CylinderGeometry(.55, .55, .3, 10); g.rotateX(Q); q.add(g, 0, .55, 0, '#39454d'); });
   for (let i = 0; i < 14; i++) person(k, -40 + r() * 80, Y, (i % 2 ? 14.5 : 25.6) + r() * 1.4, r() * 6, i % 2 ? '#ef7f3a' : GOLD);
 }
-const train = (k, F, name) => F.st > 2 && !F.shut ? valley(k, F, name) : yard(k, F);
+const train = (k, F, name) => F.st > 2 && !F.shut && !F.bare /* a city shows it at home, in its yard */ ? valley(k, F, name) : yard(k, F);
 
 // ---------- small parts these share ----------
 // a floor of any outline, seen from above. pts: [x, z]
@@ -264,5 +266,5 @@ function aqua(k, F, name) {
 }
 
 // each by itself, so its city does not have to carry the others
-export const AQUA = { draw: aqua, high: 30 }, CRATE = { draw: crate, high: 52 };
-export const TRAVEL = { aqua: AQUA, crate: CRATE, train: { draw: train, high: 62 }, river: { draw: river, high: 54 } };
+export const AQUA = { draw: aqua, high: 30 }, CRATE = { draw: crate, high: 52 }, TRAIN = { draw: train, high: 62 };
+export const TRAVEL = { aqua: AQUA, crate: CRATE, train: TRAIN, river: { draw: river, high: 54 } };
