@@ -289,3 +289,85 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 .market-quote-head{display:flex;align-items:center;gap:12px;margin:8px 0}
 .market-quote-head .sym{flex:none;min-width:52px;padding:9px 6px}
 .market-quote-head p{margin:0}
+
+/* Keep the report within reach, and keep messages out of the map controls. */
+.report-link,#act #report-map,#toast.on .report-link{background:light-dark(#e8f4f2,#1b5965);color:light-dark(#0f3d46,#fff);border:1.5px solid var(--on);font-weight:800}
+#toast.on .report-link{background:#fff;color:#0f3d46}
+#report-map[hidden],#report-page[hidden]{display:none}
+#act #report-map{flex:1.15;font-size:15px;padding-inline:8px}
+#report-page{flex:none;padding-inline:10px;font-size:14px}
+#show #auto[aria-pressed=true]{background:var(--btn);color:#fff;outline:2px solid #ffd34d}
+#goal .second-progress{display:block;font-size:13px;font-weight:800;color:var(--ink);margin:4px 0 0}
+#body{min-height:0}
+@media(max-width:599px),(max-width:1000px) and (max-height:520px){
+  /* A docked notice occupies its own row, never covers a button or list. */
+  #foot>#toast,#sheet>#toast{position:static;inset:auto;width:auto;max-width:none;max-height:4.5em;overflow:auto;margin:0;padding:6px 10px;border-radius:5px;font-size:13px;line-height:1.3;box-shadow:none;transform:none;flex:none;pointer-events:auto}
+  #foot>#toast:not(.on),#sheet>#toast:not(.on){display:none}
+  #foot>#toast.on button,#sheet>#toast.on button{display:none}
+  #sheet>#toast.on{margin:0 var(--edge) 4px}
+  #stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px;padding:7px 9px;justify-content:stretch}
+  #stats dt{font-size:12px;line-height:1.15;white-space:normal}
+  #stats dd{font-size:clamp(14px,4vw,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #hud{gap:6px;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-right,0px))}
+  #hud #menu{width:44px;min-height:44px;border-radius:8px}
+  #goal.walt{display:block}
+  #goal.walt>svg{display:none}
+  #goal .gh{display:none}
+  #goal{padding:6px 10px;border-radius:8px;min-height:44px}
+  #goal .gt{gap:6px}
+  #goal .gt span{font-size:14px}
+  #goal .part{font-size:11px}
+  #goal .meter{height:5px;margin-top:5px;margin-bottom:0}
+  #show .row{gap:5px}
+  #show button{font-size:13px;padding-inline:9px;border-radius:6px;min-height:44px}
+  #show svg{display:none}
+  #foot{gap:5px;padding-top:5px}
+  #act{gap:5px}
+  #act button,#act .go{min-height:44px;font-size:15px;border-radius:8px;padding-inline:8px}
+  #news{padding:6px 10px;font-size:13px;border-radius:6px;min-height:44px}
+  #news span span{-webkit-line-clamp:1}
+  #sheet header{gap:5px}
+  #sheet header #report-page{min-height:44px;padding-inline:6px}
+  #sheet header #next2{padding-inline:8px}
+  #body{padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+  #subs button{min-height:48px}
+  #fsign{position:static}
+  dialog:has(#fsign){scroll-padding-top:0}
+  #fsign svg{max-height:95px}
+  #fface .fpick button svg{max-width:100%;height:44px}
+  dialog:has(#fsign) .in{padding:12px 14px 20px}
+}
+@media(max-width:599px){
+  #top{top:calc(67px + var(--safe));gap:4px;left:8px;right:8px}
+  #goal{width:min(100%,320px)}
+  #soon{display:none}
+  #where .pick{font-size:13px;padding:4px 8px}
+  #body{padding-inline:12px}
+  #app[data-world=fix] #body .board{--in:9px;margin:0 3px 22px;padding-bottom:10px}
+  #app[data-world=fix] #body .board .item{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 0}
+  #app[data-world=fix] #body .board .item::before{display:none}
+  #app[data-world=fix] #body .board .item>p{grid-column:1/-1;margin:0;font-size:14px;line-height:1.35}
+  #app[data-world=fix] #body .board .item>button{grid-column:1;justify-self:end;margin:0}
+}
+@media(min-width:520px) and (max-width:1000px) and (max-height:520px){
+  #app{--foot:280px}
+  #stats{flex:none;width:min(420px,calc(100% - 58px))}
+  #stats dd{font-size:17px}
+  #top{top:calc(59px + var(--safe));gap:6px}
+  #goal{width:min(250px,38vw)}
+  #where .pick{width:min(180px,28vw)}
+  #soon{display:none}
+  #app.open #sheet{grid-template:auto auto minmax(0,1fr)/auto minmax(0,1fr)}
+  #sheet>#toast{grid-area:2/1/3/3}
+  #body{grid-area:3/2}
+  #subs{grid-area:3/1}
+}
+#city-build{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;background:var(--bg);color:var(--ink);border-radius:6px;font-weight:800;pointer-events:none}
+#city-build[hidden]{display:none}
+@media(min-width:600px) and (max-width:899px) and (min-height:521px){
+  #foot>#toast,#sheet>#toast{position:static;inset:auto;width:auto;max-width:none;margin:0;padding:8px 12px;border-radius:6px;box-shadow:none;transform:none;flex:none}
+  #foot>#toast:not(.on),#sheet>#toast:not(.on){display:none}
+  #sheet>#toast.on{margin:0 max(24px,calc(50% - 350px)) 4px}
+  #foot>#toast.on button,#sheet>#toast.on button{display:none}
+}
+#app.snap #city-build{visibility:hidden}
