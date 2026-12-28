@@ -1188,18 +1188,18 @@ Once the company is worth $10M it can build destinations, in three stages with t
 
 - **Time.** One year up to $30M, two up to $120M, three above that. One at a time, two from a $50M company, three from $250M.
 - **Selling.** Before it opens: 70% of the finished stages and 50% of the one under way. Once open: 10 normal years of income (less for some), but never more than 1.1 times what the same plan costs, so nobody gets rich by building to sell. Less any repair bill.
-- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds destinations with spare cash. 16 seeds, Classic, Standard, 30 years, all 17 on the approved list. The 14 that are not built yet had their approved price and income, with the cruise ship's stages and bad luck standing in. Measure again when those are in.
+- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds destinations with spare cash. 16 seeds, Classic, Standard, 30 years, prices rising from year 3, with all 17 places in (this pull request joined with the three that fill in the other 14).
 
 | Year | Worth against `full`, mean and standard error | Middle game, `full` | Middle game, `settler` |
 |---|---|---|---|
-| 8 | 0.95 +- 0.02 | $40M | $40M |
-| 12 | 0.87 +- 0.04 | $138M | $118M |
-| 16 | 1.12 +- 0.09 | $241M | $254M |
-| 20 | 1.34 +- 0.11 | $303M | $408M |
-| 30 | 2.62 +- 0.25 | $401M | $881M |
+| 8 | 0.96 +- 0.02 | $82M | $73M |
+| 10 | 0.91 +- 0.05 | $159M | $122M |
+| 14 | 1.00 +- 0.06 | $281M | $312M |
+| 20 | 1.46 +- 0.08 | $640M | $825M |
+| 30 | 2.68 +- 0.25 | $954M | $2.48B |
 
-  They cost a little while they are being built and pay from about year 15. The late gain is this large because `full` lets its spare cash lie idle after year 15 or so. No busts in either group.
-- **They come in order of price.** The aquarium opened around year 11, most of the $10M to $30M ones by year 16, the sleeper train in year 19 and the northern lights resort in year 21. The ski lodge opened in 6 of 16 games, around year 29. Nobody reached the island, the ship or the sky tower: those wait for the rest of #447.
+  They cost a little while they are being built and pay from about year 14. The late gain is this large because `full` lets its spare cash lie idle by then, so read it as what idle cash could earn. No busts in either group.
+- **They come in order of price.** Middle opening year: aquarium 9, golf 10.5, treehouses 11, container hotel 13, vineyard 13.5, hot springs 15, safari 16, train 18, northern lights 19.5, riverboat 22, water park 24, convention hotel 26 (13 of 16 games) and ski lodge 29 (8 of 16). Nobody reached the space center, the island, the ship or the sky tower in 30 years. Those wait for the other parts of #447.
 - **Leaving it alone changes nothing.** It rolls no dice until a place is open.
 
 ## Your estate (#215)
@@ -1395,6 +1395,22 @@ in the last three columns one game is more than 3 points. Win rate / bust rate:
 
 The players that behave most like people do not move. The biggest changes are on Tough and go both ways, which is what 30 games
 give when a rival picks a different lot. No number was tuned.
+## A sixth lot on College Row in Millbrook (#464)
+
+Millbrook went from 15 hotel lots to 16. Same seeds before and after, on main at 10a8220, 30 games each, so one game is more than
+3 points. Win rate / bust rate:
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 77 / 0 | 77 / 0 | 43 / 27 | 43 / 27 | 90 / 0 | 90 / 0 | 63 / 0 | 63 / 0 |
+| full | 77 / 0 | 77 / 0 | 37 / 17 | 40 / 17 | 73 / 0 | 73 / 0 | 80 / 0 | 80 / 0 |
+| person | 30 / 0 | 30 / 0 | 10 / 50 | 10 / 50 | 73 / 3 | 73 / 3 | 13 / 10 | 13 / 10 |
+| reader | 37 / 7 | 37 / 7 | 7 / 43 | 7 / 43 | 73 / 0 | 77 / 0 | 10 / 20 | 13 / 20 |
+| credit | 93 / 17 | 93 / 13 | 43 / 23 | 43 / 23 | 93 / 7 | 93 / 7 | 87 / 20 | 87 / 20 |
+| everything | 90 / 20 | 93 / 17 | 50 / 23 | 50 / 23 | 100 / 10 | 100 / 10 | 83 / 33 | 83 / 30 |
+
+Easy was run too. Of all 75 results (fifteen players, five stories) none moved by more than one game, except busts of `credit` on
+Easy, 3 games in 30 before and 1 after. No number was tuned.
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
@@ -1533,3 +1549,84 @@ So the 15% to 27% jump in Tough busts above is mostly those 60 seeds. Winning is
 | 20 years | $464M | $826M | $486M | 1.70 |
 
 After 20 years the bigger number is nearly all prices: 5% more once they are taken out. Ten games are few, so read these as rough.
+
+## Bigger rentals, and who should own them (#459, #466)
+
+**Nine kinds of building.** Five were there. Four are new: an apartment tower ($45M), an office tower ($130M), a shopping mall ($280M) and a stadium ($700M). The first five ask more rent than they did (8.5% to 10.5% of the value a year before), because a building can now burn, flood and wear out. Yearly rent when full, and yearly running costs, as a part of the value:
+
+| | Shops | Apartments | Warehouse | Offices | Arcade | Tower | Office tower | Mall | Stadium |
+|---|---|---|---|---|---|---|---|---|---|
+| Price | $400k | $900k | $1.6M | $4.5M | $14M | $45M | $130M | $280M | $700M |
+| Rent | 15.3% | 12.8% | 13.4% | 14.7% | 15.2% | 12.7% | 15.2% | 16.3% | 13.2% |
+| Costs | 2.6% | 2.2% | 1.8% | 2.5% | 2.8% | 2.1% | 2.6% | 3.1% | 2.2% |
+
+**What can go wrong.** Condition falls 2.5 points a year. A shabby building asks less, fills slower and sells for up to 30% less; below 40 nobody signs. A full repair costs 0.33% of the price a point. A fire comes once in 60 years, a storm once in 25, a burst pipe once in 14 and a tenant who sues once in 30, moved by the city's own risks. Insurance has the same four steps as the hotels (you pay 0.2%, 1%, 3% or all of a loss) and is priced at 1.25 times what it pays out.
+
+**What they pay.** `node test/tools/rentals.mjs`. One building bought at its value, insured at the middle step, repaired below 72, kept 10 or 20 years and sold, after tax and the 5% it costs to sell. A year on your own money, mean of 60 games:
+
+| | Company, 10 years | You, cash, 10 | You, 60% loan, 10 | Company, 20 years | You, cash, 20 | You, 60% loan, 20 |
+|---|---|---|---|---|---|---|
+| Shops | 8.3% | 6.2% | 8.3% | 8.0% | 6.1% | 7.5% |
+| Apartments | 7.5% | 5.7% | 7.2% | 7.6% | 5.9% | 7.2% |
+| Warehouse | 7.8% | 6.0% | 7.7% | 7.6% | 5.9% | 7.2% |
+| Offices | 8.0% | 6.2% | 8.2% | 7.8% | 6.1% | 7.5% |
+| Arcade | 8.1% | 6.2% | 8.1% | 7.8% | 5.9% | 7.3% |
+| Apartment tower | 7.5% | 5.7% | 7.2% | 7.6% | 5.9% | 7.2% |
+| Office tower | 8.0% | 5.9% | 7.6% | 7.8% | 5.9% | 7.3% |
+| Mall | 8.5% | 6.5% | 8.9% | 8.2% | 6.2% | 7.9% |
+| Stadium | 6.5% | 4.9% | 5.4% | 6.6% | 5.1% | 5.6% |
+
+One more ordinary hotel, bought for cash, run by a manager and refreshed when worn, earns about 21% a year over the same ten years (24 games). So a rental is a calm place for money that has nowhere better to go, not a way to skip the hotels. The stadium is the trophy: it pays the least.
+
+**A city fills up.** Every further building of one kind in one city takes 7% off the rent of all of them there, whoever owns them. What the next one adds a year, as a part of its price: an apartment tower 10.6%, then 8.8%, 7.2%, 5.8%, 4.5%, and the ninth 0.7%. Four of a kind in one city pay 5 to 6.5% a year instead of 7 to 8.5%.
+
+**Company or your own (#466).** The rent of a company building is taxed at 21% and stays in the company. Your own is taxed at 30%, after running costs and loan interest, and it is yours. The bank lends you up to 60% for 30 years, for a 1% fee, at the base rate of that day and never under 4%. The rate then stays, so a loan taken when money is cheap is worth having. After eight missed weeks it takes the building and lends you nothing for two years.
+
+Every quarter the best building the money can buy, everything earned put back in. Times your money, mean of 60 games, one in ten does worse than the number after it. Measured with rising prices and the central bank in the game (#449). Pocket is after everything is sold, and for the company also after paying it out to you:
+
+| $3M to start with | 10 years, paper | 10 years, pocket | 20 years, paper | 20 years, pocket |
+|---|---|---|---|---|
+| Company money, the company buys | 2.04 (1.86) | 1.73 (1.58) | 3.93 (3.15) | 3.34 (2.68) |
+| Company money, paid out to you first, cash | 1.55 (1.40) | 1.50 (1.38) | 2.70 (2.18) | 2.57 (2.11) |
+| Company money, paid out to you first, 60% loans | 1.68 (1.45) | 1.59 (1.38) | 3.11 (2.37) | 2.91 (2.27) |
+| Your own money, cash | 1.83 (1.67) | 1.78 (1.63) | 3.20 (2.49) | 3.05 (2.43) |
+| Your own money, 30% loans | 1.89 (1.66) | 1.81 (1.62) | 3.38 (2.68) | 3.19 (2.58) |
+| Your own money, 60% loans | 1.95 (1.64) | 1.85 (1.57) | 3.60 (2.79) | 3.36 (2.64) |
+
+| $50M to start with | 10 years, paper | 10 years, pocket | 20 years, paper | 20 years, pocket |
+|---|---|---|---|---|
+| Company money, the company buys | 1.43 (1.33) | 1.22 (1.13) | 2.39 (2.04) | 2.03 (1.74) |
+| Company money, paid out to you first, cash | 1.28 (1.20) | 1.26 (1.18) | 2.00 (1.69) | 1.92 (1.66) |
+| Company money, paid out to you first, 60% loans | 1.19 (1.11) | 1.17 (1.09) | 1.88 (1.45) | 1.78 (1.42) |
+| Your own money, cash | 1.47 (1.39) | 1.45 (1.37) | 2.24 (1.91) | 2.15 (1.86) |
+| Your own money, 30% loans | 1.46 (1.35) | 1.43 (1.33) | 2.26 (1.87) | 2.17 (1.82) |
+| Your own money, 60% loans | 1.44 (1.28) | 1.40 (1.26) | 2.52 (2.01) | 2.37 (1.93) |
+
+So it is a real choice. Money that is already in the company does best left there: taking it out costs 15% at the door, and the loan does not win that back. Money that is already yours does best with a loan, by 4% after 10 years and 10% after 20 with $3M, for a wider spread. With $50M the loan costs a little over 10 years and wins by 10% over 20, and about one building in seven games is lost to the bank. Which one is ahead also depends on what you want: company money buys hotels, and your own is out of reach when the company fails.
+
+**The property chief.** It buys rentals only with cash that is lying idle (over 8% of the hotels), up to 10% of what the company is worth, or 25% when idle cash passes 30% of the hotels. Ten years of the handed-over company (`node test/tools/delegate.mjs all`), ten seeds: $945M on average, $925M on main. The seeds spread from $710M to $1.23B, so that is no difference.
+
+**Games that ignore it.** Damage, tenants and the giving have dice of their own. 96 old saves, half of the ones kept from the by-hand games, load and play 52 weeks to the same dollar as on main, apart from the one that owns a rental building.
+
+## Giving (#462)
+
+**The steps.** Nothing is locked: the price is the step. The first three were there and keep their price and what they do.
+
+| Gift | Price | Better liked in that city, points | Step |
+|---|---|---|---|
+| Scholarship | $300k | 1.0 | Early |
+| Library | $1.5M | 1.5 | Early |
+| Hospital wing | $6M | 2.5 | Early |
+| University chair | $2.5M | 0.5 | Middle |
+| Named park | $15M | 0.8 | Middle |
+| Museum wing | $40M | 0.7 | Middle |
+| Whole hospital | $120M | 1.6 | Late |
+| University campus | $300M | 1.4 | Late |
+
+Real prices were the guide for the big ones: hospital naming gifts of $50M to $100M, a museum wing at $125M, a university campus at $500M.
+
+**The foundation.** From $100M. It gives away 5% a year, as real ones do, and earns 6.2%, so it outlasts you. At $100M, $250M, $500M and $1B put in, it looks after 1, 2, 3 and 5 causes, and every hotel of yours is 0.4, 0.8, 1.4 and 2.2 points better liked.
+
+**It does not pay for itself.** Gifts give fame, hotels that are a little better liked, and a better place in the hall of fame, where a dollar you gave away counts double. They never lower tax. A company gift comes out of the company's cash and carries the company's name; your own gift carries yours.
+
+**The company's budget.** None, 1%, 2%, 5% or 10% of the last year's profit, once a year, picked and given by the marketing chief. It starts at none, so no old save gives anything away.
