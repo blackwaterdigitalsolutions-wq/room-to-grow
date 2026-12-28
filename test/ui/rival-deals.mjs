@@ -10,7 +10,7 @@ for (const width of [360, 820]) for (const colorScheme of ['light', 'dark']) {
   p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
   await p.goto(process.env.URL || 'http://localhost:8787/');
   await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]');
-  await p.click('#goto'); await p.click('#body .tile[data-v=rivals]');
+  await p.click('#goto'); await p.click('#body .tile[data-v=stocks]'); await p.click('#subs [data-v=rivals]');
   assert.match(await p.locator('#body').innerText(), /Meridian has made a bid/);
   assert.match(await p.locator('#body').innerText(), /125% of net worth/);
   assert.equal(await p.locator('#body').evaluate(e => e.scrollWidth > e.clientWidth), false);
