@@ -83,6 +83,36 @@ const HOST = (() => {
   // ask the browser not to clear saved games. Some browsers ask the player, so not on every visit
   let kept = false;
   function keep() { if (kept || APP) return; kept = true; const at = +get('rtg-keep') || 0; if (at && visit - at < 5 || !navigator.storage || !navigator.storage.persist) return; set('rtg-keep', visit); navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => { }); }
+  // ---------- full-game unlock: StoreKit 2 non-consumable, iOS app only (ios/App/App/FullGameUnlock.swift) ----------
+  // On the web IAP is null, so the web build stays fully free with zero paywall paths and zero extra network calls.
+  const IAP = APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FullGameUnlock;
+  const unlock = IAP ? {
+    owned: () => get('rtg-unlock') === 'on',
+    price: () => get('rtg-unlock-price') || '',
+    async refresh() {
+      try {
+        const r = await IAP.status();
+        if (r && typeof r.owned === 'boolean') set('rtg-unlock', r.owned ? 'on' : 'off');
+        if (r && typeof r.price === 'string' && r.price) set('rtg-unlock-price', r.price);
+        return { owned: unlock.owned(), price: unlock.price() };
+      } catch (e) {
+        // Stay offline-safe: never clear a cached purchase when StoreKit cannot be reached.
+        return { owned: unlock.owned(), price: unlock.price(), offline: true };
+      }
+    },
+    async buy() {
+      const r = await IAP.purchase();
+      if (r && r.owned) set('rtg-unlock', 'on');
+      if (r && typeof r.price === 'string' && r.price) set('rtg-unlock-price', r.price);
+      return r || { owned: unlock.owned(), state: 'unknown' };
+    },
+    async restore() {
+      const r = await IAP.restore();
+      if (r && r.owned) set('rtg-unlock', 'on');
+      else if (r && r.owned === false && !r.error) set('rtg-unlock', 'off');
+      return r || { owned: unlock.owned() };
+    },
+  } : null;
   if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
-  return { app: APP, canShare, sharePic, canSave, savePic, keep, event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, cloud, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
+  return { app: APP, canShare, sharePic, canSave, savePic, keep, event, week, pack, unpack, statsOn, newCode, syncCode, setSyncCode, syncPush, syncPull, took, syncDelete, cloud, unlock, setStats: on => set('rtg-stats', on ? 'on' : 'off') };
 })();
