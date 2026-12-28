@@ -208,7 +208,7 @@ function mendSave(s) {
   const fix = (o, k, d, lo, hi) => { if (o[k] !== undefined && !ok(o[k], lo, hi)) o[k] = d; }, need = (o, k, d) => { if (!ok(o[k])) o[k] = d; }, list = (o, k, f) => { if (o[k] !== undefined && !(Array.isArray(o[k]) && o[k].every(f))) o[k] = Array.isArray(o[k]) ? o[k].filter(f) : []; };
   for (const [k, d, lo, hi] of [['base', .06, .005, .5], ['wage', 1, .1, 1e4], ['late', 0, 0, 1e4], ['ch', 99, 0, 1e3]]) fix(s, k, d, lo, hi); if (s.ch !== undefined && !Number.isInteger(s.ch)) s.ch = 99;
   for (const [k, d] of [['boost', 1], ['bw', 0], ['pull', 1]]) if (s[k] !== undefined) { if (!Array.isArray(s[k])) s[k] = Array(CITY.length * 3).fill(d); else s[k].forEach((x, i, a) => { if (!ok(x, 0, 1e4)) a[i] = d; }); }
-  list(s, 'nw', a => Array.isArray(a) && a.every(x => ok(x))); list(s, 'walt', Number.isInteger); list(s, 'bids', obj); list(s, 'notes', obj); list(s, 'cal', obj); list(s, 'pool', p => obj(p) && ok(p.k) && ok(p.pay));
+  if (s.nw === undefined) s.nw = []; list(s, 'nw', a => Array.isArray(a) && a.every(x => ok(x))); list(s, 'walt', Number.isInteger); list(s, 'bids', obj); list(s, 'notes', obj); list(s, 'cal', obj); list(s, 'pool', p => obj(p) && ok(p.k) && ok(p.pay));
   const top = Math.max(0, ...s.hotels.map(h => h.id)); if (!(Number.isSafeInteger(s.nid) && s.nid > top)) s.nid = top + 1;
   if (s.econ !== undefined && !(obj(s.econ) && int(s.econ.k, ECON.length) && ok(s.econ.v, .2, 5))) delete s.econ; else if (s.econ) fix(s.econ, 'left', 40, -1e4, 1e4);
   if (s.qtr !== undefined) { if (!obj(s.qtr) || !ok(s.qtr.net) || !ok(s.qtr.rev)) delete s.qtr; else { fix(s.qtr, 'nw', 0); if (s.qtr.riv !== undefined && !(Array.isArray(s.qtr.riv) && s.qtr.riv.every(x => ok(x)))) delete s.qtr.riv; } }

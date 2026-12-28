@@ -190,6 +190,8 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   if (!Number.isInteger(s.ed)) s.ed = s.week; hqStart(s); boardStart(s); agendaStart(s); empireStart(s); fundStart(s); firmsStart(s); hallStart(s); crewStart(s); doorsStart(s); s.founder = founderOf(s.founder);
   execsStart(s);
   s.me = { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0], ...s.me };
+  // a missing amount is an older save. A damaged one stays unreadable, so the gate in ui.js refuses the game and keeps it safe, as it does for company cash
+  if (!Number.isFinite(s.me.cash)) s.me.cash = NaN;
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); lotsStart(s); giveStart(s); for (const y in s.me.port) if (!stockOf(s,y) && !RSYM[y]) delete s.me.port[y];
   if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [], compat: [] }; s.vc.compat = Array.isArray(s.vc.compat) ? s.vc.compat.filter(w => Number.isSafeInteger(w) && w > s.week && w <= s.week + 6).slice(0,2) : []; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); return s;
