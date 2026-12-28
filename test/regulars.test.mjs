@@ -168,3 +168,21 @@ test('a visit waits while your only hotel is closed, and keeps the upgrade you l
   h.work = { k: 'upgrade', w: 5, paid: 0, counted: 1 }; regsWeek(s); assert.deepEqual([s.regs.met[0].l, s.regs.met[0].comp, s.regs.met[0].st], [1, 1, 'here']); assert.equal(compRegular(s, s.regs.met[0].id), false);
   h.work = null; regsWeek(s); assert.ok(s.regs.met[0].l > 1); assert.equal(s.regs.met[0].comp, 0);
 });
+test('regulars replenish beyond the first draw and lost regulars can return after a year (#554)', () => {
+  const s = newGame(304, 'normal', 'starlite'); regsStart(s);
+  const first8 = [...s.regs.pool];
+  s.regs.met = first8.map((id, i) => ({ id, l: 0, st: i < 4 ? 'won' : 'lost', at: 10, visits: 3, comp: 0, used: 0, perkOn: 0, retry: 1, rival: null, last: '' }));
+  s.regs.pool = []; s.week = 120; s.regs.next = 120;
+  regsWeek(s);
+  assert.equal(s.regs.met.length, 9, 'remaining cast should be drawn after initial pool empties');
+  const seen = new Set(s.regs.met.map(m => m.id));
+  assert.ok([...s.regs.pool].every(id => !seen.has(id)));
+  // After all 12 are met, a regular lost 52+ weeks ago comes back
+  const rest = [...s.regs.pool];
+  s.regs.met.forEach(m => { if (m.st === 'here') m.st = 'won'; });
+  s.regs.met.push(...rest.map(id => ({ id, l: 5, st: 'won', at: 120, visits: 5, comp: 0, used: 0, perkOn: 0, retry: 0, rival: null, last: '' })));
+  s.regs.pool = []; s.week = 200; s.regs.next = 200;
+  regsWeek(s);
+  assert.equal(s.regs.met.filter(m => m.st === 'here').length, 1, 'one lost regular should return');
+  assert.equal(s.regs.met.filter(m => m.st === 'lost').length, 3);
+});

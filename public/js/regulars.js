@@ -97,6 +97,29 @@ function regsWeek(s) {
     return a + (c && c.perk.k === 'cash' ? c.perk.v : 0);
   }, 0);
   if (tip > 0) { s.co.you.cash += tip; book(s, 'fee', tip); }
+  // replenish pool with remaining cast members, or invite back a regular lost at least a year ago
+  if (!r.pool.length && s.week >= r.next) {
+    const seen = new Set(r.met.map(m => m.id));
+    const unseen = REG_CAST.filter(c => !seen.has(c.id));
+    if (unseen.length) {
+      const open = unseen.filter(c => s.cities.includes(c.city));
+      const pickFrom = open.length ? open : unseen;
+      const deck = pickFrom.map(c => c.id);
+      for (let i = deck.length - 1; i > 0; i--) { const j = (rnd(r) * (i + 1)) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      r.pool.push(...deck);
+    } else {
+      const back = r.met.filter(m => m.st === 'lost' && s.week - m.at >= 52);
+      if (back.length) {
+        const m = back[(rnd(r) * back.length) | 0], c = regById(m.id);
+        if (c) {
+          m.st = 'here'; m.l = 1; m.rival = null; m.retry = 0; m.at = s.week + 4 + ((rnd(r) * 4) | 0);
+          m.last = 'Returned to give your hotels another try.';
+          say(s, `${c.n} (${c.job.toLowerCase()}) is back and plans to stay with you again.`);
+        }
+      }
+      r.next = s.week + 16 + ((rnd(r) * 8) | 0);
+    }
+  }
   // meet a new regular when scheduled
   if (r.pool.length && s.week >= r.next) {
     const id = r.pool.shift(), c = regById(id), h = regPickHotel(s, c);

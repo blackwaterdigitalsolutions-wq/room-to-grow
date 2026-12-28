@@ -5,7 +5,7 @@ import { game as G } from '../load.mjs';
 import { ready } from '../tools/ready.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errors = [];
 for (const [colorScheme, mixed] of [['light', false], ['dark', true]]) {
-  const s = ready({ hotels: 1, rep: 75 });
+  const s = ready({ hotels: mixed ? 2 : 1, rep: 75 });
   s.founder = { n: 'Ada Bell', co: 'Harbor', p: 0, logo: 'bell', c: 'teal', set: 1 };
   s.brand = { n: 'Harbor Inn', str: 60, avg: 500, camp: 0 };
   G.launchBrandTier(s, 'budget');
@@ -21,7 +21,7 @@ for (const [colorScheme, mixed] of [['light', false], ['dark', true]]) {
   const read = label => figs.locator('div').filter({ has: p.locator('span', { hasText: label }) }).locator('b').innerText();
   assert.equal(await read('Franchises'), mixed ? '1' : '0');
   assert.equal(await read('Fees last week'), mixed ? '$900' : '$0');
-  assert.match(await p.locator('#body p').filter({ hasText: 'All brands together:' }).innerText(), mixed ? /2 of 3 franchise hotels\. \$1,600 in fees last week\./ : /1 of 3 franchise hotels\. \$700 in fees last week\./);
+  assert.match(await p.locator('#body p').filter({ hasText: 'All brands together:' }).innerText(), mixed ? /2 of 2 franchise hotels\. \$1,600 in fees last week\./ : /1 of 1 franchise hotels\. \$700 in fees last week\./);
   assert.match(await p.locator('.br-card.open').innerText(), /1 franchise paid \$700 last week/);
   assert.ok(await p.evaluate(() => { const e = document.getElementById('body'); return e.scrollWidth <= e.clientWidth + 1; }));
   await p.close();
