@@ -786,7 +786,7 @@
   // the destination that belongs to this city, as it stands today. Its sign waits until the company can build one
   function destHere(who) {
     const k = DESTKEYS.find(k => DEST[k].city === city); if (!k) return null; const v = destView(S, k), up = OPEN.dest(S), label = !up ? '' : v.own ? v.n : DEST[k].was || v.kind;
-    return { k, st: v.st, busy: v.w > 0 ? 1 : 0, pick: [0, 1, 2].map(i => destAt(S, k) && destAt(S, k).pick[i] || 0), shut: v.fix || v.mend ? 1 : 0, name: v.n, label, say: `${v.own ? `${v.n}, your ${v.kind.toLowerCase()}` : `${label}. Site for ${/^[aeiou]/i.test(v.kind) ? 'an' : 'a'} ${v.kind.toLowerCase()}`}${v.fix ? ', shut until it is repaired' : v.mend ? ', shut for repairs' : v.w ? ', being built' : ''}`, who };
+    return { k, st: v.st, busy: v.w > 0 ? 1 : 0, pick: [0, 1, 2].map(i => destAt(S, k) && destAt(S, k).pick[i] || 0), shut: v.fix || v.mend ? 1 : 0, name: v.n, label, say: `${v.own ? `${v.n}, your ${v.kind.toLowerCase()}` : `${label}. Site for ${/s$/.test(v.kind) ? '' : /^[aeiou]/i.test(v.kind) ? 'an ' : 'a '}${v.kind.toLowerCase()}`}${v.fix ? ', shut until it is repaired' : v.mend ? ', shut for repairs' : v.w ? ', being built' : ''}`, who };
   }
   // phones take the 3D away from pages in the background, and usually give it back
   function watch3(c) {
