@@ -99,7 +99,7 @@ const vote = (s, h, k) => +(1 + clamp(VOTE[k](s, h), 0, 100) / 25).toFixed(1), v
 // what would lift one category most, with the stars it would then get. Tried on a copy, so nothing changes
 function lifts(s, h, k) {
   const person = (r, k) => ({ crew: { ...h.crew, [r]: { r, k, mood: 60, pay: 0 } } }), can = Object.keys(AM).find(k => AM[k].t <= h.t && !h.am.includes(k)), a = [];
-  if (['clean', 'comfy'].includes(k) && h.cond < 88) a.push(['Refresh the rooms', 'fix', { cond: 94, work: null }]); if (k === 'clean' && !leadOf(h, 'house')) a.push(['Fill the head housekeeper post', '', person('house', 4)]);
+  if (['clean', 'comfy'].includes(k) && h.cond < 88 && !(h.work && h.work.k === 'refresh')) a.push(['Refresh the rooms', 'fix', { cond: 94, work: null }]); if (k === 'clean' && !leadOf(h, 'house')) a.push(['Fill the head housekeeper post', '', person('house', 4)]);
   if (k === 'serve') { if (h.staff < 2) a.push([`Go to ${STAFF[h.staff + 1].n.toLowerCase()} staffing`, '', { staff: h.staff + 1 }]); if (!h.gm) a.push(['Hire a manager', '', { gm: { k: 4, t: '' } }]); if (!leadOf(h, 'desk')) a.push(['Fill the front desk post', '', person('desk', 4)]); }
   if (k === 'worth') a.push(['Bring the rate down 10%', 'run', { rate: h.rate * .9 }]); if (k === 'comfy') { if (!fresh(s, h)) a.push(['Choose an interior', 'fix', { deco: { k: 'sea', w: s.week } }]); if (can && h.am.length < T[h.t].am) a.push(['Add an amenity', 'fix', { am: [...h.am, can] }]); }
   const now = vote(s, h, k); return a.map(([n, go, x]) => ({ n, go, x: vote(s, { ...h, ...x }, k) })).filter(q => q.x > now).sort((a, b) => b.x - a.x).slice(0, 2);
