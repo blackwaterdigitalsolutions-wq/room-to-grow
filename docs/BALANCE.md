@@ -2075,3 +2075,22 @@ Marketing prices and demand rules are unchanged. Campaign estimates use
 forecast billable nights (including percentage fees), and nearly full
 motels show the lower margin of the normal and busy-week cases rather than
 assuming there will be spare rooms to fill.
+
+### The forecast on an empty lot (#573)
+
+The forecast now plays the street forward week by week: managers move their
+rates the way they do in the game, and hotels you are still building there
+count. Before, every hotel was assumed to ask its best rate, which hid the
+price war a new hotel starts between your own hotels. No rule changed.
+
+A company with a hotel or two on every street at week 1000 (76 hotels, about
+$3.9M a week), building up to nine lots a week for 20 weeks wherever the
+forecast showed a payback of ten years or less, three seeds:
+
+- Before: 109 to 113 hotels for about $1.0B, forecast +$3.6M a week, result
+  -$3.4M a week against the same company building nothing.
+- After: 16 or 17 hotels for about $110M, forecast +$0.38M a week, result
+  +$0.35M a week.
+
+`npm run balance -- 12 normal,starlite` gives the same table before and after
+for all 15 strategies.

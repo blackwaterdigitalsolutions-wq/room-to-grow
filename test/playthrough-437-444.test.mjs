@@ -127,3 +127,41 @@ test('#444 large dollar format and brand eligibility',()=>{
   const s=ready({week:520,hotels:6}); const v=G.brandsView(s);
   for(const t of v.tiers) assert.ok(Number.isInteger(t.eligible)&&t.eligible>=0);
 });
+
+// #573: a company with a hotel or two of its own on every street
+const wide = () => ready({ week: 1000, hotels: 95, cash: 5e9, mgrs: true, openCities: [...G.CITY.keys()], rep: 75, cond: 88 });
+const runWeeks = (s, n, from = n) => { let sum = 0; for (let i = 0; i < n; i++) { G.market(s, 0); for (const h of G.mine(s)) { if (h.cond < 80) h.cond = 90; if (i >= from) sum += h.last; } s.week++; } return sum / (n - from); };
+const emptyLots = s => [...Array(s.towns * 3).keys()].flatMap(d => [...Array(G.lotsOn(d)).keys()].filter(i => !s.hotels.some(h => h.d === d && h.slot === i)).map(i => [d, i, G.landOf(d, i).t]));
+
+test('#573 a new hotel changes what the whole company makes by about what the forecast says', () => {
+  const s = wide(); runWeeks(s, 60, 0);
+  const idle = runWeeks(structuredClone(s), 92, 40), first = emptyLots(s).filter(([d], i, a) => i === a.findIndex(x => x[0] === d));
+  assert.ok(first.length > 40); let said = 0, was = 0;
+  for (const [d, i, t] of first) {
+    const before = JSON.stringify(s), p = G.lotForecast(s, d, i, t); assert.equal(JSON.stringify(s), before);
+    const c = structuredClone(s); G.build(c, 'you', d, i, t, 'New house').mgr = true;
+    const real = runWeeks(c, 92, 40) - idle; said += p.net; was += real;
+    assert.ok(Math.abs(p.net - real) < 9000, `${d}: said ${p.net}, was ${Math.round(real)}`);
+    if (p.net > 9000) assert.ok(real > 0, `${d}: said it pays, but it cost ${Math.round(-real)} a week`);
+  }
+  assert.ok(Math.abs(said - was) < 1e5, `said ${said}, was ${Math.round(was)}`);
+});
+
+test('#573 the forecast counts your hotels that are still being built on the street', () => {
+  const s = wide(), [d, i, t] = emptyLots(s).find(([d], n, a) => a.filter(x => x[0] === d).length > 1);
+  const alone = G.lotForecast(s, d, i, t), other = emptyLots(s).find(x => x[0] === d && x[1] !== i);
+  assert.ok(G.build(s, 'you', other[0], other[1], other[2], 'First house'));
+  const p = G.lotForecast(s, d, i, t);
+  assert.ok(p.net < alone.net - 5000, `${p.net} after the first one, ${alone.net} before`);
+});
+
+test('#573 building every lot the forecast likes does not lower the company profit', () => {
+  const s = wide(), idle = runWeeks(structuredClone(s), 112, 60); let n = 0;
+  for (let w = 0; w < 20; w++) {
+    const seen = new Set();
+    for (const [d, i, t] of emptyLots(s)) { if (seen.has(d)) continue; const p = G.lotForecast(s, d, i, t); if (!p.payback || p.payback > 10) continue; seen.add(d); G.build(s, 'you', d, i, t, 'New house ' + n++).mgr = true; }
+    runWeeks(s, 1, 0);
+  }
+  assert.ok(n > 3); const built = runWeeks(s, 92, 40);
+  assert.ok(built > idle, `${n} built: ${Math.round(built)} against ${Math.round(idle)} a week`);
+});
