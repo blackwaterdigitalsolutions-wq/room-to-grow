@@ -41,6 +41,8 @@ A redrawn city needs one line in `RENTLOTS` in `public/js/rentlots.js`, in the o
 
 Keep drawing the pre-built rentals and the empty big site in the city file. They show in the plan pictures, and `clearLots` takes everything inside those lots out before the game draws its own. So nothing that must stay (a street lamp, a road, a tree you care about) may stand inside a rental lot (46 by 34) or the big site (100 by 84).
 
+Nothing tall may stand in front of a rental lot, seen from the camera. `P.high(x, z, w, d, ry, RENT, 4)` in `models/parts.js` says how high something may be there.
+
 A city without its line works as before: its rentals are in the list only, held to the same third. `node test/tools/look.mjs NAME --lets=all` puts one of every kind on its lots.
 
 The aquarium is #463.

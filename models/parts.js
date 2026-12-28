@@ -52,8 +52,9 @@ export function survey(N, LAND) {
   P.on = (n, p, w, d, o = {}) => G.on(n, p, w, d, { reach: 120, ...o });
   P.wet = (x, z) => !LAND.some(l => inside(l, x, z));
   // how high something may be here before it hides more than the first floors of a hotel
-  P.sight = (x, z) => { for (let s = 0; s <= 150; s += 5) { const X = x - s * Math.SQRT1_2, Z = z - s * Math.SQRT1_2; for (const [a, b, ry] of homes) { const u = X - a, v = Z - b, c = Math.cos(ry), t = Math.sin(ry); if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return 16.4 + Math.max(0, s - 5) * LOOK; } } return 200; };
-  P.high = (x, z, w, d, ry = 0) => { let m = 200; const C = Math.cos(ry), S = Math.sin(ry); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) m = Math.min(m, P.sight(x + i * w / 2 * C + j * d / 2 * S, z - i * w / 2 * S + j * d / 2 * C)); return m; };
+  P.sight = (x, z, at = homes, low = 16.4) => { for (let s = 0; s <= 150; s += 5) { const X = x - s * Math.SQRT1_2, Z = z - s * Math.SQRT1_2; for (const [a, b, ry] of at) { const u = X - a, v = Z - b, c = Math.cos(ry), t = Math.sin(ry); if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return low + Math.max(0, s - 5) * LOOK; } } return 200; };
+  // the same for rental lots, P.high(x, z, w, d, ry, RENT, 4): they lie flat until something is built, so little may stand before them
+  P.high = (x, z, w, d, ry = 0, at, low) => { let m = 200; const C = Math.cos(ry), S = Math.sin(ry); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) m = Math.min(m, P.sight(x + i * w / 2 * C + j * d / 2 * S, z - i * w / 2 * S + j * d / 2 * C, at, low)); return m; };
   // what the street view asks of a plan. far: roads that run on out of the city, whose traffic turns back at these x or z
   P.plan = (lots, rentals, big, view, { far = {}, small = 110 } = {}) => { const lane = (r, o = 0) => { const [a, b] = far[r.name] || [0, r.len]; return { d: r.d, len: b - a, at: (u, v) => r.at(a + u, v + o) }; }, big_ = N.all.filter(r => r.len > small && r.w > 7.5 && !r.o.quiet); return { lots, hq: [0, 0, 0], view, roads: big_.map(r => lane(r)), walks: big_.flatMap(r => [lane(r, r.w / 2 + 2.4), lane(r, -r.w / 2 - 2.4)]), rentals, big }; };
   return P;
