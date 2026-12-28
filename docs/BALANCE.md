@@ -1812,6 +1812,75 @@ worth. Steady: 88% win, week 164, 0% bust, $21.7M; full: 100% win,
 week 175, 0% bust, $15.1M; chief: 100% win, week 167, 0% bust,
 $21.1M; idle: 0% win, 13% bust, $1.0M. This small paired run is
 a regression check, not a new difficulty calibration.
+
+### Exchange bonds, notes, funds and other assets (#465)
+
+Government 2/10/30-year issues pay the central bank rate plus 0.3/0.9/1.5
+percentage points. A bond is priced from its fixed weekly coupon, remaining
+weeks and today's required yield; at maturity it repays par. Short government
+notes of 2/4/13/26/52 weeks are bought and sold at par, paying all interest at
+maturity. The renewal switch reinvests the principal at today's yield, leaving
+interest in cash. Five-year corporate bonds add 1-5 points over a reference
+five-year government yield (base plus 0.6 points), AAA through BB. Lower
+grades have higher probabilities of missed coupons and principal losses;
+recession multiplies those probabilities by four. No government default.
+Corporate and government long bonds have a 0.4% secondary sale fee.
+The CIO may allocate up to 3% of company worth to these debts, subject to
+the usual reserve, annual limit and approval line. Player and company
+holdings are separate; coupons enter personal interest or taxable company
+investment income, and sale gains/losses follow existing tax rules.
+
+Four equity funds have a 0.2% annual fee deducted in the price process;
+City Bonds retains its distribution yield, with 0.2% fee and a stylized
+four-year rate sensitivity. Gold has a 0.1% fee, no income, and modest
+defensive exposure; the external property trust pays dividends and has
+partial equity exposure. These are fictional market models, not advice.
+
+Reproducible gross nominal simulation: `node test/tools/securities-balance.mjs`.
+32 seeds, 30 years each, normal economy and central-bank path, no trade
+fees/taxes, reinvested distributions; interim bond coupons earn prevailing
+short rate until the issue renews. Drawdown is based on total value, including
+cash. Corporate defaults recover 45-75% of principal by grade.
+
+| Asset | Mean annualized | Median annualized | Median max drawdown |
+| --- | ---: | ---: | ---: |
+| Whole market (TOWN) | 8.26% | 8.37% | 34.04% |
+| Large companies (LARG) | 9.03% | 8.84% | 33.84% |
+| Small companies (SMAL) | 9.10% | 9.13% | 36.31% |
+| High dividend (YILD) | 8.83% | 8.79% | 32.64% |
+| Bond fund (BOND) | 4.58% | 4.66% | 8.00% |
+| Gold | 3.25% | 3.41% | 19.74% |
+| Property trust | 8.34% | 8.37% | 28.16% |
+| 2-year government | 6.53% | 6.57% | 0.80% |
+| 10-year government | 6.91% | 6.82% | 8.46% |
+| 30-year government | 6.83% | 6.83% | 16.57% |
+| 2-week note | 6.12% | 6.12% | 0.00% |
+| 4-week note | 6.11% | 6.11% | 0.00% |
+| 13-week note | 6.08% | 6.08% | 0.00% |
+| 26-week note | 6.03% | 6.05% | 0.00% |
+| 52-week note | 5.94% | 5.95% | 0.00% |
+| AAA corporate | 7.46% | 7.47% | 2.32% |
+| AA corporate | 8.34% | 8.32% | 1.90% |
+| A corporate | 8.95% | 9.06% | 1.81% |
+| BBB corporate | 9.28% | 9.62% | 1.78% |
+| BB corporate | 7.72% | 8.63% | 41.43% |
+
+Equity-fund averages satisfy the 8-10% target; the median maximum
+drawdowns of 33-36% satisfy the 20-40% target. Even the highest mean
+annualized return (9.28% BBB debt, with no taxes) doubles capital only
+about every eight years. The well-run hotel strategies in the paired
+five-year game runs grow much faster. Short notes trade at par and thus
+do not incur marked drawdowns; this is nominal, not inflation-adjusted.
+
+Paired hotel-balance check: `npm run balance -- 8 normal,starlite` on
+main a1c0cb4 and this branch (120 games per version). All 15 strategies
+had identical win and bust rates; 14 were identical on every metric.
+Steady: 88% win, week 164, 0% bust, $21.7M median worth; full: 100%
+win, week 175, 0% bust, $15.1M; everything: 88% win, week 148, 13%
+bust, $44.5M. Chief remains 100% win, 0% bust; median win week
+167 -> 166 and worth $21.1M -> $16.5M, expected with the CIO's new
+allocation choices. This is a small paired regression check, not a
+new difficulty calibration.
 ## Rental buildings on the map (#468)
 
 - **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.

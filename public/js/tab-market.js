@@ -2,8 +2,8 @@
 TABS.market = U => {
   let sector = 'All';
   const names = ['All', ...SECTORS];
-  const labels = ['All shares', 'Hotels & travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Funds'];
-  const colors = ['#80562e', '#365a73', '#6b5547', '#35634f', '#775270', '#756139', '#656c70'];
+  const labels = ['All shares', 'Hotels & travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Funds', 'Other assets'];
+  const colors = ['#80562e', '#365a73', '#6b5547', '#35634f', '#775270', '#756139', '#656c70', '#806729'];
   const logo = y => `<span class="sym" style="background:${colors[SECTORS.indexOf(marketSector(y))]}">${y}</span>`;
   const list = (ys, row) => {
     const show = sector === 'All' ? ys : ys.filter(y => marketSector(y) === sector);
