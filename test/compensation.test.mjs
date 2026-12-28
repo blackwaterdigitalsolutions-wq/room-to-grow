@@ -77,3 +77,12 @@ test('a sale of the whole company settles the remaining grant once, separately f
   const s = firm(), gross = G.compCashOut(s), price = G.exitPrice(s), cash = s.me.cash;
   G.sellOut(s); near(s.me.cash - cash, price + gross * .7); assert.equal(s.comp, null); assert.equal(s.over, 'sold');
 });
+
+test('private salary follows inflation while a public contract remains nominal (#552)', () => {
+  const s = G.newGame(5); s.infl.p = 1.642; G.econ(s); G.setPay(s, 5);
+  assert.equal(G.compSalary(s), 82100); const before = G.office(s);
+  G.setPay(s, 0); near(before - G.office(s), 82100);
+  G.setPay(s, 5); G.meWeek(s); near(s.personalTax.paid.salary, 24630);
+  const pub = firm(); pub.infl.p = 2; pub.comp.salary = 5000;
+  assert.equal(G.compSalary(pub), 5000);
+});

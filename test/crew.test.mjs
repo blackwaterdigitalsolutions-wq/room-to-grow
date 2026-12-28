@@ -47,3 +47,29 @@ test('older and broken saves load', () => {
   const x = copy(s); x.crew = { seed: 'a', pool: [{ r: 'toString', name: 'A B' }, { r: 'desk', name: '<b>x</b>', face: 1, k: 2, pay: 1, mood: 1 }, null] }; x.hotels.find(q => q.id === h.id).crew = { desk: { r: 'desk', name: 'Mei Tan', face: 2, k: 1e9, pay: 1, mood: 5 }, house: 7, chef: { r: 'desk', name: 'Mei Tan', face: 2, k: 2, pay: 100, mood: 5 } }; const y = G.migrate(x); assert.equal(y.crew.pool.length, 0); assert.equal(G.leads(y.hotels.find(q => q.id === h.id)).length, 0); G.step(y); assert.ok(!bad(y));
 });
 test('no two people you can meet share a name', () => { const { s } = firmOf(9e7); G.mine(s).forEach(h => fill(s, h)); G.newLeads(s); const n = [...s.crew.pool, ...s.hotels.flatMap(G.leads)].map(p => p.name); assert.equal(new Set(n).size, n.length); });
+
+test('automatic courses require a two-year payback and respect a saved quarterly cooldown (#561)', () => {
+  const {s,h}=firmOf(); fill(s,h,4);
+  assert.ok(G.schoolReady(s,h,'desk')); assert.ok(G.schoolLead(s,h,'desk'));
+  const at=s.week+13;
+  for(let i=0;i<3;i++){s.week++;G.crewWeek(s);}
+  const saved=G.migrate(copy(s)), hotel=G.mine(saved).find(x=>x.id===h.id);
+  assert.equal(G.leadOf(hotel,'desk').schoolAt,at);
+  assert.equal(G.schoolReady(saved,hotel,'desk'),false);
+  saved.week=at;assert.ok(G.schoolReady(saved,hotel,'desk'));
+  hotel.am=[];assert.equal(G.autoSchool(saved,hotel,'chef'),false);
+  hotel.work={k:'upgrade',w:3};assert.equal(G.autoSchool(saved,hotel,'desk'),false);
+});
+
+test('manager training has its own reconciling weekly cash row (#561)', () => {
+  const {s,h}=firmOf(); fill(s,h,4);
+  h.gm={...G.gmPerson(s),k:7,mood:90}; G.setLeads(s,true);
+  for(const p of G.leads(h)) p.schoolAt=s.week+100;
+  const p=G.leadOf(h,'house'); p.schoolAt=0;
+  h.rooms=500; h.t=3; h.last=100000;
+  while((s.week+1+h.id)%13) s.week++;
+  assert.ok(G.autoSchool(s,h,'house'));
+  G.step(s); const f=s.led.cashFlow;
+  assert.ok(f.training<0); assert.equal(f.training,-s.led.training);
+  assert.equal(f.end,f.start+Math.round(s.led.net)+f.notes+f.executives+f.training+f.fines+f.credit+f.rewards+f.other);
+});

@@ -3,7 +3,7 @@
 const COMP = { year: 52, vest: 208, grant: .005, ceoBonus: .2, execBonus: .15, priceGrowth: .03, profitCap: .05, cashCap: .1 };
 const compMoney = x => Number.isFinite(x) && x >= 0 && x <= 1e13 ? x : 0;
 const compPeer = s => Math.min(100000, Math.max(500, Math.round(1500 * Math.sqrt(Math.max(0, mcap(s)) / 1e7) / 100) * 100));
-const compSalary = s => s.pub.on && s.comp ? s.hold || s.co.you.cash < 0 ? 0 : s.comp.salary : PAYS[s.me.pay];
+const compSalary = s => s.pub.on && s.comp ? s.hold || s.co.you.cash < 0 ? 0 : s.comp.salary : salaryAt(s);
 const compTarget = s => Math.max(200000, Math.round(s.pub.want * 4));
 const compPriceGoal = s => sharePrice(s) * (1 + COMP.priceGrowth);
 const compAffordable = (s, yearly) => Math.max(0, Math.floor(yearly * .1 / COMP.year / 100) * 100);

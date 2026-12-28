@@ -22,7 +22,7 @@ const HOST = (() => {
   const LIMIT = 3e6;
   async function pack(s) { const z = new Response(new Blob([JSON.stringify(s)]).stream().pipeThrough(new CompressionStream('gzip'))), b = new Uint8Array(await z.arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode(...b.subarray(i, i + 8192)); return 'RTG1.' + btoa(t); }
   async function unpack(code) {
-    const c = code.replace(/\s/g, ''); if (!c.startsWith('RTG1.') || c.length > 4e5) throw new Error('Not a save code');
+    const c = code.replace(/\s/g, ''); if (!c.startsWith('RTG1.') || c.length > 8e5) throw new Error('Not a save code');
     const b = Uint8Array.from(atob(c.slice(5)), x => x.charCodeAt(0)), r = new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
     for (; ;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > LIMIT) { r.cancel(); throw new Error('Too big'); } parts.push(value); }
     return JSON.parse(await new Blob(parts).text());
