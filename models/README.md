@@ -163,6 +163,7 @@ land, and `city`:
 | `lim` | How far the camera slides, `{ x: [-200, 118], z: [-138, 190] }` |
 | `spots(b)` | Place tags: `bank`, `hall`, `deals`, each `[x, z, height]`. `b(d)` is the middle of a street's block |
 | `gifts(b)` | `school`, `library`, `wing`, each `[x, z]`. They need 34 x 32 |
+| `dest` | The destination that belongs to the city: `k` its key, `at` `[x, z, turn]`, `down` how far its own ground is let into the city's, `size`, `lit` pools of light, `land` the color of the ground around it if it brings hills of its own, `draw(v, F)`. It is drawn with `bare: 1`, so it leaves out its own land and sea. Leave it out until the place has a spot |
 | `green(k)` | Optional. What stands there before the gift, 34 x 32 |
 | `road`, `curb`, `dash`, `lot` | Ground colors. `dash: null` for no lane lines |
 | `cars`, `folk` | How busy, 1 is normal |
@@ -182,6 +183,10 @@ shape of the five vehicles, `walker` the people.
 Every city has a plan (#150). The view and the two lines everything stands on never change. What
 makes a city its own is the size of its blocks, where streets stop, and what cuts through. `plan.js`
 has the parts, `cities/avalon.js` is the worked example.
+
+Cities drawn since #448 have streets that bend, from `roads.js`. Since #464 they also share `parts.js`:
+water, shores, hills, rows of buildings, trees that change with the seasons, lamps. See
+`docs/CITY-PLANS.md`.
 
 - `BLOCKS` are `[x0, z0, x1, z1]`. `STREETS` are `[x0, z0, x1, z1, width, which street it counts for]`.
 - `lots[street][slot]` is made with `south(x, z)` or `east(x, z)`, the way the hotel faces. Give a

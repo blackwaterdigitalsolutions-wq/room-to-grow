@@ -1,7 +1,7 @@
 // The destinations a grown company builds (#214, #463), and what each looks like as it goes up. The ski lodge, the island and the ship are here; the rest are in places-country.js, places-travel.js and places-resorts.js. Looks only, no rules: it draws what it is told.
 // F: { dest: which one, night: 1 after dark, st: stages finished, 0 to 3, busy: 1 while a stage is being built, pick: the choice made for each stage, 0 or 1, shut: 1 while it waits for repairs }
-import { T, Kit, random, mix, ease, dress } from './tools.js';
-import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, shine, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
+import { T, random, mix, ease } from './tools.js';
+import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, raise, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
 import { COUNTRY } from './places-country.js';
 import { TRAVEL } from './places-travel.js';
 import { RESORTS } from './places-resorts.js';
@@ -180,8 +180,4 @@ function ship(k, F, name) {
 // ---------- one picture ----------
 const ALL = { ski: { draw: ski, high: 65 }, isle: { draw: isle, high: 40 }, ship: { draw: ship, high: 48 }, ...COUNTRY, ...TRAVEL, ...RESORTS };
 export const PLACES = Object.keys(ALL);
-export function place(v, F) {
-  // k.more: meshes of its own, such as colored light at night
-  const key = ALL[F.dest] ? F.dest : 'ski', st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); ALL[key].draw(k, { night: v.night ? 1 : 0, dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0 }, 'NAME'); shine(k);
-  const G = k.done(key); for (const m of k.more || []) G.add(m); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, ALL[key].high], live: [] }; return G;
-}
+export const place = (v, F) => { const key = ALL[F.dest] ? F.dest : 'ski'; return raise(ALL[key], key, v, F); };

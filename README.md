@@ -24,6 +24,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. One Cloudflare W
 | public/js/systems.js | Negotiation, inspections, brand, calendar, economy, contracts, stories, endings |
 | public/js/empire.js | The late game: calls after $10M, the promise to Walt, selling up |
 | public/js/money.js | The books, and ways out when the money runs out. A new event goes after the last one here |
+| public/js/rentlots.js | Where rental buildings stand on the city map, the one-third rule, and putting one up |
 | public/js/invest.js | What the company invests in: shares and rental buildings |
 | public/js/firms.js | Companies you can buy that are not hotels |
 | public/js/hall.js | City hall: votes, mayors and local rules |
