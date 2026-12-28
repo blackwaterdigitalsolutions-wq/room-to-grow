@@ -189,8 +189,7 @@ function market(s, sd = .07) {
     else if (!h.work) {
       // A strong quarter is not immediate collateral. Paid work is credited separately.
       // Keep the existing response to losses, and the slower review for rival groups.
-      const change = (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1);
-      h.val += Math.min(h.val * APPRAISE, change);
+      h.val += appraisal(s, h);
     }
   }
 }
@@ -219,6 +218,8 @@ function target(h, s) {
   if (!h.hist.length) return Math.max(h.val, r);
   return clamp(.35 * r + .65 * grossNoi(h) / t.cap, r * .45, r * 2.3) * mood + (h.land || 0);
 }
+// what one week adds to or takes off a hotel's value
+const appraisal = (s, h) => Math.min(h.val * APPRAISE, (target(h, s) - h.val) * (s.co[h.o] && h.o !== 'you' ? .045 : .1));
 const value = h => Math.round(h.val) - trustBuilding(h);
 const port = (s, o = 'you') => mine(s, o).reduce((a, h) => a + value(h), 0);
 const worth = (s, o = 'you') => s.co[o].cash + port(s, o) - s.co[o].debt + (o === 'you' ? feeValue(s) + bizValue(s) + hqValue(s) + fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) - owed(s) : 0);
