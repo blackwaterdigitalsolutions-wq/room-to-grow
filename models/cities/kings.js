@@ -93,7 +93,7 @@ export const city = {
   order: [1, 0, 2], styles: [['city', 'starter', 'old'], ['modern', 'modern', 'city'], ['old', 'old', 'modern']], rise: 34,
   plan, road: '#5b6067', curb: '#cfc8ba', lot: '#9fb46f', cars: 1.35, folk: 1.4,
   site: { at: MARK, y: 0 },
-  gates: { arch: [[-305.62, -0.41, 2.23, 12.4], [-9.22, -263.87, -0.59, 13.4], [107.04, 395.53, 1.86, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: north:-300 mint:60 row:40
+  gates: { arch: [[-305.62, -0.41, 2.23, 12.4], [-8.11, -265.55, -0.57, 13.4], [107.04, 395.53, 1.86, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: north:-300 mint:60 row:40
   sky: (q, night) => night ? { bg: '#22304a', hemi: ['#7f97cc', '#45465e', 1.75], sun: ['#93a9ea', .7] } : [{ bg: '#a9b39f', hemi: ['#e2ebf6', '#aaa79f', 2.05], sun: ['#ffeedd', 2.4] }, { bg: '#86ab68', hemi: ['#e4f1ff', '#b9b092', 2.2], sun: ['#fff5e2', 3] }, { bg: '#83ad60', hemi: ['#e2f1ff', '#bdb08e', 2.25], sun: ['#fff1d4', 3.3] }, { bg: '#8b9468', hemi: ['#d6e2ee', '#9b978c', 2.25], sun: ['#ffe2bd', 1.7] }][q],
   snow: q => q === 0 ? .28 : 0,
   green: k => { k.box(34, .1, 32, 0, 0, 0, LAWN).box(34, .06, 3, 0, .1, 0, GRAVEL).box(3, .06, 32, 0, .1, 0, GRAVEL).cyl(5, 5, .08, 0, .1, 0, GRAVEL, 18).cyl(1.7, 2, 1.2, 0, .1, 0, STONE, 12).ball(1.3, 0, 2, 0, '#c8506a', 1); for (const x of [-9.4, 9.4]) for (const z of [-9, 9]) k.box(11, .3, 4, x, .1, z, x * z > 0 ? '#d8483c' : '#ecb53c').box(11.6, .2, 4.6, x, .1, z, '#4c8a48').cyl(.16, .3, 3, x, .1, z + (z > 0 ? 4.6 : -4.6), '#75583c', 5).ball(1.9, x, 4.2, z + (z > 0 ? 4.6 : -4.6), '#5f9a4c', 1); for (const x of [-16.6, 16.6]) k.box(.2, 1, 32, x, .1, 0, DARK); },
