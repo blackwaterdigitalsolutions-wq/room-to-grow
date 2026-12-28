@@ -23,7 +23,7 @@ const plotPrice = (s, b) => Math.round(plotVal(s, b) * b.x), plotFull = b => b.u
 const unitRent = (s, b, ask = b.ask) => Math.round(plotVal(s, b) * PLOT[b.k].y * ASK[ask].m / PLOT[b.k].u / 52), plotUp = (s, b) => b.work ? 0 : Math.round(plotVal(s, b) * PLOT[b.k].up / 52);
 const plotRent = (s, b) => Math.round(b.u.reduce((a, t) => a + (t ? t.r : 0), 0) * glutOf(s, b)), plotNet = (s, b) => plotRent(s, b) - plotUp(s, b), rentNet = s => s.fund ? s.fund.own.reduce((a, b) => a + plotNet(s, b), 0) : 0;
 const fundStock = s => Object.keys(s.fund.port).reduce((a, y) => a + s.fund.port[y].n * priceOf(s, y), 0);
-const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s) + trustValue(s) + securityValue(s, 'co')) : 0; // and the bonds of rivals it holds, see bonds.js
+const fundValue = s => s.fund ? Math.round(fundStock(s) + s.fund.own.reduce((a, b) => a + plotVal(s, b) * CUT, 0) + heldBonds(s) + trustValue(s) + securityValue(s, 'co') + startupValue(s, 'co')) : 0; // and the bonds of rivals it holds, see bonds.js
 const lease = (s, b, die = s.fund) => { const L = PLOT[b.k].L || [52, 104]; return { r: unitRent(s, b), until: s.week + L[0] + (rnd(die) * L[1] | 0) }; };
 // three for sale at first. Once the company, or you, could carry a tower, there is always a small one, a middling one, and up to three of the big ones
 const plotsOpen = s => { const m = Math.max(port(s), meWorth(s)); return Object.keys(PLOT).filter((k, i) => i < 3 || (PLOT[k].big ? m > PLOT[k].big : port(s) > (i > 3 ? 25e6 : 6e6))); };
@@ -41,7 +41,7 @@ function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if 
 // ---------- shares ----------
 // shares in a rival count toward running it, together with your own. See raid.js
 function fundTrade(s, y, x) { // x is dollars, negative sells
-  const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!STOCK[y] && !(RSYM[y] && live(s, y) && (x < 0 || coMay(s, y))) || !(p > 0) || !Number.isFinite(x) || !x) return false;
+  const p = priceOf(s, y), c = s.co.you, h = s.fund.port[y]; if (!stockOf(s,y) && !(RSYM[y] && live(s, y) && (x < 0 || coMay(s, y))) || !(p > 0) || !Number.isFinite(x) || !x) return false;
   if (x > 0) { x = Math.min(x, c.cash); if (x < 100) return false; const q = order(s, y, x); if (!q || !coAsk(s, y, q.pay)) return false; c.cash -= q.pay; book(s, 'prop', -q.pay); s.fund.port[y] = { n: (h ? h.n : 0) + q.n, cost: (h ? h.cost : 0) + q.pay }; return true; }
   if (!h) return false; const n = Math.min(h.n, -x / p), left = h.n - n; const proceeds = n * p * (1 - FEE); c.cash += proceeds; book(s, 'prop', proceeds); realizedShares(s, proceeds, h.cost * (left * p < 1 ? 1 : n / h.n)); if (left * p < 1) delete s.fund.port[y]; else s.fund.port[y] = { n: left, cost: h.cost * left / h.n }; return true;
 }
@@ -69,7 +69,7 @@ const plotsRead = (s, a) => (Array.isArray(a) ? a.filter(b => plotOk(s, b)) : []
 function fundStart(s) {
   const f = s.fund = { ...newFund(s), ...s.fund }; trustStart(s); const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; if (!Number.isInteger(f.seed)) f.seed = 1; if (!Number.isInteger(f.id)) f.id = 1e6; if (!num(f.div, 0, 1e12)) f.div = 0;
   for (const k of ['own', 'list']) f[k] = plotsRead(s, f[k]); f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};
-  for (const y in f.port) if (!Object.hasOwn(STOCK, y) && !Object.hasOwn(RSYM, y) || !f.port[y] || !num(f.port[y].n, 0, 1e12) || !num(f.port[y].cost, 0, 1e13)) delete f.port[y];
+  for (const y in f.port) if (!stockOf(s,y) && !Object.hasOwn(RSYM, y) || !f.port[y] || !num(f.port[y].n, 0, 1e12) || !num(f.port[y].cost, 0, 1e13)) delete f.port[y];
 }
 
 // ---------- property trust ----------
