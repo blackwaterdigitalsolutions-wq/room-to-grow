@@ -85,7 +85,7 @@ const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0) + startupValue(s, 'me');
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + securityValue(s, 'me') + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
-const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + (s.awards || 0) * 3 + s.me.glow, 0, 100);
+const fameOf = s => clamp(Object.keys(s.me.things).reduce((a, k) => a + thingFame(s, k), 0) + giftFame(s) + s.me.art.length * 1.5 + estateFame(s) + Math.min(20, (s.awards || 0) * .5) + s.me.glow, 0, 100);
 const own1 = s => s.pub.on ? s.pub.own : 1 - (s.bond ? s.bond.eq : 0);
 function setPay(s, i) { if (s.pub.on || !Number.isInteger(i) || !(PAYS[i] >= 0) || s.hold && i) return false; if (i === s.me.pay) return true; s.me.pay = i; return true; }
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
