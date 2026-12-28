@@ -112,6 +112,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     gift(h, G) { const g = h.k === 'school' ? schoolModel() : make(h.k === 'wing' ? 'hospital' : 'library'); dress(g, h.who); G.add(g); },
     gate(h, G) { const { group, lit } = gate(FILES[at] || 'avalon', def.plan.lots, h); G.add(group); const p = pools(G, lit, .5); p.name = 'pool'; p.userData.own = 1; },
     mark(h, G) { const { y = 0 } = SITES[FILES[at] || 'avalon'], { model, lit } = landmark(FILES[at] || 'avalon', h.stage); G.add(model); if (lit.length) { const p = pools(G, lit, .6); p.name = 'pool'; p.userData.own = 1; } if (h.busy) again('crane', -12, -26, 0, G, 0); for (const c of G.children) c.position.y += y; },
+    dest(h, G) { const { draw, down = 0, size = 1, lit = [] } = def.dest, g = draw({ night: !!night, color: h.who && h.who.color, mark: h.who && h.who.mark }, { ...h, bare: def.dest.land || 1 }); g.scale.setScalar(size); g.position.y = -down * size; g.traverse(m => { if (m.isMesh) m.userData.own = 1; }); G.add(g); if (h.st > 2 && !h.shut) { const p = pools(G, lit, .6); p.name = 'pool'; p.userData.own = 1; } },
     green(h, G) { if (def.green) { const k = new Kit(); def.green(k); G.add(k.done('green')); return; } const k = new Kit(); k.box(34, .1, 32, 0, 0, 0, '#79bd58').box(34, .06, 2.4, 0, .1, 4, '#e4d6b5').box(2.4, .06, 32, 0, .1, 0, '#e4d6b5').cyl(4, 4, .08, 0, .1, 4, '#e4d6b5', 20); G.add(k.done('green')); for (const [x, z] of [[-12, -9], [-7, -4], [9, -10], [13, -3], [-13, 11], [12, 11]]) again(x === 9 ? 'pine' : 'tree', x, z, 0, G, .1); again('bench', -6, 7.4, Math.PI, G, .1); again('bench', 6, 7.4, Math.PI, G, .1); },
     park(h, G) { again('fountain', 0, 0, 0, G, 0); for (const [x, z] of [[-14, -8], [14, -8], [-14, 9], [14, 9], [0, -13]]) again('tree', x, z, 0, G, 0); again('bench', -6, 9, 0, G, 0); again('bench', 8, 9, 0, G, 0); }
   };
@@ -119,7 +120,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   function build(t) { // one at a time, so the game never freezes
     const G = new T.Group(); makers[t.kind](t.want, G); G.position.set(t.x, .14, t.z); G.rotation.y = t.ry || 0; if (t.kind === 'hotel' || t.kind === 'let') ownLit(G); quiet(G);
     if (t.G) { scene.remove(t.G); drop(t.G); t.G.traverse(m => { if (m.userData.own) m.geometry.dispose(); }); } t.G = G; t.built = t.look; t.occ = -1; scene.add(G);
-    const b = G.getObjectByName('hotel') || G; box.setFromObject(b); t.top = Math.min(box.max.y, 110); t.tall = box.clone(); box.setFromObject(G); t.all = box.clone(); t.all.max.y = Math.min(t.all.max.y, 7); lamps(G); dirty = shade = true;
+    const b = G.getObjectByName('hotel') || G; box.setFromObject(b); t.top = Math.min(box.max.y, 110) + (t.kind === 'dest' ? 7 : 0); t.tall = box.clone(); box.setFromObject(G); t.all = box.clone(); t.all.max.y = Math.min(t.all.max.y, 7); lamps(G); dirty = shade = true;
   }
   const lamps = (G, on = !!night) => G.traverse(m => { if (m.name === 'lit' || m.name === 'pool') m.visible = on; });
   function data(d) {
@@ -133,6 +134,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     const spots = def.gifts(block); for (const k in spots) if (!d.gifts.some(g => g.k === k)) turn(add('gift' + k, 'green', spots[k][0], spots[k][1], 0, 'green', null), ...spots[k]); for (const g of d.gifts) turn(add('gift' + g.k, 'gift', spots[g.k][0], spots[g.k][1], g, JSON.stringify([g.k, g.who.company]), { name: g.name, cls: 'plain', rank: 5 }), ...spots[g.k]);
     for (const g of d.own || []) add('gate' + g.d, 'gate', 0, 0, g, JSON.stringify(g), null);
     const mk = d.mark && SITES[FILES[here] || 'avalon'].at; if (mk) turn(add('mark', 'mark', mk[0], mk[1], d.mark, 'mark' + d.mark.stage + !!d.mark.busy, off.has('place') ? null : { a: 'go', v: 'mark', name: d.mark.name, say: d.mark.say, cls: 'place', rank: 3 }), ...mk);
+    if (d.dest && def.dest && def.dest.k === d.dest.k) turn(add('dest', 'dest', def.dest.at[0], def.dest.at[1], d.dest, JSON.stringify([d.dest, !!d.night]), off.has('place') || !d.dest.label ? null : { a: 'destin', v: d.dest.k, name: d.dest.label, say: d.dest.say, cls: 'place', rank: 3 }), ...def.dest.at);
     const places = def.spots(block); for (const p of d.places) { const spot = places[p.k]; if (!spot) continue; live.add(p.k); if (!things.has(p.k)) things.set(p.k, {}); Object.assign(things.get(p.k), { key: p.k, kind: 'place', built: 1, look: 1, x: spot[0], z: spot[1], top: spot[2], tag: off.has('place') ? null : { a: p.a, v: p.v, name: p.name, say: p.say, cls: 'place', rank: 3 }, all: new T.Box3(new T.Vector3(spot[0] - (wideOf[p.k] || 20), 0, spot[1] - 13), new T.Vector3(spot[0] + (wideOf[p.k] || 20), 14, spot[1] + 13)) }); }
     for (const [key, t] of things) if (!live.has(key)) { if (t.G) { scene.remove(t.G); drop(t.G); shade = true; } if (t.btn) t.btn.remove(); things.delete(key); }
     queue = queue.filter(t => things.get(t.key) === t);

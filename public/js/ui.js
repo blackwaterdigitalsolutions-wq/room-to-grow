@@ -782,6 +782,11 @@
   let restT = 0, resting = false; const settle = () => { if (st3 && in3()) st3.still(open || $('dlg').open || resting); };
   const stir = () => { clearTimeout(restT); restT = setTimeout(() => { resting = true; settle(); }, 45e3); if (resting) { resting = false; settle(); } };
   for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown']) addEventListener(e, stir, { passive: true, capture: true });
+  // the destination that belongs to this city, as it stands today. Its sign waits until the company can build one
+  function destHere(who) {
+    const k = DESTKEYS.find(k => DEST[k].city === city); if (!k) return null; const v = destView(S, k), up = OPEN.dest(S), label = !up ? '' : v.own ? v.n : DEST[k].was || v.kind;
+    return { k, st: v.st, busy: v.w > 0 ? 1 : 0, pick: [0, 1, 2].map(i => destAt(S, k) && destAt(S, k).pick[i] || 0), shut: v.fix || v.mend ? 1 : 0, name: v.n, label, say: `${v.own ? `${v.n}, your ${v.kind.toLowerCase()}` : `${label}. Site for ${/^[aeiou]/i.test(v.kind) ? 'an' : 'a'} ${v.kind.toLowerCase()}`}${v.fix ? ', shut until it is repaired' : v.mend ? ', shut for repairs' : v.w ? ', being built' : ''}`, who };
+  }
   // phones take the 3D away from pages in the background, and usually give it back
   function watch3(c) {
     let had = false; c.addEventListener('webglcontextlost', e => { e.preventDefault(); had = true; hurt = true; if (S && !intro) draw(); });
@@ -796,6 +801,7 @@
     const place = ([k, name, say]) => ({ k, a: 'tab', v: (openTab(k) || PLACE[k].tabs[0])[0], name, say });
     st3.data({
       mark: { stage: markAt(S, city).st, busy: markAt(S, city).w > 0, name: LEGENDS[city].n, say: `Landmark. ${TAB.landmarks.alt(city)}` },
+      dest: destHere(me),
       pad: TAB.postcard.on() ? 0 : $('top').offsetTop + $('top').offsetHeight + 10, hide: shut_, city, season: q, night: isNight(), busy: ds.map(busy), lotOn: at && lot ? lot.join() : '', lotSay: ds.map(d => `Empty lot ${onSt(d)}`),
       own: ds.filter(d => isYours(S, d)).map(d => ({ d, name: streetName(S, d), who: { color: me.color, mark: me.mark }, slots: openOn(S, d).map(h => h.slot) })),
       hotels: S.hotels.filter(h => cityOf(h) === city).map(h => ({ id: h.id, d: h.d, slot: h.slot, t: h.t, name: h.name, sub: h.o === 'you' ? h.work ? wks(h.work.w) + ' of work left' : `${pc(h.occ)} full` : h.ask ? `For sale, ${usd(plan(S, h, openingAsk(S, h), {}, 1).price)}` : '', sale: h.o !== 'you' && !!h.ask, am: h.am, plus: h.plus || [], look: h.look, cond: h.cond, occ: shut(h) ? 0 : clamp(h.occ, 0, 1), paint: h.paint === undefined ? '' : WALL[h.paint][0], work: !h.work ? '' : h.work.k === 'build' ? 'build' : shut(h) ? 'shut' : 'some', who: whose(h.o), show: moment(h), flag: h.flag ? me : null, mine: h.o === 'you', on: at && !lot && h.id === sel, icon: `<svg viewBox="-7 -7 14 14" width="18" height="18" aria-hidden="true">${coMark(h.o, 0, 0)}</svg>`, say: `${h.name}, ${T[h.t].n.toLowerCase()}, ${h.o === 'you' ? 'yours' : h.o === 'ind' ? 'independent' : CO[h.o]}${h.work ? '. ' + JOB[h.work.k] : ''}${{ ribbon: '. Grand opening', signLift: '. Your sign is going up' }[moment(h)] || ''}`, pop: pops && h.o === 'you' && h.last ? (h.last > 0 ? '+' : '') + usd(h.last) : '' })),
@@ -811,11 +817,12 @@
   function leave3() { if (!in3()) return; st3.mount(false); $('city').classList.remove('three'); $('city').replaceChildren(); $('city').setAttribute('aria-label', 'City'); }
   // no picture yet, or none on this device: a line that says so, and the same things as buttons, so the game can still be played
   function plainCity() {
+    const dst = destHere();
     const wait = !hurt && late !== -1 && missed !== city, el = $('city'); if (wait && !late) late = setTimeout(() => { late = -1; if (S && !in3()) street(); }, 9e3);
     const b = (a, v, t, sub_ = '') => `<button data-a="${a}" data-v="${v}"><b>${t}</b>${sub_ && `<span>${sub_}</span>`}</button>`, ds = [0, 1, 2].map(i => city * 3 + i), hs = S.hotels.filter(h => cityOf(h) === city);
     const html = wait ? `<div class="no3d wait" role="status"><p>Building ${CITY[city].n}...</p></div>` : `<div class="no3d"><h2>${CITY[city].n}</h2><p>${hurt ? 'This device cannot show the city in 3D right now.' : missed === city ? 'This city could not be loaded. Check your connection.' : 'The city is taking longer than usual to load.'} You can still play from here.</p>${btn('Try again', 'three')}
       ${ds.map(d => `<h3>${D[d].name}</h3><div>${hs.filter(h => h.d === d).sort((a, b) => a.slot - b.slot).map(h => b('sel', h.id, h.name, h.o === 'you' ? h.work ? JOB[h.work.k] : `Yours, ${pc(h.occ)} full` : h.ask ? 'For sale' : h.o === 'ind' ? 'Independent' : CO[h.o])).join('')}${freeLot(d).map(i => b('lot', `${d},${i}`, 'Empty lot', landOf(d, i).n[0].toUpperCase() + landOf(d, i).n.slice(1))).join('')}</div>`).join('')}
-      ${TAB.rentals.plain(city, b)}<h3>Landmark</h3><div>${b('go', 'mark', LEGENDS[city].n, TAB.landmarks.alt(city))}</div></div>`;
+      ${TAB.rentals.plain(city, b)}<h3>Landmark</h3><div>${b('go', 'mark', LEGENDS[city].n, TAB.landmarks.alt(city))}</div>${dst && dst.label ? `<h3>Destination</h3><div>${b('destin', dst.k, dst.label, dst.say)}</div>` : ''}</div>`;
     if (el.dataset.plain !== html || !el.firstElementChild) { const y = el.scrollTop; el.innerHTML = html; el.dataset.plain = html; el.scrollTop = y; }
   }
   $('city').addEventListener('keydown', e => { if (in3() && !e.altKey && !e.ctrlKey && !e.metaKey) st3.key(e); });
