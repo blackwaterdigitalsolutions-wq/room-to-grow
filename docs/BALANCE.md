@@ -1710,3 +1710,127 @@ Ten-year drift check (seed 42, starting week 105, identical hotel worth $618k, 5
 | Fading | 25 | 1.325 | $1,722,370 |
 
 Growing vs fading spread after ten simulated years: **41.2%**.
+
+## Rival acquisition ladder (#460)
+
+The existing four-rival selection already has a useful spread in the
+opening: seed 3, Standard/Starlite, indicative price at 115% of equity:
+Pikestaff $6.9M, Crownline $18.4M, Marrowby $28.6M, Meridian $40.5M.
+The Rivals and Buyouts pages rank the surviving groups by equity (first
+target, middle targets, major rival). The one-, two- and three-rival
+settings retain their chosen smaller cast rather than creating surprise
+opponents. The player can buy any available company at any time.
+
+From week 209 onward, a rival with enough cash and borrowing room can
+announce a six-week bid for any other independent rival. Financing is
+limited to 72% combined property LTV, at least 20% of the equity price
+from the buyer's cash, and a remaining cash reserve of 1.5% of combined
+property value (at least $100k in today's money). Another announcement
+cannot start until 156 weeks after the last closes or falls through;
+the weekly chance after that is 1/104, giving about one deal in five
+years while eligible. At least one group is left, and a majority-owned
+or controlled group is protected. Shareholders receive the actual
+closing price; bonds transfer to the buyer at face value. The player
+can match the bid before it closes, and the investment chief must always
+ask the CEO, even when the deal falls under the delegated limit.
+
+The old rival real-wage loading grew without bound (over 2x by year 10),
+on top of the indexed nominal costs introduced by #449. It is unchanged
+through week 208, then eases to 1x at roughly year 10 as mature chains
+improve productivity. After the race, rivals retain cash after repayment
+rather than losing all cash above $3M times the price index. No rich-list
+values or appraisals were inflated separately.
+
+Paired smoke run (main 93f8325 versus this change):
+`npm run balance -- 8 normal,starlite`, 120 games per version.
+All 15 strategies had unchanged win rates and median win weeks. Steady:
+88% wins, 0% bust; full: 100%, 0%; idle: 0%, 13%, both versions.
+Five-year bust rates changed in three strategies (one game each):
+reckless 38% to 50%, maxed 63% to 50%, credit 13% to 0%.
+Fourteen median worth figures matched; roam $19.7M to $21.1M in this
+small run (separate paired 207-turn rerun gave identical worth and seeds
+for all eight roam games). These are smoke measurements rather than a
+claim that debt or difficulty has been recalibrated.
+
+Twelve 20-year Standard/Starlite steady-bot runs with four rivals, seeds
+3 + 7919*i, reached week 1041. NPC deals per run:
+0, 2, 3, 2, 3, 3, 3, 2, 3, 3, 3, 2 (29 across 192 post-race
+game-years, or one every 6.6 years including years with only one rival
+left). Each run ended with at least one surviving group, and the biggest
+one was worth more than its year-10 counterpart in all 12 runs.
+Largest surviving group at year 20: $400M-$1.10B, median about $621M.
+In the first eight matched runs on main, the largest rival at year 20
+was only $34M-$136M, median about $79M; with the new rules those eight
+ended at $400M-$878M, median about $606M. The original 24-seed year-3
+rival growth regression (peak under 2.8x through week 260) still passes.
+
+## The six-sector exchange (#461)
+
+The 48 approved listed companies include the four rival hotel groups;
+the existing TOWN and BOND funds remain separate. Rival listings still
+depend on the chosen opponents and whether they are in business. All
+eight existing takeover companies retain their symbols and benefits.
+The 36 new names are portfolio stocks, with a combined personal/company
+limit of 25% rather than new takeover benefits that were not specified.
+The investment chief's existing diversification and board spending limits
+also apply to these stocks.
+
+The market's additional dice are saved separately, and the original
+market's number of draws from the main dice is unchanged. On entry into
+a recession, the equity valuation target is 66-78% of normal. It falls
+toward that target over the first five weeks, then begins recovering
+while the hotel economy is still in recession. Weekly earnings and
+individual price moves remain uncertain, so the economy card is not
+a reliable trading signal (#440's existing regression still passes).
+BOND is excluded from the broad equity repricing. Cyclical dividend-paying
+companies reduce their dividend yield by 40% during recessions; the
+existing quarterly cash and tax paths are retained for both owners.
+
+Market-only simulation: `node test/tools/market-balance.mjs 60 20`.
+60 seeded Standard games, 20 years each, 44 non-rival equities, equal
+weights reset weekly, dividends reinvested, no trading fees or taxes.
+The rival hotel valuations were excluded because the simulation does
+not run the hotel businesses; the separate rules test covers the rival
+quote behavior and saved market dice.
+
+| Measure | Result |
+| --- | --- |
+| Median annual total return | 10.27% |
+| Range of annualized total returns | 6.54%-11.30% |
+| Median worst peak-to-trough drawdown | 31.56% |
+| Range of worst drawdowns | 28.90%-33.57% |
+| Median recession peak-to-trough drawdown | 26.26% |
+| Median weeks from trough to previous high, recovered 20%+ falls | 16 |
+
+This is a stylized game market, not a forecast of real investments.
+The return includes dividends; the drawdown and recovery are price-only.
+
+Paired hotel-balance smoke check: `npm run balance -- 8 normal,starlite`
+on main 09b2528 and this branch, 120 games per version. All 15 strategies
+matched exactly in win rate, median win week, bust rate and median
+worth. Steady: 88% win, week 164, 0% bust, $21.7M; full: 100% win,
+week 175, 0% bust, $15.1M; chief: 100% win, week 167, 0% bust,
+$21.1M; idle: 0% win, 13% bust, $1.0M. This small paired run is
+a regression check, not a new difficulty calibration.
+## Rental buildings on the map (#468)
+
+- **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
+- **Putting one up** costs what the finished building is worth today, and never less than in an ordinary year. Selling costs 5%, so building to sell always loses money. Nobody pays rent while the builders are there.
+
+| What | Costs in year 2 | Weeks to build | Once let, before tax |
+| --- | --- | --- | --- |
+| Row of shops | $400k | 12 | 11.2% a year |
+| Apartments | $900k | 20 | 9.3% |
+| Warehouse | $1.6M | 12 | 10.3% |
+| Office block | $4.5M | 26 | 10.7% |
+| Shopping arcade | $14M | 30 | 10.9% |
+| Apartment tower | $45M | 52 | 9.3% |
+| Office tower | $130M | 65 | 11.1% |
+| Mall | $280M | 78 | 11.6% |
+| Stadium | $700M | 104 | 9.7% |
+
+One more hotel still earns about twice that (see #459 above).
+
+**Games that ignore it.** 900 Standard games, 15 players by 60 seeds: the same week of winning, the same busts and the same worth to the dollar as on main. The town has dice of its own.
+
+**The property chief** may put one up twice a year, with cash that is lying idle (over 15% of the hotels), inside the same limits as when it buys. Ten years with everything handed over, seeds 1 to 10: $1.37B on average, $1.43B on main. One seed swings by up to $0.7B either way (four of the ten end higher), so that is no clear difference. The first version built every quarter, picked the smallest buildings first and held 12 to 15 of them, and was cut back.

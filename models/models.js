@@ -504,7 +504,7 @@ export function plate(who, s = 1) {
   const pts = PLATE[who.plate] || Array.from({ length: 20 }, (_, i) => { const a = i * PI / 10, u = Math.cos(a), v = Math.sin(a); return [2.1 * Math.sign(u) * Math.abs(u) ** .55, 2.2 + 2.2 * Math.sign(v) * Math.abs(v) ** .55]; });
   const k = new Kit(); k.box(1.5, .3, 1.5, 0, 0, 0, '#c9c1b0').box(.45, 3.4, .45, 0, 0, 0, '#2c363d').at(0, 3.2, 0, 0, q => q.slab(pts.map(([x, y]) => [x * 1.09, 2.2 + (y - 2.2) * 1.09]), .5, 0, 0, 0, '#ffffff')); const G = k.done('plate');
   const g = new T.ShapeGeometry(new T.Shape(pts.map(p => new T.Vector2(...p)))), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 5 + .5, (p.getY(i) + .3) / 5); g.translate(0, 3.2, .27);
-  const m = new T.Mesh(g, paint(1, 1, (q, W, H) => { q.fillStyle = who.color; q.fillRect(0, 0, W, H); if (who.mark) mark(q, who.mark, W / 2, H * .5, W * .054, '#ffffff'); })); m.name = 'sign'; m.receiveShadow = true; G.add(m); G.rotation.y = PI / 4; G.scale.setScalar(s); return G;
+  const m = new T.Mesh(g, paint(1, 1, (q, W, H) => { q.fillStyle = who.color; q.fillRect(0, 0, W, H); if (who.letter) { q.fillStyle = '#3a2a10'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `800 ${W * .62}px Figtree, sans-serif`; q.fillText(who.letter, W / 2, H * .52); } else if (who.mark) mark(q, who.mark, W / 2, H * .5, W * .054, '#ffffff'); })); m.name = 'sign'; m.receiveShadow = true; G.add(m); G.rotation.y = PI / 4; G.scale.setScalar(s); return G;
 }
 // a company's mark, white on its color, for flags and banners
 export const crest = who => paint(1, 1, (q, W, H) => { q.fillStyle = who.color; q.fillRect(0, 0, W, H); if (who.mark) mark(q, who.mark, W / 2, H * .5, W * .07, '#ffffff'); });

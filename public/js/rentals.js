@@ -27,6 +27,7 @@ const letPrem = (s, b, l) => plotFine(s, b) * letRate(Math.floor(b.d / 3), l) / 
 const fixCost_ = (s, b) => Math.round((100 - b.c) * plotFine(s, b) * FIXPT);
 // a week in the life of one building: a little wear, and now and then bad luck. who: 'co' or 'me'
 function harmWeek(s, b, die, who) {
+  if (b.work) return null; // the builders carry their own insurance
   b.c = Math.max(0, b.c - WEARY / 52); let r = rnd(die); const c = Math.floor(b.d / 3), h = LETHARM.find(h => (r -= h.y * h.r(c) / 52) < 0); if (!h) return null;
   const [lo, sp] = h.pay || h.pts, x = lo + rnd(die) * sp, full = plotFine(s, b), cost = h.pts ? Math.min(b.c, x) * full * FIXPT : x * full, loss = ROUND2(cost); if (loss < 1) return null;
   if (h.pts) b.c = Math.max(0, b.c - x); if (h.out) b.u = b.u.map(t => t && rnd(die) < h.out ? null : t);
@@ -46,7 +47,7 @@ const loanOwed = b => b.loan ? b.loan.amt + b.loan.late : 0, letsWorth = s => le
 function myPlan(s, b, part, price = plotPrice(s, b)) { const amt = Math.round(price * part), r = homeRate(s), fee = Math.round(amt * HOMELOAN.fee); return { price, amt, r, fee, cash: price - amt + fee, pay: amt ? Math.round(loanPay(amt, r)) : 0 }; }
 const myWhy = (s, b, part, price) => !b || !LENDS.includes(part) ? 'no' : part && barred(s) ? 'barred' : s.me.cash < myPlan(s, b, part, price).cash ? 'cash' : '';
 function takeMine(s, b, part, price) { const p = myPlan(s, b, part, price); s.me.cash -= p.cash; b.paid = p.price; if (p.amt) b.loan = { amt: p.amt, r: p.r, pay: p.pay, late: 0, n: 0 }; else delete b.loan; s.me.lets.own.push(b); }
-function buyMine(s, id, part = 0) { const f = s.fund, b = f.list.find(b => b.id === id); if (myWhy(s, b, part)) return false; f.list.splice(f.list.indexOf(b), 1); takeMine(s, b, part); say(s, `You bought a building for yourself: ${plotName(b)}.`, 'good'); return true; }
+function buyMine(s, id, part = 0) { const f = s.fund, b = f.list.find(b => b.id === id); if (myWhy(s, b, part)) return false; f.list.splice(f.list.indexOf(b), 1); takeMine(s, b, part); fullUp(s); say(s, `You bought a building for yourself: ${plotName(b)}.`, 'good'); return true; }
 // one building in a normal week, line by line: what comes in, and where it goes. Rent is taxed like salary, on what is left after the costs of running the building and the interest on its loan
 function myWeek(s, b) {
   const L = letsOf(s), rent = plotRent(s, b), up = plotUp(s, b), man = L.man ? Math.round(rent * MANCUT) : 0, prem = Math.round(letPrem(s, b, L.cov) * letUp(L.hist.filter(x => x.paid > 0 && s.week - x.w < COVX.years).length, L.own.length)), int = b.loan ? Math.round(b.loan.amt * b.loan.r / 52) : 0;
@@ -55,7 +56,7 @@ function myWeek(s, b) {
 const mySale = (s, b) => { const p = Math.round(plotVal(s, b) * CUT), q = personalSaleQuote(s, p, b.paid), owe = Math.round(loanOwed(b)); return { price: p, tax: Math.round(q.tax), owe, get: Math.round(q.net) - owe }; };
 const sellMineWhy = (s, b) => !b || !isMyLet(s, b) ? 'no' : mySale(s, b).get + s.me.cash < 0 ? 'owe' : '';
 const dropMine = (s, b) => { const L = s.me.lets; L.own.splice(L.own.indexOf(b), 1); delete b.loan; };
-function sellMine(s, id) { const b = letBy(s, id); if (sellMineWhy(s, b)) return false; const q = mySale(s, b), owe = Math.round(loanOwed(b)); s.me.cash += personalSale(s, q.price, b.paid) - owe; dropMine(s, b); say(s, `You sold a building of your own for ${usd(q.price)}: ${plotName(b)}.`); return true; }
+function sellMine(s, id) { const b = letBy(s, id); if (sellMineWhy(s, b)) return false; const q = mySale(s, b), owe = Math.round(loanOwed(b)); s.me.cash += personalSale(s, q.price, b.paid) - owe; dropMine(s, b); backToTown(s, b); say(s, `You sold a building of your own for ${usd(q.price)}: ${plotName(b)}.`); return true; }
 function payLoan(s, id) { const b = letBy(s, id); if (!b || !b.loan || s.me.cash < loanOwed(b)) return false; s.me.cash -= loanOwed(b); delete b.loan; return true; }
 function setMyCover(s, l) { const L = s.me.lets; if (!Number.isInteger(l) || l < 0 || l > 3 || l === L.cov || (l === 0 || l > L.cov) && myCoverWait(s)) return false; L.cov = l; L.from = s.week; return true; }
 const myCoverWait = s => { const L = letsOf(s); return L.cov ? Math.max(0, L.from + COVX.term - s.week) : 0; }, setMan = (s, on) => { const L = s.me.lets, v = on ? 1 : 0; if (L.man === v) return false; L.man = v; return true; };
@@ -87,7 +88,7 @@ function letsWeek(s) {
     if (m.cash >= due) { m.cash -= due; l.amt = Math.max(0, l.amt + x.int - x.pay); l.late = l.n = 0; if (l.amt < 1) { delete b.loan; say(s, `You paid off the loan on a building of yours: ${plotName(b)}.`, 'good'); } }
     else { l.late += x.pay; l.amt = Math.max(0, l.amt + x.int - x.pay); l.n++; if (l.n >= HOMELOAN.miss) gone.push(b); else if (l.n === 1) say(s, `You could not pay the bank for your own building, ${plotName(b)}. After ${HOMELOAN.miss} weeks it takes the building.`, 'bad', 3); }
   }
-  for (const b of gone) { dropMine(s, b); L.bad = s.week; say(s, `The bank took a building of yours: ${plotName(b)}. You owe nothing more on it, and the company was never part of it.`, 'bad', 4); }
+  for (const b of gone) { dropMine(s, b); backToTown(s, b); L.bad = s.week; say(s, `The bank took a building of yours: ${plotName(b)}. You owe nothing more on it, and the company was never part of it.`, 'bad', 4); }
   for (const b of [...L.own]) { if (tenantsWeek(s, b, L)) say(s, `A building of your own is empty: ${plotName(b)}.`, 'bad'); harmWeek(s, b, L, 'me'); }
   if (L.man && s.week % 4 === 0) for (const b of L.own) { b.ask = askFor(s, b); if (b.c < 72 && fixCost_(s, b) + (b.loan ? b.loan.pay * 8 : 0) <= m.cash) fixPlot(s, b.id); }
 }
