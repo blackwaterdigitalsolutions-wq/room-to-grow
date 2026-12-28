@@ -16,6 +16,14 @@ TABS.unlock = U => {
     return px ? `Unlock full game, ${esc(px)}` : 'Unlock full game';
   };
   const setMsg = t => { const el = $('ulmsg'); if (el) el.textContent = t; };
+  const setBusy = on => {
+    busy = on;
+    const dlg = $('dlg');
+    for (const a of ['unlockbuy', 'unlockrestore']) {
+      const b = (dlg && dlg.open ? dlg : document).querySelector(`[data-a=${a}]`);
+      if (b) b.disabled = on;
+    }
+  };
   const showPaywall = target => {
     if (!HOST.unlock) return false;
     pendingCity = target;
@@ -37,7 +45,7 @@ TABS.unlock = U => {
         $('ulprice').textContent = r.price ? `One-time purchase: ${r.price}.` : 'Connect to the App Store to see the price and buy.';
         const b = dlg.querySelector('[data-a=unlockbuy]');
         if (b && r.price) b.textContent = `Unlock full game, ${r.price}`;
-        if (r.owned) { dlg.close(); toast('Full game unlocked.'); }
+        if (r.owned) finishUnlock();
       });
     }
     return true;
@@ -72,25 +80,25 @@ TABS.unlock = U => {
       unlockopen: () => { showPaywall(1); },
       unlockbuy: () => {
         if (!HOST.unlock || busy) return;
-        busy = true; setMsg('Opening App Store...');
+        setBusy(true); setMsg('Opening App Store...');
         HOST.unlock.buy().then(r => {
-          busy = false;
+          setBusy(false);
           if (r && r.owned) return finishUnlock();
           if (r && r.state === 'cancelled') return setMsg('Purchase cancelled.');
           if (r && r.state === 'pending') return setMsg('Purchase is waiting for approval.');
           if (r && r.state === 'unavailable') return setMsg('App Store product is not available right now. Try again later.');
           setMsg('Could not verify the purchase. Try again.');
-        }).catch(() => { busy = false; setMsg('Could not reach the App Store. Check your connection and try again.'); });
+        }).catch(() => { setBusy(false); setMsg('Could not reach the App Store. Check your connection and try again.'); });
       },
       unlockrestore: () => {
         if (!HOST.unlock || busy) return;
-        busy = true; setMsg('Checking App Store purchases...');
+        setBusy(true); setMsg('Checking App Store purchases...');
         HOST.unlock.restore().then(r => {
-          busy = false;
+          setBusy(false);
           if (r && r.owned) return finishUnlock();
           if (r && r.error) return setMsg('Could not reach the App Store. If you already bought it offline, try again online.');
           setMsg('No previous purchase found for this Apple Account.');
-        }).catch(() => { busy = false; setMsg('Could not restore purchases. Try again later.'); });
+        }).catch(() => { setBusy(false); setMsg('Could not restore purchases. Try again later.'); });
       },
     },
   };

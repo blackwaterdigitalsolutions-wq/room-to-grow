@@ -80,3 +80,16 @@ test('shared files register tab-unlock.js cleanly with no duplicates', () => {
   assert.ok(files.includes('js/tab-unlock.js'));
   assert.equal(new Set(files).size, files.length, 'duplicate entries in sw.js FILES');
 });
+
+test('unlock handles live updates, busy buttons, and refresh ownership cleanly', () => {
+  const swift = fs.readFileSync(new URL('../ios/App/App/FullGameUnlock.swift', import.meta.url), 'utf8');
+  assert.match(swift, /notifyListeners\("unlockChanged"/);
+  assert.match(swift, /tx\.revocationDate == nil/);
+
+  const host = fs.readFileSync(new URL('../public/js/host.js', import.meta.url), 'utf8');
+  assert.match(host, /addListener\('unlockChanged'/);
+
+  const tab = fs.readFileSync(new URL('../public/js/tab-unlock.js', import.meta.url), 'utf8');
+  assert.match(tab, /if \(r\.owned\) finishUnlock\(\)/);
+  assert.match(tab, /b\.disabled = on/);
+});

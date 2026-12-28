@@ -25,6 +25,8 @@ public class FullGameUnlockPlugin: CAPPlugin, CAPBridgedPlugin {
                 guard case .verified(let tx) = update else { continue }
                 if tx.productID == Self.productId {
                     await tx.finish()
+                    let owned = await Self.checkEntitlement()
+                    self.notifyListeners("unlockChanged", data: ["owned": owned])
                 }
             }
         }
