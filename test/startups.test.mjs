@@ -70,3 +70,15 @@ test('seed cohort resolves near 70/20/10 and IPO odds increase in later rounds',
   for(const [k,expected] of [['fail',.7],['sale',.2],['ipo',.1]])assert.ok(Math.abs(tally[0][k]/tally[0].n-expected)<.02);
   for(let i=1;i<6;i++)assert.ok(tally[i].ipo/tally[i].n>tally[i-1].ipo/tally[i-1].n);
 });
+
+test('late rounds can reward strong companies, and saved quotes survive the rebalance (#560)',()=>{
+  const s=setup(), c=G.startupNew(s);
+  for(let i=1;i<=5;i++){s.week=c.next;c.round=i;G.startupRound(s,c);}
+  c.str=[5,5,5,5,5];const strong=G.startupRisk(c);
+  c.str=[1,1,1,1,1];const weak=G.startupRisk(c);
+  close(strong.fail+strong.sale+strong.ipo,1);assert.ok(strong.multiple>1&&weak.multiple<1);
+  const r=c.rounds.at(-1), n=c.pool; r.pre=(c.total-n)*20;r.raise=n*20;
+  const restored=G.migrate(JSON.parse(JSON.stringify(s))), old=G.startupAt(restored,c.id);
+  assert.equal(G.startupRoundPrice(old),20);assert.ok(G.startupRisk(old).multiple<1);
+  const offer=G.startupOffers(restored,old,'co')[0]; close(offer.cost,offer.n*20);
+});

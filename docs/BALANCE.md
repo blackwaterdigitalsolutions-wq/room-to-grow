@@ -1982,7 +1982,7 @@ One more hotel still earns about twice that (see #459 above).
 
 ### Startup fundraising and IPOs (#467)
 
-Run `node test/tools/startup-balance.mjs 30000` to reproduce the cohort below.
+The original 30,000-company cohort (before #560) is recorded below.
 Each row represents an investor entering that round (conditional on the
 company reaching it). Five independently drawn 1-5 strengths alter failure
 odds; failure returns zero, acquisitions return cost, and IPO outcomes use
@@ -2004,7 +2004,7 @@ fills the rest of the raise. A break-even acquisition uses a modeled
 cost preference for player investors. Late rounds have higher IPO chances
 but pay a substantially higher entry price and can lose money even at IPO;
 the player should not treat venture investing as a guaranteed path to wealth.
-The above caps are provisional balance choices. IPO gains are not taxed
+The above caps were the original balance choices. IPO gains are not taxed
 until the shares are sold; later public-market returns are not capped.
 
 ### Finance audit follow-up (#546, #547, #549, #558)
@@ -2023,3 +2023,50 @@ Marketing prices and demand rules are unchanged. Campaign estimates use
 forecast billable nights (including percentage fees), and nearly full
 motels show the lower margin of the normal and busy-week cases rather than
 assuming there will be spare rooms to fill.
+
+### Inflation, weekly challenges, startups and training (#552, #559, #560, #561)
+
+At price level 1.642, private salary max rises from $50,000 to $82,100
+gross per week ($57,470 after salary withholding). A negotiated public
+CEO contract retains its nominal amount until changed by the board.
+Club gates, squad wages, offseason losses and championship prizes all
+scale by 1.642; the annual forecast uses the same terms. Club valuation's
+existing 4% nominal growth is unchanged.
+
+Weekly challenge score is positive growth in personal plus company
+stake over 52 weeks, not starting wealth; an early exit still scores zero.
+Pine Summit uses First snow for new attempts, matching Tycoon. The original
+starting scenario and stake are retained or reconstructed for old attempts.
+
+Replayed the same 20,000-company cohort with
+`node test/tools/startup-balance.mjs 20000`. No changes to outcome odds.
+
+| Round | Old mean exit multiple | New mean exit multiple | New price/share |
+| --- | ---: | ---: | ---: |
+| Seed | 1.704 | 1.704 | $0.50 |
+| A | 1.361 | 1.361 | $1.00 |
+| B | 0.788 | 1.021 | $2.20 |
+| C | 0.565 | 0.926 | $3.70 |
+| D | 0.564 | 0.924 | $5.30 |
+| E | 0.508 | 0.975 | $6.50 |
+
+The cohort averages include weaker companies. Stronger companies can have a
+positive modeled expected return; a late-round IPO can still lose money.
+The prospectus shows modeled ultimate failure, acquisition and IPO odds
+and the expected gross exit multiple. CIO only buys when the multiple
+is at least one, in addition to existing limits and quality checks.
+Previously issued rounds keep their stored pre-money value and raise
+(and hence their quote); only future raises use the new prices.
+
+Automatic training requires estimated payback within 104 weeks and a
+13-week cooldown from starting training, shared by managers and the CHRO.
+Manual training remains a player choice. Training appears separately in
+the weekly cash bridge and is not counted twice.
+
+Whole-game regression: `npm run balance -- 6 normal,starlite` (90
+games before and 90 after). Fourteen of fifteen strategies have identical
+win rate, median win week, bust rate and median worth. Chief changes from
+83% to 100% wins, median win week 187 to 196, median worth $13.5M to
+$15.5M, with zero busts in both. Steady remains 83% win/0% bust;
+full 67%/0%; credit 100%/0%; reckless 17%/50%. This small sample
+is a regression comparison, not a new balance target.

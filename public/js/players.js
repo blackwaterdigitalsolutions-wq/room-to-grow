@@ -38,7 +38,7 @@ const plOffers = (s, i, k) => plTrade(s, k) ? [...(clubAt(s, k).mk[i] || []).map
 function plSwap(s, i, j, k = 'team') { // what it would take. cost is your share of it, and below zero is money back
   const c = clubAt(s, k), from = isClub(j) && rivalsOf(k).includes(j) ? s.lg.t[j] : null, a = c.pl && c.pl[i], b = a && (from ? from.pl[i] : c.mk[i] && c.mk[i][j]); if (!b) return null;
   const x = clubOwn(s, k) * clubX(k), cost = Math.round((plFee(b) * PLBUY - plFee(a) * PLSELL) * x), o = clubP(s, k), get = { ...b, pay: plPay(b.k), mood: PLMOOD }; c.pl[i] = get; if (from) from.pl[i] = a; const wins = (clubP(s, k) - o) * GAMES; c.pl[i] = a; if (from) from.pl[i] = b;
-  return { a, b: get, from: from ? j : '', cost, wins: Math.round(wins * 10) / 10 || 0, pay: Math.round((get.pay - a.pay) * 52 * x), ok: plTrade(s, k) && s.me.cash >= cost };
+  return { a, b: get, from: from ? j : '', cost, wins: Math.round(wins * 10) / 10 || 0, pay: Math.round((get.pay - a.pay) * 52 * x * clubInfl(s)), ok: plTrade(s, k) && s.me.cash >= cost };
 }
 function swapPlayer(s, i, j, who = 'you', k = 'team') {
   const v = isClub(k) && plSwap(s, i, j, k), c = v && clubAt(s, k); if (!v || !v.ok) return false; s.me.cash -= v.cost; c.pl[i] = v.b; if (v.from) s.lg.t[j].pl[i] = { ...v.a, pay: plPay(v.a.k), mood: PLMOOD }; else c.mk[i].splice(j, 1);
@@ -80,4 +80,4 @@ function playersFix(s, c, k) { // c is the club as it was saved
   if (Array.isArray(c.log)) m.log = c.log.filter(x => x && Number.isInteger(x.w) && plName(x.in) && plName(x.out)).slice(0, 6).map(x => ({ w: x.w, in: x.in, out: x.out, by: x.by ? 1 : 0 }));
 }
 // what the screen shows
-const playersView = (s, k = 'team') => { const c = clubAt(s, k), at = seasonAt(s, CLUBS[k].sp), open = plTrade(s, k); return { k, gm: !!c.gm, open, wait: open ? 52 - at : GAMES - at, log: c.log, list: (c.pl || []).map((p, i) => ({ ...p, i, pos: posOf(k)[i], fair: plPay(p.k), year: Math.round(p.pay * 52 * clubOwn(s, k) * clubX(k)), sad: p.mood < 36, last: p.age + 1 >= PLOLD, raise: canRaisePl(p), offers: plOffers(s, i, k).map(j => ({ j, ...plSwap(s, i, j, k) })).sort((a, b) => a.b.k - b.b.k) })) }; };
+const playersView = (s, k = 'team') => { const c = clubAt(s, k), at = seasonAt(s, CLUBS[k].sp), open = plTrade(s, k); return { k, gm: !!c.gm, open, wait: open ? 52 - at : GAMES - at, log: c.log, list: (c.pl || []).map((p, i) => ({ ...p, i, pos: posOf(k)[i], fair: plPay(p.k), year: Math.round(p.pay * 52 * clubOwn(s, k) * clubX(k) * clubInfl(s)), sad: p.mood < 36, last: p.age + 1 >= PLOLD, raise: canRaisePl(p), offers: plOffers(s, i, k).map(j => ({ j, ...plSwap(s, i, j, k) })).sort((a, b) => a.b.k - b.b.k) })) }; };

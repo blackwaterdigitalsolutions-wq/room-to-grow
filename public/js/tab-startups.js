@@ -6,12 +6,12 @@ TABS.startups = U => {
   const row=(s,c)=>U.item(startupName(c),startupType(c)[1]+'. '+STARTUP_ROUNDS[c.round]+' - '+(s.week<c.open?'Raising now':'Not raising now')+(holding(c).n?' | You hold '+pct(holding(c).n/c.total):''),U.btn('Prospectus','ventureopen',c.id));
   const detail=(s,c)=>{
     const h=holding(c),t=startupType(c),r=c.rounds.at(-1),offers=startupOffers(s,c,who);
-    const asset=c.cash,liab=c.debt;
+    const asset=c.cash,liab=c.debt,risk=startupRisk(c);
     return U.btn('Back to startups','ventureback','',false,'back')+
       '<h2>'+startupName(c)+'</h2><p>'+t[1]+'. Led by '+t[2]+'. Founded '+date(c.at)+'.</p>'+
       U.sec('money',STARTUP_ROUNDS[c.round],s.week<c.open?'Open for '+U.wks(c.open-s.week):'Not raising money')+
       U.figs([['Pre-money value',U.usd(r.pre)],['Round size',U.usd(r.raise)],['Your stake',pct(h.n/c.total)],['Your cash',U.usd(cash(s))]])+
-      (offers.length?'<p class="soft">The syndicate backstops the round. New rounds issue more shares and dilute existing owners. Most startups fail; your full investment is at risk.</p>'+
+      (offers.length?'<p class="soft">The syndicate backstops the round. New rounds issue more shares and dilute existing owners. Your full investment is at risk.</p>'+U.figs([['Failure',pct(risk.fail)],['Acquisition',pct(risk.sale)],['IPO',pct(risk.ipo)],['Expected exit multiple',risk.multiple.toFixed(2)+'x']])+'<p class="soft">Model estimates, not guarantees. Failure returns nothing; acquisition returns your cost. IPOs can still lose money.</p>'+
         offers.map(p=>U.item(pct(p.pct)+' stake',p.n.toLocaleString('en-US')+' shares | After purchase: '+pct(p.post),U.btn(p.why==='allocation'?'Allocation unavailable':U.usd(p.cost)+(p.why==='cash'?' - short':p.why==='board'?' - board approval':''),'venturebuy',p.i,!!p.why))).join('')+
         (offers.some(p=>p.why==='board')?U.btn('Go to the board','toboard'):''):'<p>Next company update in '+U.wks(Math.max(0,c.next-s.week))+'.</p>')+
       U.sec('people','Business strengths')+STARTUP_STRENGTHS.map((n,i)=>'<div class="lab"><span>'+n+'</span><b>'+c.str[i]+' / 5</b></div>').join('')+

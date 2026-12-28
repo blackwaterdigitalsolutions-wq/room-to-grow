@@ -562,6 +562,7 @@ function step(s) {
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
   // Dollar rounding is reconciled here too, so the displayed rows sum exactly.
   const cash = Math.round(c.cash) - Math.round(before);
+  moves.training = -(s.led.training || 0); moves.executives -= moves.training;
   for (const k in moves) moves[k] = Math.round(moves[k]);
   s.led.cashFlow = { start: Math.round(before), end: Math.round(c.cash), ...moves,
     other: cash - Math.round(s.led.net) - Object.values(moves).reduce((a, b) => a + b, 0) };

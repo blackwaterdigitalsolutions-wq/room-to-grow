@@ -1,6 +1,6 @@
 // Private fundraising and public listings, scoped to one saved game.
 const STARTUP_ROUNDS = ['Seed','Series A','Series B','Series C','Series D','Series E'];
-const STARTUP_PRICE = [.5,1,100/30,10,100/7,20];
+const STARTUP_PRICE = [.5,1,2.2,3.7,5.3,6.5];
 const STARTUP_STRENGTHS = ['Management','Product','Market size','Competitiveness','Financial health'];
 const STARTUP_TYPES = [
   ['Ternleaf Tools','Booking software for independent inns','Mira Fenwick','Technology'],
@@ -58,9 +58,24 @@ function startupNew(s) {
   const c={id,at:s.week,round:0,total:1e6,pool:0,cash:25000,debt:0,str:Array.from({length:5},()=>1+(rnd(v)*5|0)),rounds:[],quarters:[],me:{n:0,cost:0},co:{n:0,cost:0},open:0,next:0};
   startupRound(s,c);v.active.push(c);return c;
 }
+// A saved round keeps its original quote; only future rounds use new prices.
+function startupRoundPrice(c) {
+  const r=c.rounds?.at(-1), p=r&&(r.pre+r.raise)/c.total;
+  return Number.isFinite(p)&&p>=.5&&p<=20?p:STARTUP_PRICE[c.round];
+}
+function startupRisk(c) {
+  let fail=0,sale=0,ipo=0,left=1;
+  for(let i=c.round;i<STARTUP_ROUNDS.length;i++){
+    const o=startupOdds({...c,round:i});
+    fail+=left*o.fail;sale+=left*o.sale;ipo+=left*o.ipo;
+    left*=1-o.fail-o.sale-o.ipo;
+  }
+  const mean=.8*5.5+.17*12+.025*25.5+.005*67.5;
+  return {fail,sale,ipo,multiple:sale+ipo*mean/startupRoundPrice(c)};
+}
 function startupOffers(s,c,who) {
   if(!c||s.week>=c.open||!['me','co'].includes(who))return [];
-  const price=STARTUP_PRICE[c.round], h=startupHolding(c,who);
+  const price=startupRoundPrice(c), h=startupHolding(c,who);
   return [.01,.025,.05].map((pct,i)=>{
     const n=Math.floor(c.total*pct), cost=n*price;
     const why=n>c.pool||h.n+n>c.total*.10?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
@@ -79,7 +94,7 @@ function startupInvest(s,id,who,i) {
   return true;
 }
 function startupValue(s,who) {
-  return startupList(s).reduce((a,c)=>a+c[who].n*STARTUP_PRICE[c.round],0);
+  return startupList(s).reduce((a,c)=>a+c[who].n*startupRoundPrice(c),0);
 }
 function startupCompanyExit(s) {
   for(const c of startupList(s))c.co={n:0,cost:0};
@@ -161,7 +176,7 @@ DO.cio.startups=(s,x)=>{
   if(!calm_(s)||s.week%4!==2)return;
   const cash=idle(s),room=worth(s)*.01-startupValue(s,'co');
   if(cash<1e6||room<1e4)return;
-  const choices=startupList(s).filter(c=>!c.co.n&&startupQuality(c)>=3.4).sort((a,b)=>startupQuality(b)-startupQuality(a));
+  const choices=startupList(s).filter(c=>!c.co.n&&startupQuality(c)>=3.4&&startupRisk(c).multiple>=1).sort((a,b)=>startupQuality(b)-startupQuality(a));
   for(const c of choices){
     const p=startupOffers(s,c,'co').find(p=>!p.why&&p.cost<=Math.min(cash*.02,room,soloMax(s,x),execLeft(s,x)));
     if(p&&may(s,x,p.cost)&&startupInvest(s,c.id,'co',p.i)){spend(s,x,p.cost);note_(s,x,`backed ${startupName(c)}`,p.cost);return;}

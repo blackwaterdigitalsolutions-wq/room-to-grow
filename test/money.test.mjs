@@ -66,7 +66,7 @@ test('weekly cash bridge includes seller-note principal and reconciles actual ca
   assert.equal(f.start, before);
   assert.equal(f.end, Math.round(s.co.you.cash));
   assert.equal(f.notes, -192000);
-  assert.equal(f.end, f.start + Math.round(s.led.net) + f.notes + f.executives + f.fines + f.credit + f.rewards + f.other);
+  assert.equal(f.end, f.start + Math.round(s.led.net) + f.notes + f.executives + f.training + f.fines + f.credit + f.rewards + f.other);
   const old = copy(s); delete old.led.cashFlow; const loaded = G.migrate(old);
   assert.ok(!bad(loaded)); assert.equal(loaded.led.cashFlow, undefined);
   loaded.ev = null; loaded.over = null; G.step(loaded); assert.ok(loaded.led.cashFlow);

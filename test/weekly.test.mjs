@@ -19,7 +19,7 @@ test('one complete challenge stops at 52 weeks and freezes its actual score', ()
     for (const a of [s,b]) { if (a.ev) G.resolve(a, 0); G.weeklyTurn(a); }
     assert.deepEqual(s,b); if (w < 52) assert.equal(G.weeklyScore(s), null);
   }
-  assert.equal(s.week, 53); assert.equal(s.over, 'challenge'); assert.equal(s.ev, null); assert.equal(s.report, null); assert.equal(G.weeklyScore(s), Math.max(0, Math.round(G.stake(s))));
+  assert.equal(s.week, 53); assert.equal(s.over, 'challenge'); assert.equal(s.ev, null); assert.equal(s.report, null); assert.equal(G.weeklyScore(s), Math.max(0, Math.round(G.stake(s) - s.weeklyBase)));
   const before = copy(s); G.weeklyTurn(s); G.step(s); assert.deepEqual(copy(s),before);
   assert.match(G.weeklyScoreText(spec,s), /2026-12-21 UTC.*Score: \$\d+.*52 weeks completed/);
   const lost = G.weeklyGame(spec); lost.over = 'bust'; assert.equal(G.weeklyScore(lost), 0); assert.match(G.weeklyScoreText(spec,lost), /Ended early/);
@@ -39,4 +39,15 @@ test('regular save and resume cannot change the challenge result or seed', () =>
     assert.ok(b); assert.equal(a.seed,b.seed); assert.equal(G.stake(a),G.stake(b));
   }
   assert.equal(a.over,'challenge'); assert.equal(G.weeklyScore(a),G.weeklyScore(b));
+});
+
+test('score measures growth, restores legacy baseline and starts Pine Summit in snow (#559)', () => {
+  const spec = {...G.weeklySpec(now), city: 1};
+  const s = G.weeklyGame(spec); assert.equal(s.scen, 'snow'); assert.equal(s.weeklyBase, G.stake(s));
+  s.week = 53; s.over = 'challenge'; assert.equal(G.weeklyScore(s), 0);
+  s.co.you.cash += 300000; assert.equal(G.weeklyScore(s), 300000);
+  const legacy = G.weeklyGame(spec, 'starlite'), base = legacy.weeklyBase;
+  delete legacy.weeklyBase; legacy.co.you.cash += 90000; legacy.week++;
+  const restored = load(spec)(G.weeklyEnvelope(spec, legacy));
+  assert.ok(restored); assert.equal(restored.weeklyBase, base);
 });
