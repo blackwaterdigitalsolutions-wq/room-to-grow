@@ -1476,6 +1476,18 @@ Halden Junction, 15 hotel lots to 21, on the branch with Red Mesa. 46 of the 48 
 
 Frosthaven keeps its 15 hotel lots, the same sizes on the same streets, so its games play out as they did. No engine file changed for it, and no games were run.
 
+Old Carrow, 15 hotel lots to 18, on the branch with Frosthaven. All 48 results move by one game or not at all.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 53 / 37 | 53 / 37 | 90 / 3 | 90 / 3 | 90 / 0 | 87 / 0 |
+| full | 83 / 3 | 83 / 3 | 47 / 30 | 50 / 30 | 67 / 7 | 70 / 7 | 77 / 0 | 77 / 0 |
+| person | 47 / 10 | 47 / 7 | 7 / 40 | 7 / 40 | 63 / 3 | 63 / 0 | 7 / 23 | 7 / 27 |
+| reader | 47 / 0 | 47 / 3 | 10 / 40 | 10 / 40 | 77 / 0 | 77 / 0 | 13 / 20 | 13 / 20 |
+| credit | 97 / 3 | 97 / 3 | 60 / 43 | 60 / 43 | 93 / 20 | 93 / 17 | 77 / 10 | 77 / 10 |
+| everything | 97 / 10 | 97 / 10 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 10 | 80 / 33 | 77 / 30 |
+
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.

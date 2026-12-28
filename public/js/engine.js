@@ -114,7 +114,7 @@ const LANDS = [
   // Santa Brisa
   'LSMLS SMMLM MSLLM',
   // Old Carrow
-  'SLSML LMMMS LMLSS',
+  'SLSMLM LMMMSSM LMLSS',
   // Silver Bay
   'LLMMS MMLMS SLMMM',
   // Coral Key
