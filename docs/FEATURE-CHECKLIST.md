@@ -55,13 +55,13 @@ Status is for the full game build in issue #19, read from the code:
 | Personal money kept separate | Salary, payouts, putting money back in | Have | |
 | Stock market and takeovers | Ten companies plus every rival, each with its owners and quotes. Past half you may run it. Targets fight back, and a public company of yours can be one | Have | |
 | Investment division for the company | The company buys shares with its own money | Have | |
-| Real estate as an investment | Five kinds of building with tenants and rent you set, homes, office floors | Have | |
+| Real estate as an investment | Nine kinds of building, up to a mall and a stadium, with tenants, rent you set, condition, damage and insurance. The company can own one, or you can, with a bank loan of up to 60%. Also homes and office floors | Have | |
 | Startups | Startup pitches | Have | |
 | Art auctions | Auction house | Have | |
 | Cars, yacht and jet | Yes | Have | |
 | Vacation homes in resort towns | Ski chalet and private island, which you can renovate or rent out | Have | |
 | Own sports teams | Twelve clubs in twelve cities, in baseball, basketball and soccer, with seasons against each other. Own one in each sport: coach, six named players to swap, a general manager, ticket prices and stands | Have | |
-| University donations | A scholarship, library and hospital wing in each city, with your name on them | Have | |
+| University donations | Eight gifts in each city, from a scholarship to a whole campus, with your name or the company's on them, and a foundation of up to $1B that goes on giving | Have | |
 
 ## The game itself
 
