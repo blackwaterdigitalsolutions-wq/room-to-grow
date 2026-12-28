@@ -2232,3 +2232,15 @@ The late game (#349), Story on Standard, 12 games each, middle net worth in $M a
 - The charge on heavy debt does not slow a big company: without it, chief was at 14.8, 25.8, 48.3, 125 and 256.
 - steady and person hardly grow after year 8. They run out of things to buy and sit on cash. That needs new things to buy, not a number.
 - With 12 games the spread is wide, most of all at year 12.
+
+### The last chapter
+
+Story, Standard, The Starlite, the chief player, 260 weeks, seeds 200 to 239 and 300 to 459 (200 games), main at rtg-166 without and with this change:
+
+| | Reaches the last chapter | Wins | Goes bust |
+|---|---|---|---|
+| Without | 172 (86%) | 153 (76.5%) | 1 |
+| With | 181 (90.5%) | 160 (80%) | 4 |
+
+- One seed says little: 26 games reach it only with the change, and 17 only without it. Seed 5, which test/modes.test.mjs used to check alone, is one that stops short, at $6.7M.
+- The test now plays seeds 1 to 12 and wants 8. With this change 9 get there, and without it 12.
