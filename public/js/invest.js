@@ -62,9 +62,9 @@ function fundWeek(s) {
   if (!f.list.length || s.week % FRESHEN === 0) newPlots(s);
   if (s.co.you.cash < 0 && Object.keys(f.port).length) { for (const y of Object.keys(f.port)) if (s.co.you.cash < 0) fundTrade(s, y, s.co.you.cash * 1.01 - 1e3); say(s, 'The company was short on cash, so it sold some shares.', 'bad'); }
 }
-// buildings from an older save had no condition. They load in perfect order
+// buildings from an older save had no condition. They load in perfect order. Before #449 they grew 3% a year, and they keep what they had grown
 const plotOk = (s, b) => { const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; return !!b && Object.hasOwn(PLOT, b.k) && Number.isInteger(b.id) && !!D[b.d] && num(b.v, 1, 1e12) && num(b.w, 0, s.week) && num(b.x, .5, 2) && !!ASK[b.ask] && Array.isArray(b.u) && b.u.length === PLOT[b.k].u && b.u.every(t => t === null || t && num(t.r, 0, 1e9) && num(t.until, 0, 1e6)); };
-const plotsRead = (s, a) => (Array.isArray(a) ? a.filter(b => plotOk(s, b)) : []).map(b => ({ ...b, pl: Number.isFinite(b.pl) && b.pl > 0 ? b.pl : priceNow, c: Number.isFinite(b.c) ? clamp(b.c, 0, 100) : 100, ...b.paid === undefined ? {} : { paid: Number.isFinite(b.paid) && b.paid >= 0 ? b.paid : Math.round(b.v) } }));
+const plotsRead = (s, a) => (Array.isArray(a) ? a.filter(b => plotOk(s, b)) : []).map(b => Number.isFinite(b.pl) && b.pl >= .1 && b.pl <= 1e3 ? b : { ...b, v: Math.round(b.v * 1.03 ** ((s.week - b.w) / 52)), pl: priceNow }).map(b => ({ ...b, c: Number.isFinite(b.c) ? clamp(b.c, 0, 100) : 100, ...b.paid === undefined ? {} : { paid: Number.isFinite(b.paid) && b.paid >= 0 ? b.paid : Math.round(b.v) } }));
 function fundStart(s) {
   const f = s.fund = { ...newFund(s), ...s.fund }; trustStart(s); const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; if (!Number.isInteger(f.seed)) f.seed = 1; if (!Number.isInteger(f.id)) f.id = 1e6; if (!num(f.div, 0, 1e12)) f.div = 0;
   for (const k of ['own', 'list']) f[k] = plotsRead(s, f[k]); f.port = f.port && typeof f.port === 'object' ? { ...f.port } : {};
