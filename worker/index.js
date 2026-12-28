@@ -43,7 +43,7 @@ async function statsPage(env) {
   return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
-const SAVE_MAX = 15e5, CODE = /^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
+const SAVE_MAX = 19e5, CODE = /^RTG-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/;
 async function codeHash(code) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -62,7 +62,7 @@ export async function saveSync(req, env) {
     return new Response(null, { status: 204 });
   }
   if (req.method !== 'PUT') return new Response('Method not allowed', { status: 405, headers: { allow: 'GET, PUT, DELETE' } });
-  // three ten-year games with hotels in every city come to about 400 KB. The database holds 2 MB in one row
+  // a long game (week 1351) was 574 KB, and three of those fit. The database holds 2 MB in one row, so this cannot go much higher
   if (!(Number(req.headers.get('content-length')) <= SAVE_MAX) || !req.headers.get('content-length')) return new Response('Too large', { status: 413 });
   let b = null; try { b = await req.json(); } catch { /* bad JSON */ }
   if (!b || typeof b !== 'object' || !b.data || typeof b.data !== 'object' || !Number.isSafeInteger(b.base) || b.base < 0) return new Response('Bad request', { status: 400 });

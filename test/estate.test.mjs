@@ -131,3 +131,10 @@ test('a house nobody pays for brings no fame until it is paid for again', () => 
   G.meWeek(s); assert.equal(s.feed.filter(x => /lights are off/.test(x.t)).length, said, 'said once, not every week'); assert.equal(G.migrate(copy(s)).estate.dark, 1, 'and it survives a save');
   s.me.cash = 1e6; G.meWeek(s); assert.equal(s.estate.dark, undefined); assert.equal(G.estateFame(s), full);
 });
+
+test('awards alone cannot hit the fame cap, so the estate still lifts fame (#551)', () => {
+  const s = rich(8e7); s.me.things = {}; s.me.art = []; s.me.glow = 0; s.awards = 172;
+  assert.equal(G.fameOf(s), 20);
+  assert.ok(G.buyEstate(s)); assert.ok(G.buildEstateRoom(s, 'wing')); while (s.estate.rooms.wing.w) G.estateWeek(s);
+  assert.ok(G.fameOf(s) > 20, 'estate must raise fame after many awards');
+});
