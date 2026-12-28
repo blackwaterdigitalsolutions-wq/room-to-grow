@@ -180,7 +180,7 @@ function goalHint(s, i) {
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
-  if (GO[i].step && GO[i].go === 'deals') return saveHint(s);
+  if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);
   if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favouring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
   if (i === 11) {
     if (s.pub.on) return 'Your company is public.';

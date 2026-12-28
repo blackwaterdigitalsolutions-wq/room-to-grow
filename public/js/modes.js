@@ -25,7 +25,25 @@ const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s
 const mainDone = s => s.done.filter(i => !GO[i].step).length; // steps are extra, so "done" counts leave them out
 // the hotel in your cities that takes the least of your cash today, at its asking price or a fair guess at one
 const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, h.ask || 1.12, {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
-const saveHint = s => { const f = nearPick(s); return f ? `${f.h.name} takes the least cash today, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}. The bank lends more as your own hotel gains value and profit, so that should come down.` : GO[STEPGOALS[2]].h; };
+// Cash guidance uses today's real loan limit and the last company result, not hotel profit.
+function purchaseWait(s, cash) {
+  const short = Math.max(0, Math.ceil(cash - s.co.you.cash)), net = s.led?.net;
+  return { short, weeks: short === 0 ? 0 : Number.isFinite(net) && net > 0 ? Math.ceil(short / net) : null };
+}
+function secondHotelPlan(s) {
+  if (mine(s).length !== 1) return null;
+  const f = s.hotels.filter(h => h.o !== 'you' && (h.ask || h.o === 'ind') && !h.cool && !h.work && s.cities.includes(cityOf(h)))
+    .map(h => ({ h, ...plan(s, h, openingAsk(s, h), {}, 1) })).sort((a, b) => a.cash - b.cash || a.h.id - b.h.id)[0];
+  return f ? { ...f, ...purchaseWait(s, f.cash) } : null;
+}
+const purchaseHint = (s, cash) => {
+  const p = purchaseWait(s, cash);
+  return !p.short ? 'You have the cash at this price.' : p.weeks === null ? `${usd(p.short)} short. Get weekly company cash flow positive before saving for this deal.` : `${usd(p.short)} short, about ${p.weeks} week${p.weeks === 1 ? '' : 's'} at last week's company result if it stays the same.`;
+};
+const saveHint = s => {
+  const f = secondHotelPlan(s);
+  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms. ${purchaseHint(s, f.cash)} Keep the rooms earning, hold back on optional spending, and check the Property office as values and loan limits change.` : GO[STEPGOALS[2]].h;
+};
 // the critic comes when she comes, so the hint says what a visit today would find and where the most points are
 function starHint(s) {
   const h = mine(s)[0]; if (!h) return 'You need a hotel first.'; const r = critNow(s, h), low = r.parts.slice().sort((a, b) => (b.of - b.got) - (a.of - a.got))[0];
