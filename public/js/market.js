@@ -53,10 +53,11 @@ const OLD_MARKET = ['TOWN', 'BOND', 'WING', 'SNAX', 'VOLT', 'CHIP', 'BOTS', 'BLD
 const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
-const marketSector = y => RSYM[y] ? SECTORS[0] : STOCK[y].sec;
-const marketNames = sector => [...Object.keys(RSYM), ...Object.keys(STOCK)].filter(y => marketSector(y) === sector);
-const marketStock = y => Object.hasOwn(RSYM, y) || Object.hasOwn(STOCK, y) && SECTORS.slice(0,6).includes(STOCK[y].sec);
-const portfolioStock = y => !!STOCK[y]?.sh; // new names are open-market stakes; no invented takeover perks
+const stockOf = (s,y) => Object.hasOwn(STOCK,y)?STOCK[y]:startupStock(s,y);
+const marketSector = (y,s) => RSYM[y] ? SECTORS[0] : stockOf(s,y).sec;
+const marketNames = (sector,s) => [...Object.keys(RSYM), ...Object.keys(STOCK), ...startupSymbols(s)].filter(y => marketSector(y,s) === sector);
+const marketStock = (y,s) => Object.hasOwn(RSYM, y) || !!stockOf(s,y) && SECTORS.slice(0,6).includes(stockOf(s,y).sec);
+const portfolioStock = (y,s) => !!stockOf(s,y)?.sh; // new names are open-market stakes; no invented takeover perks
 const quoteStart = y => ({ p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] });
 function marketStart(s) {
   const k = s.mkt ||= { q: {}, hot: null, phase: s.econ ? s.econ.k : 0 };
@@ -69,6 +70,7 @@ function marketStart(s) {
   if (!Number.isInteger(k.crashAt) || k.crashAt < 0 || k.crashAt > s.week) k.crashAt = s.week;
   if (!Number.isInteger(k.phase) || k.phase < 0 || k.phase > 3) k.phase = s.econ ? s.econ.k : 0;
   for (const y in STOCK) if (!k.q[y]) k.q[y] = quoteStart(y);
+  for (const y of startupSymbols(s)) if (!k.q[y]) {const p=startupPublic(s,y).p;k.q[y]={p,f:p,h:[p]};}
   for (const y in RSYM) if (!k.q[y]) { const p = rivalPrice(s, y, 1); k.q[y] = { p, f: 1, h: [p] }; }
   if (k.hot && (!Object.hasOwn(STOCK, k.hot.y) || typeof k.hot.t !== 'string' || !Number.isFinite(k.hot.to))) k.hot = null;
 }
@@ -111,6 +113,7 @@ function marketWeek(s) {
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f * k.mult); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); const net = personalSale(s, x, h.cost); s.me.cash += net; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(net)} after tax.`, x > 0 ? '' : 'bad'); }
   for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, h.cost); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  startupMarketWeek(s);
   securitiesPersonalWeek(s);
   if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { const net = personalIncome(s, 'dividends', d); s.me.cash += net; if (d > 500) say(s, `Your shares paid ${usd(net)} in dividends after tax.`, 'good'); } }
 }
