@@ -1,7 +1,7 @@
 // ---------- the market ----------
 // b: how much it follows the economy, v: weekly swing, g: yearly growth, d: yearly dividend
 const STOCK = {
-  TOWN: { n: 'Main Street Fund', d0: 'A bit of everything', p: 50, b: 1, v: .016, g: .06, d: .02, sec: 'Fund' }, BOND: { n: 'City Bonds', d0: 'Slow, safe and dull', p: 100, b: -.25, v: .004, g: .005, d: .042, sec: 'Fund' },
+  TOWN: { n: 'Main Street Fund', d0: 'A bit of everything', p: 50, b: 1, v: .016, g: .067, d: .02, fee: .002, sec: 'Fund' }, BOND: { n: 'City Bonds', d0: 'Slow, safe and dull', p: 100, b: -.25, v: .004, g: .005, d: .042, fee: .002, sec: 'Fund' },
   WING: { n: 'Tern Airways', d0: 'Flies your guests in', p: 38, b: 2.4, v: .042, g: .09, d: .01, sec: 'Hotels and travel' }, SNAX: { n: 'Pebble Foods', d0: 'Vending machines and granola', p: 64, b: .3, v: .018, g: .045, d: .034, sec: 'Hotels and travel' }, VOLT: { n: 'Everlight Power', d0: 'Keeps the signs on', p: 72, b: .1, v: .014, g: .03, d: .046, sec: 'Energy' },
   CHIP: { n: 'Quillon Systems', d0: 'Makes the chips in everything', p: 120, b: 1.7, v: .046, g: .11, d: 0, sec: 'Technology' }, BOTS: { n: 'Tidy Robotics', d0: 'Robots that fold towels, mostly', p: 21, b: 1.5, v: .075, g: .13, d: 0, sec: 'Technology' }, BLDR: { n: 'Barrow and Sons', d0: 'Builds half the city', p: 44, b: 2, v: .034, g: .08, d: .02, sec: 'Hotels and travel' }, PILL: { n: 'Sable Health', d0: 'Medicine and patience', p: 88, b: .2, v: .028, g: .075, d: .014, sec: 'Biotech' }, BANK: { n: 'Vale National', d0: 'Yes, that Marguerite Vale', p: 57, b: 1.6, v: .03, g: .06, d: .03, sec: 'Finance' },
   GULL: { n: 'Gullwick Ferries', d0: 'Island ferries', p: 32, b: 2.0, v: 0.035, g: 0.075, d: 0.023, sec: 'Hotels and travel', sh: 2.8e6, pe: 16 },
@@ -41,20 +41,29 @@ const STOCK = {
   CNDR: { n: 'Cinderhall Coal', d0: 'Coal mines', p: 27, b: 1.8, v: 0.052, g: 0.02, d: 0.064, sec: 'Energy', sh: 3.3e6, pe: 9 },
   RIDG: { n: 'Ridgepole Pipelines', d0: 'Pipelines', p: 58, b: 0.6, v: 0.025, g: 0.043, d: 0.048, sec: 'Energy', sh: 5.9e6, pe: 14 },
 };
-const SECTORS = ['Hotels and travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Fund'];
+Object.assign(STOCK, {
+  LARG: { n: 'Crown Large Company Fund', d0: 'Large companies', p: 80, b: .9, v: .016, g: .071, d: .018, fee: .002, sec: 'Fund', alt: true },
+  SMAL: { n: 'Foundry Small Company Fund', d0: 'Small companies', p: 42, b: 1.2, v: .023, g: .085, d: .012, fee: .002, sec: 'Fund', alt: true },
+  YILD: { n: 'Harbor Income Fund', d0: 'Dividend-paying shares', p: 65, b: .8, v: .013, g: .048, d: .04, fee: .002, sec: 'Fund', alt: true },
+  GOLD: { n: 'Gold', d0: 'No income; defensive holding', p: 100, b: -.2, v: .019, g: .036, d: 0, fee: .001, sec: 'Other assets', alt: true },
+  PROP: { n: 'Alder Property Trust', d0: 'Diversified rental buildings', p: 55, b: .8, v: .017, g: .036, d: .045, sec: 'Other assets', alt: true },
+});
+const SECTORS = ['Hotels and travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Fund', 'Other assets'];
 const OLD_MARKET = ['TOWN', 'BOND', 'WING', 'SNAX', 'VOLT', 'CHIP', 'BOTS', 'BLDR', 'PILL', 'BANK'];
 const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
 const marketSector = y => RSYM[y] ? SECTORS[0] : STOCK[y].sec;
 const marketNames = sector => [...Object.keys(RSYM), ...Object.keys(STOCK)].filter(y => marketSector(y) === sector);
-const marketStock = y => Object.hasOwn(RSYM, y) || Object.hasOwn(STOCK, y) && STOCK[y].sec !== 'Fund';
+const marketStock = y => Object.hasOwn(RSYM, y) || Object.hasOwn(STOCK, y) && SECTORS.slice(0,6).includes(STOCK[y].sec);
 const portfolioStock = y => !!STOCK[y]?.sh; // new names are open-market stakes; no invented takeover perks
 const quoteStart = y => ({ p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] });
 function marketStart(s) {
   const k = s.mkt ||= { q: {}, hot: null, phase: s.econ ? s.econ.k : 0 };
   k.q ||= {};
   if (!Number.isInteger(k.seed)) k.seed = (s.seed ^ 0x54524b31) | 0;
+  if (!Number.isInteger(k.alt?.seed)) k.alt = {seed:(s.seed ^ 0x464e4431)|0};
+  if (!Number.isFinite(k.bondRate) || k.bondRate < .005 || k.bondRate > .5) k.bondRate = s.base;
   if (!Number.isFinite(k.mult) || k.mult < .45 || k.mult > 1) k.mult = 1;
   if (!Number.isFinite(k.target) || k.target < .6 || k.target > 1) k.target = 1;
   if (!Number.isInteger(k.crashAt) || k.crashAt < 0 || k.crashAt > s.week) k.crashAt = s.week;
@@ -64,7 +73,7 @@ function marketStart(s) {
   if (k.hot && (!Object.hasOwn(STOCK, k.hot.y) || typeof k.hot.t !== 'string' || !Number.isFinite(k.hot.to))) k.hot = null;
 }
 function newMarket(s) { s.mkt = null; marketStart(s); }
-const stockDividend = (s, y, rate) => s.econ.k === 3 && STOCK[y] && STOCK[y].sec !== 'Fund' && STOCK[y].b >= 1 ? rate * .6 : rate;
+const stockDividend = (s, y, rate) => s.econ.k === 3 && STOCK[y] && marketStock(y) && STOCK[y].b >= 1 ? rate * .6 : rate;
 
 const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
@@ -95,12 +104,13 @@ function marketWeek(s) {
   if (prior > .8 && k.mult <= .8) say(s, 'The exchange has fallen a fifth from normal valuations. Investors are bracing for the recession.', 'bad', 3);
   if (k.hot && s.week > k.hot.to) k.hot = null;
   if (!k.hot && rnd(s) < .09) { const pick = rnd(s), up = rnd(s) < .54, news = rnd(s) * 4 | 0; const all = Object.keys(STOCK).filter(marketStock), y = all[Math.floor(pick * all.length)]; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][news]}.` }; const j = up ? 1.07 : .92; k.q[y].f *= j; }
-  for (const y in STOCK) { const c = STOCK[y], q = k.q[y], die = OLD_MARKET.includes(y) ? s : k, shock = bell(die), news = bell(die);
+  for (const y in STOCK) { const c = STOCK[y], q = k.q[y], die = c.alt ? k.alt : OLD_MARKET.includes(y) ? s : k, shock = bell(die), news = bell(die);
     const vol = c.v * (changed ? 1 + Math.abs(c.b) * .45 : 1);
-    q.f = Math.max(.5, +(q.f * Math.exp((c.g - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3));
-    q.p = Math.max(.5, +(q.f * (y === 'BOND' ? 1 : k.mult)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
+    q.f = Math.max(.5, +(q.f * Math.exp((c.g - (c.fee || 0) - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3));
+    q.p = Math.max(.5, +(q.f * (y === 'BOND' ? ((1+k.bondRate)/(1+s.base))**4 : y === 'GOLD' ? 1+(1-k.mult)*.25 : y === 'PROP' ? 1-(1-k.mult)*.8 : k.mult)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f * k.mult); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); const net = personalSale(s, x, h.cost); s.me.cash += net; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(net)} after tax.`, x > 0 ? '' : 'bad'); }
   for (const y in RSYM) { const h = s.fund && s.fund.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, h.cost); delete s.fund.port[y]; say(s, `${CO[RSYM[y]]} is gone. The company's shares paid out ${usd(x)}.`, x > 0 ? '' : 'bad'); }
+  securitiesPersonalWeek(s);
   if (s.week % 13 === 0) { let d = 0; for (const y in s.me.port) d += s.me.port[y].n * priceOf(s, y) * divOf(s, y) / 4; if (d > 1) { const net = personalIncome(s, 'dividends', d); s.me.cash += net; if (d > 500) say(s, `Your shares paid ${usd(net)} in dividends after tax.`, 'good'); } }
 }

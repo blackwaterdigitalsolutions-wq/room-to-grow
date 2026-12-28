@@ -102,6 +102,6 @@ function edition(s) {
 // the fund, the biggest mover, and every rival still trading
 function tape(s) {
   const row = y => { const h = s.mkt.q[y].h, p = h[h.length - 1], was = h[h.length - 2]; return { y, n: STOCK[y] ? STOCK[y].n : CO[RSYM[y]], p, c: was ? p / was - 1 : 0 }; };
-  const big = Object.keys(STOCK).filter(y => STOCK[y].sec !== 'Fund').map(row).sort((a, b) => Math.abs(b.c) - Math.abs(a.c))[0];
+  const big = Object.keys(STOCK).filter(marketStock).map(row).sort((a, b) => Math.abs(b.c) - Math.abs(a.c))[0];
   return [row('TOWN'), big, ...Object.keys(RSYM).filter(y => live(s, y)).map(row)];
 }
