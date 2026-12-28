@@ -129,7 +129,7 @@ EV.push(
   { t: 'The contractor has a question', skip: 1, p: () => ({ name: 'Gideon Barrow', face: 280, bg: '#8a5a22' }), f: () => null, b: h => `"The beds at ${h.name} are older than my truck. I can work around them, swap them, or save you some money on the carpet instead."`,
     c: h => [[`New beds for ${usd(h.rooms * 220 * priceNow)}`, s => { pay(s, h.rooms * 220 * priceNow); h.rep += 6; say(s, `${h.name} is getting new beds.`, 'good'); }], ['Keep to the plan', () => { }], [`Cheaper carpet, save ${usd(h.rooms * 180 * priceNow)}. It wears out sooner`, s => { pay(s, -h.rooms * 180 * priceNow); h.cheap = 1; say(s, 'The cheaper carpet will wear out sooner.'); }]] },
   { t: 'A guest has a complaint', skip: 1, p: () => ({ name: 'Mei Tan', face: 288, bg: '#2f7f86' }), f: () => null, b: h => `A nurse on night shifts is trying to sleep through the drilling at ${h.name}. She has two more nights booked.`,
-    c: h => [['Give her the nights for free', s => { pay(s, h.rate * 2); h.rep += 4; say(s, 'She told the whole hospital about it.', 'good'); }], ['Offer earplugs and an apology', s => { h.rep -= 2; say(s, 'She was polite about it. Her review was not.'); }]] },
+    c: h => [['Give her the nights for free', s => { pay(s, h.rate * 2); h.rep += 4; say(s, `A nurse you put up for free told the whole hospital about ${h.name}.`, 'good'); }], ['Offer earplugs and an apology', s => { h.rep -= 2; say(s, 'She was polite about it. Her review was not.'); }]] },
   { t: 'The grand reopening', skip: 1, f: () => null, b: h => `The dust is gone and the sign works. What kind of place is ${h.name} going to be? ${D[h.d].name} gets ${D[h.d].mix.map((m, i) => `${Math.round(m * 100)}% ${SEG[i].toLowerCase()}`).join(', ')}. This choice stays.`,
     c: h => Object.keys(STYLE).map(k => [`${STYLE[k].n}. More ${['business guests', 'leisure guests', 'groups'][STYLE[k].s]}`, s => { h.style = k; h.rep += 2; say(s, `${h.name} reopened: ${STYLE[k].n.toLowerCase()}.`, 'good'); }]) },
   { t: 'A neighbor stops by', skip: 1, p: (h, s, x) => ({ name: x.who, face: x.face, bg: '#7d6234' }), f: () => null, b: (h, s, x) => `${x.who} owns ${x.at} down the road. "You fixed that place up. I drive past and feel old." They look at your new sign for a long time.`,
@@ -180,7 +180,7 @@ function goalHint(s, i) {
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve. Condition is ${Math.round(h.cond)} of 85, and slips a little each week.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
-  if (GO[i].step && GO[i].go === 'deals') return saveHint(s);
+  if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);
   if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favouring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
   if (i === 11) {
     if (s.pub.on) return 'Your company is public.';
