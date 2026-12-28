@@ -4,6 +4,8 @@
 // Two parts were laid out by a surveyor and are plain grids: the blocks behind the bank, and the new town across the river.
 // Places are written as [u, v] from the Circus: u is x and v is z. See roads.js.
 import { T, Kit, make, tree, fir, mix, ease, clamp, neon, pools, random, spread, network, drawRoads, strip, ground, fronts, curve, inside, U, V, lay, lay2, round, grow, wall, flat, matte, rail, bridge, winding, TOWN } from '../tools.js';
+import { TRAVEL } from '../places-travel.js';
+import { raise } from '../place-parts.js';
 
 const Q = Math.PI / 2, E = 0; // E: the way things face when they look straight down the map
 const RING = Array.from({ length: 27 }, (_, i) => [Math.sin(i * Math.PI / 12) * 27, -55 - Math.cos(i * Math.PI / 12) * 27]);
@@ -60,7 +62,7 @@ const CLUB = G.take(...U(480, 62), 98, 80, E), BIG = G.take(...U(424, -132.5), 1
 // lots for rentals. The first three are built on day one
 const RENT = [['second', [30, -146]], ['rope', [-250, 14]], ['first', [600, -110]], ['second', [-258, -146]], ['second', [-75, -146]], ['rope', [122, 14]], ['rope', [40, 14]], ['ferry', [520, 152]]].map(([n, p]) => G.on(n, p, 46, 34, { gap: .5, reach: 120 }));
 const at = { club: CLUB, hall: HALL, church: [...U(-157, -24), 0] };
-at.aquarium = G.take(...U(262, 236), 46, 32, E);
+at.aquarium = G.take(...U(244, 232), 66, 48, E); // the harbor point, for Whale Point (#463)
 at.bank = G.on('second', [112, -146], 42, 32, { reach: 120 }); at.auction = G.on('second', [215, -146], 42, 32, { reach: 120 }); at.hq = G.on('second', [-345, -146], 42, 33, { reach: 120 });
 at.library = G.on('second', [-170, -146], 34, 32, { reach: 150 }); at.school = G.on('first', [530, -110], 34, 32, { reach: 120 }); at.wing = G.on('linden', [-450, -146], 34, 32, { reach: 90 });
 at.exchange = G.on('rope', [60, 14], 21, 19, { reach: 200 }); at.deals = G.on('rope', [-60, 14], 26, 15, { reach: 90 }); at.home = G.on('rope', [-350, 14], 27, 16, { reach: 90 }); at.gas = G.on('airport', [-70, -236], 24, 17, { reach: 60 });
@@ -72,7 +74,8 @@ const tag = (p, h) => [p[0], p[1], h];
 export const city = {
   order: [0, 1, 2], styles: [['starter', 'modern', 'city'], ['city', 'modern', 'old', 'starter'], ['resort', 'old', 'resort', 'modern']], plan,
   open: [...U(0, 20), 250], lim: { x: [-540, 640], z: [-330, 342] },
-  spots: () => ({ bank: tag(at.bank, 27), club: tag(at.club, 22), hall: tag(at.hall, 44), exchange: tag(at.exchange, 53), auction: tag(at.auction, 24), deals: tag(at.deals, 17), home: tag(at.home, 19), aquarium: tag(at.aquarium, 21), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? [27, 16, 27][i] : 6)])) }),
+  spots: () => ({ bank: tag(at.bank, 27), club: tag(at.club, 22), hall: tag(at.hall, 44), exchange: tag(at.exchange, 53), auction: tag(at.auction, 24), deals: tag(at.deals, 17), home: tag(at.home, 19), big: tag(BIG, 8), ...Object.fromEntries(RENT.map((p, i) => ['rent' + i, tag(p, i < 3 ? [27, 16, 27][i] : 6)])) }),
+  dest: { k: 'aqua', at: [...U(250, 239.5), 0], down: 2.4, size: 1.18, lit: [[-24, 14, 13, '#ffd9a0'], [2, 20, 17, '#7fd6e8'], [26, 14, 12, '#ffd9a0']], draw: (v, F) => raise(TRAVEL.aqua, 'aqua', v, F) }, // the destination of this city, drawn on the city's own ground
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -117,8 +120,8 @@ function build({ town, scene, slab, bag, calm }) {
 
   // ---------- public buildings ----------
   put('cityHall', ...at.hall); put('bank', ...at.bank); put('office', ...at.exchange); put('auction', ...at.auction); put('shops', ...at.deals); put('ballpark', ...at.club); put('gas', ...at.gas); put('townhouses', ...at.home);
-  for (const p of TALL) put(p[3], ...p.slice(0, 3)); B.kit(church, ...at.church, .1); B.kit(k => { k.box(66, .1, 52, 0, 0, 0, '#e2d6bd'); for (const [x, z] of [[-26, -18], [-26, -6], [-26, 6], [-26, 18], [26, -18], [26, -6], [26, 6], [26, 18]]) k.tree(x, z, .95, .1); }, ...SQUARE, 0); uv('fountain', -174, 0, E, .1, 1.1); for (const u of [-140, -132]) for (const v of [-6, 2]) uv('bench', u, v, E, .1); for (const u of [-26, -13, 13, 26]) uv('tree', u, -90, E, .02, 1); B.kit(aquarium, ...at.aquarium, .02);
-  const pad = (p, w, d, c) => B.kit(k => k.box(w, .1, d, 0, -.06, 0, c), ...p, 0); pad(at.bank, 43, 33, '#d8d0c1'); pad(at.club, 100, 82, '#cfc6b4'); pad(at.aquarium, 50, 36, '#e2d6bd');
+  for (const p of TALL) put(p[3], ...p.slice(0, 3)); B.kit(church, ...at.church, .1); B.kit(k => { k.box(66, .1, 52, 0, 0, 0, '#e2d6bd'); for (const [x, z] of [[-26, -18], [-26, -6], [-26, 6], [-26, 18], [26, -18], [26, -6], [26, 6], [26, 18]]) k.tree(x, z, .95, .1); }, ...SQUARE, 0); uv('fountain', -174, 0, E, .1, 1.1); for (const u of [-140, -132]) for (const v of [-6, 2]) uv('bench', u, v, E, .1); for (const u of [-26, -13, 13, 26]) uv('tree', u, -90, E, .02, 1);
+  const pad = (p, w, d, c) => B.kit(k => k.box(w, .1, d, 0, -.06, 0, c), ...p, 0); pad(at.bank, 43, 33, '#d8d0c1'); pad(at.club, 100, 82, '#cfc6b4');
   // lots for rentals: three are built, the others wait behind a low fence. And the big site
   const plot = (p, w, d, c, post, name) => B.kit(k => { k.box(w, .12, d, 0, 0, 0, c); for (const z of [-d / 2 + .4, d / 2 - .4]) { k.box(w, .14, .14, 0, .9, z, post); for (let i = 0; i <= Math.round(w / 5); i++) k.box(.3, 1.2, .3, -w / 2 + .3 + i * (w - .6) / Math.round(w / 5), 0, z, post); } for (const x of [-w / 2 + .4, w / 2 - .4]) { k.box(.14, .14, d, x, .9, 0, post); for (let i = 0; i <= Math.round(d / 5); i++) k.box(.3, 1.2, .3, x, 0, -d / 2 + .3 + i * (d - .6) / Math.round(d / 5), post); } for (let i = 0; i < w * d / 130; i++) k.bush((rnd() - .5) * (w - 6), (rnd() - .5) * (d - 6), .4 + rnd() * .5, .1); k.box(.4, 4, .4, -4, 0, d / 2 - 3, '#5b3a24').box(.4, 4, .4, 4, 0, d / 2 - 3, '#5b3a24').box(11, 3.4, .3, 0, 2.4, d / 2 - 3, '#ffffff').sign(name, 10.4, 2.8, '#24568a', '#ffffff', 0, 4.1, d / 2 - 2.8); }, ...p, .03);
   RENT.slice(3).forEach(p => plot(p, 46, 34, '#d3b98a', '#5b7f96', 'TO BUILD')); plot(BIG, 100, 84, '#d3b98a', '#5b7f96', 'BIG SITE');
@@ -171,7 +174,7 @@ function build({ town, scene, slab, bag, calm }) {
   for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12; for (const e of [-1.5, 1.5]) spokes.b.push(...(() => { const k = new Kit(); k.box(.45, 5.4, .45, 0, 17.6, e, '#ffffff'); const g = k.b[0]; g.translate(0, -20.3, 0); g.rotateZ(Math.PI / 2); g.translate(0, 20.3, 0); g.rotateZ(t); return [g]; })()); if (i % 2 === 0) for (const e of [-1.5, 1.5]) { const k = new Kit(); k.box(.28, 20.3, .28, 0, 0, e, '#dfe6ea'); k.b[0].rotateZ(t); spokes.b.push(k.b[0]); } const l = new Kit(); l.lamp(.42, Math.sin(t) * 20.3, Math.cos(t) * 20.3, 1.9); spokes.l.push(...l.l); }
   spokes.add(new T.CylinderGeometry(1.6, 1.6, 4.4, 16).rotateX(Math.PI / 2), 0, 0, 0, '#d63d2a'); wheel.add(spokes.done('wheel')); for (const e of [-3, 3]) for (const x of [-9, 9]) { base.box(1, H + 1, 1, 0, 0, 0, '#1d8f94'); const g = base.b[base.b.length - 1]; g.translate(0, -(H + 1), 0); g.rotateZ(Math.atan2(x, H)); g.translate(0, H + 1.6, e); } base.box(24, .8, 9, 0, .6, 0, '#efe6d3');
   const stand = base.done('stand'); stand.position.y = .2; fair.add(stand); wheel.position.y = H + 1.6; fair.add(wheel);
-  const L = (u, v, r, c, y) => [...U(u, v), r, c, y]; lamps.push(L(0, -55, 16, '#ffd9a0'), L(0, -104, 16, '#ffd9a0'), L(262, 258, 16, '#7fd6e8'), L(PU, 284, 27, '#ff9d6b', 1), L(-112, 318, 16, '#ffe6a6', .6), L(5, 122, 24, '#ffb56b')); for (let i = 0; i < 9; i++) lamps.push(L(PU, 174 + i * 10, 9, '#ffd08a', 1)); const lights = pools(town, lamps, .62);
+  const L = (u, v, r, c, y) => [...U(u, v), r, c, y]; lamps.push(L(0, -55, 16, '#ffd9a0'), L(0, -104, 16, '#ffd9a0'), L(PU, 284, 27, '#ff9d6b', 1), L(-112, 318, 16, '#ffe6a6', .6), L(5, 122, 24, '#ffb56b')); for (let i = 0; i < 9; i++) lamps.push(L(PU, 174 + i * 10, 9, '#ffd08a', 1)); const lights = pools(town, lamps, .62);
   const rim = neon(wheel, k => { for (let i = 0; i < 48; i++) { const t = i * Math.PI / 24; for (const e of [-1.8, 1.8]) k.ball(.5, Math.sin(t) * 20.4, Math.cos(t) * 20.4, e, ['#ffd45c', '#ff6b57', '#59d6d6', '#ff8fc0'][i >> 2 & 3], 0); } for (let i = 0; i < 12; i++) for (let j = 1; j < 6; j++) { const t = i * Math.PI / 6; k.ball(.3, Math.sin(t) * j * 3.3, Math.cos(t) * j * 3.3, 1.9, '#fff0c0', 0); } }, 0);
   const cabs = Array.from({ length: 12 }, (_, i) => { const k = new Kit(); k.cyl(1.5, 1.3, 2, 0, -3, 0, C[i % 4], 10).cyl(1.7, 1.7, .3, 0, -.6, 0, '#ffffff', 10).box(.14, 1.8, .14, 1.2, -1.4, 0, '#ffffff').box(.14, 1.8, .14, -1.2, -1.4, 0, '#ffffff'); const g = k.done('cab'); fair.add(g); return g; });
   const boats = [[-300, 380, 2], [40, 400, -1.6], [20, 250, 1.4], [440, 300, 1.8], [-520, 260, 1.5]].map(([x, z, v], i) => { const k = new Kit(); k.slab([[-6, 1.6], [6.4, 1.9], [4.6, 0], [-5.4, 0]], 3.4, 0, 0, 0, i === 2 ? '#24415c' : '#ffffff', .1).box(4, 1.2, 2.2, -2, 1.7, 0, i === 2 ? '#ffffff' : '#c4452f').cyl(.12, .12, 11, .6, 1.6, 0, '#7a5a3a', 6).slab([[1, 0], [5.4, 0], [1, 9]], .1, 0, 3, 0, '#fff8e8').slab([[.2, 0], [-4.4, 0], [.2, 8]].reverse(), .1, 0, 3, 0, ['#f3ead6', '#e9a820', '#f3ead6', '#d63d2a', '#1d8f94'][i]); const g = k.done('boat'); g.userData = { v, x, z }; group.add(g); return g; });
@@ -190,12 +193,3 @@ const lay3 = (town, g) => { const m = new T.Mesh(g, new T.MeshStandardMaterial({
 // ---------- buildings only this town has ----------
 function lighthouse(k) { k.cyl(5, 5.6, 1.4, 0, 0, 0, '#c9bda6', 16); const c = ['#ffffff', '#d63d2a']; for (let i = 0; i < 5; i++) k.cyl(2.5 - i * .24, 2.74 - i * .24, 4, 0, 1.4 + i * 4, 0, c[i % 2], 16); k.cyl(2.6, 2.2, .7, 0, 21.4, 0, '#2c363d', 16).cyl(1.3, 1.3, 2.4, 0, 22.1, 0, '#6fa3b8', 12).cone(1.9, 1.8, 0, 24.5, 0, '#d63d2a', 14).lamp(1, 0, 23.3, 0).box(5, 3, 4, 5.4, 0, 0, '#ffffff').gable(5.6, 4.6, 1.8, 5.4, 3, 0, '#b5533a').pane(5.4, 1.8, 2.04, 1.4, 1.4); }
 function church(k) { const S = '#d9c9a8', R = '#5a6570'; k.box(11, 8, 22, 1, 0, -5, S).gable(12.4, 23, 6.4, 1, 8, -5, R); k.box(7, 19, 7, 1, 0, 9, S).box(7.8, .8, 7.8, 1, 19, 9, '#f3ead6').taper(7, 7, 15, .2, .2, 1, 19.8, 9, R).finial(1, 34.6, 9); for (const e of [0, Q, -Q]) k.at(1, 0, 9, e, q => q.arch(0, 13, 3.52, 1.8, 2.6)); k.door(1, .2, 12.52, '#6d3f25'); for (const e of [-1, 1]) k.at(1, 0, -5, e * Q, q => { for (let i = 0; i < 5; i++) { q.arch((i - 2) * 4, 2, 5.52, 1.5, 2.8); q.box(.8, 6.6, 1, (i - 2) * 4 + 2, 0, 5.7, '#c7b691'); } }); }
-// the city's own project (#447): a small aquarium, its roof a row of waves
-function aquarium(k) {
-  const W = '#f7f3ea', wave = (w, h, d, x, y, z, c) => k.slab(Array.from({ length: 17 }, (_, i) => [-w / 2 + w * i / 16, h * Math.sin(Math.PI * i / 16) ** .8]).concat([[w / 2 - .7, 0], ...Array.from({ length: 15 }, (_, i) => [w / 2 - .7 - (w - 1.4) * (i + 1) / 16, (h - .9) * Math.sin(Math.PI * (i + 1) / 16) ** .8]), [-w / 2 + .7, 0]]), d, x, y, z, c);
-  k.box(46, .3, 32, 0, 0, 0, '#d8d0c1').box(40, 5, 17, 0, .3, -5, '#2f7f96'); for (let i = 0; i < 13; i++) k.box(.35, 5, .3, -19.4 + i * 3.23, .3, 3.6, W).pane(-17.8 + i * 3.23, 2.8, 3.62, 2.5, 4);
-  for (const [w, h, d, x, z, c] of [[18, 10, 18, -12, -5, '#ffffff'], [20, 14, 19, 3, -5, '#e8f4f6'], [14, 8.4, 18, 16, -5, '#ffffff']]) { wave(w, h, d, x, 5, z, c); k.slab(Array.from({ length: 13 }, (_, i) => [(-w / 2 + .8 + (w - 1.6) * i / 12), (h - 1) * Math.sin(Math.PI * i / 12) ** .8]), d - 1.4, x, 5, z, '#58b4cb'); for (let i = 1; i < 5; i++) k.pane(x - w / 2 + w * i / 5, 5 + h * .3, z + d / 2 - .6, w / 7, h * .36); }
-  k.sign('AQUARIUM', 17, 2.4, '#175d78', '#ffffff', 3, 6.3, 4.8).cyl(6, 6, 1, -14, .3, 10, W, 24).cyl(5.3, 5.3, .1, -14, 1.3, 10, '#3fb3d0', 24); // the seal pool out front
-  k.at(-14, 1.2, 10, .4, q => q.slab([[-.7, 0], [.7, 0], [.5, 3.2], [3.2, 5.6], [.7, 5], [0, 4.4], [-.7, 5], [-3.2, 5.6], [-.5, 3.2]], .7, 0, 0, 0, '#24568a')); // a whale's tail
-  for (const x of [-4, 1, 6]) k.box(.2, 6, .2, x + 4, .3, 13, '#ffffff').box(1.8, 3, .08, x + 5, 3, 13, ['#e9a820', '#d63d2a', '#1d8f94'][(x + 4) / 5]); k.lamp(.4, -5, 4, 13).lamp(.4, 19, 4, 13).tree(20, 12, .9, .3).tree(-21, 13, .8, .3);
-}

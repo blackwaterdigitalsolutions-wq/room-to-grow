@@ -1,6 +1,6 @@
 // What the far places are built from: ground cut out like cake, light for the night, builders' gear, people. Looks only.
 // models/places.js puts one picture together. Each group of places has its own file.
-import { T, mix, ease } from './tools.js';
+import { T, Kit, mix, ease, dress } from './tools.js';
 
 export const Q = Math.PI / 2, WOOD = '#8a5a38', DARK = '#5b3a26', BEAM = '#3f2a1e', STONE = '#8d8a86', SNOW = '#fafdff', GOLD = '#e9b949', STEEL = '#7f8b92', RED = '#c93a26', BLUE = '#2a7f9e', INK = '#22313a', CREAM = '#fff3cf', THATCH = ['#c9a45e', '#b98f4a'];
 export const X0 = -50, X1 = 50, Z0 = -42, Z1 = 42;
@@ -42,3 +42,11 @@ export const COATS = ['#d8412c', '#e9a820', '#2a7f9e', '#7b3560', '#2f8a5c', '#e
 export const away = (x, z, line) => { let b = 1e9; for (let i = 0; i + 1 < line.length; i++) { const [a, c] = line[i], [e, f] = line[i + 1], t = Math.max(0, Math.min(1, ((x - a) * (e - a) + (z - c) * (f - c)) / ((e - a) ** 2 + (f - c) ** 2))); b = Math.min(b, Math.hypot(x - a - (e - a) * t, z - c - (f - c) * t)); } return b; };
 export const boat = (k, x, z, ry, c, s = 1, sail = 0) => k.at(x, 0, z, ry, q => { q.slab([[-2.6 * s, 0], [2.4 * s, 0], [3.8 * s, 1.1 * s], [-2.9 * s, 1.1 * s]], 2 * s, 0, 0, 0, c).box(5 * s, .1, 1.6 * s, -.2 * s, 1.1 * s, 0, '#e8d3ac'); if (sail) q.cyl(.08, .1, 8 * s, .4 * s, 1, 0, '#f3ead6', 6).slab([[0, 0], [-3 * s, 0], [0, 6.4 * s]], .08, .2 * s, 2.2, 0, '#ffffff').slab([[0, 0], [2.6 * s, 0], [0, 5.4 * s]], .08, .7 * s, 2.2, 0, sail); else q.box(2.2 * s, 1 * s, 1.5 * s, -.3 * s, 1.1 * s, 0, '#ffffff').box(2.3 * s, .4 * s, 1.55 * s, -.3 * s, 1.4 * s, 0, '#33424b'); });
 export function jetty(k, pts, w = 1.8, lamps = 1) { for (let i = 0; i + 1 < pts.length; i++) { const [a, b] = pts[i], [c, d] = pts[i + 1], L = Math.hypot(c - a, d - b); k.at((a + c) / 2, 0, (b + d) / 2, Math.atan2(-(d - b), c - a), q => { q.box(L + w * .6, .24, w, 0, 1.2, 0, '#c99a62'); const n = Math.max(1, Math.round(L / 5)); for (let j = 0; j <= n; j++) for (const e of [-1, 1]) q.cyl(.14, .14, 3.1, -L / 2 + j * L / n, -1.4, e * w * .45, DARK, 6); if (lamps) for (let j = 0; j <= n; j += 2) glim(q.box(.12, 1, .12, -L / 2 + j * L / n, 1.4, w * .45, DARK), -L / 2 + j * L / n, 2.5, w * .45, 7, .2); }); } }
+
+// ---------- one place, ready to stand somewhere ----------
+// what: { draw, high } from one of the groups. F.bare: 1 leaves out its own ground and sea, because it stands in a city that has them (city.dest)
+export function raise(what, key, v, F) {
+  // k.more: meshes of its own, such as colored light at night
+  const st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); what.draw(k, { night: v.night ? 1 : 0, dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0, bare: F.bare ? 1 : 0 }, 'NAME'); shine(k);
+  const G = k.done(key); for (const m of k.more || []) G.add(m); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, what.high], live: [] }; return G;
+}
