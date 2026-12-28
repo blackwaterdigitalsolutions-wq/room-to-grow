@@ -871,7 +871,6 @@ The price is 1.25 times that, times the risk of each city (0.7 to 1.6), and a qu
 two years, up to double. A lawsuit comes every 50 to 99 weeks once you own two hotels. Settling costs about what two
 and a half nights of a full hotel bring, and fighting it costs about the same on average.
 
-
 ## Four banks (#201)
 
 Vale Savings is the bank the game always had, with the same numbers. A game that never moves its loan plays out as
@@ -1487,8 +1486,6 @@ Old Carrow, 15 hotel lots to 18, on the branch with Frosthaven. All 48 results m
 | credit | 97 / 3 | 97 / 3 | 60 / 43 | 60 / 43 | 93 / 20 | 93 / 17 | 77 / 10 | 77 / 10 |
 | everything | 97 / 10 | 97 / 10 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 10 | 80 / 33 | 77 / 30 |
 
-
-
 Santa Brisa, 15 hotel lots to 22, on the branch with Old Carrow, both measured again after main came in with #496. 46 of 48 results move by one game or not at all. `full` wins two games fewer in Standard, and `person` goes bust two more times in Tough.
 
 | | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
@@ -1500,6 +1497,16 @@ Santa Brisa, 15 hotel lots to 22, on the branch with Old Carrow, both measured a
 | credit | 97 / 0 | 97 / 0 | 60 / 43 | 60 / 40 | 93 / 13 | 97 / 17 | 77 / 17 | 77 / 13 |
 | everything | 97 / 10 | 97 / 7 | 60 / 40 | 60 / 43 | 93 / 10 | 97 / 13 | 77 / 30 | 77 / 27 |
 
+Kingsbridge, 15 hotel lots to 24, on the branch with Santa Brisa, both measured again after main came in with #503. 43 of 48 results move by one game or not at all. In Standard `full` wins two games more, in The mess two fewer. In First snow `credit` goes bust four more times and `everything` two more, and in The mess `everything` goes bust two fewer times.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 90 / 0 | 53 / 37 | 57 / 37 | 93 / 3 | 93 / 3 | 87 / 0 | 90 / 0 |
+| full | 77 / 3 | 83 / 0 | 47 / 30 | 50 / 30 | 70 / 7 | 63 / 7 | 77 / 0 | 77 / 0 |
+| person | 47 / 7 | 47 / 10 | 3 / 47 | 3 / 43 | 67 / 0 | 63 / 0 | 7 / 33 | 7 / 30 |
+| reader | 43 / 0 | 43 / 3 | 13 / 40 | 10 / 43 | 80 / 3 | 77 / 0 | 17 / 17 | 13 / 17 |
+| credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 40 | 97 / 17 | 93 / 13 | 77 / 13 | 77 / 27 |
+| everything | 97 / 7 | 97 / 10 | 60 / 43 | 60 / 43 | 97 / 13 | 93 / 7 | 77 / 27 | 80 / 33 |
 
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
