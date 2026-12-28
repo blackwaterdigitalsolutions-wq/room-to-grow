@@ -62,6 +62,8 @@ const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpip
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const usd = x => { const a = Math.abs(x), g = x < 0 ? '-$' : '$'; return g + (a >= 9995e8 ? (a / 1e12).toFixed(a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2) + 'T' : a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
 // Hypothetical event previews use isolated dice; real games never enter this map.
+// whole percentages that always add up to 100, for the parts of one thing
+const wholePcts = a => { const t = a.reduce((n, x) => n + x, 0) || 1, x = a.map(v => v / t * 100), out = x.map(Math.floor), left = Math.round(x.reduce((n, v) => n + v, 0)) - out.reduce((n, v) => n + v, 0); x.map((v, i) => [v - out[i], i]).sort((p, q) => q[0] - p[0] || p[1] - q[1]).slice(0, Math.max(0, left)).forEach(([, i]) => { out[i]++; }); return out; };
 const eventPreviewDice = new WeakMap();
 function rnd(s) { if (eventPreviewDice.has(s)) return eventPreviewDice.get(s); s.seed = (s.seed + 0x6D2B79F5) | 0; let t = Math.imul(s.seed ^ s.seed >>> 15, 1 | s.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const cityOf = h => Math.floor(h.d / 3);
@@ -439,9 +441,8 @@ function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.
 // Compare the low and high outcomes of the existing event cash-risk rolls.
 // Event cash branches are binary thresholds (including claims on damage).
 // Never inspect the saved random stream or announce which outcome will happen.
-function evOverdraw(s, i) {
-  const before = s.co.you.cash;
-  let risk = 0;
+function evTries(s, i) {
+  const out = [];
   for (const roll of [0, 1 - 1 / 4294967296]) {
     const t = JSON.parse(JSON.stringify(s));
     const set = o => {
@@ -450,18 +451,34 @@ function evOverdraw(s, i) {
       Object.values(o).forEach(set);
     };
     set(t);
-    if (!evView(t).c[i]) return 0;
+    if (!evView(t).c[i]) return [];
     resolve(t, i); // includes insurance claims and other immediate cash effects
-    const after = t.co.you.cash;
-    if (after < 0 && after < before) risk = Math.max(risk, Math.ceil(-after));
+    out.push(t);
   }
-  return risk;
+  return out;
+}
+const evOverdraw = (s, i, tries = evTries(s, i)) => Math.max(0, ...tries.map(t => t.co.you.cash).filter(x => x < 0 && x < s.co.you.cash).map(x => Math.ceil(-x)));
+// What a choice does, in words: cash, reputation, condition, pay and morale. Both ends of the dice are tried, so a gamble shows both and never says which one is coming.
+// What the label says already is left out. An empty answer means it does something these words do not cover
+function evEffect(s, i, tries = evTries(s, i)) {
+  if (!tries.length || tries.some(t => t.over)) return '';
+  const label = evView(s).c[i][0], id = s.ev.h, sign = x => (x > 0 ? '+' : '-') + Math.abs(x), own = mine(s), pay = t => own.reduce((a, h) => a + costs(s, h, h.nights || 0).staff, 0) * (t.wage / s.wage - 1);
+  const moved = (t, f) => { const a = own.map(h => { const x = t.hotels.find(y => y.id === h.id); return { h, x: x && x.o === 'you' ? Math.round(f(x) - f(h)) : 0 }; }), at = a.find(y => y.h.id === id), rest = a.filter(y => y !== at), all = v => rest.length && rest.every(y => y.x === v);
+    if (a.length > 1 && all(at ? at.x : rest[0].x) && rest[0].x) return `${sign(rest[0].x)} at every hotel`; const x = at ? at.x : 0; return `${x ? sign(x) : 'no change'}${at && rest.length && rest[0].x && all(rest[0].x) ? `, and ${sign(rest[0].x)} at your other hotels` : ''}`; };
+  const money = x => Math.abs(x) < 1 ? 'no change' : (x > 0 ? '+' : '-') + usd(Math.abs(x)), mood = h => h && h.gm ? h.gm.mood : 0, crew = h => h && h.crew ? leads(h).reduce((a, p) => a + p.mood, 0) : 0, up = x => Math.abs(x) < .5 ? 'no change' : x > 0 ? 'up' : 'down', at = t => t.hotels.find(h => h.id === id);
+  const look = [['Cash', t => money(t.co.you.cash - s.co.you.cash), x => label.includes(x.slice(1))], ['Your own cash', t => money(t.me.cash - s.me.cash), x => label.includes(x.slice(1))], ['Reputation', t => moved(t, h => h.rep), () => /reputation/i.test(label)], ['Condition', t => moved(t, h => h.cond), () => /condition/i.test(label)], ['Pay', t => { const x = pay(t); return Math.abs(x) < 1 ? 'no change' : `${money(x)} a week from now on`; }, () => false], ['Manager\'s mood', t => up(mood(at(t)) - mood(at(s))), () => false], ['Team leads\' mood', t => up(crew(at(t)) - crew(at(s))), () => false]];
+  let luck = false, seen = false; const out = [];
+  for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (!said(x[0])) out.push(`${n} ${x[0]}`); }
+  if (out.length) return out.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join('; ') + (luck ? '. It could go either way' : '');
+  if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : '';
 }
 function resolve(s, i) { econ(s); const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
+// how close a hotel is to the refresh goal. Rooms wear while the builders are in, so weeks of a refresh count as progress too
+const refreshAt = h => { const x = h.cond / 85, w = h.work && h.work.k === 'refresh' ? 1 - h.work.w / WEEKS.refresh : 0; return x >= 1 || !w ? x : Math.min(.99, x + (1 - x) * w); };
 const GO = [
-  { t: 'Refresh your motel', h: 'Tired rooms are why guests stay away. Open the Starlite, then Improve.', r: 10e3, go: 'fix', p: s => best(s, h => h.cond) / 85 },
+  { t: 'Refresh your motel', h: 'Tired rooms are why guests stay away. Open the Starlite, then Improve.', r: 10e3, go: 'fix', p: s => best(s, h => refreshAt(h)) },
   { t: 'Earn a reputation of 65 out of 100', h: 'Good condition, fair rates and enough staff all build it.', r: 10e3, go: 'run', p: s => best(s, h => h.rep) / 65 },
   { t: 'Add an amenity', h: 'Match it to the guests on your street.', r: 15e3, go: 'fix', at: 'amens', p: s => best(s, h => h.am.length) },
   { t: 'Own two hotels', h: 'Your first deal can put down as little as 12% if your profit and property value cover the loan. Listed hotels are easiest.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },

@@ -31,7 +31,7 @@ TABS.rooms = U => {
       <div class="rate">${less}<p><b>$${v.rate.toLocaleString('en-US')}</b><span>a night</span></p>${plus}</div>${off ? `<p class="soft rnote">${h.gm ? h.gm.name.split(' ')[0] : 'The agency'} sets this rate.${h.kinds ? ' The other rooms follow it.' : ''}</p>` : k === 'king' && h.kinds ? '<p class="soft rnote">The other rooms follow this rate up and down.</p>' : ''}
       ${any && v.sold ? `<div class="earn"><p><b>$${v.cost}</b><span>cost for each night sold, in wages and supplies</span></p>${donut(v.margin)}</div>` : ''}</div></article>`;
   };
-  const group = (S, h, i) => { const g = segs(h, h.rate), t = g.reduce((a, x) => a + x, 0) || 1, v = h.deal ? h.deal[i] : 0, j = DEALS.indexOf(v), [less, plus] = step('deal', `${i},-1`, `${i},1`, `${SEG[i]}: 5 percent`, j <= 0, j >= DEALS.length - 1); return `<div class="grp"><i class="g${i}"></i><p><b>${SEG[i]}</b><span>${pc(g[i] / t)} of guests</span></p>${less}<b class="pct">${v ? `${v > 0 ? '+' : ''}${v}%` : 'Usual'}</b>${plus}</div>`; };
+  const group = (S, h, i) => { const g = wholePcts(segs(h, h.rate)), v = h.deal ? h.deal[i] : 0, j = DEALS.indexOf(v), [less, plus] = step('deal', `${i},-1`, `${i},1`, `${SEG[i]}: 5 percent`, j <= 0, j >= DEALS.length - 1); return `<div class="grp"><i class="g${i}"></i><p><b>${SEG[i]}</b><span>${g[i]}% of guests</span></p>${less}<b class="pct">${v ? `${v > 0 ? '+' : ''}${v}%` : 'Usual'}</b>${plus}</div>`; };
   const html = h => {
     const S = U.S, ks = BEDKEYS.filter(k => kindSp(h, k) > 0); if (h.work && h.work.k === 'build') return empty('The rooms are still being built.');
     if (!ks.includes(from) || kindOpen(h, from) < 1) from = ks.find(k => kindOpen(h, k) > 0) || 'king';
