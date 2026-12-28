@@ -80,3 +80,24 @@ test('shared files register tab-unlock.js cleanly with no duplicates', () => {
   assert.ok(files.includes('js/tab-unlock.js'));
   assert.equal(new Set(files).size, files.length, 'duplicate entries in sw.js FILES');
 });
+
+test('Head of Development always asks before opening a new city and UI gates approval (#590)', () => {
+  const chiefs = fs.readFileSync(new URL('../public/js/chiefs.js', import.meta.url), 'utf8');
+  assert.match(chiefs, /office:\s*\{\s*ceo:\s*true,/);
+
+  const tabChiefs = fs.readFileSync(new URL('../public/js/tab-chiefs.js', import.meta.url), 'utf8');
+  assert.match(tabChiefs, /a\.k === 'office' && q && TAB\.unlock && TAB\.unlock\.gate\(s, q\.a\[0\]\)/);
+
+  const s = ready({ hotels: 3, cash: 20e6 });
+  s.cities = [0];
+  s.towns = G.CITY.length;
+  s.hq = { ...(s.hq || {}), lv: 3, exec: {}, asks: {}, nope: {}, big: 100e6, did: 0 };
+  const x = { r: 'cre', name: 'Pat', k: 5, on: { build: 1 }, log: [], spent: 0, year: 0 };
+  s.hq.exec.cre = x;
+  const target = [1, 2, 3].find(c => !G.locked(s, c) && !s.cities.includes(c));
+  const res = G.bring(s, x, 'office', target);
+  assert.equal(res, 'asked');
+  assert.equal(s.cities.includes(target), false, 'chief must not open a second city autonomously');
+  assert.equal(s.hq.asks.cre.k, 'office');
+  assert.equal(s.hq.asks.cre.a[0], target);
+});
