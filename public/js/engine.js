@@ -120,7 +120,7 @@ const LANDS = [
   // Coral Key
   'SLMMML MSLSS MMLMS',
   // Aurelia
-  'LMSLS MLMSM LMLMS',
+  'LMSLSMLSLM MLMSMLSML LMLMSLMSL',
 ].join(' ').split(' ');
 const lotsOn = d => LANDS[d].length, ALLLOTS = LANDS.reduce((n, x) => n + x.length, 0);
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;
