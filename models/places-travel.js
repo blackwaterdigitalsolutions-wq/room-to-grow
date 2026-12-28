@@ -154,8 +154,26 @@ function steamer(k, F, name, done, wreck) { // done: 1 the hull, 2 decks and roo
   k.box(.3, 7, .3, L * .37, 2.4, 0, W).box(11, .3, 1.8, L * .47, 4.6, 0, '#c99a62').box(.1, .1, 1.8, L * .47, 5.6, 0, trim); for (const e of [-.9, .9]) k.box(11, .1, .1, L * .47, 5.4, e, W); glim(k, L * .37, 9.7, 0, 11, .3);
   for (let i = 1; i < 12; i++) { const t = i / 12, x = mix(L * .37, f + 2.6, t), y = mix(9.4, Y + 6, t) - Math.sin(t * Math.PI) * 1.4; k.slab([[-.5, 0], [.5, 0], [0, -1]], .06, x, y, 0, COATS[i % 7]); k.lamp(.12, x + .7, y, 0); } for (let i = 0; i < 9; i++) glow(k, -24 + i * 6, 2, B / 2 + 4, 10); k.flag(-L * .43, 2.4, 0, RED, dh * decks + 3);
 }
+// in a city the river, the banks and the castle are the city's own. It lies at a stone landing, its bow downstream
+function landing(k, F, name) {
+  const { st, busy, pick } = F, r = random(97), started = st > 0 || busy, open = st > 2 && !F.shut, Y = 2.5, S = '#b9b0a0', D = '#978e80';
+  k.box(74, 5, 4, 8, -2.5, -8.6, S).box(74.6, .4, 1, 8, Y - .1, -6.9, D); for (let i = 0; i < 8; i++) k.cyl(.4, .5, .9, -26 + i * 9.7, Y, -7.6, INK, 8);
+  if (!started) { for (let i = 0; i < 30; i++) k.bush(-26 + r() * 66, -22 + r() * 13, .3 + r() * .5, Y); k.at(12, -1.2, 2, .05, q => { const g = q.m.clone(); q.m = g.multiply(new T.Matrix4().makeRotationX(.07)); steamer(q, { ...F, pick: [0, 0, 0] }, name, 2, 1); }); return forSale(k, -14, Y, -13, 'FOR SALE'); }
+  k.box(74, .2, 14, 8, Y - .15, -17.4, '#b5a996'); for (let i = 0; i < 6; i++) k.at(-24 + i * 13, Y, -11, 0, q => glim(q.box(.16, 3.2, .16, 0, 0, 0, INK), 0, 3.4, 0, 9, .28));
+  k.box(13, .18, 5, 50.5, Y - .13, -20, '#b5a996'); // a path from the street
+  k.at(12, 0, 1.6, 0, q => steamer(q, F, name, st < 1 ? 1 : st < 2 ? busy ? 2 : 1 : st < 3 ? busy ? 3 : 2 : 3));
+  if (st < 3) { crane(k, -16, Y, -14, 24, 30, .12); site(k, 28, Y, -17); planks(k, 10, Y, -15); if (st === 2 && busy) k.at(-6, 0, 10.4, 0, q => scaffold(q, 14, 14, 0, 0, 0)); for (let i = 0; i < 12; i++) person(k, -18 + r() * 54, Y, -12.6 + r() * 3, r() * 6, i % 2 ? '#ef7f3a' : GOLD); return; }
+  // the ticket house, its flower tubs, and the way aboard
+  k.at(-10, Y, -18, 0, q => { q.box(15, 4.4, 6.4, 0, 0, 0, '#f3e3c4').box(15.4, .6, 6.8, 0, 0, 0, S).hip(17.4, 8.8, 3.4, 8, 0, 4.4, 0, '#8f4630').door(0, 0, 3.24, RED); for (const e of [-5.4, -2.8, 2.8, 5.4]) q.win(e, 1.4, 3.22, 1.4, 1.9, { frame: BEAM }); q.sign('TICKETS', 6.6, 1.1, NAVY, CREAM, 0, 4.1, 3.5); glow(q, 0, 2, 6, 9); });
+  for (let i = 0; i < 6; i++) { k.box(2.2, .8, 1.1, 6 + i * 5.6, Y, -21, WOOD); for (let j = 0; j < 3; j++) k.ball(.5, 5.4 + i * 5.6 + j * .6, Y + 1.1, -21, [RED, GOLD, '#e58aa6'][(i + j) % 3], 0); } for (let i = 0; i < 3; i++) k.parasol(12 + i * 7, -16.6, i % 2 ? CREAM : RED, Y);
+  k.box(2.6, .22, 5, 4, Y + .05, -6.6, '#c99a62'); for (const e of [-1.2, 1.2]) k.box(.1, .1, 5, 4 + e, Y + 1.1, -6.6, CREAM);
+  if (pick[2]) tug(k, 14, 13.6, .02, GOLD, .8);
+  if (!open) return; for (let i = 0; i < 4; i++) for (const e of [-1, 1]) if (!pick[1] || i < 3) k.ball(.8 + i * .3, 24 - i * 2.6 - (pick[1] ? 2 : 0), (pick[1] ? 24.6 : 21.4) + i * .9, 1.6 + e * 3.4, '#f1f4f5', 1);
+  for (let i = 0; i < 9; i++) person(k, 4 + (i % 2) * .9 - (i > 5 ? i - 5 : 0), Y, -9.6 - i * .9, 0, COATS[i % 7], 1); for (let i = 0; i < 10; i++) person(k, -20 + r() * 54, Y, -13.6 + r() * 3, r() * 6, COATS[i % 7], 1); for (let i = 0; i < 16; i++) person(k, -10 + r() * 36, [2.5, 5.6, 8.7][i % 3], 7.8, r() * 6, COATS[i % 7], .95);
+}
 function river(k, F, name) {
   const { st, busy, pick } = F, r = random(97), run = st > 2 && !F.shut, started = st > 0 || busy, wake = (x, z) => run && x > -50 && x < 38 && (x < -36 ? Math.abs(z - 11) < 5.5 : Math.abs(Math.abs(z - 11) - 8.4 - (38 - x) * .05) < 1);
+  if (F.bare) return landing(k, F, name);
   const snap = (x, z, step) => { for (const b of [FARSIDE, NEAR]) if (Math.abs(z - b(x)) < step * .6) return [x, b(x) + (b === NEAR ? -.01 : .01)]; return [x, z]; };
   slice(k, r, 1.8, banks, (x, z, y, n) => { if (y < .3) return wake(x, z) ? '#dff0ec' : Math.sin(x * .3 + z * .21) > .7 ? '#4f9fa3' : Math.sin(x * .17 - z * .33) > .8 ? '#5fb0ae' : '#3d8c96'; if (n < .55) return '#9a917f'; if (z > 0) return y < 1.3 ? '#cdbb8a' : Math.sin(x * .3) * Math.cos(z * .4) > .4 ? '#93c566' : '#7fb85a'; return y > 4.5 ? '#79a957' : '#b9ac94'; }, [['#8a7a5c', 1], ['#8b6b4a', 2], ['#6a5140', 99]], -5, snap);
   // the old town along the far bank, and the keep on its rock
@@ -266,5 +284,5 @@ function aqua(k, F, name) {
 }
 
 // each by itself, so its city does not have to carry the others
-export const AQUA = { draw: aqua, high: 30 }, CRATE = { draw: crate, high: 52 }, TRAIN = { draw: train, high: 62 };
-export const TRAVEL = { aqua: AQUA, crate: CRATE, train: TRAIN, river: { draw: river, high: 54 } };
+export const AQUA = { draw: aqua, high: 30 }, CRATE = { draw: crate, high: 52 }, TRAIN = { draw: train, high: 62 }, RIVER_BOAT = { draw: river, high: 54 };
+export const TRAVEL = { aqua: AQUA, crate: CRATE, train: TRAIN, river: RIVER_BOAT };
