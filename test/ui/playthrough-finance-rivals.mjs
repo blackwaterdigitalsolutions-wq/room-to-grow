@@ -22,7 +22,7 @@ for (const [width, colorScheme] of [360,820].flatMap(w => ['light','dark'].map(c
   await p.click('[data-a=hpick][data-v="riv,cro"]'); assert.match(await p.locator('#hbidsum').innerText(), /Overdraft to clear\s+\$50\.0M/); assert.match(await p.locator('#hbidsum').innerText(), /Total price/); await fits();
   await p.click('#x'); await go('stocks'); await p.click('#subs [data-v=rivals]'); assert.match(await body(), /You run it/); assert.doesNotMatch(await body(), /Runs Meridian/); await fits();
   await p.click('#subs [data-v=stocks]'); await p.click('[data-a=stk][data-v=MRDN]'); assert.match(await body(), /You run it/); assert.doesNotMatch(await body(), /Run by Helena Voss/); await fits();
-  await p.click('#x'); await p.evaluate(id => document.querySelector(`#city [data-a=sel][data-v="${id}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), id);
+  await p.click('#x'); await p.waitForSelector(`#city [data-a=sel][data-v="${id}"]`, { state: 'attached' }); await p.evaluate(id => document.querySelector(`#city [data-a=sel][data-v="${id}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), id);
   await p.click('[data-a=sub][data-v=num]'); assert.match(await body(), /At today's room rate it is forecast to (earn|lose)/); assert.doesNotMatch(await body(), /At this pace it earns/); await fits();
   await p.close();
 }
