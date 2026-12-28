@@ -1474,6 +1474,8 @@ Halden Junction, 15 hotel lots to 21, on the branch with Red Mesa. 46 of the 48 
 | credit | 97 / 3 | 97 / 3 | 60 / 40 | 60 / 43 | 93 / 13 | 93 / 20 | 80 / 10 | 77 / 10 |
 | everything | 97 / 13 | 97 / 10 | 60 / 43 | 60 / 40 | 93 / 10 | 93 / 13 | 80 / 27 | 80 / 33 |
 
+Frosthaven keeps its 15 hotel lots, the same sizes on the same streets, so its games play out as they did. No engine file changed for it, and no games were run.
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
