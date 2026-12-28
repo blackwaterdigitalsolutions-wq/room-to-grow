@@ -15,6 +15,8 @@ const hasLots = c => Object.hasOwn(RENTLOTS, c), lotCity = b => Math.floor(b.d /
 const letCap = c => Math.floor((lotsOn(c * 3) + lotsOn(c * 3 + 1) + lotsOn(c * 3 + 2)) / 2);
 const townLets = s => s.plots ? s.plots.held : [], letsIn = (s, c) => [...allLets(s), ...hasLots(c) ? [...townLets(s), ...s.fund.list] : []].filter(b => lotCity(b) === c), letRoom = (s, c) => letCap(c) - letsIn(s, c).length;
 const onLot = (s, d, at) => s.fund && s.fund.own.concat(townLets(s), s.fund.list, letsOf(s).own).find(b => b.at === at && (at < HOTLOT ? lotCity(b) === Math.floor(d / 3) : b.d === d));
+// a city without rental lots on its map: once it has all the rentals it may have, nothing more is for sale there
+const fullUp = s => { s.fund.list = s.fund.list.filter(b => b.at !== undefined || letRoom(s, lotCity(b)) > 0); };
 // is this hotel lot taken, by a hotel or by a rental?
 const lotTaken = (s, d, slot) => s.hotels.some(h => h.d === d && h.slot === slot) || !!onLot(s, d, HOTLOT + slot);
 // ---------- putting one up ----------
@@ -31,7 +33,7 @@ function raiseWhy(s, who, k, d, at) {
 }
 function raiseLet(s, who, k, d, at) {
   if (raiseWhy(s, who, k, d, at)) return null; const p = raiseCost(s, k, d), b = newLet(s, k, d, at); b.work = LETWORK[k]; b.paid = p;
-  if (who === 'me') { s.me.cash -= p; s.me.lets.own.push(b); } else { s.co.you.cash -= p; book(s, 'prop', -p); s.fund.own.push(b); }
+  if (who === 'me') { s.me.cash -= p; s.me.lets.own.push(b); } else { s.co.you.cash -= p; book(s, 'prop', -p); s.fund.own.push(b); } fullUp(s);
   say(s, `${who === 'me' ? 'You are' : 'The company is'} putting up a building for ${usd(p)}: ${plotName(b)}. It takes ${wks_(b.work)}.`, 'good'); return b;
 }
 // what it should leave in a year once it is let, against the price: nine tenths full, after upkeep and what it takes from others like it
