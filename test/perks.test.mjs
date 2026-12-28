@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { game as G, bad } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const copy = s => JSON.parse(JSON.stringify(s)), near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`);
 const grown = ready({ seed: 3, week: 120, hotels: 3, city: 0, cash: 5e6, cond: 80, rep: 65, mgrs: true });
-const firm = () => { const s = copy(grown); s.hq.lv = 1; s.hq.dept.hr = 1; s.co.you.cash = 5e6; return s; };
+const firm = () => { const s = copy(grown); s.hq.lv = 1; s.hq.dept.hr = 1; s.co.you.cash = 5e6; G.econ(s); /* prices are this game's own */ return s; };
 const every = (s, part) => { for (const k of G.BENKEYS) if (k !== 'options' || s.pub.on) assert.ok(G.setBen(s, k, part ? Math.max(1, Math.round(G.BEN[k].max * part)) : 0), k); };
 const weeks = (s, n) => { for (let i = 0; i < n; i++) { s.over = null; s.ev = null; s.report = null; G.step(s); } };
 // a people chief who does nothing but benefits, unless jobs says more
