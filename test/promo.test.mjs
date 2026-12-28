@@ -34,3 +34,19 @@ test('a game with marketing plays on, saves, and cleans up what makes no sense',
   const c = G.migrate(t), y = c.hotels.find(z => z.id === h.id); assert.deepEqual(Object.keys(y.promo), ['radio']); assert.equal(y.promo.radio.r, 1); assert.equal(y.ads, 0); assert.deepEqual(c.promo.on, {}); assert.ok(Number.isInteger(c.promo.seed));
   const old = copy(mid); delete old.promo; assert.deepEqual(G.migrate(old).promo.on, {});
 });
+
+test('a nearly full motel checks ordinary busy-week demand before promising a return (#558)', () => {
+  const s = ready({ hotels: 1, cash: 5e6, cond: 90, rep: 85 });
+  const h = G.mine(s)[0]; h.occ = .89;
+  const typical = G.promoPlan(s, h, 'board', 1);
+  h.occ = .99;
+  const cautious = G.promoPlan(s, h, 'board', 1);
+  assert.ok(typical.net > 0);
+  assert.ok(cautious.net < 0 && cautious.cautious);
+  assert.equal(cautious.net, cautious.gross - cautious.cost);
+  // Force plenty of demand: there are no additional rooms to sell.
+  s.boost[h.d] = 20;
+  const full = G.promoPlan(s, h, 'board', 1);
+  assert.equal(full.nights, 0);
+  assert.ok(full.net < 0);
+});

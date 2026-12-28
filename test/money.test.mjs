@@ -38,3 +38,36 @@ test('a loan with nothing behind it never runs away, even while the bank waits',
   const s = G.newGame(3); s.co.you.debt = 2e6; for (const h of G.mine(s)) h.o = 'ind'; assert.ok(G.rateOf(s) < .25, `rate ${G.rateOf(s)}`); s.hold = s.week + 40;
   for (let i = 0; i < 40; i++) { G.step(s); s.ev = null; s.report = null; s.over = null; s.hold = s.week + 5; assert.ok(s.co.you.debt < 3e6, `week ${i} debt ${s.co.you.debt}`); assert.ok(Number.isFinite(G.stake(s))); }
 });
+
+test('rescue funds include announced balloon payments without lifting the lending cap (#546)', () => {
+  const s = broke(-10000); s.led = { net: 5000 };
+  const offer = () => G.rescues(s).find(o => o.k === 'shark');
+  const baseline = offer().x;
+  s.notes.push({ to: 'Seller', h: 'Inn', amt: 192000, due: s.week + 1 }, { to: 'Later', h: 'Inn', amt: 500000, due: s.week + 13 });
+  const o = offer();
+  assert.equal(o.due, 192000);
+  assert.ok(o.x >= baseline + 190000 && !o.uncovered && !o.why);
+  assert.ok(G.rescue(s, 'shark'));
+  assert.ok(s.co.you.cash >= 192000);
+});
+test('a capped rescue offer discloses uncovered repayments (#546)', () => {
+  const s = broke(-10000);
+  s.notes.push({ to: 'Seller', h: 'Inn', amt: 1e8, due: s.week + 1 });
+  const o = G.rescues(s).find(o => o.k === 'shark');
+  assert.ok(o.uncovered > 0);
+  assert.equal(o.uncovered, 10000 + 1e8 - o.x);
+});
+
+test('weekly cash bridge includes seller-note principal and reconciles actual cash (#547)', () => {
+  const s = firm();
+  s.notes.push({ to: 'Seller', h: 'Inn', amt: 192000, due: s.week });
+  const before = Math.round(s.co.you.cash); G.step(s);
+  const f = s.led.cashFlow;
+  assert.equal(f.start, before);
+  assert.equal(f.end, Math.round(s.co.you.cash));
+  assert.equal(f.notes, -192000);
+  assert.equal(f.end, f.start + Math.round(s.led.net) + f.notes + f.executives + f.fines + f.credit + f.rewards + f.other);
+  const old = copy(s); delete old.led.cashFlow; const loaded = G.migrate(old);
+  assert.ok(!bad(loaded)); assert.equal(loaded.led.cashFlow, undefined);
+  loaded.ev = null; loaded.over = null; G.step(loaded); assert.ok(loaded.led.cashFlow);
+});

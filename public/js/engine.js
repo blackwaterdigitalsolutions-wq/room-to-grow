@@ -505,6 +505,10 @@ function step(s) {
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note: due, inv, wait, compare: weekComparison(s, expected), net: Math.round(op - int + wait - am - hq + fee - due + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
   fundPay(s); securitiesCompanyPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); compensationWeek(s, salary); taxWeek(s); s.opsHistory.push(operatingNet(s)); if (s.opsHistory.length > 4) s.opsHistory.shift(); rivals(s); rivalDealsWeek(s); s.week++;
+  // Keep the result used by goals and lending separate from the actual cash
+  // movement. Record the extra cash flows at the point they occur.
+  const moves = { notes: -s.notePaid, executives: 0, fines: 0, credit: 0, rewards: 0 };
+  const record = (k, fn) => { const before = c.cash; fn(s); moves[k] += c.cash - before; };
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
@@ -513,7 +517,7 @@ function step(s) {
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
   for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } } }
   if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } }
-  empireCall(s, true); deeper(s); lifeWeek(s, salary); checkGoals(s);
+  empireCall(s, true); deeper(s); lifeWeek(s, salary, record); record('rewards', checkGoals);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;
   if (!s.over && !s.ev && rnd(s) < (quiet > 5 ? 1 : .07 + .03 * quiet) && s.week > 3) {
@@ -551,11 +555,16 @@ function step(s) {
       if (EV[chosen].t === 'A regular has a birthday') s.birthdayCount = (s.birthdayCount || 0) + 1;
     }
   }
-  s.quiet = s.ev ? 0 : quiet + 1; if (!execTakes(s)) managerTakes(s); // an executive, else a local manager, may answer it for you
+  s.quiet = s.ev ? 0 : quiet + 1; record('executives', s => { if (!execTakes(s)) managerTakes(s); }); // an executive, else a local manager, may answer it for you
   const rang = s.ev; bigWeek(s);
-  creditWeek(s); optWeek(s); awardWeek(s); codeWeek(s); if (s.ev !== rang) execTakes(s); // and the calls that came in after that
+  record('credit', creditWeek); optWeek(s); awardWeek(s); record('fines', codeWeek); if (s.ev !== rang) record('executives', execTakes); // and the calls that came in after that
   s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
+  // Dollar rounding is reconciled here too, so the displayed rows sum exactly.
+  const cash = Math.round(c.cash) - Math.round(before);
+  for (const k in moves) moves[k] = Math.round(moves[k]);
+  s.led.cashFlow = { start: Math.round(before), end: Math.round(c.cash), ...moves,
+    other: cash - Math.round(s.led.net) - Object.values(moves).reduce((a, b) => a + b, 0) };
   rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5 && fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }

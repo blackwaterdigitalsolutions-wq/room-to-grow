@@ -49,9 +49,54 @@ function promoCost(s, h) { // what one hotel pays for marketing in a week, with 
 }
 // ---------- what it does: the rules worked out with it and without it ----------
 const promoSpots = (s, h, k) => mine(s).filter(x => !shut(x) && (!PROMO[k] || x.d === h.d)); // your other hotels on the street count too, since some guests only move over
-function promoWorth(s, h, k, e, f) { // e: the campaign as it would stand. Rooms sold and dollars a week it adds, before its price
-  const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, was = box[k], hs = promoSpots(s, h, k), look = v => { if (v) box[k] = v; else delete box[k]; return hs.reduce((a, x) => [a[0] + forecast(s, x, x.rate) * full(x), a[1] + profitAt(s, x, x.rate) + promoCost(s, x)], [0, 0]); };
-  const on = look(e), off = look(null); if (was) box[k] = was; const paid = PROMO[k] ? promoBill(h, k, e.l) : hs.reduce((a, x) => a + promoBill(x, k, e.l), 0); return { nights: Math.round(on[0] - off[0]), gross: Math.round(on[1] - off[1]), cost: paid, net: Math.round(on[1] - off[1]) - paid };
+function promoWorth(s, h, k, e) { // campaign as it would stand; compare the same market with and without it
+  const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, was = box[k], hs = promoSpots(s, h, k);
+  const streets = [...new Set(hs.map(x => x.d))];
+  const look = (v, noise) => {
+    if (v) box[k] = v; else delete box[k];
+    const nights = new Map(streets.flatMap(d => alloc(s, d, noise)).map(([x, n]) => [x.id, n]));
+    return hs.reduce((a, x) => {
+      const q = conN(x), free = nights.get(x.id) || 0, n = free + q, rate = rt(s, x);
+      // market() sets nights before calculating costs and percentage fees.
+      const next = { ...x, nights: n, occ: full(x) ? n / full(x) : 0 };
+      const profit = free * roomRate(s, next, rate, free) + (q ? q * x.con.rate : 0) + n * perNight(s, next) - sum(costs(s, next, n));
+      const paid = (PROMO[k] ? x.id === h.id : true) && v ? promoBill(next, k, v.l) : 0;
+      return [a[0] + n, a[1] + profit, a[2] + paid];
+    }, [0, 0, 0]);
+  };
+  const compare = noise => {
+    const on = look(e, noise), off = look(null, noise), cost = on[2], net = Math.round(on[1] - off[1]);
+    return { nights: Math.round(on[0] - off[0]), gross: net + cost, cost, net };
+  };
+  try {
+    const typical = compare(1);
+    // A nearly full motel is particularly exposed to ordinary demand swings.
+    // Use the lower return in a normal/busy market, rather than promising
+    // room sales that disappear as the remaining rooms fill up.
+    if (h && h.t === 1 && h.occ >= .9) {
+      // The coming week's forecast may be less full than the one just
+      // played (e.g. an event ended). Also price a busy week like the
+      // occupancy the player just saw. Do not attribute a running campaign's
+      // own guests to the no-campaign market.
+      let noise = 1.07;
+      if (!was || !was.r) {
+        const target = Math.min(1, h.occ * 1.07);
+        const occAt = n => ((alloc(s, h.d, n).find(([x]) => x.id === h.id)?.[1] || 0) + conN(h)) / (full(h) || 1);
+        if (occAt(noise) < target) {
+          let lo = noise, hi = Math.max(noise, 2);
+          while (hi < 8 && occAt(hi) < target) hi *= 2;
+          for (let i = 0; i < 12; i++) {
+            const mid = (lo + hi) / 2;
+            if (occAt(mid) < target) lo = mid; else hi = mid;
+          }
+          noise = hi;
+        }
+      }
+      const busy = compare(noise);
+      if (busy.net < typical.net) return { ...busy, cautious: true };
+    }
+    return typical;
+  } finally { if (was) box[k] = was; else delete box[k]; }
 }
 const VISITS = [0, .1, .2, .3], TALE = [0, .59, .84, .98]; // chance of a visit each week, and how much of a story is around on average
 const promoSteady = (h, k, l) => k === 'writer' ? TALE[l] * clampStory(h) : REACH[l];
