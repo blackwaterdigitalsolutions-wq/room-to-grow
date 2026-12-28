@@ -1487,6 +1487,8 @@ Old Carrow, 15 hotel lots to 18, on the branch with Frosthaven. All 48 results m
 | credit | 97 / 3 | 97 / 3 | 60 / 43 | 60 / 43 | 93 / 20 | 93 / 17 | 77 / 10 | 77 / 10 |
 | everything | 97 / 10 | 97 / 10 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 10 | 80 / 33 | 77 / 30 |
 
+
+
 Santa Brisa, 15 hotel lots to 22, on the branch with Old Carrow, both measured again after main came in with #496. 46 of 48 results move by one game or not at all. `full` wins two games fewer in Standard, and `person` goes bust two more times in Tough.
 
 | | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
@@ -1497,6 +1499,7 @@ Santa Brisa, 15 hotel lots to 22, on the branch with Old Carrow, both measured a
 | reader | 47 / 3 | 43 / 0 | 10 / 40 | 13 / 40 | 77 / 0 | 80 / 3 | 13 / 20 | 17 / 17 |
 | credit | 97 / 0 | 97 / 0 | 60 / 43 | 60 / 40 | 93 / 13 | 97 / 17 | 77 / 17 | 77 / 13 |
 | everything | 97 / 10 | 97 / 7 | 60 / 40 | 60 / 43 | 93 / 10 | 97 / 13 | 77 / 30 | 77 / 27 |
+
 
 ## Three new executives, big decisions and handing it all over (#454, #469)
 

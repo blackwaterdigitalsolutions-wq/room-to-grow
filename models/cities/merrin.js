@@ -4,12 +4,14 @@
 // Places are written as [x, z]: x runs down to the right of the screen, z down to the left. See parts.js and roads.js.
 import { T, mix, ease, clamp, rough, random, draw, solid, crowd, neon, network, curve, winding, inside, bridge } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, blob, nearLine, LEAF, person, sail, launch, bench, path, disc, face, plane, board, east, win, panes, pitch, shopfront, turned, beam } from '../parts.js';
+import { TREES } from '../places-country.js';
+import { raise } from '../place-parts.js';
 
 const CEDAR = '#94613a', CEDAR2 = '#835431', PLANK = '#b08a60', PLANK2 = '#a27c54', DARK = '#4c3a2c', WHITE = '#f4f0e4', GREEN = '#2f7350', PINE = '#2f5d46', RED = '#c4452f', GOLD = '#e0a83a', BLUE = '#4f7f96', CREAM = '#efe2c4', DIRT = '#b79a74', PEBBLE = '#c3b698', ROCK = '#8d918a', TIN = '#75827c';
 const WL = -1.3; // how high the water stands
 
 // ---------- land: the point and Pinewood, the far shore, and the islands ----------
-const COAST = curve([[-420, -1500], [-340, -900], [-392, -640], [-340, -520], [-360, -430], [-336, -380], [-352, -310], [-336, -240], [-376, -196], [-418, -140], [-428, -60], [-416, 20], [-430, 90], [-452, 140], [-440, 196], [-398, 222], [-352, 214], [-316, 188], [-262, 180], [-214, 196], [-170, 204], [-116, 194], [-64, 190], [-16, 182], [18, 152], [32, 100], [26, 56], [40, 12], [62, -10], [84, 8], [88, 54], [98, 104], [120, 156], [164, 192], [230, 208], [300, 214], [366, 202], [414, 166], [462, 156], [530, 184], [640, 172], [780, 214], [1000, 200], [1500, 250]], 8);
+const COAST = curve([[-420, -1500], [-340, -900], [-392, -640], [-340, -520], [-360, -430], [-336, -380], [-352, -310], [-336, -240], [-376, -196], [-418, -140], [-428, -60], [-416, 20], [-430, 90], [-452, 140], [-440, 196], [-398, 222], [-352, 214], [-316, 188], [-262, 180], [-214, 196], [-170, 204], [-116, 194], [-64, 190], [-16, 182], [18, 152], [32, 100], [26, 56], [40, 12], [62, -10], [84, 8], [88, 54], [98, 104], [120, 156], [164, 192], [230, 208], [300, 214], [366, 202], [414, 172], [490, 167], [517, 167], [545, 172], [573, 171], [600, 167], [660, 172], [780, 214], [1000, 200], [1500, 250]], 8);
 const FAR = curve([[-900, -1500], [-700, -900], [-742, -640], [-690, -430], [-724, -260], [-684, -110], [-716, 60], [-676, 210], [-700, 380], [-620, 480], [-470, 520], [-330, 566], [-160, 540], [20, 590], [240, 560], [460, 610], [760, 570], [1100, 640], [1500, 620]], 14);
 const TOWER = [-548, -40, 42, 34], CAMPISLE = [-250, 318, 46, 32], ISLETS = [[-470, 292, 16, 11], [40, 336, 20, 13], [-574, 204, 13, 9]];
 export const ISLES = [TOWER, CAMPISLE, ...ISLETS].map(([x, z, a, b], i) => blob(x, z, a, b, 11 + i, .24));
@@ -54,19 +56,22 @@ const MARK = [150, 268]; // the lake pavilion stands on its own deck in the wate
 const SHORE = LAND[0], sideAt = i => { const a = COAST[Math.max(0, i - 2)], b = COAST[Math.min(COAST.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [COAST[i][0], COAST[i][1], -(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }; // a place on the shore, and the way out over the water
 const from = (x, z) => { let b = 0, d = 1e9; COAST.forEach((p, i) => { const q = Math.hypot(p[0] - x, p[1] - z); if (q < d) { d = q; b = i; } }); return sideAt(b); };
 // jetties: a place near the shore, how long, and whether it ends in a T
-const JETTIES = [[-424, -90, 22, 1], [-418, -30, 16], [-428, 40, 26, 1], [-430, 88, 18], [-346, -300, 20, 1], [-338, -400, 18], [-300, 184, 18], [-256, 180, 24, 1], [-226, 192, 16], [-84, 191, 22, 1], [-4, 176, 18], [30, 118, 13], [98, 100, 22, 1], [104, 128, 16], [196, 200, 18], [234, 208, 26, 1], [276, 212, 16], [330, 210, 22, 1], [374, 200, 15], [470, 156, 20, 1], [520, 178, 18], [582, 180, 22, 1]].map(([x, z, l, t]) => [...from(x, z), l, t]);
+const JETTIES = [[-424, -90, 22, 1], [-418, -30, 16], [-428, 40, 26, 1], [-430, 88, 18], [-346, -300, 20, 1], [-338, -400, 18], [-300, 184, 18], [-256, 180, 24, 1], [-226, 192, 16], [-84, 191, 22, 1], [-4, 176, 18], [30, 118, 13], [98, 100, 22, 1], [104, 128, 16], [196, 200, 18], [234, 208, 26, 1], [276, 212, 16], [330, 210, 22, 1], [374, 200, 15], [640, 172, 18], [690, 180, 22, 1]].map(([x, z, l, t]) => [...from(x, z), l, t]);
 const inTown = (x, z) => x > -264 && x < 4 && z > -132 && z < 150;
+
+const BANK = [545, 150]; G.take(BANK[0], BANK[1] - 4, 124, 92); // the campground on the south shore, where the treehouses come
 
 export const city = {
   order: [0, 1, 2], styles: [['alpine', 'old', 'alpine'], ['plain', 'alpine', 'plain'], ['alpine', 'plain', 'alpine']], plan,
   hotels: { plain: ['motelWorn', 'inn', 'chateau'] }, // the starter style, but it grows into a lakeside chateau and never a glass tower
   rise: 40, curb: '#cdb98e', lot: '#8fa656', cars: .45, folk: .7, snow: q => q ? 0 : .5, // thin snow, on roofs and ice
   site: { at: MARK },
-  gates: { arch: [[-333.79, 13.74, 1, 14.4], [-167.06, -13.87, 0, 14.4], [98.49, -105.88, 0, 14.4]], lamps: { '0,4': [-5.5, 15, 37], '1,0': [-7, 16, 38.5], '1,1': [-7, 15, 38.5] } }, // from test/tools/gates.mjs: shore:-300 main:-160 pine:120
+  gates: { arch: [[-333.8, 13.24, 1, 14.4], [-167.56, -13.87, 0, 14.4], [98.49, -105.88, 0, 14.4]], lamps: { '0,4': [-5.5, 15, 37], '1,0': [-7, 15.5, 38], '1,1': [-7, 15, 36], '1,2': [-7.5, 15, 37], '1,3': [-8, 15, 37] } }, // from test/tools/gates.mjs: shore:-300 main:-160 pine:120
   sky: (q, night) => night ? { bg: q ? '#0b2331' : '#31475a', hemi: ['#6f8fc4', '#2c3a4c', 1.5], sun: ['#93b2ec', .6] } : { bg: ['#93a3ab', '#2f6a74', '#245f6b', '#2d636c'][q], hemi: [['#dfe8f4', '#e6f0fb', '#eaf2ff', '#e9eef8'][q], '#b3ab94', [2.1, 2.1, 2.05, 2][q]], sun: [['#fbeee0', '#fff4de', '#fff0d2', '#ffe3b4'][q], [2.1, 2.8, 3.1, 3][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#8fae56'); path(k, -17, 9, 0, 7, 2.4, .14, DIRT); path(k, 0, 7, 17, 6, 2.4, .14, DIRT); for (const [x, z, s] of [[-11, -9, 1.2], [-5, -12, .9], [12, -10, 1.1]]) k.pine(x, z, s, .1); for (const [x, z] of [[4, -8], [-13, 0], [12, 12]]) k.cyl(.12, .2, 4, x, .1, z, '#efeadc', 5).ball(1.5, x, 4.4, z, '#9dbb5a', 1).ball(1.1, x + .3, 6, z, '#a9c566', 1); table(k, 4, .1, 0, .3); chair(k, -5, .1, 1, .2, RED); chair(k, -2.8, .1, .8, -.1, GREEN); },
   open: (globalThis.innerWidth || 0) > 700 ? [-120, 20, 380] : [-110, 40, 215], lim: { x: [-470, 520], z: [-300, 290] },
   spots: () => tags(RENT, BIG, 2, { bank: tag(at.bank, 14), hall: tag(at.hall, 27), deals: tag(at.deals, 11) }),
+  dest: { k: 'trees', at: [...BANK, 0], down: 2.3, size: 1.15, land: ['#7a9c52', '#8aab5a', '#79994f', '#92964f'], draw: (v, F) => raise(TREES, 'trees', v, F) }, // its lake is the city's own
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
