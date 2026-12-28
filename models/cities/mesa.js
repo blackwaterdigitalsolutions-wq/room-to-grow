@@ -4,6 +4,8 @@
 // The plan is written as the camera sees it: M(e, f) is e meters to the right and f meters down the screen. Places come out as [x, z] like in the other cities. See parts.js.
 import { T, clamp, mix, ease, rough, random, solid, crowd, neon, palm, tree, network, winding, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, blob, nearLine, board, disc, path, turned, bench, face, LEAF } from '../parts.js';
+import { SPRING } from '../places-country.js';
+import { raise } from '../place-parts.js';
 
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], MM = l => l.map(p => M(...p)), EF = (x, z) => [(x - z) * H, (x + z) * H]; // and back
 const ADOBE = '#d99a6c';
@@ -52,15 +54,18 @@ const GREENS = [[-392, -128, 16, 13], [-336, -190, 15, 16], [-176, -240, 20, 12]
 const FAIR = winding(0, MM([[-396, -104], [-386, -150], [-336, -190], [-256, -206], [-176, -240], [-110, -206], [-78, -146], [-72, -104]])), RACE = M(-40, 392), SUN = P.box(...M(-330, 372), 150, 96, E), BARN = P.box(...M(206, 352), 90, 60, E); for (let u = 6; u < FAIR.len; u += 14) { const [x, z] = FAIR.at(u, 0); G.take(x, z, 22, 22); } for (let i = 0; i < 12; i++) G.take(...M(-170 + i * 24, 392), 24, 100, E);
 const PLANES = [[344, 296], [392, 296], [440, 296], [488, 296], [360, 384], [408, 384], [456, 384]].map(([e, f]) => M(e, f)); PLANES.forEach(p => G.take(...p, 34, 34));
 
+const WELL = M(42, -362); G.take(...WELL, 126, 106, E); G.take(...M(132, -318), 60, 12, E); // the old pool under the rocks where the hot springs come, and its track
+
 export const city = {
   order: [1, 0, 2], styles: [['adobe', 'resort', 'modern'], ['adobe', 'adobe', 'starter'], ['starter', 'starter', 'adobe']], hotels: { get adobe() { return adobe; } },
   plan, rise: 50, curb: '#ead2ac', lot: '#dcb682', cars: 1.1, folk: .8,
   site: { at: MARK, y: 3 },
-  gates: { arch: [[-59.48, -10, 0.74, 15.4], [8.26, -51.11, 0.91, 14.4], [36.05, 43.15, -0.79, 20.4]], lamps: { '0,0': [-7, 15, 37.5], '0,2': [-6, 15, 37] } }, // from test/tools/gates.mjs: oasis:-60 canyon:0 nine:0
+  gates: { arch: [[-60.15, -10.74, 0.74, 15.4], [8.26, -51.11, 0.91, 14.4], [30.39, 48.8, -0.79, 20.4]], lamps: { '0,0': [-7, 15, 38] } }, // from test/tools/gates.mjs: oasis:-60 canyon:0 nine:0
   sky: (q, night) => night ? { bg: '#3a3550', hemi: ['#6676b8', '#3a3048', 1.5], sun: ['#8f9cf0', .6] } : { bg: q === 2 ? '#ecd3a8' : SAND, hemi: ['#eaf2ff', '#d9b592', 2.1], sun: [q === 2 ? '#fffaf0' : '#ffedcc', q === 2 ? 3.5 : 3] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#d9b27c').box(34, .06, 2.4, 0, .1, 4, PALE).box(2.4, .06, 32, 0, .1, 0, PALE); for (const [x, z, s] of [[-11, -8, 1], [10, -9, .8], [-8, 11, .7], [12, 10, 1]]) cactus(k, x, z, s, .1); for (const [x, z] of [[-5, -5], [6, -3], [-13, 4], [7, 8], [14, -1]]) agave(k, x, z, .1); },
   open: (globalThis.innerWidth || 0) > 700 ? [...M(20, -30), 400] : [...M(60, -10), 225], lim: { x: [-470, 420], z: [-450, 420] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 14), hall: tag(at.hall, 30), deals: tag(at.deals, 13) }),
+  dest: { k: 'spring', at: [...WELL, E], down: 2.9, size: 1.15, land: [SAND, '#e0bc88', '#ecd0a2', '#deb582'], draw: (v, F) => raise(SPRING, 'spring', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -191,6 +196,7 @@ function build(place) {
   // ---------- the places everyone knows ----------
   W.on(at.town, cityhall); W.on(at.old, quarter); W.on(OASIS, oasis); W.on(GAS, gasdiner); W.on(SHOW, k => k.at(18, 0, 0, 0, carshow)); W.on(DINO, dinosaur); W.on(CINEMA, drivein); W.on(MARKET, stalls); W.on(CACTI, k => k.at(18, 0, 0, 0, garden)); W.on(SIGNS, k => k.at(18, 0, 0, 0, signs)); W.on(TOWER, tank); W.on(HANGAR, hangar); PLANES.forEach((p, i) => B.kit(plane([RED, TURQ, GOLD, BLUE, '#8a949a', RED, GOLD][i], i % 3 === 1), ...p, E + [.2, -.3, .5, .1, 2.8, .3, -.2][i], 0));
   B.kit(k => { GREENS.forEach(([x, z, a, b], i) => { const e = (w, d, dx, dz, y, c) => k.add(new T.CircleGeometry(1, 20).rotateX(-Q).scale(w, 1, d), x + dx, y, z + dz, c); e(a, b, 0, 0, .06, '#6fae4c'); e(a * .62, b * .62, 0, 0, .12, '#8fce5e'); e(5, 3, a * .8, b * .7, .16, '#fffaf0'); e(3.4, 4.4, -a * .7, b * .45, .16, '#fffaf0'); k.cyl(.12, .12, 6, x, .1, z, '#ffffff', 5).box(2.4, 1.5, .1, x + 1.2, 4.6, z, [RED, TURQ, GOLD, '#e4699a', BLUE][i]); }); }, 0, 0, 0, 0);
+  B.kit(k => path(k, ...M(94, -318), ...M(166, -318), 5, .07, '#a98a72')); // the track to the springs
   W.on(RENT[0], flatsA); W.on(RENT[1], flatsC); W.on(RENT[2], flatsB); W.lots(RENT, 3, BIG, { ground: '#d0a670', post: BEAM, bg: '#1c6f78' });
 
   // ---------- the town, street by street ----------
