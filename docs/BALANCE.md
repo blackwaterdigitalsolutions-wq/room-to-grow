@@ -1508,6 +1508,17 @@ Kingsbridge, 15 hotel lots to 24, on the branch with Santa Brisa, both measured 
 | credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 40 | 97 / 17 | 93 / 13 | 77 / 13 | 77 / 27 |
 | everything | 97 / 7 | 97 / 10 | 60 / 43 | 60 / 43 | 97 / 13 | 93 / 7 | 77 / 27 | 80 / 33 |
 
+Pine Summit, 15 hotel lots to 18, on the branch with Kingsbridge. 42 of 48 results move by one game or not at all. In Standard `reader` wins two games fewer. In The mess `person` wins three more, `full` two more, and `everything` goes bust three more times. In First snow `credit` goes bust two times fewer and `reader` two more.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 90 / 0 | 90 / 0 | 57 / 37 | 57 / 37 | 93 / 3 | 90 / 3 | 90 / 0 | 90 / 0 |
+| full | 83 / 0 | 83 / 3 | 50 / 30 | 50 / 30 | 63 / 7 | 70 / 7 | 77 / 0 | 80 / 0 |
+| person | 47 / 10 | 47 / 7 | 3 / 43 | 7 / 40 | 63 / 0 | 73 / 0 | 7 / 30 | 10 / 27 |
+| reader | 43 / 3 | 37 / 0 | 10 / 43 | 10 / 40 | 77 / 0 | 77 / 0 | 13 / 17 | 17 / 23 |
+| credit | 97 / 0 | 97 / 0 | 60 / 40 | 60 / 40 | 93 / 13 | 93 / 17 | 77 / 27 | 77 / 20 |
+| everything | 97 / 10 | 97 / 7 | 60 / 43 | 60 / 43 | 93 / 7 | 97 / 17 | 80 / 33 | 77 / 30 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.
