@@ -60,7 +60,7 @@ const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * priceNow * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
-function setPx(s) { const p = sigLift(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
+function setPx(s) { const x = s.sig.fx = sigFx(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(sigPx(x, h.d) + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
   sigWeek(s);
