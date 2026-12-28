@@ -3,18 +3,18 @@
 const TRAIT = {
   warm: { n: 'Warm', d: 'Guests adore them. Better reputation.' }, thrifty: { n: 'Thrifty', d: 'Staff costs 5% lower.' }, handy: { n: 'Handy', d: 'Rooms wear out a quarter slower.' },
   sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: '4% more guests look at the hotel.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
-const fairPay = k => 260 + k * 115;
+const fairPay = k => (260 + k * 115) * priceNow;
 function gmPerson(s) { const lift = Math.min(2, (s.me ? s.me.fame : 0) / 40 + (s.brand ? s.brand.str / 80 : 0)), k = clamp(1 + rnd(s) * 5 + rnd(s) * lift, 1, 8), keys = Object.keys(TRAIT); return { name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, r: 'ops', k: +k.toFixed(1), t: keys[rnd(s) * keys.length | 0], pay: Math.round(fairPay(k) * (.88 + rnd(s) * .28) / 10) * 10, mood: 65 }; }
 const newGms = s => { s.gms = rename(s, Array.from({ length: 4 }, () => gmPerson(s))); };
 const has = (h, t) => !!h.gm && h.gm.t === t;
 function hireGm(s, h, i) { const p = s.gms[i]; if (!p || h.gm || h.o !== 'you' || s.co.you.cash < p.pay * 3) return false; s.co.you.cash -= p.pay * 3; h.gm = { ...p, since: s.week, weeks: 0 }; s.gms.splice(i, 1); h.mgr = true; say(s, `${p.name} now runs ${h.name}.`, 'good'); return true; }
-const trainCost = g => Math.round(3000 + g.k * 1600);
+const trainCost = g => Math.round((3000 + g.k * 1600) * priceNow);
 function trainGm(s, h) { const g = h.gm; if (!g || g.tr || g.k >= 10 || s.co.you.cash < trainCost(g)) return false; s.co.you.cash -= trainCost(g); g.tr = 4; return true; }
 function bonusGm(s, h) { const g = h.gm; if (!g || g.bon > s.week || s.co.you.cash < g.pay * 3) return false; s.co.you.cash -= g.pay * 3; g.bon = s.week + 8; g.mood = Math.min(100, g.mood + 18); return true; }
 function raiseGm(s, h) { const g = h.gm; if (!g) return false; g.pay = Math.round(g.pay * 1.1 / 10) * 10; g.mood = Math.min(100, g.mood + 10); return true; }
 function letGo(s, h) { if (!h.gm) return false; say(s, `${h.gm.name} left ${h.name}.`); h.gm = null; h.rep = Math.max(0, h.rep - 2); return true; }
 const TENURE = 13, canPromote = h => !!h.gm && h.gm.k >= 5 && (h.gm.weeks || 0) >= TENURE; // a quarter in the job first, or people would be hired just to skip the queue
-function promote(s, h, r) { const g = h.gm; if (!canPromote(h) || !ROLE[r]) return false; const k = clamp(Math.round(g.k / 2), 1, 5); s.team[r] = { r, k, name: g.name, face: g.face, pay: Math.round((250 + k * 330) * .9 / 10) * 10, rose: h.name }; h.gm = null; say(s, `${g.name} went from running ${h.name} to head of ${ROLE[r].n.toLowerCase()}.`, 'good'); return true; }
+function promote(s, h, r) { const g = h.gm; if (!canPromote(h) || !ROLE[r]) return false; const k = clamp(Math.round(g.k / 2), 1, 5); s.team[r] = { r, k, name: g.name, face: g.face, pay: Math.round(headPay(k) * .9 / 10) * 10, rose: h.name }; h.gm = null; say(s, `${g.name} went from running ${h.name} to head of ${ROLE[r].n.toLowerCase()}.`, 'good'); return true; }
 function gmWeek(s) {
   if (s.week % 6 === 0) newGms(s);
   for (const h of mine(s)) {
@@ -49,14 +49,15 @@ function careWeek(s) {
 const BIZ = {
   laundry: { n: 'Laundry plant', d: 'Supplies cost less at every hotel.', fx: l => `${l * 20}% off supplies`, c: 2e5 }, farm: { n: 'Farm and bakery', d: 'Amenities cost less to run in all your hotels.', fx: l => `${l * 25}% off amenity costs`, c: 12e4 },
   app: { n: 'Booking app', d: 'More guests book with you directly.', fx: l => `${l * 10}% more guests look at your hotels`, c: 15e4 }, club: { n: 'Members club', d: 'Regulars feel at home, and forgive more.', fx: l => `+${(l * 3.5).toFixed(1)} reputation everywhere`, c: 1e5 } };
+const BIZWK = 700; // what a level costs a week to run
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
 function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
 const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
-const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * 700, 0) + ventureRun(s);
+const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * BIZWK * priceNow, 0) + ventureRun(s);
 // ---------- interiors ----------
 const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }, nord: { n: 'Nordic', c: ['#eeeae2', '#dfd8cb', '#5d7a80'], s: 0 }, deco: { n: 'Art deco', c: ['#24434c', '#1b343b', '#d9a441'], s: 1 }, garden: { n: 'Garden', c: ['#dde8d2', '#c7d8b8', '#4f8a5b'], s: 2 }, night: { n: 'Midnight', c: ['#3b3557', '#302b48', '#e39a86'], s: 0 }, diner: { n: 'Diner', c: ['#f7ddd0', '#efc7b5', '#c93a26'], s: 2 } };
-const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * (1 - skill(s, 'dev') * .03));
+const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * priceNow * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
 function setPx(s) { const p = sigLift(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
@@ -78,7 +79,8 @@ const THING = {
   cab: { n: 'Taxi No. 1', c: 26e4, up: 220, f: 3, cat: 'car', g: .04, rare: 1, d: 'The first cab in Kingsbridge. The meter still runs.' }, brass: { n: 'The Brass Runabout', c: 48e4, up: 300, f: 4, cat: 'car', g: .04, rare: 1, d: 'Top speed, twelve. Bring goggles anyway.' }, nine: { n: 'Number Nine', c: 11e5, up: 800, f: 5, cat: 'car', g: .04, rare: 1, d: 'It won the Port Avalon hill climb three times, once on three wheels.' }, drop: { n: 'The Silver Teardrop', c: 24e5, up: 1500, f: 7, cat: 'car', g: .04, rare: 1, d: 'Shaped by the wind, and by a man who hated corners.' }, moth: { n: 'The Moth', c: 38e5, up: 2200, f: 8, cat: 'car', g: .04, rare: 1, d: 'Built once, for one motor show. The doors still stop traffic.' } };
 const rareCars = Object.keys(THING).filter(k => THING[k].rare), thingName = k => { const n = THING[k].n.replace(/^The /, ''); return THING[k].rare ? n : n.replace(/^(.)(?!valon|ingsbridge)/, c => c.toLowerCase()); };
 const owns = (s, k) => !!(s.me && s.me.things[k]);
-const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Math.round(clubOwn(s, k) * clubWorth(s, k) * .94); const y = (s.week - s.me.things[k].w) / 52; return Math.round((t.c * Math.max(.25, Math.pow(1 + t.g, y)) + (s.me.things[k].add || 0)) * .94); };
+const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Math.round(clubOwn(s, k) * clubWorth(s, k) * .94); const y = (s.week - s.me.things[k].w) / 52, home = t.cat === 'home'; // a home follows prices, and a bit more. Everything else goes by what it cost the day you got it
+  return Math.round((t.c * (home ? 1 : (s.me.things[k].p || 1) / priceNow) * Math.max(.25, Math.pow(1 + t.g - (home ? PRICES.usual : 0), y)) + (s.me.things[k].add || 0)) * .94); };
 const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0);
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
@@ -89,7 +91,7 @@ function setPay(s, i) { if (s.pub.on || !Number.isInteger(i) || !(PAYS[i] >= 0) 
 // Once public, a dollar in or out moves the company's price by a dollar, whatever mood investors are in. Otherwise moving money in circles would mint wealth.
 const reprice = (s, x) => { const a = worth(s), m = a * s.pub.sent; if (s.pub.on && a > 0 && a + x > 0) s.pub.sent = clamp((m + x) / (a + x), .5, 1.8); };
 function putIn(s, x) { if (!(x > 0) || s.me.cash < x) return false; const m = s.pub.on ? mcap(s) : 0; reprice(s, x); if (m > 0) { reshare(s, (m + x) / m); s.pub.own = Math.min(1, (s.pub.own * m + x) / (m + x)); } else if (s.bond.eq) s.bond.eq *= Math.max(1, worth(s)) / (Math.max(1, worth(s)) + x); s.me.cash -= x; s.co.you.cash += x; book(s, 'own', x); say(s, `You put ${usd(x)} of your own money into the company.`); return true; }
-function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || t.rare || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week }; say(s, `You bought the ${thingName(k)}.`, 'good'); return true; }
+function buyThing(s, k) { const t = THING[k]; if (t && t.cat === 'team') return buyClub(s, k); if (!t || t.rare || owns(s, k) || s.me.cash < t.c) return false; s.me.cash -= t.c; s.me.things[k] = { w: s.week, p: priceNow }; say(s, `You bought the ${thingName(k)}.`, 'good'); return true; }
 function sellThing(s, k) { if (!owns(s, k)) return false; s.me.cash += thingVal(s, k); if (THING[k].cat === 'team') clubLeave(s, k); delete s.me.things[k]; return true; }
 // what your homes, cars, boats and estate cost you each week
 const meUpkeep = s => Object.keys(s.me.things).reduce((a, k) => a + THING[k].up, 0) + estateUpkeep(s);
@@ -164,7 +166,7 @@ const BIDDER = { mer: 'Helena Voss', cro: 'Dex Crowley', gal: 'A quiet gallery' 
 const aucStep = a => Math.max(1000, Math.round(a.price * .08 / 1e3) * 1e3);
 const lookCost = a => Math.max(500, Math.round(a.est * .02));
 function look2(s) { const a = s.auc; if (!a || a.looked || s.me.cash < lookCost(a)) return false; s.me.cash -= lookCost(a); a.looked = true; return true; }
-function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && s.co[k].gone) && !(jump > 1 && a.caps[k] < my * 1.2 && rnd(s) < .5)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; if (a.k === 'car') s.me.things[a.car] = { w: s.week }; else s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
+function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && s.co[k].gone) && !(jump > 1 && a.caps[k] < my * 1.2 && rnd(s) < .5)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; if (a.k === 'car') s.me.things[a.car] = { w: s.week, p: priceNow }; else s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
 function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; const proceeds = x.val * .92, net = personalSale(s, proceeds, Number.isFinite(x.paid) && x.paid >= 0 ? x.paid : proceeds); s.me.cash += net; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(net)} after tax.`); return true; }
 // ---------- the rich list ----------
 // real fortunes at the top, so nobody gets to number one. Each step near the bottom is about four times the one below it
@@ -175,22 +177,22 @@ const rankOf = s => richList(s).findIndex(x => x.you) + 1;
 const boss = h => h.gm || { name: 'Your old manager', face: 1, k: 1, mood: 50 }; // they may leave while the message waits
 EV.push(
   { t: 'A manager with a problem', p: h => ({ name: boss(h).name, face: boss(h).face, bg: '#2f7f86' }), f: s => pick(s, h => h.gm && h.gm.mood < 70), b: h => `"I have covered four night shifts this week at ${h.name}. I am not quitting. I am just telling you before I start thinking about it."`,
-    c: h => [[`Pay for extra help, ${usd(h.rooms * 90)}`, s => { pay(s, h.rooms * 90); boss(h).mood = Math.min(100, boss(h).mood + 20); h.rep += 2; }], ['Thank them and move on', () => { boss(h).mood -= 14; }]] },
-  { t: 'The manager has an idea', p: h => ({ name: boss(h).name, face: boss(h).face, bg: '#2f7f86' }), f: s => pick(s, h => h.gm && h.gm.k > 4 && !h.idea), b: h => `"Give me ${usd(h.rooms * 150)} and let me redo the check-in at ${h.name}. If it flops, take it out of my hide."`,
-    c: h => [['Let them try it', s => { pay(s, h.rooms * 150); h.idea = 1; if (rnd(s) < (.5 + boss(h).k * .04)) { h.rep += 9; boss(h).mood = Math.min(100, boss(h).mood + 15); boss(h).k = Math.min(10, boss(h).k + .4); say(s, `The new check-in at ${h.name} is a hit.`, 'good'); } else { boss(h).mood -= 5; say(s, `The new check-in at ${h.name} confused everyone.`, 'bad'); } }], ['Not this year', () => { boss(h).mood -= 6; }]] },
+    c: h => [[`Pay for extra help, ${usd(h.rooms * 90 * priceNow)}`, s => { pay(s, h.rooms * 90 * priceNow); boss(h).mood = Math.min(100, boss(h).mood + 20); h.rep += 2; }], ['Thank them and move on', () => { boss(h).mood -= 14; }]] },
+  { t: 'The manager has an idea', p: h => ({ name: boss(h).name, face: boss(h).face, bg: '#2f7f86' }), f: s => pick(s, h => h.gm && h.gm.k > 4 && !h.idea), b: h => `"Give me ${usd(h.rooms * 150 * priceNow)} and let me redo the check-in at ${h.name}. If it flops, take it out of my hide."`,
+    c: h => [['Let them try it', s => { pay(s, h.rooms * 150 * priceNow); h.idea = 1; if (rnd(s) < (.5 + boss(h).k * .04)) { h.rep += 9; boss(h).mood = Math.min(100, boss(h).mood + 15); boss(h).k = Math.min(10, boss(h).k + .4); say(s, `The new check-in at ${h.name} is a hit.`, 'good'); } else { boss(h).mood -= 5; say(s, `The new check-in at ${h.name} confused everyone.`, 'bad'); } }], ['Not this year', () => { boss(h).mood -= 6; }]] },
   { t: 'The winter gala', f: s => s.me && s.me.cash > 6e4 && s.week > 20 && { r: 1 }, b: () => 'The children\'s hospital is holding its gala, and they have you down for a table. Everyone who matters will be there, including your rivals.',
     c: (h, s) => { const x = clamp(Math.round(s.me.cash * .06 / 5e3) * 5e3, 5e3, 5e5); return [[`Give ${usd(x)} of your own money`, s => { s.me.cash -= x; s.me.glow += 9; mine(s).forEach(h => { h.rep += 1; }); say(s, 'Your name is on a new playroom.', 'good'); }], ['Send regrets', () => { }]]; } },
   { t: 'Magazine cover', f: s => s.me && s.me.fame > 14 && pick(s), b: h => `A business magazine wants you on the cover, photographed at ${h.name}. The writer has a reputation for sharp questions.`,
     c: h => [['Sit for the interview', s => { const liked = rnd(s) < .68; hangHotel(s, 'cover', h, { q: liked ? 1 : 0 }); if (liked) { s.me.glow += 12; h.rep += 5; say(s, 'The cover story called you "the last romantic in the hotel business."', 'good'); } else { s.me.glow -= 4; h.rep -= 4; say(s, 'The story was mostly about your parking.', 'bad'); } }], ['Say you are busy', () => { }]] });
 EV.push(
   { t: 'A school trip', f: s => pick(s, h => h.occ < .85), b: h => `Forty children and two very tired teachers want three nights at ${h.name}. The coach is already on the road.`,
-    c: h => [[`Take them in for ${usd(h.rooms * 80)}`, s => { pay(s, -h.rooms * 80); h.cond -= 3; h.rep -= 1; }], ['Say you are full', () => { }], ['Take them in for free', s => { pay(s, h.rooms * 20); h.rep += 5; say(s, `The whole school drew pictures of ${h.name}.`, 'good'); }]] },
+    c: h => [[`Take them in for ${usd(h.rooms * 80 * priceNow)}`, s => { pay(s, -h.rooms * 80 * priceNow); h.cond -= 3; h.rep -= 1; }], ['Say you are full', () => { }], ['Take them in for free', s => { pay(s, h.rooms * 20 * priceNow); h.rep += 5; say(s, `The whole school drew pictures of ${h.name}.`, 'good'); }]] },
   { t: 'A regular has a birthday', f: s => pick(s, h => h.rep > 50), b: (h, s) => { const j = Math.max(0, (s.birthdayCount || 1) - 1), n = FIRST[j % FIRST.length] + ' ' + LAST[Math.floor(j / FIRST.length) % LAST.length]; return `${n}, a regular at ${h.name}, has a birthday on Thursday and has not told anyone.`; },
-    c: h => [[`Throw a birthday party, ${usd(h.rooms * 25)}`, s => { pay(s, h.rooms * 25); h.rep += 3; say(s, 'The guest cried a little. So did the cook.', 'good'); }], ['Leave a card in the room', () => { h.rep += 1; }]] },
+    c: h => [[`Throw a birthday party, ${usd(h.rooms * 25 * priceNow)}`, s => { pay(s, h.rooms * 25 * priceNow); h.rep += 3; say(s, 'The guest cried a little. So did the cook.', 'good'); }], ['Leave a card in the room', () => { h.rep += 1; }]] },
   { t: 'The power is out', f: s => pick(s), b: h => `The whole street is dark, and ${h.name} has a lobby full of people holding phones up like candles.`,
-    c: h => [[`Rent a generator for ${usd(h.rooms * 60)}`, s => { pay(s, h.rooms * 60); h.rep += 2; }], ['Hand out real candles and tell stories', s => { if (rnd(s) < .5) { h.rep += 4; say(s, 'Guests called it the best night of the trip.', 'good'); } else { h.rep -= 5; say(s, 'Someone set off the sprinklers.', 'bad'); } }]] },
+    c: h => [[`Rent a generator for ${usd(h.rooms * 60 * priceNow)}`, s => { pay(s, h.rooms * 60 * priceNow); h.rep += 2; }], ['Hand out real candles and tell stories', s => { if (rnd(s) < .5) { h.rep += 4; say(s, 'Guests called it the best night of the trip.', 'good'); } else { h.rep -= 5; say(s, 'Someone set off the sprinklers.', 'bad'); } }]] },
   { t: 'A new sofa supplier', f: s => pick(s, h => h.cond < 80 && !h.work), b: h => `A closing department store will sell you its lobby furniture for ${h.name}. It is very green.`,
-    c: h => [[`Take it all for ${usd(h.rooms * 110)}`, s => { pay(s, h.rooms * 110); h.cond += 6; say(s, 'The green grows on you. People photograph it.', 'good'); }], ['Keep the old chairs', () => { }]] });
+    c: h => [[`Take it all for ${usd(h.rooms * 110 * priceNow)}`, s => { pay(s, h.rooms * 110 * priceNow); h.cond += 6; say(s, 'The green grows on you. People photograph it.', 'good'); }], ['Keep the old chairs', () => { }]] });
 // ---------- goals, added at the end because saves store their position ----------
 GO.push(
   { t: 'Hire a general manager', h: 'A good one lifts a hotel every single week. Look at your office, under Managers.', r: 1e4, go: 'people', p: s => mine(s).some(h => h.gm) ? 1 : 0 },
@@ -299,7 +301,7 @@ const share = (s, c, o = 'you') => roomsOf(inCity(s, c).filter(h => h.o === o)) 
 // your share if you also owned these hotels, or built this many new rooms
 const shareWith = (s, c, more, built = 0) => (roomsOf(inCity(s, c).filter(h => h.o === 'you' || more.includes(h))) + built) / (roomsOf(inCity(s, c)) + built || 1);
 const cityVal = (s, c) => inCity(s, c).filter(h => h.o === 'you').reduce((a, h) => a + value(h), 0);
-const lawDeal = (s, c) => Math.round(Math.max(25e4, cityVal(s, c) * .03)), lawFine = (s, c) => Math.round(cityVal(s, c) * .015), lawFight = (s, c) => Math.round(cityVal(s, c) * .005);
+const lawDeal = (s, c) => Math.round(Math.max(25e4 * priceNow, cityVal(s, c) * .03)), lawFine = (s, c) => Math.round(cityVal(s, c) * .015), lawFight = (s, c) => Math.round(cityVal(s, c) * .005);
 const lawOdds = (s, c) => clamp(.6 - Math.max(0, share(s, c) - LIMIT) * .4, .4, .6), lawRow = (s, c) => s.law[c] || (s.law[c] = { warn: 0, calm: 0, till: 0, n: 0 });
 const parkIn = (s, c) => { pay(s, lawDeal(s, c)); Object.assign(lawRow(s, c), { free: 1, till: 0 }); };
 function cityDeal(s, c) { const x = lawDeal(s, c); if (lawRow(s, c).free || s.co.you.cash < x || share(s, c) <= WATCH) return false; parkIn(s, c); say(s, `${CITY[c].n} has a new park with your name on it. There is no limit on you here anymore.`, 'good'); return true; }

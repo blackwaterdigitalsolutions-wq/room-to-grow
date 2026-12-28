@@ -4,7 +4,7 @@ const copy = x => JSON.parse(JSON.stringify(x)), kinds = s => s.mus.a.map(p => p
 const sorted = s => s.mus.a.every((p, i, a) => !i || a[i - 1].w <= p.w);
 
 test('a game with a museum plays out exactly like one without, luck and all', () => {
-  const a = ready({ seed: 9, hotels: 6, mgrs: true }), b = copy(a); delete b.mus;
+  const a = ready({ seed: 9, hotels: 6, mgrs: true, cond: 92, rep: 85 }), b = copy(a); delete b.mus;
   for (let w = 0; w < 160; w++) { for (const s of [a, b]) { if (s.ev) G.resolve(s, 0); s.over = null; G.step(s); } const { mus, ...rest } = a; assert.deepEqual(b, rest, `week ${w}`); }
   assert.ok(of(a, 'award').length > 0, 'and the cups went up');
 });
