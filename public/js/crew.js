@@ -12,7 +12,7 @@ const PAST = {
   chef: ['Learned to cook on a fishing boat.', 'Left a famous kitchen over a soup.', 'Makes one perfect pie. Then others.', 'Grew up above a bakery.', 'Fed two hundred on a mountain once.', 'Will not serve a tomato in winter.'] };
 const pastOf = p => PAST[p.r][p.face % PAST[p.r].length];
 // p.pay is what someone asks to run a post in a small motel. A bigger or grander hotel is a bigger job, so it pays more there
-const leadPay = k => 100 + k * 30, jobSize = h => Math.max(1, h.rooms * T[h.t].m / 31), payAt = (h, p) => Math.round(p.pay * jobSize(h) / 10) * 10;
+const leadPay = k => (100 + k * 30) * priceNow, jobSize = h => Math.max(1, h.rooms * T[h.t].m / 31), payAt = (h, p) => Math.round(p.pay * jobSize(h) / 10) * 10;
 const postsOf = h => Object.keys(POST).filter(r => r !== 'chef' || cooks(h) || h.crew && h.crew.chef), leadOf = (h, r) => h.crew && h.crew[r] || null, leads = h => Object.keys(POST).map(r => leadOf(h, r)).filter(Boolean);
 const LOWMOOD = 36, RISE = 5; // below LOWMOOD people do half the job. At skill RISE, after a quarter here, they can run a hotel
 const doing = (h, r) => { const p = leadOf(h, r); return !p || h.o !== 'you' || shut(h) || r === 'chef' && !cooks(h) ? 0 : p.k * (p.mood < LOWMOOD ? .5 : 1); };
@@ -29,7 +29,7 @@ function hireLead(s, h, i) { const p = s.crew.pool[i]; if (!p || !canPost(h, p.r
 const FLOOR = 1.5;
 function stepUp(s, h, r) { if (!canPost(h, r)) return false; const [p] = rename(s, [leadPerson(s, r, FLOOR)]); p.pay = Math.round(leadPay(FLOOR) / 10) * 10; p.mood = 80; seat(s, h, p); say(s, `${p.name} stepped up as ${POST[r].n.toLowerCase()} at ${h.name}.`, 'good'); return true; }
 // ---------- keeping them ----------
-const schoolCost = p => Math.round(1500 + p.k * 700);
+const schoolCost = p => Math.round((1500 + p.k * 700) * priceNow);
 function schoolLead(s, h, r) { const p = leadOf(h, r); if (!p || p.tr || p.k >= 10 || s.co.you.cash < schoolCost(p)) return false; s.co.you.cash -= schoolCost(p); p.tr = 3; return true; }
 function treatLead(s, h, r) { const p = leadOf(h, r); if (!p || p.bon > s.week || s.co.you.cash < leadFee(h, p)) return false; s.co.you.cash -= leadFee(h, p); p.bon = s.week + 8; p.mood = Math.min(100, p.mood + 18); return true; }
 function raiseLead(s, h, r) { const p = leadOf(h, r); if (!p) return false; p.pay = Math.round(p.pay * 1.1); p.mood = Math.min(100, p.mood + 10); return true; }
@@ -94,8 +94,8 @@ EV.push(
   { t: CHAT.house, skip: 1, f: () => null, p: call_('house'), b: h => `"Room 14 at ${h.name} checked out Sunday. There was an envelope under the mattress with $4,200 in it, and no name."`,
     c: h => { const p = lead_(h, 'house'); return [['Track down the guest, $300', s => { pay(s, 300); h.rep += 4; mood_(p, 6); say(s, 'It was her rent money. She told everyone she knows.', 'good'); }],
       ['Let the housekeepers share it', s => { leads(h).forEach(q => mood_(q, 10)); if (rnd(s.crew) < .4) { pay(s, 4200); h.rep -= 6; say(s, 'The guest came back for the envelope. You paid it out of your own till.', 'bad'); } }], ['Lock it in the safe and wait', () => { mood_(p, -3); }]]; } },
-  { t: CHAT.chef, skip: 1, f: () => null, p: call_('chef'), b: h => `"I want to throw out the whole menu at ${h.name} and start again. New plates too. It will cost ${usd(h.rooms * 70)}. Nobody dreams about meatloaf."`,
-    c: h => { const p = lead_(h, 'chef'); return [['Burn the old menus', s => { pay(s, h.rooms * 70); if (rnd(s.crew) < .4 + p.k * .055) { h.rep += 7; p.k = Math.min(10, p.k + .4); mood_(p, 14); say(s, `People cross town to eat at ${h.name}.`, 'good'); } else { h.rep -= 3; mood_(p, -4); say(s, 'The new menu had foam on everything. Guests asked for the meatloaf.', 'bad'); } }], ['Keep the meatloaf', () => { mood_(p, -9); }]]; } });
+  { t: CHAT.chef, skip: 1, f: () => null, p: call_('chef'), b: h => `"I want to throw out the whole menu at ${h.name} and start again. New plates too. It will cost ${usd(h.rooms * 70 * priceNow)}. Nobody dreams about meatloaf."`,
+    c: h => { const p = lead_(h, 'chef'); return [['Burn the old menus', s => { pay(s, h.rooms * 70 * priceNow); if (rnd(s.crew) < .4 + p.k * .055) { h.rep += 7; p.k = Math.min(10, p.k + .4); mood_(p, 14); say(s, `People cross town to eat at ${h.name}.`, 'good'); } else { h.rep -= 3; mood_(p, -4); say(s, 'The new menu had foam on everything. Guests asked for the meatloaf.', 'bad'); } }], ['Keep the meatloaf', () => { mood_(p, -9); }]]; } });
 // ---------- goals and badges, added at the end because saves store goals by position ----------
 GO.push({ t: 'Fill every post at one hotel', h: 'Open a hotel, then Staff. Hire leads, or let someone who works there step up.', r: 0, go: 'people', p: s => Math.max(0, ...mine(s).map(h => leads(h).length / postsOf(h).length)) });
 ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);

@@ -12,7 +12,7 @@ for (const D_ of Object.values(DEST)) {
 }
 const destAt = (s, k) => s.dest && Object.hasOwn(s.dest.p, k) ? s.dest.p[k] : null, destOpen = (s, k) => { const x = destAt(s, k); return !!x && x.st > 2; };
 const destShut = x => x.fix > 0 || x.mend > 0;
-const destSites = s => DESTKEYS.filter(k => { const x = destAt(s, k); return x && x.st < 3; }), destCrews = s => Math.max(1, DESTCREWS.filter(v => worth(s) >= v).length); // the ones still being built, and how many you may have at once
+const destSites = s => DESTKEYS.filter(k => { const x = destAt(s, k); return x && x.st < 3; }), destCrewAt = n => DESTCREWS[n] * priceNow, destCrews = s => Math.max(1, DESTCREWS.filter((v, i) => worth(s) >= destCrewAt(i)).length); // the ones still being built, and how many you may have at once
 const destYears = k => DESTTIME.findIndex(t => t[1] === DEST[k].time) + 1;
 const destSum = (k, pick, f, start = 1) => pick.reduce((a, i, j) => a * (DEST[k].stages[j].o[i][f] ?? 1), start);
 const destCost = (k, i, o) => Math.round(DEST[k].cost * DESTPART[i] * DEST[k].stages[i].o[o].c / 5e4) * 5e4;

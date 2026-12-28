@@ -14,10 +14,10 @@ TABS.destinations = U => {
   const list = () => {
     const vs = DESTKEYS.map(k => destView(U.S, k)).filter(v => v.own), n = destCrews(U.S), up = destSites(U.S).length;
     return ['Destinations', `${vs.length ? `${sec('money', 'Yours', vs.length)}<div class="gocard">${vs.map(v => U.goRow('destsee', v.k, U.farPic(v.k), v.n, `${v.kind}. ${state(v)}`)).join('')}</div>` : ''}
-      ${sec('street', 'Where to build', `${up} of ${n} under way`)}<div class="destmap">${map('destsee')}</div><p class="soft hint">Tap one to see what it takes. ${n < 3 ? `You can build ${NUM[n]} at a time, and ${NUM[n + 1]} once the company is worth ${usd(DESTCREWS[n])}.` : 'You can build three at a time.'}</p>`];
+      ${sec('street', 'Where to build', `${up} of ${n} under way`)}<div class="destmap">${map('destsee')}</div><p class="soft hint">Tap one to see what it takes. ${n < 3 ? `You can build ${NUM[n]} at a time, and ${NUM[n + 1]} once the company is worth ${usd(destCrewAt(n))}.` : 'You can build three at a time.'}</p>`];
   };
   const choice = (v, i) => {
-    const g = v.stages[i], c = g.o[opt], stop = v.why === 'other' ? `Your builders are at ${and(v.at)}. ${v.crews < 3 ? `You can have ${NUM[v.crews + 1]} under way once the company is worth ${usd(DESTCREWS[v.crews])}.` : 'Three at a time is the most you can have.'}` : v.why === 'city' ? `${CITY[v.city].n} opens in chapter ${partFor(v.city) + 1}. You can build here after that.` : '';
+    const g = v.stages[i], c = g.o[opt], stop = v.why === 'other' ? `Your builders are at ${and(v.at)}. ${v.crews < 3 ? `You can have ${NUM[v.crews + 1]} under way once the company is worth ${usd(destCrewAt(v.crews))}.` : 'Three at a time is the most you can have.'}` : v.why === 'city' ? `${CITY[v.city].n} opens in chapter ${partFor(v.city) + 1}. You can build here after that.` : '';
     return `${sec('build', `Stage ${i + 1}: ${g.n.replace(/^The /, 'the ')}`, `${v.st} of 3 built`)}<div class="plans" role="group" aria-label="Choose one">${g.o.map((o, j) => `<button data-a="destopt" data-v="${j}" aria-pressed="${opt === j}"><b>${o.n}</b><span>${o.d}</span><span class="cost">${usd(o.cost)}, ${o.wks === 52 ? 'a year' : wks(o.wks)} of work</span><em>Once open: about ${usd(o.year)} a year</em></button>`).join('')}</div>${stop ? `<p class="farwhy">${stop}</p>` : `<div class="row farpay">${priceBtn(c.cost, 'destgo', v.k, U.S.co.you.cash, false, 'Start for')}</div>`}<p class="soft hint">You pay for one stage at a time, and it can wait between stages for as long as you like. The choice stays.</p>`;
   };
   const one = v => {

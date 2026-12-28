@@ -21,7 +21,7 @@ const SIGPART = {
 const SIGMAT = [{ n: 'Everyday', up: 0, c: 0 }, { n: 'Fine', up: .6, c: .25 }, { n: 'Finest', up: 1.2, c: .7 }];
 const SIGNAME = 26, SIGPX = .006, SIGKEEP = 20, SIGFIT = 2, SIGTEAM = 1.2, SIGIDLE = 8, SIGFLOOR = 1e5;
 const SIGROUND = { first: .6, cost: .2, w1: 4, w: 2, pol0: .4, lo: .4, luck: .25, swap: .8 }; // three rounds cost and take what a whole test did before: sigCost and 8 weeks
-const sigCost = s => 4e4 + 12e3 * mine(s).length, sigFee = (s, first) => Math.round(sigCost(s) * (first ? SIGROUND.first : SIGROUND.cost));
+const sigCost = s => (4e4 + 12e3 * mine(s).length) * priceNow, sigFee = (s, first) => Math.round(sigCost(s) * (first ? SIGROUND.first : SIGROUND.cost));
 const bestThree = l => l.filter(x => !x.off).sort((a, b) => b.q - a.q).slice(0, 3), topSigs = s => bestThree(s.sig.list);
 const sigHas = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), sigOk = d => !!d && sigHas(SIG, d.k) && sigHas(SIGPART[d.k].a[1], d.a) && sigHas(SIGPART[d.k].b[1], d.b) && Number.isInteger(d.m) && d.m >= 0 && d.m < SIGMAT.length;
 const sigPart = (d, x) => SIGPART[d.k][x][1][d[x]], sigNamed = d => `The ${sigPart(d, 'b').w} ${sigPart(d, 'a').w}`, sigTidy = d => tidy(d.n, SIGNAME) || sigNamed(d);
@@ -40,15 +40,15 @@ const sigNext = (s, d) => +(sigScore(s, d, sigPolish(d.pol, .5)) - sigScore(s, d
 // what each kind of guest says: how much they liked it from 0 to 1, their share of your guests, and the parts they liked most and least
 function sigSays(s, d) { const mix = sigMix(s), a = sigPart(d, 'a'), b = sigPart(d, 'b'); return mix.map((m, i) => { const up = a.like[i] >= b.like[i]; return { i, part: m, like: (a.like[i] + b.like[i]) / 6, best: up ? a : b, worst: up ? b : a }; }); }
 // ---------- what it earns ----------
-const sigCostOf = l => l.reduce((a, x) => a + (x.m ? SIGMAT[x.m].c : 0), 0), sigNight = (s, h) => s.sig && s.sig.up ? s.sig.up * T[h.t].m : 0;
+const sigCostOf = l => l.reduce((a, x) => a + (x.m ? SIGMAT[x.m].c : 0), 0), sigNight = (s, h) => s.sig && s.sig.up ? s.sig.up * priceNow * T[h.t].m : 0;
 const sigLift = (s, l) => l.reduce((a, x) => a + x.q * SIGPX, 0) * (1 + dept(s, 'prod') * .15);
 // dollars a week from last week's guests, going from one menu to another. up: from higher rates, cost: for materials
-function sigMoney(s, from, to) { const px = sigLift(s, to) - sigLift(s, from), c = sigCostOf(to) - sigCostOf(from); let up = 0, cost = 0; for (const h of mine(s)) if (!shut(h)) { const n = h.nights || 0; up += n * rt(s, h) * px / (1 + amSum(h, m => m.p) + (h.px || 0)); cost += n * c * T[h.t].m; } return { up, cost, net: up - cost }; }
+function sigMoney(s, from, to) { const px = sigLift(s, to) - sigLift(s, from), c = sigCostOf(to) - sigCostOf(from); let up = 0, cost = 0; for (const h of mine(s)) if (!shut(h)) { const n = h.nights || 0; up += n * rt(s, h) * px / (1 + amSum(h, m => m.p) + (h.px || 0)); cost += n * c * priceNow * T[h.t].m; } return { up, cost, net: up - cost }; }
 const sigWith = (s, x, of) => bestThree(of === undefined ? [...s.sig.list, x] : s.sig.list.map((y, i) => i === of ? x : y));
 // a design at this score, against the menu as it is now
 const sigWorth = (s, d, q) => sigMoney(s, topSigs(s), sigWith(s, { q, m: d.m }, d.of));
 // each choice of materials at your hotels: what it costs a week, and what the higher score brings in on a finished recipe
-const sigMats = s => SIGMAT.map((x, m) => { const a = topSigs(s).slice(0, 2), r = sigMoney(s, [...a, { q: 3, m: 0 }], [...a, { q: 3 + x.up, m }]); return { m, n: x.n, night: x.c, score: x.up, cost: Math.round(r.cost), up: Math.round(r.up) }; });
+const sigMats = s => SIGMAT.map((x, m) => { const a = topSigs(s).slice(0, 2), r = sigMoney(s, [...a, { q: 3, m: 0 }], [...a, { q: 3 + x.up, m }]); return { m, n: x.n, night: x.c * priceNow, score: x.up, cost: Math.round(r.cost), up: Math.round(r.up) }; });
 // ---------- what the player does ----------
 const sigBusy = s => !!s.sig.w, sigReady = s => { const w = s.sig.w; return !!w && !!w.a && !w.left; };
 const sigTouch = (s, w) => { w.by = 'you'; w.seen = s.week; };

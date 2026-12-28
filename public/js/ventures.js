@@ -14,19 +14,19 @@ const washOff = (s, h) => { const b = cfg(s, 'laundry'); return b ? clamp(b.lv *
 const eats = h => h.am.some(k => FOOD.includes(k));
 // ---------- the laundry: washing for other hotels pays, until your own fill up ----------
 const OUTSIDE = 1600, STRETCH = .82, busyNow = s => { const hs = mine(s).filter(h => !shut(h)); return hs.length ? hs.reduce((a, h) => a + h.occ * h.rooms, 0) / roomsOf(hs) : 0; };
-const outsidePay = s => { const b = cfg(s, 'laundry'); return b && b.out ? b.lv * OUTSIDE : 0; };
+const outsidePay = s => { const b = cfg(s, 'laundry'); return b && b.out ? b.lv * OUTSIDE * priceNow : 0; };
 const supplyRep = (s, h) => { const f = cfg(s, 'farm'), l = cfg(s, 'laundry'); const a = cfg(s, 'app'); return (a && !a.down ? LOYAL[a.deal].rep : 0) + (f && eats(h) ? GRADE.farm[f.grade].rep + f.gene.taste * .5 : 0) + (l ? GRADE.laundry[l.grade].rep - (l.out && l.tight ? 4 : 0) : 0); };
 // ---------- the booking app ----------
 // share: how many nights are booked in the app at each size. keep: how much of the app's pull is left once guests see the fee
-const APPSHARE = .15, BOOKFEE = [{ n: 'Free', x: 0, keep: 1 }, { n: '$4', x: 4, keep: .85 }, { n: '$9', x: 9, keep: .55 }];
+const APPSHARE = .15, BOOKFEE = [{ n: 'Free', x: 0, keep: 1 }, { get n() { return usd(this.x); }, x: 4, keep: .85 }, { get n() { return usd(this.x); }, x: 9, keep: .55 }];
 const LOYAL = [{ n: 'None', c: 0, up: 0, rep: 0 }, { n: 'Late checkout', c: .7, up: .03, rep: 1 }, { n: 'Tenth night free', c: 2.4, up: .08, rep: 2.5 }];
 const CREW = [{ n: 'Small', run: .5, up: 0, risk: .05 }, { n: 'Full', run: 1, up: 0, risk: 0 }, { n: 'In-house', run: 2, up: .03, risk: 0 }], DOWNFOR = 4;
 const appDraw = s => { const b = cfg(s, 'app'); return !b || b.down ? 0 : b.lv * .1 * BOOKFEE[b.fee].keep + LOYAL[b.deal].up + CREW[b.crew].up; };
 const appNight = s => { const b = cfg(s, 'app'); return !b || b.down ? 0 : b.lv * APPSHARE * BOOKFEE[b.fee].x - LOYAL[b.deal].c; }; // earned on an average night, wherever it was booked
-const fixCost = s => Math.round(roomsOf(mine(s)) * 45 / 100) * 100 + 2e3;
+const fixCost = s => Math.round(roomsOf(mine(s)) * 45 * priceNow / 100) * 100 + Math.round(2e3 * priceNow);
 function fixApp(s) { const b = cfg(s, 'app'), c = fixCost(s); if (!b || !b.down || s.co.you.cash < c) return false; s.co.you.cash -= c; b.down = 0; return true; }
 // ---------- what it all costs, and what a change is worth ----------
-const ventureRun = s => { let x = 0; for (const k of ['farm', 'laundry']) { const b = cfg(s, k); if (b) x += b.at.filter(a => !a.w).length * SITE.run; if (b && b.boss) x += bossPay(s, b); } const a = cfg(s, 'app'); if (a) x += a.lv * 700 * (CREW[a.crew].run - 1); return x - outsidePay(s); };
+const ventureRun = s => { let x = 0; for (const k of ['farm', 'laundry']) { const b = cfg(s, k); if (b) x += b.at.filter(a => !a.w).length * SITE.run; if (b && b.boss) x += bossPay(s, b); } const a = cfg(s, 'app'); if (a) x += a.lv * BIZWK * priceNow * (CREW[a.crew].run - 1); return x - outsidePay(s); };
 const OPT = { farm: { grade: 3 }, laundry: { grade: 3, out: 2 }, app: { fee: 3, deal: 3, crew: 3 } };
 function setVenture(s, k, o, i) { const b = cfg(s, k); if (!b || !Object.hasOwn(OPT, k) || !Object.hasOwn(OPT[k], o) || !(Number.isInteger(i) && i >= 0 && i < OPT[k][o])) return false; b[o] = i; return true; }
 function plant(s, c) { const b = cfg(s, 'farm'); if (!b || !Object.hasOwn(CROP, c)) return false; b.next = c; return true; }
@@ -41,7 +41,7 @@ const fresh_ = () => ({ lv: 0, w: 0, paid: 0 });
 const growGain = (s, k) => { if (k !== 'club') return ventureGain(s, z => { const b = z[k] = z[k] || tidyBiz(k, fresh_()); b.lv++; });
   const t = { ...s, hotels: s.hotels.map(h => h.o === 'you' ? { ...h, rep: Math.min(100, h.rep + 3.5) } : h) };
   const net = a => yearly(a, () => mine(a).filter(h => !shut(h)).reduce((n, h) => n + profitAt(a, h, h.rate), 0));
-  return Math.round(net(t) - net(s) - 700);
+  return Math.round(net(t) - net(s) - BIZWK * priceNow);
 }, siteGain = (s, k, c) => ventureGain(s, z => { z[k].at.push({ c, w: 0 }); });
 // a crew that lets the app break costs you what the app brings in, for the share of the year it is down
 const downCost = (s, i) => CREW[i].risk ? -ventureGain(s, z => { z.app.down = 1; }) * DOWNFOR / (DOWNFOR + 1 / CREW[i].risk) : 0;
@@ -52,7 +52,7 @@ function ventureWeek(s) {
   for (const b of [f, l]) if (b) for (const x of b.at) if (x.w && !--x.w) say(s, `Your second ${b === f ? 'farm' : 'laundry'} is open near ${CITY[x.c].n}.`, 'good');
   if (f && (s.week - 1) % 13 === 0) {
     const was = f.crop; f.crop = f.next || 'mix'; f.next = null; f.hv = +yieldX(f).toFixed(2);
-    if (f.crop !== 'mix') { const y = CROP[f.crop].y[quarterOf(s.week)] * yieldX(f), r = rnd(s), n = CROP[f.crop].n.toLowerCase(); f.hv = +(y * (1 + weather(f, r))).toFixed(2); pay(s, SEED * f.lv); say(s, `The ${n} are in: ${Math.round(f.hv * 100)}% of a normal harvest.`, f.hv >= 1 ? 'good' : 'bad'); }
+    if (f.crop !== 'mix') { const y = CROP[f.crop].y[quarterOf(s.week)] * yieldX(f), r = rnd(s), n = CROP[f.crop].n.toLowerCase(); f.hv = +(y * (1 + weather(f, r))).toFixed(2); pay(s, SEED * priceNow * f.lv); say(s, `The ${n} are in: ${Math.round(f.hv * 100)}% of a normal harvest.`, f.hv >= 1 ? 'good' : 'bad'); }
     else if (was !== 'mix') say(s, 'The farm is back to a mixed crop.');
   }
   if (f) supplyWeek(s, f, (s.week - 1) % 13 === 0);
