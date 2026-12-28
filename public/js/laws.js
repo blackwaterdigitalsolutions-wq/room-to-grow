@@ -16,7 +16,7 @@ const codeOn = (s, k) => !!s.code && !!s.code.big && s.code.l[k] <= s.week, code
 const obeys = (s, c, k) => { const o = s.code.c[c]; return !!(o && Object.hasOwn(o, k) ? o[k] : s.code.all[k]); };
 // what each law costs one hotel in a week with n nights sold, whether or not you follow it
 const codePart = (h, k, n = h.nights || 0) => CODE[k].part(h, n);
-const codeBill = (s, h, n) => h.o !== 'you' || shut(h) || !s.code || !s.code.big ? {} : Object.fromEntries(CODEKEYS.filter(k => codeOn(s, k) && obeys(s, cityOf(h), k)).map(k => [k, codePart(h, k, n)]));
+function codeBill(s, h, n) { const out = {}; if (h.o !== 'you' || shut(h) || !s.code || !s.code.big) return out; const c = cityOf(h); for (const k of CODEKEYS) if (codeOn(s, k) && obeys(s, c, k)) out[k] = codePart(h, k, n); return out; }
 const codeCost = (s, h, n) => sum(codeBill(s, h, n));
 // ---------- the inspector ----------
 const codeHits = (s, h) => s.code && s.code.r[h.id] ? s.code.r[h.id].n : 0;

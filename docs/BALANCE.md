@@ -525,6 +525,7 @@ week, which could add $50k to $100k in collateral after a few profitable weeks.
 Rival groups keep their slower review rate, under the same growth ceiling.
 Losses still flow through at the old rate. Paid improvements keep their
 immediate value credit. Existing saves retain their current appraisals.
+Since #526 a first hotel can gain 3% a week until there is a second (FIRST_APPRAISE).
 
 This is a pacing limit, not a claim that hotel prices rise 2% every week.
 The income target can stop or reverse growth, and construction spending is
@@ -1162,7 +1163,7 @@ In 12 matched deterministic late-game companies (four managed hotels, $8M in cas
 A signature is a kind, two parts and the materials, made better in tasting rounds. Numbers are in sigs.js.
 
 - Score: 1, plus up to 2 for suiting your guests (`SIGFIT`), up to 1.2 for materials (`SIGMAT`) and up to 1.2 for the team (`SIGTEAM`), as far as the recipe has got. A first tasting costs 60% of the old price and takes 4 weeks. Each one after costs 20% and takes 2. So three cost and take what one test did before.
-- The best three count, at 0.6% for each point (`SIGPX`). That is the same ceiling of 9% as before, or more with a product lab, also as before.
+- The best three count. Three beds of 5 still raise rates by 9%, or more with a product lab, as before. What a point is worth now depends on the kind, see "What each kind of signature does" below.
 - Fine materials cost $0.25 a guest night at a standard hotel and the finest $0.70. The finest pay at grand hotels on dear streets and not at motels.
 - The simulated players who make signatures now pick the parts their guests like best and hold three tastings. 60 games each, wins and busts, before and after:
 
@@ -1177,6 +1178,53 @@ A signature is a kind, two parts and the materials, made better in tasting round
 - The two rows where the keeper fell were run again on 240 games with new seeds. The drops did not show up again: The mess won 68% before and 68% now, Tough 53% before and 55% now, with busts the same within a point. The other rows were only run on 60 games, where a gap of 10 points can be luck.
 - Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
 - Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
+
+## What each kind of signature does (#562)
+
+Every kind used to add the same 0.6% to rates for each point of its score, so the choice was only a picture. Now each has a lever of its own (`SIGFX` in sigs.js). The best three by score still count, the product lab still adds 15% a step, and materials still cost the same.
+
+| Kind | For each point of score, at every hotel | Pays best |
+|---|---|---|
+| Bed | rates 0.6% higher, as before | where rates are high |
+| Breakfast dish | $100 a week from people on the street, full or empty | many small hotels, and a recession |
+| House drink | $0.65 a guest night at a standard hotel, sized like the bar | busy hotels with low rates |
+| Bath ritual | rates 1.2% higher times the part of guests on leisure | vacation streets |
+| Welcome | 1.5 points of reputation, which stops at 100 | hotels that still have a name to make |
+
+Dollar figures are in week 1 prices and follow the price level.
+
+What one signature with a score of 4 earns a week. This is a year of the plain market with the same dice, against a menu without it. The companies are saved games from the December 27 play-through:
+
+| Company | Bed | Dish | Drink | Bath | Welcome |
+|---|---|---|---|---|---|
+| Week 104, 3 hotels, average rate $87 | $1,040 | $1,200 | $1,160 | $840 | $1,140 |
+| Week 156, 3 hotels, $95 | $1,230 | $1,200 | $1,620 | $680 | $910 |
+| Week 260, 10 hotels, $88 | $6,280 | $4,000 | $6,250 | $4,010 | $4,810 |
+| Week 364, 34 hotels, $130 | $18.2k | $13.6k | $19.3k | $20.8k | $7.0k |
+| Week 468, 60 hotels, $199 | $121k | $34.8k | $78.2k | $129k | $55.4k |
+| Week 988, 110 hotels, $238 | $286k | $63.8k | $162k | $276k | $64.1k |
+
+- The issue's own case (steady, seed 303, week 120, one signature of 3.5, five sets of dice) gave $671 for every kind. It now gives about $1,090 for a bed, $1,060 for a dish, $1,110 for a drink, $1,590 for a bath and $1,600 for a welcome: one of its three hotels is on Slopeside, and one has a reputation of 72. A bed does what it did; the issue used a lower score.
+- More guests was tried as an effect first and dropped. Managers raise the rate until a hotel is only just full, so 4% more guests earned 0 to 37% of what the same score in a bed did.
+- The design page shows what each kind would bring in at the hotels you have. Those figures come from last week's guests and were within half of a simulated year for companies past week 100, and mostly within a fifth for ten hotels or more.
+- The product chief picks the kind that earns most and never two of a kind while another pays. Before, they went round the list in order.
+
+Simulated players who make signatures, 60 games each on main 7a3c01d, with wins, busts and middle worth in week 208:
+
+| Story | Player | Wins before, now | Busts before, now | Middle worth before, now |
+|---|---|---|---|---|
+| Standard, The Starlite | full | 67%, 67% | 0%, 0% | $11.5M, $10.9M |
+| | chief | 55%, 55% | 0%, 0% | $10.7M, $10.7M |
+| | keeper | 52%, 55% | 0%, 0% | $10.3M, $10.2M |
+| Tough, The Starlite | full | 30%, 30% | 25%, 25% | $8.0M, $8.0M |
+| | chief | 25%, 25% | 25%, 25% | $7.3M, $7.3M |
+| | keeper | 22%, 22% | 25%, 25% | $7.6M, $7.6M |
+| Standard, The mess | full | 47%, 50% | 3%, 3% | $9.8M, $10.3M |
+| | chief | 40%, 43% | 5%, 5% | $9.1M, $9.2M |
+| | keeper | 40%, 38% | 5%, 5% | $8.2M, $8.2M |
+
+- `steady`, `builder`, `credit` and `person` make no signatures. All 240 of their games on Standard end on the same dollar as before.
+- Older saves: a save made before this loads with its signatures, names and scores, and its rates are worked out again on loading. 106 saves from the play-through load and play 20 weeks. A dish or a drink made while every kind raised rates is worth less than a bed to a big company on dear streets: with one bed, one dish and one drink, hotel profit fell 2 to 5% up to week 364 and 6 to 8% past week 500. A new bath or bed wins it back.
 
 ## Destinations (#214, #463)
 
@@ -1964,7 +2012,7 @@ allocation choices. This is a small paired regression check, not a
 new difficulty calibration.
 ## Rental buildings on the map (#468)
 
-- **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
+- **The limit.** At most one rental for every two hotel lots, so a third of the whole: from 7 in Frosthaven to 14 in Aurelia. Fort Calder (10) and Halden Junction (11) have one site more than half their hotel lots, so there the number of sites is the limit and every site can be used (#577). It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
 - **Putting one up** costs what the finished building is worth today, and never less than in an ordinary year. Selling costs 5%, so building to sell always loses money. Nobody pays rent while the builders are there.
 
 | What | Costs in year 2 | Weeks to build | Once let, before tax |
@@ -1987,7 +2035,7 @@ One more hotel still earns about twice that (see #459 above).
 
 ### Startup fundraising and IPOs (#467)
 
-Run `node test/tools/startup-balance.mjs 30000` to reproduce the cohort below.
+The original 30,000-company cohort (before #560) is recorded below.
 Each row represents an investor entering that round (conditional on the
 company reaching it). Five independently drawn 1-5 strengths alter failure
 odds; failure returns zero, acquisitions return cost, and IPO outcomes use
@@ -2009,7 +2057,7 @@ fills the rest of the raise. A break-even acquisition uses a modeled
 cost preference for player investors. Late rounds have higher IPO chances
 but pay a substantially higher entry price and can lose money even at IPO;
 the player should not treat venture investing as a guaranteed path to wealth.
-The above caps are provisional balance choices. IPO gains are not taxed
+The above caps were the original balance choices. IPO gains are not taxed
 until the shares are sold; later public-market returns are not capped.
 
 ### Finance audit follow-up (#546, #547, #549, #558)
@@ -2028,6 +2076,97 @@ Marketing prices and demand rules are unchanged. Campaign estimates use
 forecast billable nights (including percentage fees), and nearly full
 motels show the lower margin of the normal and busy-week cases rather than
 assuming there will be spare rooms to fill.
+
+### Inflation, weekly challenges, startups and training (#552, #559, #560, #561)
+
+At price level 1.642, private salary max rises from $50,000 to $82,100
+gross per week ($57,470 after salary withholding). A negotiated public
+CEO contract retains its nominal amount until changed by the board.
+Club gates, squad wages, offseason losses and championship prizes all
+scale by 1.642; the annual forecast uses the same terms. Club valuation's
+existing 4% nominal growth is unchanged.
+
+Weekly challenge score is positive growth in personal plus company
+stake over 52 weeks, not starting wealth; an early exit still scores zero.
+Pine Summit uses First snow for new attempts, matching Tycoon. The original
+starting scenario and stake are retained or reconstructed for old attempts.
+
+Replayed the same 20,000-company cohort with
+`node test/tools/startup-balance.mjs 20000`. No changes to outcome odds.
+
+| Round | Old mean exit multiple | New mean exit multiple | New price/share |
+| --- | ---: | ---: | ---: |
+| Seed | 1.704 | 1.704 | $0.50 |
+| A | 1.361 | 1.361 | $1.00 |
+| B | 0.788 | 1.021 | $2.20 |
+| C | 0.565 | 0.926 | $3.70 |
+| D | 0.564 | 0.924 | $5.30 |
+| E | 0.508 | 0.975 | $6.50 |
+
+The cohort averages include weaker companies. Stronger companies can have a
+positive modeled expected return; a late-round IPO can still lose money.
+The prospectus shows modeled ultimate failure, acquisition and IPO odds
+and the expected gross exit multiple. CIO only buys when the multiple
+is at least one, in addition to existing limits and quality checks.
+Previously issued rounds keep their stored pre-money value and raise
+(and hence their quote); only future raises use the new prices.
+
+Automatic training requires estimated payback within 104 weeks and a
+13-week cooldown from starting training, shared by managers and the CHRO.
+Manual training remains a player choice. Training appears separately in
+the weekly cash bridge and is not counted twice.
+
+Whole-game regression: `npm run balance -- 6 normal,starlite` (90
+games before and 90 after), run on main as of rtg-165. Fourteen of
+fifteen strategies have identical win rate, median win week, bust rate
+and median worth. Chief changes from 33% to 50% wins, median win week
+207 to 184, median worth $9.2M to $10.7M, with zero busts in both.
+Steady remains 67% win/0% bust; full 50%/0%; credit 100%/0%; reckless
+17%/50%. With six games each, chief's change is one more win. This small
+sample is a regression comparison, not a new balance target.
+
+### The forecast on an empty lot (#573)
+
+The forecast now plays the street forward week by week: managers move their
+rates the way they do in the game, and hotels you are still building there
+count. Before, every hotel was assumed to ask its best rate, which hid the
+price war a new hotel starts between your own hotels. No rule changed.
+
+A company with a hotel or two on every street at week 1000 (76 hotels, about
+$3.9M a week), building up to nine lots a week for 20 weeks wherever the
+forecast showed a payback of ten years or less, three seeds:
+
+- Before: 109 to 113 hotels for about $1.0B, forecast +$3.6M a week, result
+  -$3.4M a week against the same company building nothing.
+- After: 16 or 17 hotels for about $110M, forecast +$0.38M a week, result
+  +$0.35M a week.
+
+`npm run balance -- 12 normal,starlite` gives the same table before and after
+for all 15 strategies.
+
+## A shorter wait for the second hotel (#526)
+
+Two testers stopped at one motel around week 20. The bank lends against the first hotel, and its appraisal rose at most 2% a week, far behind what it earned. Until you have had a second hotel, it can now rise 3% a week (FIRST_APPRAISE in engine.js). Selling back down to one hotel does not bring that back. Starting cash and debt are unchanged.
+
+Reader in Story, 100 games on each level, middle week. "Can" is the first week the company has the cash the goal card asks for:
+
+| Level | Can, before | Can, now | Buys, before | Buys, now | Ch 5 ends, before | Ch 5 ends, now | Win, before | Win, now | Bust, before | Bust, now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Relaxed | 34 | 27 | 40 | 34 | 182 | 180 | 85% | 96% | 0% | 0% |
+| Standard | 50 | 39 | 67 | 58 | 198 | 194 | 63% | 66% | 4% | 2% |
+| Tough | 80 | 68 | 103 | 97 | 286 | 295 | 27% | 23% | 27% | 27% |
+
+Person, 300 games each, run just before #563 and #565 were merged in, as were the other players below. Win is by week 208, bust is over five years. The second hotel comes sooner and the difficulty stays about where it was:
+
+| Game | Second hotel, before | Now | Win, before | Now | Bust, before | Now |
+|---|---|---|---|---|---|---|
+| Standard, Story | 67 | 55 | 60% | 58% | 3% | 3% |
+| Standard, classic | 67 | 55 | 38% | 41% | 4% | 5% |
+| Tough, Story | 109 | 103 | 18% | 20% | 32% | 35% |
+
+- Idle, tidy, steady, full, reckless, credit and everything moved by no more than 15 points of wins or busts in 40 games each on Standard, Tough and First snow, which is within what 40 games can tell apart. Idle still never wins.
+- 40 games also showed person falling from 53% to 28% on Standard. 300 games showed no fall, so judge by those.
+- Most Tycoon starts in dear cities barely move: Silver Bay 162 to 152 weeks, Aurelia stays at 166 (9 games each). That is #347.
 
 ## The first recession, starting cities and heavy debt (#346, #347, #348, 2026-12-28)
 

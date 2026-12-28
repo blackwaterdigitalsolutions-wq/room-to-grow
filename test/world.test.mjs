@@ -36,3 +36,15 @@ test('looking at a coach, a squad or a ticket price changes nothing, and shows w
   const s = own(rich(5, 2e9), 'team'); const was = JSON.stringify(s); for (const k of ['coach', 'squad', 'tix']) { const v = G.clubView(s, k); assert.equal(v.length, 3); assert.ok(v.every(x => Number.isFinite(x.year) && x.fans >= 5 && x.fans <= 100 && x.wins > 0)); } assert.equal(JSON.stringify(s), was);
   assert.ok(G.clubView(s, 'squad')[2].wins > G.clubView(s, 'squad')[0].wins); assert.ok(G.clubView(s, 'tix')[2].fans < G.clubView(s, 'tix')[0].fans);
 });
+
+test('club forecast, gates, prizes and actual cash all move with prices (#552)', () => {
+  const a = own(rich(), 'team'), b = copy(a); b.infl.p = 1.642;
+  near(G.clubYear(b), G.clubYear(a) * 1.642, 2);
+  near(G.clubPrize(b), G.clubPrize(a) * 1.642, 2);
+  near(G.clubGate(b, true), G.clubGate(a, true) * 1.642, 1);
+  for (const won of [true, false, null]) {
+    const x = copy(a), y = copy(b), before = x.me.cash;
+    G.clubMoney(x, 'team', won); G.clubMoney(y, 'team', won);
+    near(y.me.cash - before, (x.me.cash - before) * 1.642, 1);
+  }
+});

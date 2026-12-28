@@ -30,7 +30,11 @@ const FLOOR = 1.5;
 function stepUp(s, h, r) { if (!canPost(h, r)) return false; const [p] = rename(s, [leadPerson(s, r, FLOOR)]); p.pay = Math.round(leadPay(FLOOR) / 10) * 10; p.mood = 80; seat(s, h, p); say(s, `${p.name} stepped up as ${POST[r].n.toLowerCase()} at ${h.name}.`, 'good'); return true; }
 // ---------- keeping them ----------
 const schoolCost = p => Math.round((1500 + p.k * 700) * priceNow);
-function schoolLead(s, h, r) { const p = leadOf(h, r); if (!p || p.tr || p.k >= 10 || s.co.you.cash < schoolCost(p)) return false; s.co.you.cash -= schoolCost(p); p.tr = 3; return true; }
+const schoolSkill = k => Math.min(10, k + .9 * (1 - k / 12));
+const schoolGain = (s, h, r) => { const p = leadOf(h, r); return !p || shut(h) || r === 'chef' && !cooks(h) ? 0 : leadGain(s, h, r, schoolSkill(p.k)) - leadGain(s, h, r, p.k); };
+const schoolReady = (s, h, r) => { const p = leadOf(h, r); return !!p && !p.tr && p.k < 7 && s.week >= (p.schoolAt || 0) && !shut(h) && (r !== 'chef' || cooks(h)); };
+const autoSchool = (s, h, r) => schoolReady(s, h, r) && schoolGain(s, h, r) * 104 >= schoolCost(leadOf(h, r));
+function schoolLead(s, h, r, automatic = false) { const p = leadOf(h, r); if (!p || p.tr || p.k >= 10 || s.co.you.cash < schoolCost(p)) return false; const cost = schoolCost(p); s.co.you.cash -= cost; if (automatic && s.led) s.led.training = (s.led.training || 0) + cost; p.tr = 3; p.schoolAt = s.week + 13; return true; }
 function treatLead(s, h, r) { const p = leadOf(h, r); if (!p || p.bon > s.week || s.co.you.cash < leadFee(h, p)) return false; s.co.you.cash -= leadFee(h, p); p.bon = s.week + 8; p.mood = Math.min(100, p.mood + 18); return true; }
 function raiseLead(s, h, r) { const p = leadOf(h, r); if (!p) return false; p.pay = Math.round(p.pay * 1.1); p.mood = Math.min(100, p.mood + 10); return true; }
 function dropLead(s, h, r) { const p = leadOf(h, r); if (!p) return false; h.crew[r] = null; h.rep = Math.max(0, h.rep - 1); say(s, `${p.name} left ${h.name}.`); return true; }
@@ -55,7 +59,7 @@ function crewWeek(s) {
     if (handled(s, h) && !(h.work && h.work.k === 'build')) managerCares(s, h, got);
     for (const r in POST) {
       const p = leadOf(h, r); if (!p) continue; p.weeks = (p.weeks || 0) + 1; p.k = Math.min(10, p.k + .014 * (1 - p.k / 11));
-      if (p.tr && !--p.tr) { p.k = Math.min(10, p.k + .9 * (1 - p.k / 12)); p.mood = Math.min(100, p.mood + 6); say(s, `${p.name} finished training.`, 'good'); }
+      if (p.tr && !--p.tr) { p.k = schoolSkill(p.k); p.schoolAt = Math.max(p.schoolAt || 0, s.week + 10); p.mood = Math.min(100, p.mood + 6); say(s, `${p.name} finished training.`, 'good'); }
       const want = clamp(55 + (p.pay / leadPay(p.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) + (h.gm ? (h.gm.mood - 50) * .1 + (has(h, 'warm') ? 4 : 0) : 0) - (h.work ? 4 : 0) - (r === 'chef' && !cooks(h) ? 30 : 0), 0, 100); p.mood += (want - p.mood) * .07;
       if (p.mood < 18) { h.crew[r] = null; h.rep = Math.max(0, h.rep - 2); say(s, `${p.name} quit as ${POST[r].n.toLowerCase()} at ${h.name}.`, 'bad'); }
       else if (p.k > 5 && p.mood < 64 && !(p.safe > s.week) && rnd(c) < .012 * benKeep(s)) wooed(s, h, r);
@@ -69,7 +73,7 @@ function crewWeek(s) {
 function managerCares(s, h, got) {
   const c = s.co.you, fair_ = k => leadPay(k) * jobSize(h), r = (s.week + h.id) % 4 ? null : postsOf(h).find(r => !leadOf(h, r));
   if (r && canPost(h, r) && !shut(h)) { const k = 1.5 + h.gm.k * .4 + rnd(s.crew); if (c.cash - fair_(k) * 4 > SAFE && leadGain(s, h, r, k) > fair_(k) * 1.1) { const [p] = rename(s, [leadPerson(s, r, k)]); c.cash -= leadFee(h, p); seat(s, h, p); got.push(`${h.gm.name.split(' ')[0]} hired ${p.name} as ${POST[r].n.toLowerCase()} at ${h.name}`); } }
-  for (const r in POST) { const p = leadOf(h, r); if (!p) continue; if (p.mood < 48 && p.pay < leadPay(p.k) * 1.3) raiseLead(s, h, r); else if (!p.tr && p.k < 7 && c.cash - schoolCost(p) > SAFE * 3 && (s.week + h.id) % 13 === 0) schoolLead(s, h, r); }
+  for (const r in POST) { const p = leadOf(h, r); if (!p) continue; if (p.mood < 48 && p.pay < leadPay(p.k) * 1.3) raiseLead(s, h, r); else if (c.cash - schoolCost(p) > SAFE * 3 && (s.week + h.id) % 13 === 0 && autoSchool(s, h, r)) schoolLead(s, h, r, true); }
 }
 // a rival calls. A manager who looks after the leads matches the offer. Otherwise it is up to you
 function wooed(s, h, r) {
@@ -104,7 +108,7 @@ BADGE.push(['ladder', 'Up from the floor', 'Promote a team lead to run a hotel',
 function crewStart(s) {
   const C = s.crew && typeof s.crew === 'object' ? s.crew : {}, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi, wk = x => num(x, 0, 1e6);
   const man = (p, r) => !p || typeof p !== 'object' || !Object.hasOwn(POST, p.r) || r && p.r !== r || typeof p.name !== 'string' || !/^[A-Za-z' .-]{2,40}$/.test(p.name) || !num(p.face, 0, 1e7) || !num(p.k, 0, 10) || !num(p.pay, 0, 1e5) || !num(p.mood, 0, 100) ? null
-    : { r: p.r, name: p.name, face: p.face, k: p.k, pay: p.pay, mood: p.mood, ...Object.fromEntries(['since', 'weeks', 'tr', 'bon', 'safe', 'home', 'certw'].filter(q => wk(p[q])).map(q => [q, p[q]])), ...p.cert === 'gm' ? { cert: 'gm' } : {}, ...p.up === 'housekeeping' ? { up: p.up } : {} };
+    : { r: p.r, name: p.name, face: p.face, k: p.k, pay: p.pay, mood: p.mood, ...Object.fromEntries(['since', 'weeks', 'tr', 'bon', 'safe', 'home', 'certw', 'schoolAt'].filter(q => wk(p[q])).map(q => [q, p[q]])), ...p.cert === 'gm' ? { cert: 'gm' } : {}, ...p.up === 'housekeeping' ? { up: p.up } : {} };
   for (const h of s.hotels) if (h.crew) h.crew = h.o === 'you' && typeof h.crew === 'object' ? Object.fromEntries(Object.keys(POST).map(r => [r, man(h.crew[r], r)])) : null;
   s.crew = { seed: Number.isInteger(C.seed) ? C.seed : s.seed ^ 0x3c6ef3, run: C.run ? 1 : 0, next: wk(C.next) ? C.next : s.week + 8, rose: wk(C.rose) ? C.rose : 0, pool: Array.isArray(C.pool) ? C.pool.map(p => man(p)).filter(Boolean).slice(0, 6) : [] };
   if (!Array.isArray(C.pool)) newLeads(s);

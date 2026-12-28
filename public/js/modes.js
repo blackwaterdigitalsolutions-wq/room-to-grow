@@ -143,7 +143,7 @@ function weeklySpec(now) {
   const id = Math.floor((now - WEEKLY_EPOCH) / WEEKLY_MS), mod = (a, b) => (a % b + b) % b, rule = WEEKLY_RULES[mod(Math.floor(id / CITY.length) + id, WEEKLY_RULES.length)];
   return { id, date: new Date(WEEKLY_EPOCH + id * WEEKLY_MS).toISOString().slice(0, 10), seed: 1 + mod(id * 7919 + 31, 0x7ffffffe), city: mod(id, CITY.length), ...rule };
 }
-const weeklyGame = spec => { const s = newGame(spec.seed, spec.level, 'starlite', spec.rivals, 'tycoon', spec.city, spec.funds); taxStart(s); s.tax.off = 1; return s; };
+const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite') => { const s = newGame(spec.seed, spec.level, scen, spec.rivals, 'tycoon', spec.city, spec.funds); taxStart(s); s.tax.off = 1; s.weeklyBase = stake(s); return s; };
 function weeklyTurn(s) {
   if (s.over || s.week >= WEEKLY_END) return;
   if (!s.tax) taxStart(s);
@@ -151,12 +151,15 @@ function weeklyTurn(s) {
   step(s);
   if (!s.over && s.week >= WEEKLY_END) { s.over = 'challenge'; s.ev = null; s.report = null; }
 }
-const weeklyScore = s => s.over === 'challenge' && s.week === WEEKLY_END ? Math.max(0, Math.round(stake(s))) : s.over ? 0 : null;
+const weeklyScore = s => s.over === 'challenge' && s.week === WEEKLY_END ? Math.max(0, Math.round(stake(s) - s.weeklyBase)) : s.over ? 0 : null;
 const weeklyScoreText = (spec, s) => `Inn Charge weekly challenge | ${spec.date} UTC | ${CITY[spec.city].n} | ${spec.n} | Score: $${weeklyScore(s)} | ${s.over === 'challenge' ? '52 weeks completed' : 'Ended early'}`;
 // Saves use their own envelope, never a game slot or sync code.
 const weeklyEnvelope = (spec, s) => JSON.stringify({ id: spec.id, game: s });
 function weeklyLoad(spec, t, read) {
   try { const x = JSON.parse(t); if (!x || x.id !== spec.id) return null; const s = read(JSON.stringify(x.game));
-    return s && s.mode === 'tycoon' && s.level === spec.level && s.funds === spec.funds && Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKLY_END && (!s.over || ['challenge', 'bust', 'sold', 'fired'].includes(s.over)) && (s.over !== 'challenge' || s.week === WEEKLY_END) && (s.week < WEEKLY_END || !!s.over) ? s : null;
+    const valid = s && s.mode === 'tycoon' && s.level === spec.level && s.funds === spec.funds && Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKLY_END && (!s.over || ['challenge', 'bust', 'sold', 'fired'].includes(s.over)) && (s.over !== 'challenge' || s.week === WEEKLY_END) && (s.week < WEEKLY_END || !!s.over);
+    if (!valid) return null;
+    if (!Number.isFinite(s.weeklyBase)) { s.weeklyBase = weeklyGame(spec, s.scen === 'snow' ? 'snow' : 'starlite').weeklyBase; econ(s); }
+    return s;
   } catch (e) { return null; }
 }

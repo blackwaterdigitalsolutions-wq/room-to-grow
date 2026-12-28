@@ -106,9 +106,11 @@ function marketWeek(s) {
   if (prior > .8 && k.mult <= .8) say(s, 'The exchange has fallen a fifth from normal valuations. Investors are bracing for the recession.', 'bad', 3);
   if (k.hot && s.week > k.hot.to) k.hot = null;
   if (!k.hot && rnd(s) < .09) { const pick = rnd(s), up = rnd(s) < .54, news = rnd(s) * 4 | 0; const all = Object.keys(STOCK).filter(marketStock), y = all[Math.floor(pick * all.length)]; k.hot = { y, up, to: s.week + 3, t: `${STOCK[y].n} ${MNEWS[up ? 'up' : 'down'][news]}.` }; const j = up ? 1.07 : .92; k.q[y].f *= j; }
+  const townRel = Math.max(1, k.q.TOWN.f / STOCK.TOWN.p);
   for (const y in STOCK) { const c = STOCK[y], q = k.q[y], die = c.alt ? k.alt : OLD_MARKET.includes(y) ? s : k, shock = bell(die), news = bell(die);
     const vol = c.v * (changed ? 1 + Math.abs(c.b) * .45 : 1);
-    q.f = Math.max(.5, +(q.f * Math.exp((c.g - (c.fee || 0) - c.v * c.v * 5) / 52 + shock * vol * .45 + news * c.v * .25)).toFixed(3));
+    const pull = !c.alt && y !== 'TOWN' && y !== 'BOND' ? -Math.log(Math.max(.1, Math.min(10, q.f / (c.p * townRel)))) * .0012 : 0;
+    q.f = Math.max(.5, +(q.f * Math.exp((c.g - (c.fee || 0) - c.v * c.v * 5) / 52 + pull + shock * vol * .45 + news * c.v * .25)).toFixed(3));
     q.p = Math.max(.5, +(q.f * (y === 'BOND' ? ((1+k.bondRate)/(1+s.base))**4 : y === 'GOLD' ? 1+(1-k.mult)*.25 : y === 'PROP' ? 1-(1-k.mult)*.8 : k.mult)).toFixed(3)); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const q = k.q[y]; if (!live(s, y)) continue; q.f = clamp(q.f + (1 - q.f) * .05 + bell(s) * .02, .7, 1.4); q.p = rivalPrice(s, y, q.f * k.mult); q.h.push(q.p); if (q.h.length > 105) q.h.shift(); }
   for (const y in RSYM) { const h = s.me.port[y]; if (!h || live(s, y)) continue; const c = s.co[RSYM[y]], x = Math.max(0, c.cash - c.debt) * h.n / sharesOf(s, y); const net = personalSale(s, x, h.cost); s.me.cash += net; delete s.me.port[y]; say(s, `${CO[RSYM[y]]} is gone. Your shares paid out ${usd(net)} after tax.`, x > 0 ? '' : 'bad'); }

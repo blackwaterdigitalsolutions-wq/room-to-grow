@@ -29,8 +29,8 @@ RUN.chro = (s, x) => {
   if (x.on.posts) {
     const gaps = own.flatMap(h => postsOf(h).filter(r => canPost(h, r)).map(r => ({ h, r }))), g = gaps[s.week % Math.max(1, gaps.length)];
     if (g) { const k = clamp(1.5 + x.k * .45 + rnd(s.hq.die), 1, 10), fee = Math.round(leadPay(k) * jobSize(g.h)) * 3; if (may(s, x, fee * 1.2) && leadGain(s, g.h, g.r, k) > leadPay(k) * jobSize(g.h) * 1.1) { const [p] = rename(s, [leadPerson(s, g.r, k)]), c = leadFee(g.h, p); s.co.you.cash -= c; seat(s, g.h, p); spend(s, x, c); note_(s, x, `hired ${p.name} as ${POST[g.r].n.toLowerCase()} at ${g.h.name}`, c); } }
-    const t = own.flatMap(h => Object.keys(POST).filter(r => { const p = leadOf(h, r); return p && !p.tr && p.k < 7; }).map(r => ({ h, r, p: leadOf(h, r) }))).sort((a, b) => a.p.k - b.p.k)[0];
-    if (t && s.week % 3 === 0 && may(s, x, schoolCost(t.p))) { const c = schoolCost(t.p); if (schoolLead(s, t.h, t.r)) { spend(s, x, c); note_(s, x, `sent ${t.p.name} for training`, c); } }
+    const t = s.week % 3 === 0 && own.flatMap(h => Object.keys(POST).filter(r => schoolReady(s, h, r)).map(r => ({ h, r, p: leadOf(h, r) }))).sort((a, b) => a.p.k - b.p.k).find(t => may(s, x, schoolCost(t.p)) && autoSchool(s, t.h, t.r));
+    if (t && s.week % 3 === 0 && may(s, x, schoolCost(t.p))) { const c = schoolCost(t.p); if (schoolLead(s, t.h, t.r, true)) { spend(s, x, c); note_(s, x, `sent ${t.p.name} for training`, c); } }
   }
   if (x.on.glad) { // the unhappiest person who is not already paid well over the odds
     const sad = [...hs.filter(h => h.gm).map(h => ({ p: h.gm, f: fairPay(h.gm.k), go: () => raiseGm(s, h) })), ...own.flatMap(h => Object.keys(POST).filter(r => leadOf(h, r)).map(r => ({ p: leadOf(h, r), f: leadPay(leadOf(h, r).k), go: () => raiseLead(s, h, r) }))), ...execs(s).filter(y => y !== x).map(y => ({ p: y, f: execPay(y.k), go: () => raiseExec(s, y.r) }))].filter(o => o.p.mood < 48 && o.p.pay < o.f * 1.3).sort((a, b) => a.p.mood - b.p.mood)[0];

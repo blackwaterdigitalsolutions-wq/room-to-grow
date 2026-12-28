@@ -60,7 +60,7 @@ const DECO = { sea: { n: 'Seaside', c: ['#cfe6ea', '#b5d6dc', '#2f7f86'], s: 1 }
 const decoCost = (s, h) => Math.round(h.rooms * [0, 700, 1300, 2600][h.t] * priceNow * (1 - skill(s, 'dev') * .03));
 function setDeco(s, h, k) { const c = decoCost(s, h); if (!DECO[k] || h.o !== 'you' || shut(h) || s.co.you.cash < c || (h.deco && h.deco.k === k && s.week - h.deco.w < 26)) return false; s.co.you.cash -= c; book(s, 'work', -c); h.val += c * .4 * (1 - fresh(s, h)); h.deco = { k, w: s.week }; setPx(s); return true; }
 const fresh = (s, h) => h.deco ? clamp(1 - (s.week - h.deco.w) / 130, 0, 1) : 0;
-function setPx(s) { const p = sigLift(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(p + .045 * f).toFixed(4) : 0; } }
+function setPx(s) { const x = s.sig.fx = sigFx(s, topSigs(s)); s.sig.up = sigCostOf(topSigs(s)); for (const h of s.hotels) { const f = fresh(s, h); if (h.deco && !f) h.deco.old = 1; h.px = h.o === 'you' ? +(sigPx(x, h.d) + .045 * f).toFixed(4) : 0; } }
 function labsWeek(s) {
   for (const k in s.biz) { const b = s.biz[k]; if (b.w && !--b.w) { b.lv++; say(s, `Your ${BIZ[k].n.toLowerCase()} is ${b.lv > 1 ? 'bigger now' : 'up and running'}.`, 'good'); } }
   sigWeek(s);
@@ -68,6 +68,7 @@ function labsWeek(s) {
 }
 // ---------- your own life ----------
 const PAYS = [0, 1000, 3000, 8000, 20000, 50000], TAX = .3;
+const salaryAt = (s, i = s.me.pay) => Math.round(PAYS[i] * (s.infl?.p || 1));
 const THING = {
   loft: { n: 'Room above the bakery', c: 45e3, up: 40, f: 1, cat: 'home', g: .03, d: 'Small, warm, and it smells like bread at five in the morning.' }, cottage: { n: 'Harbor cottage', c: 24e4, up: 250, f: 3, cat: 'home', g: .03, d: 'Two rooms and a view of the boats.' }, house: { n: 'Hillside house', c: 12e5, up: 900, f: 6, cat: 'home', g: .035, d: 'You can see all your signs from the porch.' }, chalet: { n: 'Ski chalet', c: 36e5, up: 2400, f: 10, cat: 'home', g: .035, d: 'Pine Summit, right on the slope.' }, pent: { n: 'Kingsbridge penthouse', c: 95e5, up: 6000, f: 16, cat: 'home', g: .04, d: 'Forty floors up. The elevator knows you.' }, isle: { n: 'Private island', c: 42e6, up: 26000, f: 28, cat: 'home', g: .04, d: 'It has a dock, a dog and no neighbors.' },
   truck: { n: 'Old pickup', c: 9e3, up: 20, f: 0, cat: 'car', g: 0, d: 'It starts most days. The radio only gets jazz.' }, coupe: { n: 'Electric coupe', c: 62e3, up: 60, f: 1, cat: 'car', g: -.12, d: 'Quiet and quick.' }, conv: { n: 'Vintage convertible', c: 19e4, up: 180, f: 3, cat: 'car', g: .05, d: 'Older than you. Better looking too.' }, gt: { n: 'Grand tourer', c: 46e4, up: 400, f: 5, cat: 'car', g: -.05, d: 'Built by eleven people in a shed.' },
@@ -177,7 +178,7 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s, salary, record = (k, fn) => fn(s)) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); startupWeek(s); auctionWeek(s); meWeek(s, salary); record('executives', hqWeek); record('fines', lawWeek); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); crewWeek(s); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
+function lifeWeek(s, salary, record = (k, fn) => fn(s)) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); startupWeek(s); auctionWeek(s); meWeek(s, salary); record('executives', hqWeek); record('fines', lawWeek); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); record('executives', crewWeek); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s); coverStart(s);
   acaStart(s);
@@ -208,15 +209,31 @@ function buyerForecast(s, h) {
   const t = { ...s, hotels: s.hotels.map(x => x.id === h.id ? hotel : x) };
   return yearProfit(t, hotel);
 }
-// Forecast a new hotel at its settled condition and reputation, with a managed rate.
-// Compare the existing street with and without the extra supply, no live state changes.
+// Each hotel of yours on one street over a year, once a new one there has settled in: { hotel id: profit a week }. Rates move the way they really do: managers
+// chase a full house (deskRate), so extra rooms can start a price war between your own hotels. Every job on the street is done by then, so a hotel
+// you are already building there counts too. Streets do not share guests. Played on copies, so nothing is changed
+const SETTLE = 26;
+function streetRun(s, d, extra) {
+  const hotels = s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h), out = {};
+  const t = { ...s, feed: [], fresh: [], week: s.week + WEEKS.build, boost: Array(s.towns * 3).fill(1), hotels };
+  for (const h of hotels) if (h.d === d && h.work) { if (h.work.k === 'build') h.mgr = true; finish(t, h); }
+  if (extra) hotels.push({ ...extra });
+  for (let w = 0; w < SETTLE + 52; w++, t.week++) {
+    for (const [h, free] of alloc(t, d, 1)) {
+      const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0;
+      if (h.o === 'you' && w >= SETTLE) out[h.id] = (out[h.id] || 0) + (free * roomRate(t, h, h.rate, free) + (q ? q * h.con.rate : 0) + n * perNight(t, h) - sum(costs(t, h, n))) / 52;
+      h.rep += (repAim(t, h) - h.rep) * .08;
+      if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
+    }
+  }
+  return out;
+}
+// Forecast a new hotel in good condition with a managed rate, and what it takes from your other hotels on the street.
 function lotForecast(s, d, slot, type) {
-  const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 70, staff: 1, ads: 0, mgr: true, rate: 0 };
-  const t = { ...s, week: s.week + WEEKS.build, boost: Array(s.towns * 3).fill(1), hotels: [...s.hotels, h] };
-  h.rate = bestAsk(t, h); h.rep = repAim(t, h); h.rate = bestAsk(t, h);
-  const weekly = Math.round(yearProfit(t, h) / 52), nearby = mine(s).filter(x => x.d === d && !shut(x));
-  const total = x => yearly(x, () => nearby.reduce((n, a) => n + profitAt(x, a, a.mgr ? bestAsk(x, a) : a.rate), 0));
-  const displaced = Math.max(0, Math.round(total({ ...t, hotels: s.hotels }) - total(t)));
+  const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 58, staff: 1, ads: 0, mgr: true, rate: 0 };
+  h.rate = Math.round(fair(h) * .82);
+  const was = streetRun(s, d), now = streetRun(s, d, h), weekly = Math.round(now[h.id]);
+  const displaced = Math.max(0, Math.round(Object.keys(was).reduce((a, id) => a + was[id] - now[id], 0)));
   return { cost, weekly, displaced, net: weekly - displaced, payback: weekly > displaced ? cost / (weekly - displaced) / 52 : null };
 }
 const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };

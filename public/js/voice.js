@@ -12,7 +12,7 @@ const BILLIN = ['rooms', 'con', 'bars', 'app', 'sold'], BILLOUT = ['staff', 'bui
 const menu_ = h => typeof extraMenu === 'function' && h.xt ? extraMenu(h) : [], garage = h => h.am.includes('park') && menu_(h).some(x => x[0] === 'park') ? AM.park.inc * amUp(h, 'park') * T[h.t].m : 0;
 function billWeek(s, h, free, q, n, cs) {
   h.past = h.past || newPast(h); // before this week is added to h.hist
-  const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h))), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
+  const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h) + sigBar(s, h)) + sigLocal(s, h)), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
   b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), code: codeBill(s, h, n), shut: !shut(h) ? 0 : h.work.k === 'shut' ? 2 : 1 };
   h.bill0 = lastBill(s, h); h.bill = b;
@@ -25,20 +25,48 @@ const lastBill = (s, h) => h.bill && h.bill.w > 0 && h.bill.w === s.week - 1 ? h
 // Keep it separate from economic rules: no dice, no charges, and no changes to any hotel's bill.
 function weekForecast(s) {
   const planned = s.boost; s.boost = streetNow(s);
-  const rows = mine(s).map(h => {
-    const occ = forecast(s, h, h.rate), n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
-    const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h);
-    return { id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost };
-  });
+  const bySt = new Map(), baseOcc = new Map();
+  for (const h of s.hotels) {
+    if (shut(h)) continue;
+    let a = bySt.get(h.d); if (!a) { a = []; bySt.set(h.d, a); }
+    a.push(h);
+  }
+  const rows = [];
+  for (const h of mine(s)) {
+    let occ = 0;
+    if (!shut(h)) {
+      const hs = bySt.get(h.d);
+      if (!hs.pre) {
+        const dem = D[h.d].dem * (1 + s.week * .0006) * season(h.d, s.week) * s.boost[h.d] * econ(s) ** (D[h.d].eco || 1) * (s.pull ? s.pull[h.d] : 1) * empDem(s, h.d) * townDem(s, Math.floor(h.d / 3)) * hoodDem(s, h.d) * yoursDem(s, h.d);
+        const caps = hs.map(cap), w = hs.map(x => weight(s, x, rt(s, x)));
+        hs.pre = { hs, dem, caps, w, idx: -1 };
+        for (const [x, n] of alloc(s, h.d, 1, null, hs.pre)) {
+          const f = full(x); baseOcc.set(x.id, f ? (n + conN(x)) / f : 0);
+        }
+      }
+      if (h.surge && s.boost[h.d] > 1) {
+        hs.pre.idx = hs.indexOf(h);
+        occ = forecast(s, h, h.rate, hs.pre);
+        hs.pre.idx = -1;
+      } else {
+        occ = baseOcc.get(h.id) || 0;
+      }
+    }
+    const n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
+    const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h);
+    rows.push({ id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost });
+  }
   s.boost = planned; return rows;
 }
 function weekComparison(s, expected) {
-  const rows = expected.flatMap(p => {
-    const h = s.hotels.find(x => x.id === p.id), b = h && h.bill;
-    if (!b || b.w !== s.week) return [];
+  const byId = new Map(); for (const h of s.hotels) byId.set(h.id, h);
+  const rows = [];
+  for (const p of expected) {
+    const h = byId.get(p.id), b = h && h.bill;
+    if (!b || b.w !== s.week) continue;
     const a = b.at, rev = income(b), cost = outgo(b);
-    return [{ ...p, actual: { occ: a.occ, n: b.nights, rate: a.rate, ev: a.ev, rev, cost, profit: rev - cost } }];
-  });
+    rows.push({ ...p, actual: { occ: a.occ, n: b.nights, rate: a.rate, ev: a.ev, rev, cost, profit: rev - cost } });
+  }
   const total = (where, k) => rows.reduce((n, r) => n + (where ? r.actual[k] : r[k]), 0);
   return { w: s.week, forecast: total(false, 'profit'), actual: total(true, 'profit'), revenueChange: total(true, 'rev') - total(false, 'rev'), costChange: total(false, 'cost') - total(true, 'cost'), rows: rows.sort((a, b) => Math.abs(b.actual.profit - b.profit) - Math.abs(a.actual.profit - a.profit)) };
 }
@@ -62,7 +90,7 @@ function because(s, h, k) {
     if (o && !z.shut) { const price = (a.rate - z.rate) * o.free, vol = (b.free - o.free) * a.rate; if (Math.abs(price) >= 1) moved.push(`Rate ${up(a.rate, z.rate)} from ${dol(z.rate)} to ${dol(a.rate)}: ${more(price)}.`); if (Math.abs(vol) >= 1) moved.push(`${Math.abs(b.free - o.free)} ${b.free > o.free ? 'more' : 'fewer'} nights sold: ${more(vol)}.`); if (a.rep !== z.rep) moved.push(`Reputation went from ${z.rep} to ${a.rep}.`); if (off(a.ev / z.ev)) moved.push(a.ev === 1 ? 'An event on this street ended.' : 'An event on this street changed how many guests came.'); }
   }
   if (k === 'con' && h.con) out.push(`${h.con.n} has ${h.con.rooms} rooms at $${h.con.rate} a night.`);
-  if (k === 'bars') { const l = h.am.filter(k => AM[k].inc && !(k === 'park' && garage(h))).map(k => `${AM[k].n} ${usd(AM[k].inc * amUp(h, k) * t.m * b.nights)}`); if (l.length) out.push(l.join(', ') + '.'); if (crewFood(h)) out.push(`The head chef adds ${usd(crewFood(h) * b.nights)}.`); }
+  if (k === 'bars') { const l = h.am.filter(k => AM[k].inc && !(k === 'park' && garage(h))).map(k => `${AM[k].n} ${usd(AM[k].inc * amUp(h, k) * t.m * b.nights)}`); if (l.length) out.push(l.join(', ') + '.'); if (crewFood(h)) out.push(`The head chef adds ${usd(crewFood(h) * b.nights)}.`); if (sigBar(s, h)) out.push(`Your house drink adds about ${usd(sigBar(s, h) * b.nights)}.`); if (sigLocal(s, h)) out.push(`People from the street spend about ${usd(sigLocal(s, h))} on your breakfast dish.`); }
   if (k === 'app') out.push(`Your booking app earns about ${dol(b.nights ? b.app / b.nights : 0)} for each night sold.`);
   if (k === 'sold') out.push(`Guests spent ${dol(b.nights ? b.sold / b.nights : 0)} a night on extras.`, ...menu_(h).filter(x => x[1]).map(([k, i]) => `${EXTRA[k].n} at $${extraPrice(h, k, i)}: ${usd(b.nights * extraTake(h, k, i) * extraPrice(h, k, i))}.`));
   if (['bars', 'app', 'sold'].includes(k) && o && b.nights !== o.nights) moved.push(`${Math.abs(b.nights - o.nights)} ${b.nights > o.nights ? 'more' : 'fewer'} nights sold.`);
