@@ -281,13 +281,15 @@ function crown(k, F, gem, up, name) { k.at(FOOT[0], 3 + TOP, FOOT[1], 0, q => {
     q.cyl(.9, 1.5, 9, 0, gem ? 19 : 18, 0, WHITE, 10).cyl(.24, .6, 11, 0, 27, 0, RED, 8); if (F.night) { shiny(q, new T.IcosahedronGeometry(.6, 1).translate(0, 38.4, 0), '#ff5a45', '#ff5a45'); for (const [y, c] of gem ? [[8, '#ffd27a']] : [[0, '#7fe8ff'], [10.4, '#ffd27a']]) { const g = new T.TorusGeometry(R(y) + .25, .26, 5, gem ? n : 44); if (gem) g.rotateZ(Q); g.rotateX(Q); shiny(q, g.translate(0, y, 0), c, c); } }
     q.at(0, 0, 0, Q / 2, u => { u.box(15, 3, .4, 0, gem ? -13.6 : -11.6, 6, '#22313a').box(.4, .4, 6, -5, gem ? -12.4 : -10.4, 3, INK).box(.4, .4, 6, 5, gem ? -12.4 : -10.4, 3, INK).brand(name, 14.4, 2.6, '#1f3f52', CREAM, 0, gem ? -12.1 : -10.1, 6.26); }); for (let i = 0; i < 6; i++) { const a = i * .5 - .5; glow(q, 14 * Math.cos(a), -2, 14 * Math.sin(a), 9); glow(q, 9 * Math.cos(a), 17, 9 * Math.sin(a), 9); }
   }); }
+export const TOWER = { draw: sky, high: 124 }; // drawn by itself on the map of Aurelia
 function sky(k, F, name) {
   const { st, busy, pick } = F, r = random(1000), Y = 3, begun = st > 0 || busy, open = st > 2, lattice = pick[0], gem = pick[1], ride = pick[2]; k.night = F.night; 
-  slice(k, r, 2.5, () => Y, () => '#cfc8ba', edges('#c4bcae', '#968f85', '#77716a'), -4);
-  k.box(100, .06, 7.4, 0, Y, 34.5, TAR).box(7.4, .06, 84, 42.5, Y, 0, TAR).box(100, .04, .3, 0, Y + .05, 34.5, '#f3ead6').box(.3, .04, 84, 42.5, Y + .05, 0, '#f3ead6'); if (begun) { deck(k, 76, 57, -1, Y + .08, -.5, '#8cc466'); round(k, 25, 24, FOOT[0], Y + .14, FOOT[1], '#e2dac9'); band(k, [[-4, -4], [6, 6], [14, 14], [24, 24], [29, 29]], 7, Y + .16, '#e2dac9'); }
+  const alone = F.bare; if (!alone) slice(k, r, 2.5, () => Y, () => '#cfc8ba', edges('#c4bcae', '#968f85', '#77716a'), -4);
+  if (alone) band(k, [[4, -12], [18, -32], [22, -66], [25, -137]], 7, Y + .1, TAR); // to the road past the villas
+  else k.box(100, .06, 7.4, 0, Y, 34.5, TAR).box(7.4, .06, 84, 42.5, Y, 0, TAR).box(100, .04, .3, 0, Y + .05, 34.5, '#f3ead6').box(.3, .04, 84, 42.5, Y + .05, 0, '#f3ead6'); if (begun) { deck(k, 76, 57, -1, Y + .08, -.5, alone && !F.season ? '#e6ebec' : '#8cc466'); round(k, 25, 24, FOOT[0], Y + .14, FOOT[1], '#e2dac9'); band(k, [[-4, -4], [6, 6], [14, 14], [24, 24], [29, 29]], 7, Y + .16, '#e2dac9'); }
   // the city around it, low so that the tower stands alone
-  const C = ['#c98a5a', '#e9dcc0', '#b5614a', '#d9c39a', '#8fa9ae', '#f0e6d2']; [[-43, -34, 11, 11, 8], [-29, -36, 13, 9, 11], [-13, -37, 12, 8, 7], [3, -37, 13, 8, 10], [20, -36, 14, 9, 6], [32, -35, 8, 10, 9], [-44, -18, 9, 13, 6], [-45, -2, 8, 12, 9], [-45, 13, 8, 11, 5], [33, -20, 8, 11, 5]].forEach(([x, z, w, d, f], i) => k.at(x, Y, z, 0, q => { const H = tall(q, w, d, f, C[i % 6], { gap: 2.7, ww: 1.4, wh: 1.6, trim: '#f3ead6' }); q.box(w + .5, .7, d + .5, 0, H - .2, 0, i % 2 ? '#f3ead6' : '#7d6650'); glow(q, 0, 2, d / 2 + 2, 7); }));
-  for (const [x, z, a, c] of [[-36, 33, 0, '#f0b51f'], [-6, 36, 0, WHITE], [12, 33, 0, RED], [32, 36, 0, '#2c5d8f'], [41, 14, Q, '#f0b51f'], [44, -12, Q, '#2f8a5c']]) car(k, x, Y, z, a, c); for (let i = 0; i < 8; i++) post(k, -44 + i * 11.4, Y, 30, 10, 5); for (let i = 0; i < 4; i++) post(k, 38, Y, -26 + i * 15, 10, 5);
+  const C = ['#c98a5a', '#e9dcc0', '#b5614a', '#d9c39a', '#8fa9ae', '#f0e6d2']; if (!alone) [[-43, -34, 11, 11, 8], [-29, -36, 13, 9, 11], [-13, -37, 12, 8, 7], [3, -37, 13, 8, 10], [20, -36, 14, 9, 6], [32, -35, 8, 10, 9], [-44, -18, 9, 13, 6], [-45, -2, 8, 12, 9], [-45, 13, 8, 11, 5], [33, -20, 8, 11, 5]].forEach(([x, z, w, d, f], i) => k.at(x, Y, z, 0, q => { const H = tall(q, w, d, f, C[i % 6], { gap: 2.7, ww: 1.4, wh: 1.6, trim: '#f3ead6' }); q.box(w + .5, .7, d + .5, 0, H - .2, 0, i % 2 ? '#f3ead6' : '#7d6650'); glow(q, 0, 2, d / 2 + 2, 7); }));
+  if (!alone) for (const [x, z, a, c] of [[-36, 33, 0, '#f0b51f'], [-6, 36, 0, WHITE], [12, 33, 0, RED], [32, 36, 0, '#2c5d8f'], [41, 14, Q, '#f0b51f'], [44, -12, Q, '#2f8a5c']]) car(k, x, Y, z, a, c); for (let i = 0; i < 8; i++) post(k, -44 + i * 11.4, Y, alone ? 26 : 30, 10, 5); if (!alone) for (let i = 0; i < 4; i++) post(k, 38, Y, -26 + i * 15, 10, 5);
   if (!begun) { k.box(58, .1, 48, -6, Y, 1, '#bba888'); for (let i = 0; i < 30; i++) { const [x, z] = spot(r, 54, 44); k.ball(.5 + r() * .8, x - 6, Y + .3, z + 1, LEAF[i % 4], 0); } return forSale(k, 2, Y, 26); }
   const [fx, fz] = FOOT; round(k, 17, 17, fx, Y + .3, fz, '#cfc4ad'); round(k, 15.6, 15.6, fx, Y + .36, fz, '#efe7d6');
   shaft(k, F, lattice, st ? 1 : .42);
@@ -310,4 +312,4 @@ function sky(k, F, name) {
 // high: how far up the picture the top of it reaches
 export const FROST = { draw: frost, high: 60 }; // by itself, so its city does not have to carry the others
 export const SPLASH = { draw: splash, high: 57 }, HALL = { draw: hall, high: 80 };
-export const RESORTS = { frost: FROST, splash: SPLASH, hall: HALL, space: SPACE, tower: { draw: sky, high: 124 } };
+export const RESORTS = { frost: FROST, splash: SPLASH, hall: HALL, space: SPACE, tower: TOWER };

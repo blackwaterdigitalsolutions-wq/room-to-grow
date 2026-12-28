@@ -164,16 +164,19 @@ function vessel(k, F, name, y, done) { // done: 1 the bare hull, 2 decks and cab
     if (!F.shut) { const r = random(31); for (let i = 0; i < 26; i++) person(q, mix(x0 + 1, x1 - 7, r()), Y + .1, (r() < .5 ? 1 : -1) * (3.4 + r() * 1.6), r() * 6, COATS[i % 7], 1); for (let i = 0; i < 7; i++) person(q, L * .36 + r() * L * .09, H + .6, (r() - .5) * 4, r() * 6, COATS[i % 7], 1); }
   });
 }
+export const SHIP = { draw: ship, high: 48 }; // drawn by itself on the map of Coral Key
 function ship(k, F, name) {
   const { st, busy } = F, r = random(12), sail = st > 2 && !F.shut, wake = (x, z) => sail && x < 34 && Math.abs(z) < 7.6 + (34 - x) * .1 && Math.abs(z) > 5.6 + (34 - x) * .085;
   const swell = (x, z) => .55 * Math.sin(x * .24 + z * .12) + .4 * Math.sin(z * .37 - x * .1), basin = (x, z) => x > -46 && x < 48 && Math.abs(z) < 12.5;
-  if (sail) { slice(k, r, 2, swell, (x, z, y) => wake(x, z) ? '#e6f6f8' : y > .62 ? '#3fb0c6' : y < -.45 ? '#15749a' : '#1c8bb0', [['#1c8bb0', 1.6], ['#14688c', 2.6], ['#0f4f70', 99]], -7);
+  if (sail && !F.bare) { slice(k, r, 2, swell, (x, z, y) => wake(x, z) ? '#e6f6f8' : y > .62 ? '#3fb0c6' : y < -.45 ? '#15749a' : '#1c8bb0', [['#1c8bb0', 1.6], ['#14688c', 2.6], ['#0f4f70', 99]], -7);
     for (let i = 0; i < 9; i++) { const x = -40 + r() * 84, z = (r() < .5 ? -1 : 1) * (20 + r() * 18); if (Math.abs(z) < 36) for (let j = 0; j < 4; j++) k.box(1.6 - j * .2, .1, .3, x + j * 1.5, swell(x, z) + .3, z + (j % 2) * .5, '#dff4f6'); } boat(k, 34, 31, .5, '#ffffff', 1.3, RED); boat(k, -30, 33, -.3, '#ffffff', 1, GOLD);
     for (const [x, z] of [[20, 18], [26, 22], [15, 21]]) k.at(x, 7 + (x % 5), z, .5, q => q.slab([[-1.1, .5], [0, 0], [1.1, .5], [0, .22]], .3, 0, 0, 0, '#ffffff')); return vessel(k, F, name, .4, 3); }
   // the shipyard: a dry dock, a big crane that straddles it, and sheds
-  slice(k, r, 2.6, () => 3, (x, z) => basin(x, z) ? '#1c8bb0' : '#b9bdb8', [['#a8aca7', 1.4], ['#7d817d', 2], ['#5f6462', 99]], -5); k.box(96, .3, 26.6, 1, 2.9, 0, '#8d928f').box(93, .34, 24.4, 1, 2.92, 0, '#5a676b');
-  for (const e of [-1, 1]) k.box(96, .8, .5, 1, 3, e * 13.4, GOLD); for (let i = 0; i < 12; i++) k.box(1.4, .9, 8, -40 + i * 7, 3.2, 0, '#8a6b45');
-  const Y = 3; if (st || busy) vessel(k, F, name, Y + 3.6, st < 1 ? 1 : st < 2 ? busy ? 2 : 1 : st > 2 ? 3 : busy ? 3 : 2);
+  if (F.bare) k.box(101.4, 3.6, 85.4, 0, -1.6, 0, '#7d817d').box(100, 4.6, 84, 0, -1.6, 0, '#b9bdb8').box(66, .5, 8, 83, 2.62, 22, '#918a84'); // in a city: a quay of its own in the water, and the way to it
+  else slice(k, r, 2.6, () => 3, (x, z) => basin(x, z) ? '#1c8bb0' : '#b9bdb8', [['#a8aca7', 1.4], ['#7d817d', 2], ['#5f6462', 99]], -5); k.box(96, .3, 26.6, 1, 2.9, 0, '#8d928f').box(93, .34, 24.4, 1, 2.92, 0, sail ? '#2199bb' : '#5a676b');
+  for (const e of [-1, 1]) k.box(96, .8, .5, 1, 3, e * 13.4, GOLD); if (!sail) for (let i = 0; i < 12; i++) k.box(1.4, .9, 8, -40 + i * 7, 3.2, 0, '#8a6b45');
+  const Y = 3; if (sail) { k.at(0, 0, 52.4, 0, q => vessel(q, F, name, 2.3, 3)); for (const x of [-20, 8]) k.box(2.4, .3, 6, x, Y + .9, 43.4, '#f3ead6').box(.12, 1, 6, x - 1.1, Y + 1.2, 43.4, STEEL).box(.12, 1, 6, x + 1.1, Y + 1.2, 43.4, STEEL); } // done: the dock is full of water, and the ship lies outside
+  else if (st || busy) vessel(k, F, name, Y + 3.6, st < 1 ? 1 : st < 2 ? busy ? 2 : 1 : st > 2 ? 3 : busy ? 3 : 2);
   k.at(st || busy ? -26 : 8, Y, 0, 0, q => { for (const e of [-1, 1]) for (const x of [-3, 3]) q.box(1.1, 30, 1.1, x, 0, e * 17, RED).box(2, .8, 3, x, 0, e * 17, INK); for (const e of [-1, 1]) q.box(7, .8, .8, 0, 9, e * 17, RED).box(7, .8, .8, 0, 20, e * 17, RED); q.box(2.6, 2.6, 44, 0, 30, 0, RED).box(3.4, 2, 4, 0, 32.4, 4, '#f3ead6').box(.12, 9, .12, 0, 21, 5, INK).box(.12, 9, .12, 0, 21, 3, INK).box(3, .8, 3, 0, 20.4, 4, GOLD).at(1.31, 0, 0, Q, u => u.sign('SLIP SEVEN', 11, 2, RED, CREAM, -12, 31.3, .06)); for (const z of [-17, 0, 17]) glim(q, 1.6, 29.4, z, 21, .5); });
   for (const [x, w, h, c] of [[-34, 20, 9, '#7fa3b0'], [-10, 16, 7, '#d9c39a']]) k.at(x, Y, -30, 0, q => { q.box(w, h, 13, 0, 0, 0, c).gable(w + .8, 13.8, 3, 0, h, 0, '#5a6b73').box(w * .5, h * .7, .2, 0, 0, 6.55, '#33424b'); for (const e of [-1, 1]) q.win(e * w * .36, h * .5, 6.55, 1.8, 1.6); glim(q, 0, h * .8, 7.4, 12, .3); });
   for (let i = 0; i < 9; i++) k.box(6, 2.4, 2.4, 14 + (i % 3) * 7, Y + Math.floor(i / 6) * 2.5, -32 + (i % 6 > 2 ? 4 : 0), [BLUE, RED, GOLD, '#2f8a5c'][i % 4]); for (let i = 0; i < 6; i++) k.box(12, .3, 3, -30 + (i % 2), Y + i * .32, 24, i % 2 ? '#9aa3a8' : '#8b9498');
@@ -182,6 +185,6 @@ function ship(k, F, name) {
 }
 
 // ---------- one picture ----------
-const ALL = { ski: SKI, isle: { draw: isle, high: 40 }, ship: { draw: ship, high: 48 }, ...COUNTRY, ...TRAVEL, ...RESORTS };
+const ALL = { ski: SKI, isle: { draw: isle, high: 40 }, ship: SHIP, ...COUNTRY, ...TRAVEL, ...RESORTS };
 export const PLACES = Object.keys(ALL);
 export const place = (v, F) => { const key = ALL[F.dest] ? F.dest : 'ski'; return raise(ALL[key], key, v, F); };
