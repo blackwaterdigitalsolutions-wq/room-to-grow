@@ -253,7 +253,7 @@ function mendSave(s) {
     if (h.gm && !(obj(h.gm) && typeof h.gm.name === 'string' && ok(h.gm.k) && ok(h.gm.pay) && ok(h.gm.mood))) h.gm = null; if (h.past !== undefined && !(obj(h.past) && Array.isArray(h.past.r) && Array.isArray(h.past.p) && h.past.p.every(x => ok(x)) && h.past.r.every(x => x === null || ok(x)))) delete h.past;
   }
 }
-function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); mendSave(s);
+function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); mendSave(s); securitiesStart(s);
   if (!Number.isSafeInteger(s.birthdayCount) || s.birthdayCount < 0) s.birthdayCount = s.ev && s.ev.i === EVI('A regular has a birthday') ? 1 : 0;
   // Event indices are permanent; old saves begin with no outstanding draws.
   s.evDue = Object.fromEntries(Object.entries(s.evDue && typeof s.evDue === 'object' ? s.evDue : {}).filter(([i, n]) => String(+i) === i && DRAWN.includes(+i) && Number.isSafeInteger(n) && n !== 0 && Math.abs(n) <= s.week));
