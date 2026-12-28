@@ -2006,3 +2006,20 @@ but pay a substantially higher entry price and can lose money even at IPO;
 the player should not treat venture investing as a guaranteed path to wealth.
 The above caps are provisional balance choices. IPO gains are not taxed
 until the shares are sold; later public-market returns are not capped.
+
+### Finance audit follow-up (#546, #547, #549, #558)
+
+Compared the same six seeds per strategy on Standard/Starlite
+(`npm run balance -- 6 normal,starlite`, 90 games each). All 15 strategies
+had identical win rates, median win weeks, bust rates and median worth before
+and after the finance fixes. Steady: 83% win, 0% bust; full: 67%, 0%;
+chief: 83%, 0%; person: 33%, 17%; reckless: 17%, 50%; credit: 100%, 0%.
+The small sample is a regression check, not a new target. The rescue loan
+now budgets known near-term maturities within its existing lending limits.
+The operating result is unchanged; the cash bridge separately reconciles
+principal, executive decisions, fines, credit moves, rewards and other cash
+flows. An undrawn credit line remains open unless the owner closes it.
+Marketing prices and demand rules are unchanged. Campaign estimates use
+forecast billable nights (including percentage fees), and nearly full
+motels show the lower margin of the normal and busy-week cases rather than
+assuming there will be spare rooms to fill.

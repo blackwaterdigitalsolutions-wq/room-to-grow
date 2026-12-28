@@ -63,3 +63,12 @@ test('people grows a team that earns more than it costs, and offers a benefit on
 });
 test('marketing takes a side at city hall and follows every law it knows of', () => { const s = firm('cmo'); s.hall.on = 1; const x = work(s, 'cmo', 'city', 30); assert.ok(x); for (const k of G.CODEKEYS) if (G.codeKnown(s, k)) assert.ok(s.cities.every(c => G.obeys(s, c, k))); });
 test('a list of things that need you leaves out what somebody already looks after', () => { const s = firm('coo'); assert.equal(G.runsIt(s, 'coo', 'care'), true); assert.equal(G.runsIt(s, 'cre', 'mark'), false); s.hq.exec.coo.on.care = 0; assert.equal(G.runsIt(s, 'coo', 'care'), false); });
+
+test('CFO preserves an undrawn safety-net credit line even with ample cash (#549)', () => {
+  const s = firm('cfo'); s.week = 400; s.co.you.cash = 1e8; s.co.you.debt = 0;
+  s.cl = { lim: 2e6, used: 0, auto: 0, at: 1, k: s.econ.k, over: 0 };
+  const before = s.co.you.cash;
+  G.DO.cfo.loans(s, s.hq.exec.cfo);
+  assert.equal(s.cl.lim, 2e6);
+  assert.equal(s.co.you.cash, before);
+});
