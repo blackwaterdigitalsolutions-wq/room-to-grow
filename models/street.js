@@ -57,7 +57,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   const free = o => { scene.remove(o); drop(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); };
   function enter(c, lets) {
     if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];
-    if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; clearSite(FILES[c] || 'avalon', town); if (lets && def.plan && def.plan.rentals) clearLots(town, [...def.plan.rentals.map(p => [...p, 23.4, 17.4]), ...def.plan.big ? [[...def.plan.big, SITE[0] / 2 + .4, SITE[1] / 2 + .4]] : []]); quiet(town); }
+    if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; clearSite(FILES[c] || 'avalon', town); if (lets && def.plan && def.plan.rentals && lets.some(l => l.at === 'big')) clearLots(town, [...def.plan.rentals.map(p => [...p, 23.4, 17.4]), ...def.plan.big ? [[...def.plan.big, SITE[0] / 2 + .4, SITE[1] / 2 + .4]] : []]); quiet(town); }
     sunAt = null;
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
     const now = cities[c]; town = now.town; town.visible = now.group.visible = true;
