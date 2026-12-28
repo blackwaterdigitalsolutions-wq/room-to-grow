@@ -1776,3 +1776,25 @@ worth. Steady: 88% win, week 164, 0% bust, $21.7M; full: 100% win,
 week 175, 0% bust, $15.1M; chief: 100% win, week 167, 0% bust,
 $21.1M; idle: 0% win, 13% bust, $1.0M. This small paired run is
 a regression check, not a new difficulty calibration.
+## Rental buildings on the map (#468)
+
+- **The limit.** At most one rental for every two hotel lots, so a third of the whole: 9 in Port Avalon, 8 in Millbrook, 7 in the other cities. It counts yours, the company's, what is for sale and what somebody in town owns. The town never holds more than five in a city and always leaves room for three.
+- **Putting one up** costs what the finished building is worth today, and never less than in an ordinary year. Selling costs 5%, so building to sell always loses money. Nobody pays rent while the builders are there.
+
+| What | Costs in year 2 | Weeks to build | Once let, before tax |
+| --- | --- | --- | --- |
+| Row of shops | $400k | 12 | 11.2% a year |
+| Apartments | $900k | 20 | 9.3% |
+| Warehouse | $1.6M | 12 | 10.3% |
+| Office block | $4.5M | 26 | 10.7% |
+| Shopping arcade | $14M | 30 | 10.9% |
+| Apartment tower | $45M | 52 | 9.3% |
+| Office tower | $130M | 65 | 11.1% |
+| Mall | $280M | 78 | 11.6% |
+| Stadium | $700M | 104 | 9.7% |
+
+One more hotel still earns about twice that (see #459 above).
+
+**Games that ignore it.** 900 Standard games, 15 players by 60 seeds: the same week of winning, the same busts and the same worth to the dollar as on main. The town has dice of its own.
+
+**The property chief** may put one up twice a year, with cash that is lying idle (over 15% of the hotels), inside the same limits as when it buys. Ten years with everything handed over, seeds 1 to 10: $1.37B on average, $1.43B on main. One seed swings by up to $0.7B either way (four of the ten end higher), so that is no clear difference. The first version built every quarter, picked the smallest buildings first and held 12 to 15 of them, and was cut back.
