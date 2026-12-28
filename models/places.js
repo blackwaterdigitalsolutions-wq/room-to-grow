@@ -2,6 +2,7 @@
 // F: { dest: 'ski' | 'isle' | 'ship', st: stages finished, 0 to 3, busy: 1 while a stage is being built, pick: the choice made for each stage, 0 or 1, shut: 1 while it waits for repairs }
 import { T, Kit, random, mix, ease, dress } from './tools.js';
 import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, shine, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
+import { RESORTS } from './places-resorts.js';
 
 
 // ---------- the ski lodge ----------
@@ -177,8 +178,9 @@ function ship(k, F, name) {
 // HIGH: how far up the picture the top of it reaches
 // ---------- one picture ----------
 const DRAW = { ski, isle, ship }, HIGH = { ski: 65, isle: 40, ship: 48 };
+for (const [k, p] of Object.entries(RESORTS)) { DRAW[k] = p.draw; HIGH[k] = p.high; }
 export const PLACES = Object.keys(DRAW);
 export function place(v, F) {
-  const key = DRAW[F.dest] ? F.dest : 'ski', st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); DRAW[key](k, { dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0 }, 'NAME'); shine(k);
-  const G = k.done(key); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, HIGH[key]], live: [] }; return G;
+  const key = DRAW[F.dest] ? F.dest : 'ski', st = Math.max(0, Math.min(3, F.st | 0)), k = new Kit(), pick = [0, 1, 2].map(i => F.pick && F.pick[i] ? 1 : 0); DRAW[key](k, { dest: key, st, busy: st < 3 && F.busy ? 1 : 0, pick, shut: F.shut ? 1 : 0, night: v.night ? 1 : 0 }, 'NAME'); shine(k);
+  const G = k.done(key); for (const m of k.more || []) G.add(m); dress(G, { name: F.name || 'Somewhere far', color: v.color || RED, mark: v.mark || null }); G.userData = { size: [X1 - X0, Z1 - Z0, HIGH[key]], live: [] }; return G;
 }
