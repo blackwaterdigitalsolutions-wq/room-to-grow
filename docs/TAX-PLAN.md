@@ -7,7 +7,7 @@ For #218 and pull request #357. Built in #357; Trevor lifted the final-pass gate
 - A $250k allowance, cumulative, not a tax-free first year and not yearly-replenishing. Since #449 it shrinks over year 3 and is gone by year 4.
 - Quarterly set-aside, pay as you go. No yearly-bill choice.
 - Deduct loan interest of every kind (bank, seller loans, credit line, bonds) and building work. Do not deduct loan principal or hotel purchases.
-- Side income is taxed: rent, dividends, owned companies, landmarks and far places.
+- Side income is taxed: rent, dividends, owned companies, landmarks and destinations.
 - Show the weekly set-aside as "Company tax" on Money and in the books.
 - No tax on selling a hotel, at first. Rivals pay nothing: taxing them made no difference we could measure.
 

@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const near = (a, b, d = 5) => assert.ok(Math.abs(a - b) <= d, `${a} is not ${b}`), rich = o => Object.assign(ready({ seed: 7922, week: 160, hotels: 4, cash: 3e7, debt: 0, cond: 80, rep: 65, ...o }), { ev: null, report: null, over: null, talk: null, hold: 0, told: 1 });
 const lodge = s => { s.dest = { on: 1, p: { ski: { st: 3, w: 0, pick: [0, 0, 0], paid: 1e7, in: 0, dry: 0, fix: 0, mend: 0 } } }; };
-test('selling the company, or losing it, takes the far places and landmarks along', () => {
+test('selling the company, or losing it, takes the destinations and landmarks along', () => {
   const s = rich(); lodge(s); s.marks = { 0: { st: 3, w: 0, ad: 0, in: 0 } }; assert.ok(G.destValue(s) > 0); const get = G.exitPrice(s) + s.me.cash; G.sellOut(s); assert.equal(G.destValue(s), 0); assert.deepEqual(s.marks, {}); near(G.legacy(s).worth, G.stake(s), 1); assert.ok(G.legacy(s).worth <= get + 1);
   const t = rich(); lodge(t); G.goPublic(t, .4); t.pub.own = .3; t.raid.foe = { o: 'fund', pct: .5, at: t.week, end: t.week, called: 1, pill: 0, friend: 0 }; G.loseCompany(t); assert.equal(G.destValue(t), 0);
 });

@@ -1,4 +1,4 @@
-// The three far places are drawn from their stage and choices: every one builds, by day and by night, and lights up after dark. The screen that shows them is tested in test/ui/destinations.mjs.
+// Every destination is drawn from their stage and choices: every one builds, by day and by night, and lights up after dark. The screen that shows them is tested in test/ui/destinations.mjs.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true }); globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
 const { place, PLACES } = await import('../models/places.js'), { game: G } = await import('./load.mjs');

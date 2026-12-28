@@ -1174,30 +1174,33 @@ A signature is a kind, two parts and the materials, made better in tasting round
 - Players who make none are not touched: 60 games each of `steady` and `roam` on Standard end on the same net worth as before, and `steady` rolls the same dice every week.
 - Compare tables from runs of the same shape. `npm run balance` over all stories in one go gives slightly different numbers than one story at a time, on main as well.
 
-## Destination projects (#214)
+## Destinations (#214, #463)
 
-Once the company is worth $25M it can build a ski lodge ($12M), a private island ($20M) or a cruise ship ($34M), one at a time, in three stages of 52 weeks. Each stage has two choices. Between stages it waits for free.
+Once the company is worth $10M it can build destinations, in three stages with two choices each. Between stages one waits for free. Prices and incomes are the owner's approved list on #453, checked against real places. This replaces the first numbers of #214 ($12M, $20M and $34M).
 
-- **What they earn.** A normal year, bad luck included, as a share of what the plan cost. The low end has almost no hotels that send it guests, the high end has all it can use. Over the eight plans for one place the range is under one point, so no choice is a trap.
+- **What they earn.** The plainest plan of each costs and earns exactly what the list says, in a normal year, bad luck included, with half the hotels it can use. That is 8 to 11 years to pay back. With none of those hotels it earns 15% less, with all of them 15% more. A test holds every place to this.
 
-| Place | Few matching hotels | All it can use | Sent by | Main risk |
+| Place | Price | Income a year | Sent by | Main risk |
 |---|---|---|---|---|
-| Ski lodge | 12% | 15% | 10 hotels of any size | 30% a year of little snow, which halves that winter |
-| Private island | 11% | 14 to 15% | 4 grand hotels | 22% a year of a storm: shut, and $800k to repair |
-| Cruise ship | 12% | 15% | hotels in 4 port cities | the economy moves it 2.2 times as hard, and 25% a year of engine trouble |
+| Ski lodge, Pine Summit | $250M | $24M | 10 hotels of any size | 30% a year of little snow, which halves that winter |
+| Private island | $400M | $38M | 4 grand hotels | 22% a year of a storm: shut, and $16M to repair |
+| Cruise ship, Coral Key | $750M | $83M | hotels in 4 port cities | the economy moves it 2.2 times as hard, and 25% a year of engine trouble |
 
-- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds far places with spare cash. Its worth against `full` on the same 20 seeds, mean and standard error (1.00 is the same):
+- **Time.** One year up to $30M, two up to $120M, three above that. One at a time, two from a $50M company, three from $250M.
+- **Selling.** Before it opens: 70% of the finished stages and 50% of the one under way. Once open: 10 normal years of income (less for some), but never more than 1.1 times what the same plan costs, so nobody gets rich by building to sell. Less any repair bill.
+- **Is it worth it?** A simulated player, `settler`, plays like `full` and also builds destinations with spare cash. 16 seeds, Classic, Standard, 30 years, prices rising from year 3, with all 17 places in (this pull request joined with the three that fill in the other 14).
 
-| Player | Year 8 | Year 10 | Year 12 | Year 14 |
-|---|---|---|---|---|
-| All three, one after another | 0.98 +- 0.01 | 0.98 +- 0.03 | 0.98 +- 0.04 | 1.04 +- 0.05 |
-| Only the ski lodge | 0.99 +- 0.01 | 1.00 +- 0.04 | 1.00 +- 0.05 | 1.02 +- 0.05 |
-| Only the island | 0.97 +- 0.01 | 0.98 +- 0.02 | 1.00 +- 0.03 | 1.05 +- 0.03 |
-| Only the ship | 0.99 +- 0.01 | 1.01 +- 0.01 | 1.01 +- 0.02 | 1.05 +- 0.03 |
+| Year | Worth against `full`, mean and standard error | Middle game, `full` | Middle game, `settler` |
+|---|---|---|---|
+| 8 | 0.96 +- 0.02 | $82M | $73M |
+| 10 | 0.91 +- 0.05 | $159M | $122M |
+| 14 | 1.00 +- 0.06 | $281M | $312M |
+| 20 | 1.46 +- 0.08 | $640M | $825M |
+| 30 | 2.68 +- 0.25 | $954M | $2.48B |
 
-  It costs a few points while it is being built and gets them back a few years after it opens. No busts in either group. The gains at year 14 are all under two standard errors, so read them as "no worse", not as proof of a win. The ski lodge opened in 17 of 20 games, the island in 16 and the ship in 11, usually around year 11 or 12.
-- **Stopping halfway.** Selling before it opens returns 70% of the finished stages and 50% of the one under way. Once open, a buyer pays 7.5 normal years of profit, less any repair bill.
-- **Leaving it alone changes nothing.** 18 games of 10 years (`full`, `steady` and `chief`, six seeds each) end every year at the same net worth, to the dollar, with and without this feature. The richest passed $286M. It rolls no dice until a place is open.
+  They cost a little while they are being built and pay from about year 14. The late gain is this large because `full` lets its spare cash lie idle by then, so read it as what idle cash could earn. No busts in either group.
+- **They come in order of price.** Middle opening year: aquarium 9, golf 10.5, treehouses 11, container hotel 13, vineyard 13.5, hot springs 15, safari 16, train 18, northern lights 19.5, riverboat 22, water park 24, convention hotel 26 (13 of 16 games) and ski lodge 29 (8 of 16). Nobody reached the space center, the island, the ship or the sky tower in 30 years. Those wait for the other parts of #447.
+- **Leaving it alone changes nothing.** It rolls no dice until a place is open.
 
 ## Your estate (#215)
 
