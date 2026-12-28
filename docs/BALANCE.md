@@ -525,6 +525,7 @@ week, which could add $50k to $100k in collateral after a few profitable weeks.
 Rival groups keep their slower review rate, under the same growth ceiling.
 Losses still flow through at the old rate. Paid improvements keep their
 immediate value credit. Existing saves retain their current appraisals.
+Since #526 a first hotel can gain 3% a week until there is a second (FIRST_APPRAISE).
 
 This is a pacing limit, not a claim that hotel prices rise 2% every week.
 The income target can stop or reverse growth, and construction spending is
@@ -2034,7 +2035,7 @@ One more hotel still earns about twice that (see #459 above).
 
 ### Startup fundraising and IPOs (#467)
 
-Run `node test/tools/startup-balance.mjs 30000` to reproduce the cohort below.
+The original 30,000-company cohort (before #560) is recorded below.
 Each row represents an investor entering that round (conditional on the
 company reaching it). Five independently drawn 1-5 strengths alter failure
 odds; failure returns zero, acquisitions return cost, and IPO outcomes use
@@ -2056,7 +2057,7 @@ fills the rest of the raise. A break-even acquisition uses a modeled
 cost preference for player investors. Late rounds have higher IPO chances
 but pay a substantially higher entry price and can lose money even at IPO;
 the player should not treat venture investing as a guaranteed path to wealth.
-The above caps are provisional balance choices. IPO gains are not taxed
+The above caps were the original balance choices. IPO gains are not taxed
 until the shares are sold; later public-market returns are not capped.
 
 ### Finance audit follow-up (#546, #547, #549, #558)
@@ -2076,6 +2077,54 @@ forecast billable nights (including percentage fees), and nearly full
 motels show the lower margin of the normal and busy-week cases rather than
 assuming there will be spare rooms to fill.
 
+### Inflation, weekly challenges, startups and training (#552, #559, #560, #561)
+
+At price level 1.642, private salary max rises from $50,000 to $82,100
+gross per week ($57,470 after salary withholding). A negotiated public
+CEO contract retains its nominal amount until changed by the board.
+Club gates, squad wages, offseason losses and championship prizes all
+scale by 1.642; the annual forecast uses the same terms. Club valuation's
+existing 4% nominal growth is unchanged.
+
+Weekly challenge score is positive growth in personal plus company
+stake over 52 weeks, not starting wealth; an early exit still scores zero.
+Pine Summit uses First snow for new attempts, matching Tycoon. The original
+starting scenario and stake are retained or reconstructed for old attempts.
+
+Replayed the same 20,000-company cohort with
+`node test/tools/startup-balance.mjs 20000`. No changes to outcome odds.
+
+| Round | Old mean exit multiple | New mean exit multiple | New price/share |
+| --- | ---: | ---: | ---: |
+| Seed | 1.704 | 1.704 | $0.50 |
+| A | 1.361 | 1.361 | $1.00 |
+| B | 0.788 | 1.021 | $2.20 |
+| C | 0.565 | 0.926 | $3.70 |
+| D | 0.564 | 0.924 | $5.30 |
+| E | 0.508 | 0.975 | $6.50 |
+
+The cohort averages include weaker companies. Stronger companies can have a
+positive modeled expected return; a late-round IPO can still lose money.
+The prospectus shows modeled ultimate failure, acquisition and IPO odds
+and the expected gross exit multiple. CIO only buys when the multiple
+is at least one, in addition to existing limits and quality checks.
+Previously issued rounds keep their stored pre-money value and raise
+(and hence their quote); only future raises use the new prices.
+
+Automatic training requires estimated payback within 104 weeks and a
+13-week cooldown from starting training, shared by managers and the CHRO.
+Manual training remains a player choice. Training appears separately in
+the weekly cash bridge and is not counted twice.
+
+Whole-game regression: `npm run balance -- 6 normal,starlite` (90
+games before and 90 after), run on main as of rtg-165. Fourteen of
+fifteen strategies have identical win rate, median win week, bust rate
+and median worth. Chief changes from 33% to 50% wins, median win week
+207 to 184, median worth $9.2M to $10.7M, with zero busts in both.
+Steady remains 67% win/0% bust; full 50%/0%; credit 100%/0%; reckless
+17%/50%. With six games each, chief's change is one more win. This small
+sample is a regression comparison, not a new balance target.
+
 ### The forecast on an empty lot (#573)
 
 The forecast now plays the street forward week by week: managers move their
@@ -2094,3 +2143,27 @@ forecast showed a payback of ten years or less, three seeds:
 
 `npm run balance -- 12 normal,starlite` gives the same table before and after
 for all 15 strategies.
+
+## A shorter wait for the second hotel (#526)
+
+Two testers stopped at one motel around week 20. The bank lends against the first hotel, and its appraisal rose at most 2% a week, far behind what it earned. Until you have had a second hotel, it can now rise 3% a week (FIRST_APPRAISE in engine.js). Selling back down to one hotel does not bring that back. Starting cash and debt are unchanged.
+
+Reader in Story, 100 games on each level, middle week. "Can" is the first week the company has the cash the goal card asks for:
+
+| Level | Can, before | Can, now | Buys, before | Buys, now | Ch 5 ends, before | Ch 5 ends, now | Win, before | Win, now | Bust, before | Bust, now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Relaxed | 34 | 27 | 40 | 34 | 182 | 180 | 85% | 96% | 0% | 0% |
+| Standard | 50 | 39 | 67 | 58 | 198 | 194 | 63% | 66% | 4% | 2% |
+| Tough | 80 | 68 | 103 | 97 | 286 | 295 | 27% | 23% | 27% | 27% |
+
+Person, 300 games each, run just before #563 and #565 were merged in, as were the other players below. Win is by week 208, bust is over five years. The second hotel comes sooner and the difficulty stays about where it was:
+
+| Game | Second hotel, before | Now | Win, before | Now | Bust, before | Now |
+|---|---|---|---|---|---|---|
+| Standard, Story | 67 | 55 | 60% | 58% | 3% | 3% |
+| Standard, classic | 67 | 55 | 38% | 41% | 4% | 5% |
+| Tough, Story | 109 | 103 | 18% | 20% | 32% | 35% |
+
+- Idle, tidy, steady, full, reckless, credit and everything moved by no more than 15 points of wins or busts in 40 games each on Standard, Tough and First snow, which is within what 40 games can tell apart. Idle still never wins.
+- 40 games also showed person falling from 53% to 28% on Standard. 300 games showed no fall, so judge by those.
+- Most Tycoon starts in dear cities barely move: Silver Bay 162 to 152 weeks, Aurelia stays at 166 (9 games each). That is #347.

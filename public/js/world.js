@@ -33,14 +33,15 @@ function buyClub(s, k = 'team') {
   if (!isClub(k) || !clubFree(s, k)) return false; const p = clubPrice(s, k), had = clubOwn(s, k); if (shareNext(s, k) < 1e-6 || s.me.cash < p) return false; const own = +Math.min(1, had + SHARE).toFixed(4); s.me.cash -= p;
   if (had) s.me.things[k].own = own; else { clubTake(s, k); s.me.things[k] = { w: s.week, own }; } say(s, had ? `You own ${sharePc(s, k)} of the ${CLUBS[k].n} now.` : `You bought ${sharePc(s, k)} of the ${CLUBS[k].n}, and you run the club.`, 'good'); return true;
 }
-const sharePc = (s, k = 'team') => `${+(clubOwn(s, k) * 100).toFixed(1)}%`, clubPrize = (s, k = 'team') => Math.round(PRIZE * clubPart(s, k));
+const clubInfl = s => s.infl?.p || 1;
+const sharePc = (s, k = 'team') => `${+(clubOwn(s, k) * 100).toFixed(1)}%`, clubPrize = (s, k = 'team') => Math.round(PRIZE * clubPart(s, k) * clubInfl(s));
 const inSeason = (s, k = 'team') => seasonAt(s, CLUBS[k].sp) < GAMES;
 const clubOdds = (s, k = 'team') => { const c = clubAt(s, k); return clamp(.53 + COACH[c.coach].p + squadEdge(c) + c.young * .03, .2, .8); }; // against an ordinary club. clubP() knows the real ones
 const clubDraw = (s, k = 'team') => .02 + .04 * clubAt(s, k).fans / 100; // extra guests in its own city
-const clubGate = (s, win, k = 'team') => { const c = clubAt(s, k); return (win ? 9e4 : 25e3) * TICKET[c.tix].m * (.6 + .8 * c.fans / 100) * (1 + SEATS * c.park) * clubPart(s, k); };
+const clubGate = (s, win, k = 'team') => { const c = clubAt(s, k); return (win ? 9e4 : 25e3) * TICKET[c.tix].m * (.6 + .8 * c.fans / 100) * (1 + SEATS * c.park) * clubPart(s, k) * clubInfl(s); };
 const crowd = (s, k = 'team') => { const c = clubAt(s, k); return clamp(50 + (clubOdds(s, k) - .53) * 130 + COACH[c.coach].fans + TICKET[c.tix].fans, 5, 100); };
 // what a year should bring in at today's settings, once the crowd has settled
-const clubYear = (s, k = 'team') => { const c = clubAt(s, k), f = c.fans, p = clubP(s, k); c.fans = crowd(s, k); const x = GAMES * (p * clubGate(s, true, k) + (1 - p) * clubGate(s, false, k)) - ((52 - GAMES) * 3e4 + 52 * squadCost(c)) * clubPart(s, k); c.fans = f; return Math.round(x); };
+const clubYear = (s, k = 'team') => { const c = clubAt(s, k), f = c.fans, p = clubP(s, k); c.fans = crowd(s, k); const x = GAMES * (p * clubGate(s, true, k) + (1 - p) * clubGate(s, false, k)) - ((52 - GAMES) * 3e4 + 52 * squadCost(c)) * clubPart(s, k) * clubInfl(s); c.fans = f; return Math.round(x); };
 // each choice for the club, with what it does from here: games won, how full the stands get, and your money in a year. Nothing is changed
 const clubView = (s, o, k = 'team') => { const c = clubAt(s, k), was = c[o], pl = c.pl; if (o === 'squad') c.pl = null; const out = ({ coach: COACH, squad: SQUAD, tix: TICKET })[o].map((x, i) => { c[o] = i; const r = { wins: Math.round(clubP(s, k) * GAMES), fans: Math.round(crowd(s, k)), year: clubYear(s, k) }; c[o] = was; return r; }); c.pl = pl; return out; };
 // the coach and the players are signed before the season. Ticket prices can change any week
@@ -49,7 +50,7 @@ const parkCost = (s, k = 'team') => { const c = clubAt(s, k); return c.work ? 0 
 function growPark(s, k = 'team') { if (!isClub(k)) return false; const x = parkCost(s, k); if (!x || !owns(s, k) || s.me.cash < x) return false; s.me.cash -= x; clubAt(s, k).work = PARKW; return true; }
 // a week at a club of yours, in three parts. leagues.js plays the games in between
 function clubReady(s, k) { const c = clubAt(s, k); if (c.work && !--c.work) { c.park++; say(s, `The new stand at the ${CLUBS[k].s}' ${SPORT[CLUBS[k].sp].home} is open.`, 'good'); } playersWeek(s, k); }
-function clubMoney(s, k, won) { const m = s.me, c = clubAt(s, k); m.cash -= squadCost(c) * clubPart(s, k); m.cash += won === null ? -3e4 * clubPart(s, k) : clubGate(s, won, k); c.fans += (crowd(s, k) - c.fans) * .06; }
+function clubMoney(s, k, won) { const m = s.me, c = clubAt(s, k); m.cash -= squadCost(c) * clubPart(s, k) * clubInfl(s); m.cash += won === null ? -3e4 * clubPart(s, k) * clubInfl(s) : clubGate(s, won, k); c.fans += (crowd(s, k) - c.fans) * .06; }
 function clubEnd(s, k, champ) {
   const m = s.me, c = clubAt(s, k), [w, l] = s.lg.t[k].r; if (w + l) {
     const title = champ === k, good = w > l + 2, hero = [...c.pl].sort((a, b) => b.k - a.k)[0], why = good && hero.k >= 7 ? ` ${hero.name} carried them.` : squadEdge(c) < -.04 && !good ? ' The team needed help.' : c.young > 1 && good ? ' The young players grew up.' : c.coach === 2 && !good ? ' At least it was fun to watch.' : '';
