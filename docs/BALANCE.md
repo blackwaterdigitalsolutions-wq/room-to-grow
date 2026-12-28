@@ -1411,6 +1411,23 @@ Millbrook went from 15 hotel lots to 16. Same seeds before and after, on main at
 
 Easy was run too. Of all 75 results (fifteen players, five stories) none moved by more than one game, except busts of `credit` on
 Easy, 3 games in 30 before and 1 after. No number was tuned.
+## More lots in the redrawn cities (#464)
+
+Each city gets its new lots with its new plan, so this table grows one city at a time. Same seeds before and after, 30 games each
+(so one game is more than 3 points), six players, four stories. Win rate / bust rate. No number was tuned.
+
+Lake Merrin, 15 hotel lots to 16, on main at b4663e5. 47 of the 48 results move by one game or not at all. `reader` in The mess
+wins 2 games fewer.
+
+| | Standard, before | after | Tough, before | after | The mess, before | after | First snow, before | after |
+|---|---|---|---|---|---|---|---|---|
+| steady | 87 / 0 | 87 / 0 | 47 / 30 | 47 / 30 | 90 / 3 | 90 / 3 | 77 / 3 | 77 / 3 |
+| full | 87 / 0 | 87 / 0 | 37 / 27 | 40 / 27 | 60 / 7 | 60 / 7 | 63 / 3 | 63 / 3 |
+| person | 53 / 3 | 53 / 3 | 10 / 43 | 10 / 43 | 70 / 0 | 70 / 0 | 3 / 30 | 3 / 33 |
+| reader | 47 / 3 | 50 / 3 | 7 / 40 | 7 / 40 | 87 / 0 | 80 / 0 | 13 / 13 | 13 / 13 |
+| credit | 97 / 7 | 97 / 7 | 57 / 43 | 57 / 43 | 97 / 7 | 97 / 7 | 80 / 7 | 80 / 7 |
+| everything | 97 / 17 | 97 / 13 | 53 / 60 | 53 / 57 | 93 / 10 | 93 / 10 | 83 / 23 | 83 / 23 |
+
 ## Three new executives, big decisions and handing it all over (#454, #469)
 
 An executive decides alone up to a line you set ($1M to start with) or their whole yearly limit, whichever is less. Anything bigger waits on your desk with their advice. A yes does not use up their limit, a no holds for a year, and nothing stops the week while it waits.

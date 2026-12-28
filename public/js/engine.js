@@ -86,12 +86,42 @@ function mk(s, name, o, d, slot, t, rooms, cond, rep, am = []) {
 // ---------- demand ----------
 const fair = h => D[h.d].ref * T[h.t].m * (h.t === 1 ? D[h.d].motel : 1) * (.55 + .22 * h.cond / 100 + .33 * h.rep / 100) * (1 + amSum(h, m => m.p) + (h.px || 0)) * starPay(h);
 // Every lot has a size, and the size says how big the hotel on it can get: the most rooms, the best type, and how much of the
-// street's land price a new build pays. LANDS has one letter for each lot, street by street. Port Avalon's streets have six (#448), and so has College Row in Millbrook (#464). The others have five.
+// street's land price a new build pays. LANDS has one letter for each lot, three streets to a city. The redrawn cities (#448, #464) have more than five on a street.
 // Saves store a lot by its position, so a new one goes at the end. A hotel that is
 // already too big for its lot stays as it is. It just cannot grow there
 const LAND = { S: { n: 'small', r: 60, t: 2, x: .7 }, M: { n: 'medium', r: 120, t: 2, x: 1 }, L: { n: 'large', r: 400, t: 3, x: 1.4 } };
-const LANDS = ('SLMMLM SLSSMM LSLSMS MSSSL LSSMM MLLSS MLMSM SLLMM MMLLS MLMSLM MLMSS MSMLM MLSMM MMMLS SLSMM MSSSL SMSLM SSSML SLMML MSLSS SSLSM MMLLS '
-  + 'LSMMM LLMMS LMSSS SLLMM SMMLS MLSLS MMSLM LSSMM LSMLS SMMLM MSLLM SLSML LMMMS LMLSS LLMMS MMLMS SLMMM SLMMM MSLSS MMLMS LMSLS MLMSM LMLMS').split(' ');
+const LANDS = [
+  // Port Avalon
+  'SLMMLM SLSSMM LSLSMS',
+  // Pine Summit
+  'MSSSL LSSMM MLLSS',
+  // Kingsbridge
+  'MLMSM SLLMM MMLLS',
+  // Millbrook
+  'MLMSLM MLMSS MSMLM',
+  // Fort Calder
+  'MLSMM MMMLS SLSMM',
+  // Lake Merrin
+  'MSSSLM SMSLM SSSML',
+  // Red Mesa
+  'SLMML MSLSS SSLSM',
+  // Halden Junction
+  'MMLLS LSMMM LLMMS',
+  // Frosthaven
+  'LMSSS SLLMM SMMLS',
+  // Vinehurst
+  'MLSLS MMSLM LSSMM',
+  // Santa Brisa
+  'LSMLS SMMLM MSLLM',
+  // Old Carrow
+  'SLSML LMMMS LMLSS',
+  // Silver Bay
+  'LLMMS MMLMS SLMMM',
+  // Coral Key
+  'SLMMM MSLSS MMLMS',
+  // Aurelia
+  'LMSLS MLMSM LMLMS',
+].join(' ').split(' ');
 const lotsOn = d => LANDS[d].length, ALLLOTS = LANDS.reduce((n, x) => n + x.length, 0);
 const landOf = (d, slot) => LAND[LANDS[d][slot]] || LAND.M, fits = (h, k, a) => k === 'upgrade' ? h.t < landAt(h).t : k !== 'wing' || h.rooms + soldRooms(h) + addN(a) <= landAt(h).r;
 const shut = h => !!h.work && !['refresh', 'amen', 'better'].includes(h.work.k);

@@ -17,15 +17,16 @@ For another city, keep the two street directions, the tight blocks and the camer
 
 - `models/roads.js`: streets, corners, crossings, and places measured to fit. Every new city can use it.
 - `models/cities/avalon.js`: the streets, lots, rental lots, big site and scenery of Port Avalon.
-- `models/gates.js`: the arch and lamps of a street you own. A new city needs a row here.
+- `models/parts.js`: what the later cities share (from Lake Merrin on): water, shores, hills, bridges, rows of buildings, trees that change with the seasons, lamps, boats. It holds the plumbing and no city's look, and it is packed into each city's own file, so a change here never touches `street3d.js`.
+- `models/gates.js`: the arch and lamps of a street you own. From Lake Merrin on, a city carries its own row (`gates`) and the spot of its landmark (`site`) in its own file, so two cities in the works do not meet in a shared file.
 - `LANDS` in `public/js/engine.js`: one letter for each hotel lot, S, M or L. Saves store a lot by its position, so add new ones at the end. `lotsOn(d)` says how many a street has. The cities are 3D only (#477).
 
 ## Steps for a city
 
 1. Write the streets and lots in its file. `node test/tools/plan-city.mjs NAME out.png` draws the plan flat and says what found no room. For Port Avalon two optional towers, on `second` and `quarry`, find none, and the build leaves them out.
 2. `node test/tools/look.mjs NAME --out=DIR` takes pictures. `--far=1` shows the whole plan, `--night=1` is night. Show the owner before going on.
-3. `node test/tools/gates.mjs NAME STREET:X STREET:X STREET:X` finds clear places for the three arches and any lamps that must move. Copy its answer into `GATES`.
-4. Add the letters to `LANDS`, then `npm run street`. Add the city to the test for Port Avalon in `test/models.test.mjs`: it checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
+3. `node test/tools/gates.mjs NAME STREET:X STREET:X STREET:X` finds clear places for the three arches and any lamps that must move. Copy its answer into `gates` in the city's own file.
+4. Add the letters to `LANDS` (one line for each city), then `npm run street`. The tests find a redrawn city by themselves. The one in `test/models.test.mjs` checks that no lot, rental or big site overlaps another, stands in a street or hangs over water, and that nothing hides a hotel.
 5. `G.take` puts something down without asking whether there is room, so check anything placed that way. The big site first overlapped a hotel lot because of it.
 
 ## Speed
@@ -44,6 +45,30 @@ A college town in a loop of its river. It uses the same tools and shows three th
 - **Its own buildings.** A row that `zone()` returns can have `make: (kit, random, wide, deep, floors)`. `fronts()` calls it in place of the shared `house()`. Millbrook has shops, mill terraces and houses with porches.
 - **Hills and seasons.** `ground()` is flat under the town and rises around it. Trees, fields and lawns change color with the season.
 
-16 hotel lots (six on College Row, five on the other two), 7 rental lots with 3 built, one big site. The test that nothing solid stands in a street runs for it, so copy that when you add a city to `FREE` in `test/models.test.mjs`. `test/ui/millbrook.mjs` taps every hotel at 360 wide.
+16 hotel lots (six on College Row, five on the other two), 7 rental lots with 3 built, one big site. `test/ui/taps.mjs` taps every hotel at 360 wide, in this city and in every one redrawn after it (`PART=merrin node test/ui/taps.mjs` for one).
 
 Triangles on a 390 wide phone with a grand hotel on every lot: 220,000 to 270,000, in 123 to 152 draws.
+
+## The other 13 (#464)
+
+The owner approved Millbrook on December 27, 2026 and asked for the rest: very detailed, every one unique and not a template, some kind of grid in each but never the whole city, with the maps of Coffee Inc. 2 as inspiration. What we take from those maps is how they work, never a layout or a picture: they are full from edge to edge, two street directions with block sizes that change all the time, streets that stop at a T, a few very wide avenues, water that shapes the town, one kind of building repeated in each part, and a landmark on every screen.
+
+So no two cities may share a skeleton. This is the plan. Lots are hotels / rentals.
+
+| City | Lots | Skeleton | Where the grid is |
+|---|---|---|---|
+| Lake Merrin | 16 / 6 | a drive like a horseshoe around a point in a lake, camp roads in the woods | six blocks at the ferry landing |
+| Fort Calder | 19 / 9 | square docks cut into the land, a star fort with a ring road | brick blocks between the docks |
+| Vinehurst | 17 / 7 | a fishbone: one S-shaped street with lanes like ribs | the new quarter by the cellars |
+| Red Mesa | 17 / 7 | two loops off a highway, turned a quarter of the way | motel blocks on the highway |
+| Halden Junction | 21 / 10 | a triangle of rail lines | three small grids, each at the angle of its own line |
+| Frosthaven | 15 / 6 | half circles around a cove | four blocks by the church |
+| Old Carrow | 18 / 8 | crooked lanes inside a round wall | the old Roman core, a little bent |
+| Santa Brisa | 22 / 10 | a strip like a bow along the beach, canals like a comb | beach blocks behind the strip |
+| Kingsbridge | 24 / 11 | a wide river through the middle, long diagonals, six bridges | the government quarter |
+| Pine Summit | 18 / 8 | three valleys that meet, a road in hairpins | the old mining claim, nine blocks |
+| Silver Bay | 22 / 10 | big round loops along a tram | the old foundry blocks |
+| Coral Key | 16 / 7 | an island like a horseshoe, one ring road | the old port town |
+| Aurelia | 28 / 12 | half ring boulevards and one long diagonal | blocks with cut corners, the outer city |
+
+**Lake Merrin.** The lake lies on three sides. The arm of the lake that cuts the point off from Pinewood has a red covered bridge. Hotels: six on Lakeshore, five on the other two streets. Two rentals are built on day one. Triangles on a 390 wide phone with a grand hotel on every lot: 140,000 to 280,000, in 126 to 180 draws.
