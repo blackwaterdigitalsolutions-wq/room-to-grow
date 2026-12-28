@@ -86,6 +86,9 @@ const HOST = (() => {
   // ---------- full-game unlock: StoreKit 2 non-consumable, iOS app only (ios/App/App/FullGameUnlock.swift) ----------
   // On the web IAP is null, so the web build stays fully free with zero paywall paths and zero extra network calls.
   const IAP = APP && window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FullGameUnlock;
+  if (IAP && typeof IAP.addListener === 'function') {
+    try { IAP.addListener('unlockChanged', r => { if (r && typeof r.owned === 'boolean') set('rtg-unlock', r.owned ? 'on' : 'off'); }); } catch (e) { }
+  }
   const unlock = IAP ? {
     owned: () => get('rtg-unlock') === 'on',
     price: () => get('rtg-unlock-price') || '',

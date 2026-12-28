@@ -183,7 +183,7 @@ Tycoon turns the cheapest motel in the city you pick into a tired one. It has 40
 | Red Mesa | 0%, 4% | 58%, 4% | Coral Key | 63%, 4% | 96%, 4% |
 | Halden Junction | 0%, 0% | 96%, 0% | Aurelia | 33%, 0% | 96%, 0% |
 
-Pine Summit is First snow. Fort Calder, Lake Merrin and Red Mesa are the hard starts, and the resorts are the kind ones. Small samples: expect these to move by ten points or more.
+Pine Summit is First snow. This table is older than the smaller loans and the first recession of #346 and #347, see the end of this file. Small samples: expect these to move by ten points or more.
 
 ## Building a hotel up
 
@@ -2167,3 +2167,80 @@ Person, 300 games each, run just before #563 and #565 were merged in, as were th
 - Idle, tidy, steady, full, reckless, credit and everything moved by no more than 15 points of wins or busts in 40 games each on Standard, Tough and First snow, which is within what 40 games can tell apart. Idle still never wins.
 - 40 games also showed person falling from 53% to 28% on Standard. 300 games showed no fall, so judge by those.
 - Most Tycoon starts in dear cities barely move: Silver Bay 162 to 152 weeks, Aurelia stays at 166 (9 games each). That is #347.
+
+## The first recession, starting cities and heavy debt (#346, #347, #348, 2026-12-28)
+
+What changed:
+
+- **The first recession is softer.** Travel stays .12 above the usual low on Standard, .08 on Relaxed and .04 on Tough (first in LEVEL, engine.js). Every later one is as deep as before.
+- **Nobody knows when it comes.** The calm weeks before the first boom are 44 to 72, by seed (calmStart). They were always 58.
+- **Smaller starting loans** in Millbrook, Fort Calder, Lake Merrin, Halden Junction and Aurelia (EASE in modes.js). The other cities start as before.
+- **Heavy debt costs more.** With two hotels or more, debt past 55% of their value adds up to 9 points to the rate at Vale (HEAVY in engine.js). It fades out while the hotels go from $15M to $30M, and never applies in the first year.
+
+Measured on main with #568, #580, #581 and #582 merged in, 90 games each. Win is $10M by week 208, bust is over five years, fall is the middle game's worst drop in net worth before week 160.
+
+| Player | Win, before | Win, now | Bust, before | Bust, now | Fall, before | Fall, now |
+|---|---|---|---|---|---|---|
+| person, Relaxed | 92% | 93% | 0% | 1% | 56% | 30% |
+| person, Standard | 57% | 77% | 1% | 3% | 76% | 36% |
+| reader, Standard | 64% | 88% | 1% | 2% | 68% | 31% |
+| steady, Standard | 83% | 89% | 3% | 1% | 51% | 21% |
+| credit, Standard | 93% | 92% | 8% | 10% | 59% | 24% |
+| everything, Standard | 82% | 93% | 7% | 3% | 56% | 18% |
+| reckless, Standard | 38% | 49% | 30% | 32% | 91% | 51% |
+| person, Tough | 19% | 26% | 30% | 28% | 93% | 75% |
+| reader, Tough | 22% | 24% | 27% | 24% | 91% | 77% |
+| steady, Tough | 50% | 53% | 16% | 19% | 68% | 59% |
+
+- The first recession starts between weeks 81 and 126. It was 93 to 113.
+- Without the charge on heavy debt, reckless went bust in only 17% of games (60 games) once the first recession was softer.
+- **Still off target:** credit, everything and reckless go bust less than the table at the top asks. The credit player owes about as much of its hotels' value as person does, because every purchase needs 25% down, so a rule that sinks it sinks ordinary players too.
+- Standard is easier for ordinary players than it was. Most of them used to lose more than half their company in year 3.
+
+Tycoon, person, usual cash, four years, 30 games each. Reach is a company worth $8M at any point. Pine Summit is First snow. The picker shows the word in the second column (STARTIS in modes.js), and the test for a fair game is no more than 40% bust on Tough:
+
+| City | Start | Bust, Tough | Bust, Standard | Reach $8M, Standard |
+|---|---|---|---|---|
+| Port Avalon | Fair | 17% | 0% | 63% |
+| Pine Summit | Hard | 23% | 20% | 17% |
+| Kingsbridge | Fair | 10% | 10% | 57% |
+| Millbrook | Fair | 10% | 10% | 40% |
+| Fort Calder | Fair | 17% | 0% | 33% |
+| Lake Merrin | Hard | 20% | 13% | 3% |
+| Red Mesa | Hard | 17% | 7% | 7% |
+| Halden Junction | Hard | 0% | 0% | 3% |
+| Frosthaven | Fair | 10% | 7% | 37% |
+| Vinehurst | Fair | 10% | 7% | 63% |
+| Santa Brisa | Kind | 0% | 3% | 60% |
+| Old Carrow | Fair | 30% | 3% | 27% |
+| Silver Bay | Fair | 20% | 0% | 50% |
+| Coral Key | Kind | 3% | 0% | 90% |
+| Aurelia | Fair | 3% | 3% | 53% |
+
+Before this, on main with #568 and #569, Tough broke 95% of games in Fort Calder, 90% in Millbrook and Lake Merrin, 80% in Halden Junction and 45% in Aurelia (20 games each).
+
+The late game (#349), Story on Standard, 12 games each, middle net worth in $M after each year, with all of the above in:
+
+| Player | Year 4 | Year 6 | Year 8 | Year 10 | Year 12 |
+|---|---|---|---|---|---|
+| chief | 15.6 | 24.3 | 53.2 | 167 | 314 |
+| steady | 15.4 | 20.7 | 31.1 | 32.4 | 38.1 |
+| person | 9.6 | 19.5 | 25.0 | 25.8 | 28.4 |
+| everything | 31.8 | 49.5 | 63.4 | 93.8 | 130 |
+
+- chief is level with steady at year 4 and ahead from year 6.
+- The charge on heavy debt does not slow a big company: without it, chief was at 14.8, 25.8, 48.3, 125 and 256.
+- steady and person hardly grow after year 8. They run out of things to buy and sit on cash. That needs new things to buy, not a number.
+- With 12 games the spread is wide, most of all at year 12.
+
+### The last chapter
+
+Story, Standard, The Starlite, the chief player, 260 weeks, seeds 200 to 239 and 300 to 459 (200 games), main at rtg-166 without and with this change:
+
+| | Reaches the last chapter | Wins | Goes bust |
+|---|---|---|---|
+| Without | 172 (86%) | 153 (76.5%) | 1 |
+| With | 181 (90.5%) | 160 (80%) | 4 |
+
+- One seed says little: 26 games reach it only with the change, and 17 only without it. Seed 5, which test/modes.test.mjs used to check alone, is one that stops short, at $6.7M.
+- The test now plays seeds 1 to 12 and wants 8. With this change 9 get there, and without it 12.

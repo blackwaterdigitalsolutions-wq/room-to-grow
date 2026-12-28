@@ -16,7 +16,7 @@ TABS.chiefs = U => {
         <h4>They decide alone up to</h4><div class="seg lims six" role="group" aria-label="The most they may decide without you">${BIGS.map((n, i) => `<button data-a="bigline" data-v="${i}" aria-pressed="${n === s.hq.big}">${LIM.find(l => l.y === n).n}</button>`).join('')}</div>${hint(`Anything bigger comes here first, and never happens without you. ${line(s)}`)}`;
     },
     act: {
-      askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r); U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); if (!s.fresh.length) U.toast(`${a.x.name} is on it.`); } },
+      askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r), q = s.hq && s.hq.asks && s.hq.asks[r]; if (a && a.k === 'office' && q && TAB.unlock && TAB.unlock.gate(s, q.a[0])) return; U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); if (!s.fresh.length) U.toast(`${a.x.name} is on it.`); } },
       askno: r => { if (sayNo(U.S, r)) U.sfx.down(); },
       bigline: i => { if (setBig(U.S, +i)) U.sfx.tap(); } } };
 };
