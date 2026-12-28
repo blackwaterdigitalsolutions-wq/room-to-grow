@@ -94,7 +94,7 @@ const LANDS = [
   // Port Avalon
   'SLMMLM SLSSMM LSLSMS',
   // Pine Summit
-  'MSSSL LSSMM MLLSS',
+  'MSSSLM LSSMMS MLLSSM',
   // Kingsbridge
   'MLMSMLSM SLLMMSLM MMLLSMSL',
   // Millbrook
