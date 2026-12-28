@@ -31,7 +31,7 @@ test('the critic hint says what a visit today would find, and looking changes no
   h.insp = { at: 40, said: 1 }; assert.match(G.goalHint(s, STARS), /due any week/);
   for (const n of [1, 3, 5]) { h.plaque = { n }; assert.match(G.GO[STARS].w(s), /^".+"$/); }
 });
-test('the saving hint names the hotel that takes the least cash', () => { const s = wait(), f = G.nearPick(s); assert.ok(f.h.o === 'ind' && G.cityOf(f.h) === 0); assert.equal(f.cash, G.plan(s, f.h, f.h.ask || 1.12, {}, 1).cash); assert.ok(G.goalHint(s, SAVE).includes(f.h.name)); for (const h of s.hotels) if (h.o === 'ind') h.cool = 9; assert.equal(G.nearPick(s), null); assert.ok(G.goalHint(s, SAVE)); });
+test('the saving hint names the hotel that takes the least cash', () => { const s = wait(), f = G.nearPick(s); assert.ok(f.h.o === 'ind' && G.cityOf(f.h) === 0); assert.equal(f.cash, G.plan(s, f.h, f.h.ask || 1.12, {}, 1).cash); const actual = G.secondHotelPlan(s); assert.equal(actual.cash, G.plan(s, actual.h, G.openingAsk(s, actual.h), {}, 1).cash); assert.ok(G.goalHint(s, SAVE).includes(actual.h.name)); for (const h of s.hotels) if (h.o === 'ind') h.cool = 9; assert.equal(G.nearPick(s), null); assert.ok(G.goalHint(s, SAVE)); });
 test('the hint follows the builders, and the page lists steps apart from side goals', () => {
   const s = wait(); G.mine(s)[0].work = { k: 'amen', w: 2, a: 'gym' }; assert.match(G.goalHint(s, AMEN), /2 weeks left/);
   const ui = readFileSync(new URL('../public/js/ui.js', import.meta.url), 'utf8'); assert.match(ui, /!GO\[i\]\.step && !S\.done\.includes\(i\)/);
