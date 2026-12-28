@@ -96,7 +96,6 @@ function piece(a) {
     () => sea() + sun('#fff1cb') + glint + P(`M34 ${hz + 4}h52l-7 11H40z`, c4) + P(`M42 ${hz + 4}v-9h36v9z`, '#fff') + P(aBox(aSpan(5, i => [45 + i * 7, hz - 2, 4, 3])), c2) + P(`M56 ${hz - 5}v-10h9v10z`, c1) + `${[0, 1, 2].map(i => aCirc(56 - i * 9, hz - 20 - i * 5, 3.5 + i * 1.5, '#fff', 'opacity=".7"')).join('')}`][kind]();
   return R(5, 5, 110, 90, fc) + R(8, 8, 104, 84, frame === 3 ? '#fff' : '#000', `opacity="${frame === 3 ? .8 : .16}"`) + (frame === 0 ? aLine(aDots([[8, 8], [112, 8], [8, 92], [112, 92], [60, 7], [60, 93], [7, 50], [113, 50]]), '#e8c878', 5) : '') + art + R(12, 12, 96, 2.5, '#000', 'opacity=".15"');
 }
-const bird = `<g class="birds">${[[0, 0], [22, 9], [40, -4]].map(([x, y]) => L(`M${x} ${y + 200}q6-7 11 0 5-7 11 0`, '#fff', 2.2)).join('')}</g>`;
 const rain = P(aSpan(150, i => `M${Math.round(aHash(i % 75, 1) * 1560)} ${Math.round(aHash(i % 75, 2) * 620) - (i < 75 ? 0 : 620)}l-3 17`).join(''), 'none', 'class="a-rain" stroke="#dff1f4" stroke-width="1.600" stroke-linecap="round"');
 // the head office grows from a back room to a tower. w: people who work there, w marks a move
 function hqPic(lv, staff = 0, moving = false, own = true, name = '') { // your name goes on the roof only if you own the place
@@ -119,8 +118,6 @@ function homeUp(k, up, work) {
   if (work) { const x = k === 'pent' ? 20 : 126, t = k === 'pent' ? 60 : gy - 74, b = k === 'pent' ? 148 : gy; g += L(aSpan(4, i => `M${x + i * 26} ${b}V${t}`).join('') + [0, 1, 2].map(i => `M${x - 4} ${t + 6 + i * (b - t) / 3}h86`).join(''), '#8a5d38', 2.6) + P(aBox([0, 1].map(i => [x - 4, t + 4 + i * (b - t) / 3, 86, 5])), '#d9a441') + P(`M${x + 8} ${t + 8}h30v${(b - t) / 2.4}h-30z`, '#f7ead2', 'opacity=".9"'); }
   return g;
 }
-// gifts stand on the hill behind the hotels, so they never cover one. Each has its own street, behind the lowest building there
-function giftSpot(k, hs) { const d = { school: 0, library: 1, wing: 2 }[k], low = i => { const h = hs.find(h => h.d % 3 === d && h.slot === i); return h ? h.t : 0; }, c = hs.length ? cityOf(hs[0]) : 0; return aNum(lotMid({ d: c * 3 + d, slot: [2, 1, 3, 0, 4, 5].filter(i => i < lotsOn(c * 3 + d)).reduce((a, i) => low(i) < low(a) ? i : a) })); }
 function giftArt(k, name, x) {
   const y = 420, sign = (w, dy) => R(x - w / 2, y + dy, w, 17, '#0f5a66', 'rx="4"') + `<text x="${x}" y="${y + dy + 12.500}" text-anchor="middle" font-size="${aNum(Math.min(12, (w - 8) / name.length / .56))}" font-weight="700" fill="#fff">${name}</text>`; let g = '';
   if (k === 'school') g = R(x - 46, y - 44, 92, 52, '#c27562') + P(`M${x - 52} ${y - 44}l18-18h68l18 18z`, '#46616a') + R(x - 9, y - 82, 18, 26, '#f7ead2') + P(`M${x - 13} ${y - 82}l13-14 13 14z`, '#46616a') + aCirc(x, y - 72, 4, '#ffd34d') + P(aBox([-38, -20, 10, 28].map(i => [x + i, y - 36, 11, 16])), LIT);

@@ -1,6 +1,6 @@
 // Your estate, on your own page: buy the land, build a room, see what you own in the right room, sell a car out of it and name the house. Needs Chrome and a running "npm run dev".
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [], shots = process.env.SHOT;
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [], shots = process.env.SHOT;
 const base = () => { const s = ready({ seed: 7, week: 160, hotels: 3, cash: 1e7, debt: 0 }); G.setFounder(s, { n: 'Nora Marsh', co: 'Harborline' }); Object.assign(s, { fresh: [], ev: null, report: null }); return s; };
 // before the land: one dollar short, so the price says so
 const bare = base(); bare.me.cash = G.ESTATE_LAND - 5e5;
@@ -11,7 +11,7 @@ for (const k of ['moth', 'limo', 'gt', 'wagon', 'bubble', 'truck', 'yacht']) big
 big.me.art = ['paint', 'paint', 'paint', 'sculpt', 'clock'].map((k, i) => ({ n: 'Lot ' + i, k, val: 1e5, paid: 8e4, seed: i + 3 })); G.buildEstateRoom(big, 'deck'); big.me.cash = 3e6; big.fresh = [];
 for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark'], [740, 360, 'dark']]) {
   const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width, height }, colorScheme, deviceScaleFactor: shots ? 2 : 1 })).newPage(), at = `${width}-${colorScheme}`; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
-  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), you = async s => { await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.setItem('rtg-3d', 'off'); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=you]'); };
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), you = async s => { await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=you]'); };
   const ok = () => p.evaluate(() => { const y = document.querySelector('#body'); return y.scrollWidth <= y.clientWidth + 1 && [...document.querySelectorAll('.est-act button, [data-a=estbuy], [data-a=estname]')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.right <= innerWidth; }); });
   const land = p.locator('[data-a=estbuy]'), cars = () => p.locator('.est-car').evaluateAll(l => l.map(e => e.dataset.k));
   await you(bare); assert.ok(await land.isDisabled()); assert.match(await land.innerText(), /\$500k short/); assert.ok(await ok(), at);

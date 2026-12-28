@@ -21,8 +21,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--btn);margin:0}input[
 #stats{display:grid;grid-template-columns:repeat(3,auto);gap:0 22px;margin:0;flex:1;justify-content:space-between}#stats dt{font-size:13px;color:#c9e8e5}#stats dd{margin:0;font-weight:800;font-size:19px;line-height:1.15;font-variant-numeric:tabular-nums}
 #snd,#menu{background:none;border:0;color:#fff;padding:0;width:44px}
 #stage{position:relative;overflow:hidden;background:#35626b;min-height:0}
-#city{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;display:flex;align-items:flex-end;-webkit-overflow-scrolling:touch}#city::-webkit-scrollbar{display:none}
-#city svg{display:block;flex:none;margin:0 auto}#city g[role=button]{cursor:pointer}#city g[role=button]:focus-visible{outline:none}#city g[role=button]:focus-visible rect:first-child{stroke:#ffd34d;stroke-width:3}
+#city{position:absolute;inset:0;overflow:hidden auto}
+.no3d{max-width:640px;margin:0 auto;padding:150px 16px 150px;color:#fff}.no3d.wait{display:grid;place-content:center;min-height:100%;padding:0 16px;font-size:18px;font-weight:700;text-align:center}.no3d h2{margin:0}.no3d h3{margin:20px 0 6px}.no3d div{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.no3d div button{text-align:left;min-height:52px}.no3d div button b,.no3d div button span{display:block}
 .over{position:absolute;left:12px;right:12px;z-index:2;pointer-events:none}.over>*{pointer-events:auto}
 #top{top:10px;display:grid;gap:8px;justify-items:start}
 #goal{display:block;width:min(100%,430px);text-align:left;background:var(--bg);border:0;border-radius:14px;padding:10px 14px;box-shadow:0 2px 0 #0003}#goal b{display:block;font-size:16px}#goal span{font-weight:400;font-size:14px;color:var(--soft);display:block;margin:2px 0 7px}

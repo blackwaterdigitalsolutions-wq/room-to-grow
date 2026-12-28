@@ -29,32 +29,7 @@ const CARD = (() => {
     g.textAlign = 'right'; g.fillStyle = SOFT; g.font = `600 32px ${PLAIN}`; g.fillText(o.by, right, base - 5); g.restore();
   }
 
-  // The drawn street, painted shape by shape with the colors it has on screen now. No picture of the page is needed, so nothing is blocked and the letters are the right ones
-  const num = (e, k) => e[k].baseVal.value, rounded = (x, y, w, h, r) => `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 01${r} ${r}v${h - 2 * r}a${r} ${r} 0 01${-r} ${r}h${2 * r - w}a${r} ${r} 0 01${-r} ${-r}v${2 * r - h}a${r} ${r} 0 01${r} ${-r}z`;
-  const SHAPE = {
-    path: e => e.getAttribute('d'), circle: e => rounded(num(e, 'cx') - num(e, 'r'), num(e, 'cy') - num(e, 'r'), num(e, 'r') * 2, num(e, 'r') * 2, num(e, 'r')),
-    ellipse: e => { const x = num(e, 'cx'), y = num(e, 'cy'), a = num(e, 'rx'), b = num(e, 'ry'); return `M${x - a} ${y}a${a} ${b} 0 11${2 * a} 0a${a} ${b} 0 11${-2 * a} 0z`; },
-    rect: e => { const w = num(e, 'width'), h = num(e, 'height'); return w > 0 && h > 0 ? rounded(num(e, 'x'), num(e, 'y'), w, h, Math.min(num(e, 'rx') || num(e, 'ry'), w / 2, h / 2)) : ''; }
-  };
-  function street(g, svg, box, w, h) { // box is the part to paint, in the units of the drawing
-    const root = svg.getScreenCTM().inverse(), kx = w / box.w, ky = h / box.h;
-    const ink = (e, v) => { // a plain color, or a gradient from top to bottom of the shape
-      const id = /^url\(["']?[^#]*#([^"')]+)/.exec(v); if (!id) return v; const d = svg.querySelector(`[id="${id[1]}"]`); if (!d) return '#0000'; const b = e.getBBox(), at = k => num(d, k), l = g.createLinearGradient(b.x + at('x1') * b.width, b.y + at('y1') * b.height, b.x + at('x2') * b.width, b.y + at('y2') * b.height);
-      for (const s of d.children) { const c = getComputedStyle(s), n = c.stopColor.match(/[\d.]+/g).map(Number); l.addColorStop(s.offset.baseVal, `rgba(${n[0]},${n[1]},${n[2]},${(n[3] ?? 1) * c.stopOpacity})`); } return l;
-    };
-    const paint = (e, alpha) => {
-      const c = getComputedStyle(e), a = alpha * c.opacity; if (c.display === 'none' || a < .01) return; if (e.tagName === 'g' || e === svg) { for (const x of e.children) paint(x, a); return; }
-      if (!SHAPE[e.tagName] && e.tagName !== 'text' || c.visibility === 'hidden') return; const m = root.multiply(e.getScreenCTM()); g.setTransform(kx, 0, 0, ky, -box.x * kx, -box.y * ky); g.transform(m.a, m.b, m.c, m.d, m.e, m.f);
-      const fill = c.fill !== 'none' && a * c.fillOpacity, line = c.stroke !== 'none' && parseFloat(c.strokeWidth) > 0 && a * c.strokeOpacity;
-      if (e.tagName === 'text') { g.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; g.textAlign = 'left'; g.fillStyle = c.fill; g.globalAlpha = fill || 0; const t = e.textContent; for (let i = 0; i < Math.min(t.length, e.getNumberOfChars()); i++) { const p = e.getStartPositionOfChar(i); g.fillText(t[i], p.x, p.y); } return; }
-      const d = SHAPE[e.tagName](e); if (!d) return; const p = new Path2D(d);
-      if (fill) { g.globalAlpha = fill; g.fillStyle = ink(e, c.fill); g.fill(p); }
-      if (line) { g.globalAlpha = line; g.strokeStyle = ink(e, c.stroke); g.lineWidth = parseFloat(c.strokeWidth); g.lineCap = c.strokeLinecap; g.lineJoin = c.strokeLinejoin; g.setLineDash(c.strokeDasharray === 'none' ? [] : c.strokeDasharray.split(/[\s,]+/).map(parseFloat)); g.stroke(p); }
-    };
-    g.save(); paint(svg, 1); g.restore();
-  }
-
   // the finished card. shot(w, h) gives the picture on a canvas
   function print(shot, o) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), f = document.createElement('canvas'), p = shot(PIC.w, PIC.h); if (!p) return null; f.width = W; f.height = H; frame(f.getContext('2d'), o); g.drawImage(p, PIC.x, PIC.y); g.drawImage(f, 0, 0); return c; }
-  return { W, H, PIC, fonts, words, fileName, frame, street, print };
+  return { W, H, PIC, fonts, words, fileName, frame, print };
 })();

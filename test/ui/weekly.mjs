@@ -1,6 +1,6 @@
 // Weekly challenge: no normal slot, badge, hall or sync changes, and local retry/resume.
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
-const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox'] }), errs = [];
+const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const date = Date.UTC(2026, 11, 26, 12), spec = G.weeklySpec(date), key = 'rtg-weekly-v1', own = [1,2,3].map(seed => JSON.stringify(ready({seed,week:100+seed})));
 const complete = G.weeklyGame(spec); complete.co.you.cash += 2e7;
 for (let w=1;w<=52;w++) { if (complete.ev) G.resolve(complete,0); G.weeklyTurn(complete); }
@@ -11,7 +11,7 @@ for (const [width,height,colorScheme] of [[360,740,'light'],[390,844,'dark'],[39
   const p = await (await b.newContext({viewport:{width,height},colorScheme,reducedMotion:'reduce'})).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e=>errs.push(e.message)); const calls = [];
   await p.route('**/api/**', async r => { calls.push(r.request().url()); await r.fulfill({status:200,body:'{}',contentType:'application/json'}); });
   await p.clock.setFixedTime(new Date(date));
-  await p.addInitScript(own => { if (!localStorage.getItem('roomtogrow1')) { own.forEach((s,i)=>localStorage.setItem('roomtogrow'+(i+1),s)); localStorage.setItem('roomtogrow-slot','2'); localStorage.setItem('rtg-sync-code','RTG-ABCD-EFGH-JKLM'); localStorage.setItem('roomtogrow-badges','[]'); localStorage.setItem('roomtogrow-hall','[]'); localStorage.setItem('rtg-3d','off'); } },own);
+  await p.addInitScript(own => { if (!localStorage.getItem('roomtogrow1')) { own.forEach((s,i)=>localStorage.setItem('roomtogrow'+(i+1),s)); localStorage.setItem('roomtogrow-slot','2'); localStorage.setItem('rtg-sync-code','RTG-ABCD-EFGH-JKLM'); localStorage.setItem('roomtogrow-badges','[]'); localStorage.setItem('roomtogrow-hall','[]'); } },own);
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.waitForSelector('#title [data-a=weeklyopen]'); const slots = await normal(p), before = calls.length;
   await p.click('#title [data-a=weeklyopen]'); assert.match(await p.locator('#title').innerText(),new RegExp(spec.date)); assert.match(await p.locator('#title').innerText(),new RegExp(G.CITY[spec.city].n));
   const start = await read(p); assert.equal(start.id,spec.id); assert.equal(start.game.seed,G.weeklyGame(spec).seed); assert.equal(start.game.week,1); assert.deepEqual(await normal(p),slots);
@@ -30,7 +30,7 @@ for (const [width,height,colorScheme] of [[360,740,'light'],[390,844,'dark'],[39
 }
 // what one game says never shows in the other, however fast the player moves between them (#321)
 { const p = await (await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'})).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e=>errs.push(e.message)); await p.clock.install({time:new Date(date)});
-  await p.addInitScript(s => { localStorage.setItem('roomtogrow1',s); localStorage.setItem('rtg-3d','off'); },own[0]); await p.goto(process.env.URL || 'http://localhost:8787/');
+  await p.addInitScript(s => { localStorage.setItem('roomtogrow1',s); },own[0]); await p.goto(process.env.URL || 'http://localhost:8787/');
   const said = () => p.evaluate(() => [document.getElementById('toast').textContent, document.querySelectorAll('#toast.on, #banner.on').length]), calm = async () => { for(let i=0;i<5 && await p.locator('#dlg[open]').count();i++) await p.locator('#dlg button').first().click(); };
   await p.click('#title [data-a=play]'); await calm(); await p.click('#next'); await calm(); assert.ok((await said())[0]); await p.click('#menu'); await p.click('#body [data-a=title]');
   await p.click('[data-a=weeklyopen]'); await p.click('[data-a=weeklyplay]'); assert.deepEqual(await said(),['',0],'own game heard in the challenge'); await p.clock.runFor(3000); assert.deepEqual(await said(),['',0]);
