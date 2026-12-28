@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { game as G } from './load.mjs';
 import { ready } from './tools/ready.mjs';
 
-test('all 48 approved listings are unique, eight per sector, with two separate existing funds', () => {
+test('all 48 approved listings are unique, eight per sector, with five separate funds', () => {
   const s = ready({rivals:4});
   const names=G.SECTORS.slice(0,6).flatMap(sec=>{const ys=G.marketNames(sec);assert.equal(ys.length,8,sec);return ys;});
-  assert.equal(new Set(names).size,48); assert.equal(G.marketNames('Fund').length,2);
+  assert.equal(new Set(names).size,48); assert.equal(G.marketNames('Fund').length,5);
   assert.deepEqual(G.marketNames('Auto'), ['FNMR','BRMB','VAMB','KETT','OTBY','BTLE','GRDL','GASK']);
-  assert.equal(Object.keys(s.mkt.q).length,50);
+  assert.equal(Object.keys(s.mkt.q).length,55);
   for(const y of names){assert.ok(G.priceOf(s,y)>0);assert.ok(G.capOf(s,y)>0);assert.ok(Number.isFinite(G.peOf(s,y)));}
 });
 test('an old save keeps the original quotes, history and cost basis while new names are inserted', () => {
