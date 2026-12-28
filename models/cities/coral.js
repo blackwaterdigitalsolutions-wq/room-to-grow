@@ -4,6 +4,8 @@
 // Places are written the way the camera sees them: M(e, f) is e meters to the right and f meters down the screen. Both give [x, z]. See parts.js and roads.js.
 import { T, mats, matte, clamp, ease, mix, rough, random, draw, solid, spread, crowd, drift, neon, pools, palm, network, winding, tree, figure, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob as pebble, board, disc, face, win, panes, pitch, awning, shopfront, turned, bench, beam, person, LEAF as LEAVES } from '../parts.js';
+import { SHIP } from '../places.js';
+import { raise } from '../place-parts.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const TURN = .16, G0 = [-556, -40], GR = (u, v) => M(G0[0] + u * C(TURN) - v * S(TURN), G0[1] + u * S(TURN) + v * C(TURN)), GX = [-62, 0, 108, 174, 240, 306], GZ = [0, 60, 120, 180]; // the old port
 
@@ -23,7 +25,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0);
+const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const YARD = M(-768, 20); G.take(...YARD, 114, 96, E); G.take(...M(-674, 44), 68, 13, E); // the shipyard off the west beach where the cruise ship is built, and the way there
 const lots = P.lots([
   [['strand', M(-134, -148)], ['strand', M(-42, -176)], ['strand', M(50, -188)], ['strand', M(142, -182)], ['strand', M(234, -160)], ['strand', M(322, -122)]],
   [['walk', M(-146, 238)], ['walk', M(-52, 256)], ['gz1', GR(54, 60)], ['gz2', GR(54, 120)], ['gz3', GR(54, 180)]],
@@ -118,11 +120,12 @@ export const city = {
   order: [2, 1, 0], styles: [['island', 'island', 'resort'], ['resort', 'island', 'modern'], ['island', 'old', 'island']], hotels: { island },
   plan, road: '#918a84', curb: PALE, dash: '#fff3da', lot: '#c9c386', cars: .55, folk: 1.2,
   site: { at: MARK, y: 0 },
-  gates: { arch: [[201.2, -325.48, 0, 14.4], [-87.84, 346, 2.2, 11.4], [292.81, -340.37, -0.45, 13.4]], lamps: { '0,0': [-7, 15.5, 37], '0,3': [-7, 14, 37], '0,4': [-7, 14.5, 37], '2,0': [-8, 15, 37], '2,1': [-7.5, 15, 38] } }, // from test/tools/gates.mjs: strand:200 gz3:60 point:120
+  gates: { arch: [[195.7, -325.48, 0, 14.4], [-87.84, 346, 2.2, 11.4], [292.81, -340.37, -0.45, 13.4]], lamps: { '0,0': [-7, 16, 37], '0,1': [-7.5, 15, 37], '0,3': [-7, 17, 37], '0,5': [-6.5, 15, 37], '1,3': [-5, 15, 37], '2,0': [-8, 14.5, 37], '2,1': [-7, 15, 38] } }, // from test/tools/gates.mjs: strand:200 gz3:60 point:120
   sky: (q, night) => night ? { bg: '#0d4a63', hemi: ['#93aee8', '#46547a', 1.75], sun: ['#a9bcff', .9] } : { bg: ['#2f9cb8', '#2aa3bd', '#1f9fc0', '#3a9ab0'][q], hemi: ['#eaf4ff', '#cdbb9a', [2.15, 2.2, 2.25, 2.1][q]], sun: [['#fff0dc', '#fff8ea', '#fff6e6', '#ffe4bc'][q], [2.7, 3, 3.1, 2.8][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86bd62'); lay(k, bean(0, 1, 9, 6, .2), .16, SAND); k.box(2.4, .05, 12, 0, .1, 11, SAND); for (const [x, z, w] of [[-10, -10, 11], [9, -11, 9], [-11, 9, 7], [11, 10, 8]]) hibiscus(k, w, x, z); for (const [x, z, s] of [[-4, -3, .9], [5, 2, 1]]) k.palm(x, z, s, .1); k.slab([[-4, 1.7], [-2, .9], [2, .9], [4, 1.7], [2, 1.15], [-2, 1.15]], 1.2, .4, .1, -.6, CORAL); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(60, 10), 430] : [...M(60, -30), 235], lim: { x: [-500, 600], z: [-520, 480] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(60, 10), 430] : [...M(60, -30), 235], lim: { x: [-540, 600], z: [-520, 570] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 25), deals: tag(at.deals, 12) }),
+  dest: { k: 'ship', at: [...YARD, E], down: 2.95, size: 1.1, lit: [[-24, 22, 15, '#ffd9a0'], [6, 22, 15, '#ffd9a0'], [34, 22, 15, '#ffd9a0']], draw: (v, F) => raise(SHIP, 'ship', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -252,8 +255,6 @@ if (a < .02) discard; diffuseColor = vec4(mix(vec3(1.), vec3(.5, .68, .86), dark
   // the small islands: one for the bonfire, one with palms and a wreck, one with nothing but a chair
   const ISL = M(334, 328); B.kit(k => { lay(k, oval(0, 0, 13, 13, 22), .05, '#ecd9a8'); for (let i = 0; i < 7; i++) { const a = i * .9; beam(k, [C(a) * 3.4, 0, S(a) * 3.4], [C(a) * .4, 7.6, S(a) * .4], .5, DARK); } for (let i = 0; i < 9; i++) { const a = i * .7; k.box(3, .6, .8, C(a) * 10, 0, S(a) * 10, WOOD); } for (let i = 0; i < 8; i++) torch(k, C(i * .785 + .3) * 15, S(i * .785 + .3) * 15, 0, 3.4); }, ...ISL, 0, 0); G.take(...ISL, 32, 32, 0);
   B.kit(k => { k.at(0, -1, 0, .5, q => { hull(q, [[-14, -3], [8, -3.6], [15, 0], [8, 3.6], [-14, 3]], 0, 4, DARK, '#8a6a4c'); for (let i = 0; i < 6; i++) q.box(.5, 5.4, .5, -12 + i * 4, 0, 3.6, DARK); q.cyl(.3, .4, 12, 1, 4, 0, DARK, 5).box(7, .3, .3, 1, 12, 0, DARK); }); }, ...M(8, 428), E + .4, 0);
-  // the cruise ship that lies outside, waiting for its people
-  const SHIP = M(-250, 470); B.kit(k => { const O = d => [[-74 + d, -9 + d * .4], [50 - d, -9 + d * .4], [66 - d, -6 + d * .3], [80 - d * 1.6, 0], [66 - d, 6 - d * .3], [50 - d, 9 - d * .4], [-74 + d, 9 - d * .4]]; hull(k, O(0), -1.2, 2, DUSK, null); hull(k, O(0), .8, 5.4, WHITE, WOOD); hull(k, O(-.1), 4, .7, TEAL, null); for (let i = 0; i < 5; i++) { const p = O(4 + i * 3.4); hull(k, p, 6.2 + i * 3, 2.6, '#f4f6f4', null, { glass: [[.5, 1.5]] }); hull(k, O(3.4 + i * 3.4), 8.8 + i * 3, .4, WHITE, i === 4 ? '#d8b486' : WHITE); } lay(k, oval(-8, 0, 7, 2.6, 18), 21.7, '#35bcd8'); lay(k, oval(18, 0, 5, 2.4, 18), 21.7, '#35bcd8'); for (let i = 0; i < 10; i++) k.box(1.2, .3, .6, -30 + i * 5.2, 21.6, 4 - i % 2 * 8, STRIPE[i % 4 * 2]); bx(k, 9, 8, 5, -40, 21.4, 0, CORAL); bx(k, 6, 2, 4, -41, 29.4, 0, DUSK); bx(k, 10, 3, 9, 38, 21.4, 0, WHITE); k.pane(38, 23.2, 4.56, 9, 1.4); k.cyl(.12, .2, 9, 36, 24.4, 0, WHITE, 5); for (let i = 0; i < 8; i++) k.box(6, 1.5, 1.6, -52 + i * 12, 7.4, 9.2, '#ff8a4a'); }, ...SHIP, E - .12, 0);
 
   // ---------- palms, jungle and trees in flower ----------
   W.avenue((x, z, s) => { const n = s.name; return n === 'end' ? null : n[0] === 'g' ? r() < .34 ? 'flame' : null : r() < .82 ? 'coco' : 'flame'; }, { step: 13, s: .9, off: 1.7 });
@@ -272,7 +273,6 @@ if (a < .02) discard; diffuseColor = vec4(mix(vec3(1.), vec3(.5, .68, .86), dark
   W.glow(k => { let n = 0; for (const s of ['gz1', 'gz2', 'gx1', 'gx2', 'gx3', 'gx4', 'gx5']) { const q = N.roads[s]; for (let u = 14; u < q.len - 10; u += 22) { const a = q.at(u, -5.6), b = q.at(u, 5.6); if (N.joints.some(j => Math.hypot(q.at(u, 0)[0] - j.at[0], q.at(u, 0)[1] - j.at[1]) < 12)) continue; for (let i = 0; i < 6; i++) { const t = (i + .5) / 6; k.cyl(.42, .32, .8, mix(a[0], b[0], t), 6.4 - 3.4 * t * (1 - t), mix(a[1], b[1], t), COLORS[n++ % 5], 6); } } } for (const x_ of [-1, 1]) for (let i = 0; i < 9; i++) { const [x, z] = into(STAGE, x_ * (8 + i * 3), 24 - i * .4); k.ball(.4, x, 5.6 - S(i / 8 * PI) * 1.2, z, COLORS[(i + 2) % 5], 0); } }, 1.25, .35);
   const flame = W.glow(k => { for (const [x, y, z, a, c] of [[0, 3, 0, 2.6, '#ff6a24'], [.8, 5.2, .3, 1.9, '#ff9a35'], [-.6, 6.4, -.2, 1.4, '#ffc64a'], [.1, 8, 0, .8, '#fff0b0']]) k.ball(a, ISL[0] + x, y, ISL[1] + z, c, 0); for (let i = 0; i < 8; i++) k.ball(.42, ISL[0] + C(i * .785 + .3) * 15, 4, ISL[1] + S(i * .785 + .3) * 15, '#ff9a35', 0); }, 1.4, .8);
   { const l = runs(COAST, (x, z) => { const [e, f] = EF(x, z); return e > -260 && e < 380 && f > -160 && f < 210; }); const g = new T.MeshBasicMaterial({ color: '#2fe6f0', transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }); W.plankton = g; for (const p of [...l, [...LAND[1], LAND[1][0]], [...LAND[1], LAND[1][0]].reverse()]) for (const [a, b] of [[3.8, 7.6], [10, 12], [15.4, 16.4]]) { const m = W.shore(p, [[a, -.9, '#ffffff'], [b, -.9, '#ffffff']], { open: 1 }); if (m) { m.material = g; m.renderOrder = 5; m.receiveShadow = false; } } }
-  W.glow(k => { k.at(SHIP[0], 0, SHIP[1], E - .12, q => { for (let i = 0; i < 26; i++) q.ball(.4, -72 + i * 5.8, 22 + 13 * Math.abs(S(i / 25 * PI)) ** .5, 0, i % 2 ? '#ffe9b0' : '#ffffff', 0); }); }, 1.1, 0);
   // the beam of the lighthouse, and the moon's road on the water
   const BEAM = new T.Mesh(solid(k => { for (const s of [1, -1]) tris(k, [0, 0, 0, s * 150, 5, -13, s * 150, 5, 13, 0, 0, 0, s * 150, 5, 13, s * 150, -9, 0, 0, 0, 0, s * 150, -9, 0, s * 150, 5, -13], '#fff2c0'); }), new T.MeshBasicMaterial({ color: '#fff2c0', transparent: true, opacity: .13, depthWrite: false, side: T.DoubleSide })); BEAM.position.set(LIGHT[0], 31.4, LIGHT[1]); BEAM.renderOrder = 6; town.add(BEAM);
   const moon = new T.Mesh(solid(k => { const q = random(17); lay(k, oval(0, 0, 11, 11, 28), .1, '#fffdf0'); for (let i = 0; i < 70; i++) { const d = 15 + i * 2.7; k.box(3 + i * .2 + q() * 7, .02, .8 + q() * .8, (q() - .5) * (4 + i * .16), .05, d, i % 3 ? '#a9c4dc' : '#dcebf7'); } }), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false })); moon.position.set(...(p => [p[0], -.9, p[1]])(M(226, 296))); moon.rotation.y = E; moon.renderOrder = 5; town.add(moon);

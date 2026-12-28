@@ -4,6 +4,8 @@
 // Places are written the way the camera sees them: M(e, f) is e meters to the right and f meters down the screen. Both give [x, z]. See parts.js and roads.js.
 import { T, mats, matte, clamp, ease, mix, rough, random, solid, spread, crowd, drift, neon, network, winding, mergeGeometries, inside as within, figure as figure_ } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob as pebble, board, disc, face, win, panes as glazed, pitch, awning, shopfront, turned, bench, beam, person, LEAF as LEAVES } from '../parts.js';
+import { TOWER } from '../places-resorts.js';
+import { raise } from '../place-parts.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const TILT = -.05, O = [0, 92], AV = (u, v = 0) => M(O[0] + u * C(TILT) - v * S(TILT), O[1] + u * S(TILT) + v * C(TILT)); // u meters along the avenue, v meters below it
 export const RINGS = [[250, 172], [470, 300]], RP = (i, t, d = 0) => AV((RINGS[i][0] + d) * S(t), -(RINGS[i][1] + d) * C(t)); // t is 0 at the top of a ring and grows to the right
@@ -22,7 +24,7 @@ export const N = network([
 
 // ---------- the lots, measured against the streets so none can overlap ----------
 export const LAND = [[[-1900, -1900], [1900, -1900], [1900, 1900], [-1900, 1900]].map(p => M(...p))];
-const P = survey(N, LAND), G = P.G, MARK = AV(0, -74); P.box(MARK[0], MARK[1] + 2, 86, 62, 0);
+const P = survey(N, LAND), G = P.G, MARK = AV(0, -74); P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const HIGH = M(-545, 425); G.take(...HIGH, 92, 70, E); G.take(...M(-521, 340), 14, 104, E); // the old fairground below the villas where the sky tower goes up, and its road
 const SPIRE = P.box(...RP(0, 0, 34), 52, 42, E - TILT);
 const lots = P.lots([
   [-720, -624, -528, -406, -310, 310, 406, 528, 624, 720].map(u => ['avenue', AV(u)]),
@@ -161,11 +163,12 @@ export const city = {
   rise: 40, order: [2, 0, 1], styles: [['old', 'old', 'city'], ['city', 'modern', 'old'], ['city', 'old', 'city']],
   plan, road: ROAD, curb: PAVE, dash: '#f3e6c4', lot: '#a9b878', cars: 1.5, folk: 1.5,
   site: { at: MARK, y: 0 }, snow: q => +(q === 0),
-  gates: { arch: [[667.17, -600.5, -0.74, 20.4], [356.05, -298.85, 0.93, 15.4], [209.98, 175.37, -0.74, 12.4]], lamps: { '0,1': [-6.5, 15.5, 37.5], '0,3': [-6.5, 15.5, 37], '1,7': [-7, 15.5, 37], '2,0': [-8, 14, 36], '2,3': [-5.5, 16, 35.5] } }, // from test/tools/gates.mjs: avenue:900 ring2:560 g1:160
+  gates: { arch: [[677.9, -612.36, -0.74, 20.4], [355.25, -299.45, 0.93, 15.4], [207.29, 178.33, -0.74, 12.4]], lamps: { '0,1': [-6.5, 15.5, 37.5], '0,3': [-6.5, 15.5, 37.5], '1,2': [-7, 15.5, 37], '2,0': [-8, 14, 37], '2,3': [-8, 16.5, 36] } }, // from test/tools/gates.mjs: avenue:900 ring2:560 g1:160
   sky: (q, night) => night ? { bg: '#262a40', hemi: ['#9a9dcc', '#5c4c50', 1.75], sun: ['#a3b0ee', .75] } : { bg: ['#dfe6e8', '#adca86', '#9cc176', '#b3ba80'][q], hemi: [q ? '#eef2ff' : '#e2ecff', '#c9b490', 2.05], sun: [['#ffeed8', '#fff3dc', '#fff6e2', '#ffe2ae'][q], q ? 3.1 : 2.6] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, PAVE); for (const x of [-9, 9]) for (const z of [-8.4, 8.4]) { k.box(13, .3, 12, x, .1, z, '#86b065').box(13.4, .5, .5, x, .1, z + 6, '#3f7a49').box(.5, .5, 12, x + 6.5, .1, z, '#3f7a49'); k.cyl(.16, .3, 3, x, .3, z, '#7a5636', 5).ball(2.1, x, 4.4, z, '#5f9a4a', 1); } k.cyl(3.4, 3.6, .7, 0, .1, 0, STONE, 16).cyl(3, 3, .1, 0, .75, 0, '#5fb4c4', 16).cyl(.3, .6, 2, 0, .3, 0, STONE, 8).ball(.6, 0, 2.6, 0, GOLD, 1); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...AV(0, -60), 430] : [...AV(-20, -90), 235], lim: { x: [-480, 615], z: [-610, 595] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...AV(0, -60), 430] : [...AV(-20, -90), 235], lim: { x: [-480, 615], z: [-610, 690] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 24), hall: tag(at.hall, 38), deals: tag(at.deals, 26) }),
+  dest: { k: 'tower', at: [...HIGH, E], down: 2.95, size: 1, lit: [[-8, 14, 18, '#ffd9a0'], [18, 18, 16, '#ffd9a0'], [-28, 18, 15, '#ffd9a0']], draw: (v, F) => raise(TOWER, 'tower', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
