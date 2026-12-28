@@ -4,6 +4,8 @@
 // Places are written the way the camera sees them: M(e, f) is e meters to the right and f meters down the screen. Both give [x, z]. See parts.js and roads.js.
 import { T, mats, matte, clamp, ease, mix, rough, random, draw, solid, spread, crowd, drift, neon, pools, network, winding, tree, figure, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob, board, disc, face, win, panes, pitch, awning, shopfront, turned, bench, beam, person, LEAF } from '../parts.js';
+import { SPACE } from '../places-resorts.js';
+import { raise } from '../place-parts.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const TURN = -.04, G0 = [-262, -196], GR = (u, v) => M(G0[0] + u * C(TURN) - v * S(TURN), G0[1] + u * S(TURN) + v * C(TURN)), GX = [0, 108, 176, 244], GZ = [0, 63, 126]; // the foundry blocks
 
@@ -13,7 +15,7 @@ const RP = (i, a, d = 0) => { const [e, f, A, B, t, k] = RINGS[i], w = 1 + k * C
 
 // ---------- land: the shore of the bay, with a round bastion for the landmark and a point with towers ----------
 const BAST = [-214, -330, 62], MARK = M(BAST[0], BAST[1] - 2);
-const COAST = [[-1700, -420], [-900, -380], [-760, -316], [-640, -338], [-520, -352], [-400, -342], [-312, -304], ...Array.from({ length: 9 }, (_, i) => { const a = PI * (.88 + i * 1.24 / 8); return [BAST[0] + C(a) * BAST[2], BAST[1] + S(a) * BAST[2]]; }), [-122, -292], [-30, -290], [90, -304], [210, -344], [296, -388], [330, -470], [410, -566], [560, -606], [700, -566], [736, -470], [660, -386], [640, -330], [760, -290], [940, -310], [1700, -380]];
+const COAST = [[-1700, -420], [-940, -366], [-850, -388], [-700, -388], [-630, -346], [-520, -352], [-400, -342], [-312, -304], ...Array.from({ length: 9 }, (_, i) => { const a = PI * (.88 + i * 1.24 / 8); return [BAST[0] + C(a) * BAST[2], BAST[1] + S(a) * BAST[2]]; }), [-122, -292], [-30, -290], [90, -304], [210, -344], [296, -388], [330, -470], [410, -566], [560, -606], [700, -566], [736, -470], [660, -386], [640, -330], [760, -290], [940, -310], [1700, -380]];
 const SHORE = winding(0, COAST.map(p => M(...p))).P.map(p => p.slice(0, 2)).filter((_, i) => i % 2 === 0);
 export const LAND = [[...SHORE, M(1700, 1700), M(-1700, 1700)]];
 
@@ -31,7 +33,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0);
+const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const CAPE = M(-762, -324); G.take(...CAPE, 104, 86, E); G.take(...M(-742, -255), 13, 54, E); // the low head west of the piers where the space center comes, and its road
 const lots = P.lots([
   [0, 1, 2, 3].flatMap(i => [['r' + i + 'a', RP(i, PI * .5 + .46)], ['r' + i + 'a', RP(i, PI * .5 - .46)]]),
   [['gz1', GR(54, 63)], ['gz2', GR(54, 126)], ['west', M(-400, -126)], ['west', M(-510, -136)], ['east', M(40, -128)], ['east', M(150, -148)], ['east', M(330, -176)]],
@@ -87,8 +89,9 @@ export const city = {
   gates: { arch: [[-276.97, 703.59, 2.3, 13.4], [465.67, -585.03, 2.33, 13.4], [-289.01, 13.22, -0.71, 14.4]], lamps: {  } }, // from test/tools/gates.mjs: south:-420 east:560 bay:-300
   sky: (q, night) => night ? { bg: '#2f4458', hemi: ['#9db4e0', '#4d5a68', 1.75], sun: ['#b4c8f4', .8] } : { bg: ['#aebcc4', '#b9d08f', '#a9cb7f', '#b6b878'][q], hemi: [['#dfe8f2', '#eaf2ff', '#eaf2ff', '#f0eee6'][q], '#b8bbb4', [2.15, 2.3, 2.35, 2.2][q]], sun: [['#e6edf4', '#fffaf0', '#fffaf2', '#ffeccf'][q], [2.1, 2.95, 3, 2.9][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b866'); lay(k, oval(0, 0, 13, 11.5, 28), .16, PATH, oval(0, 0, 10.6, 9.2, 28)); lay(k, oval(1, 1, 6, 4.4, 18), .16, '#a5c97f'); for (const [x, z, s] of [[-13, -11, 1], [13, -11, 1.1], [-13, 11, .9], [13, 11, 1], [0, 0, 1.4], [3.6, 1.6, 1]]) k.cyl(.16 * s, .3 * s, 2 * s, x, .1, z, '#8a6a4c', 5).ball(1.9 * s, x, 3.3 * s, z, GRASSY, 1); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(-40, 0), 430] : [...M(-120, 40), 235], lim: { x: [-630, 570], z: [-600, 560] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(-40, 0), 430] : [...M(-120, 40), 235], lim: { x: [-780, 570], z: [-600, 560] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 27), deals: tag(at.deals, 13) }),
+  dest: { k: 'space', at: [...CAPE, E], down: 2.95, size: 1, lit: [[0, 24, 16, '#ffd9a0'], [24, 22, 16, '#ffd9a0'], [-22, -8, 18, '#ffe9c0']], draw: (v, F) => raise(SPACE, 'space', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };

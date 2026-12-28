@@ -13,7 +13,7 @@
 const PORTS = [0, 4, 8, 10, 12, 13]; // Port Avalon, Fort Calder, Frosthaven, Santa Brisa, Silver Bay, Coral Key
 const destHotels = s => mine(s).filter(h => !(h.work && h.work.k === 'build'));
 const DEST = {
-  ski: { n: 'Snowline', kind: 'Ski lodge', city: 1, cost: 250e6, year: 24e6, h: 800, d: 'A mountain above Pine Summit. Most of the money comes in winter.', fit: '10 hotels of any size', need: 10, bad: 'A winter with little snow', badD: 'It earns about half as much that season.', best: 'Winter brings in most of it.', news: 'There is hardly any snow at Snowline this winter.', p: .3, at: 47, dry: 24, loss: .5, sw: 1,
+  ski: { n: 'Snowline', kind: 'Ski lodge', city: 1, was: 'Old mountain pasture', cost: 250e6, year: 24e6, h: 800, d: 'A mountain above Pine Summit. Most of the money comes in winter.', fit: '10 hotels of any size', need: 10, bad: 'A winter with little snow', badD: 'It earns about half as much that season.', best: 'Winter brings in most of it.', news: 'There is hardly any snow at Snowline this winter.', p: .3, at: 47, dry: 24, loss: .5, sw: 1,
     season: w => .2 + 2.6 * Math.max(0, Math.cos((w - 3) / 52 * 2 * Math.PI)) ** 1.5, have: s => destHotels(s).length, stages: [
     { n: 'The runs', o: [{ n: 'Gentle runs', d: 'Wide and easy. Families learn here and come back.', c: 1, e: 1 }, { n: 'Steep runs', d: 'Down from the very top. Skiers pay more, and thin snow hurts more often.', c: 1.2, e: 1.08, r: 1.25 }] },
     { n: 'The lodge', o: [{ n: 'One grand lodge', d: 'A fire in the hall and one big sign.', c: 1.25, e: 1.12 }, { n: 'A village of cabins', d: 'Cheaper to build, and people come in summer too.', c: 1, e: 1, off: .3 }] },

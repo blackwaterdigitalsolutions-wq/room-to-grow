@@ -1,7 +1,7 @@
 // The destinations a grown company builds (#214, #463), and what each looks like as it goes up. The ski lodge, the island and the ship are here; the rest are in places-country.js, places-travel.js and places-resorts.js. Looks only, no rules: it draws what it is told.
 // F: { dest: which one, night: 1 after dark, st: stages finished, 0 to 3, busy: 1 while a stage is being built, pick: the choice made for each stage, 0 or 1, shut: 1 while it waits for repairs }
 import { T, random, mix, ease } from './tools.js';
-import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, raise, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
+import { Q, WOOD, DARK, BEAM, STONE, SNOW, GOLD, STEEL, RED, BLUE, INK, CREAM, THATCH, X0, X1, Z0, Z1, glim, glow, post, patch, raise, skin, slice, site, planks, forSale, person, crane, scaffold, fir, roof, skier, COATS, away, boat, jetty } from './place-parts.js';
 import { COUNTRY } from './places-country.js';
 import { TRAVEL } from './places-travel.js';
 import { RESORTS } from './places-resorts.js';
@@ -12,27 +12,29 @@ import { RESORTS } from './places-resorts.js';
 const TOPS = [[-29, -25, 47, 47], [13, -33, 33, 37], [-46, 10, 21, 30]];
 const GENTLE = [[[-25, -13], [-23, -4], [-26, 3], [-17, 10], [-12, 17]], [[13, -30], [15, -20], [9, -11], [12, -1], [4, 9]], [[13, -30], [4, -19], [1, -8], [-6, 2], [-6, 15]]];
 const STEEP = [[[-27, -22], [-22, -12], [-26, -2], [-17, 8], [-12, 17]], [[-27, -22], [-13, -16], [-7, -6], [-10, 6], [-8, 15]], [[13, -30], [15, -20], [9, -11], [12, -1], [4, 9]]];
-let RUNS = STEEP; // set by ski() before it draws
+let RUNS = STEEP, white = 1; // set by ski() before it draws. white: snow lies on the roofs and the trees
 const runAt = (x, z) => Math.min(...RUNS.map(l => away(x, z, l)));
-function hill(x, z) {
+function peaks(x, z) {
   let h = 0, wild = 0; TOPS.forEach(([a, b, H, R], i) => { const d = Math.hypot(x - a, z - b), w = Math.atan2(z - b, x - a), k = Math.max(0, 1 - d * (1 + .13 * Math.sin(w * 5 + i * 2) + .06 * Math.sin(w * 11 + i)) / R); h = Math.max(h, H * k ** 1.35); wild = Math.max(wild, k); });
   const bump = (Math.sin(x * .55 + z * .31) * Math.cos(z * .47 - x * .23) + .6 * Math.sin(x * 1.1 - z * .9)) * 1.05 * Math.min(1, wild * 3); return 3 + h + bump * ease(3, 6.5, runAt(x, z));
 }
-function ground(k, r, cut) {
-  const edge = 3.1, tint = (x, z, y, n) => cut && runAt(x, z) < edge ? '#ffffff' : n < .4 ? '#7d8593' : n < .47 ? '#b4c0cc' : y > 30 ? '#f1f7fc' : '#dbe8f2';
-  slice(k, r, 1.6, hill, tint, [['#dfe9f0', 1], ['#8b7460', 1.2], ['#6a5a50', 99]], -4, cut ? (x, z, step) => { const d = runAt(x, z); if (Math.abs(d - edge) > step * .62) return [x, z]; const a = (runAt(x + .1, z) - d) / .1, b = (runAt(x, z + .1) - d) / .1, l = a * a + b * b || 1; return [x + a / l * (edge - d) * .9, z + b / l * (edge - d) * .9]; } : null);
+let hill = peaks; // in a city the mountain runs out into the city's own ground
+function ground(k, r, cut, F) {
+  const edge = 3.1, tint = (x, z, y, n) => cut && runAt(x, z) < edge ? '#ffffff' : n < .4 ? '#7d8593' : n < .47 ? '#b4c0cc' : y > 30 ? '#f1f7fc' : '#dbe8f2', q = F.bare ? F.season : 0;
+  const grass = (x, z, y, n) => patch.rim(x, z) > .9 ? F.bare : cut && runAt(x, z) < edge ? q === 2 ? '#b9d884' : '#ffffff' : n < .4 ? '#8b8f8c' : n < .47 ? '#a09c92' : y < 4 ? F.bare : ['', '#9fba72', '#7fab5f', '#9ba25e'][q]; // spring, summer and fall in a city: snow only on the runs, and in summer nowhere
+  slice(k, r, 1.6, hill, F.bare ? q ? grass : (x, z, y, n) => patch.rim(x, z) > .9 ? F.bare : tint(x, z, y, n) : tint, [['#dfe9f0', 1], ['#8b7460', 1.2], ['#6a5a50', 99]], -4, cut ? (x, z, step) => { const d = runAt(x, z); if (Math.abs(d - edge) > step * .62) return [x, z]; const a = (runAt(x + .1, z) - d) / .1, b = (runAt(x, z + .1) - d) / .1, l = a * a + b * b || 1; return [x + a / l * (edge - d) * .9, z + b / l * (edge - d) * .9]; } : null, F.bare);
 }
 // a chairlift from a to b
 function lift(k, a, b, c, chairs = 1) {
   const ry = Math.atan2(b[0] - a[0], b[1] - a[1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]), at = t => [mix(a[0], b[0], t), mix(a[1], b[1], t)], n = Math.max(3, Math.round(len / 9)), tops = [];
-  for (let i = 0; i <= n; i++) { const [x, z] = at(i / n), y = hill(x, z), end = i === 0 || i === n, h = end ? 4.2 : 6.4; tops.push([x, y + h, z]); if (!end) k.cyl(.2, .34, h + 1, x, y - 1, z, STEEL, 8).at(x, y + h, z, ry, q => q.box(3.8, .26, .4, 0, 0, 0, STEEL)); else k.at(x, y, z, ry, q => q.box(4.6, .5, 5.4, 0, -.4, 0, '#a7adb1').box(.5, 3.6, .5, 0, 0, 0, STEEL).box(4.6, 1.4, 5, 0, 3.6, 0, c).box(4.8, .3, 5.2, 0, 5, 0, SNOW)); }
+  for (let i = 0; i <= n; i++) { const [x, z] = at(i / n), y = hill(x, z), end = i === 0 || i === n, h = end ? 4.2 : 6.4; tops.push([x, y + h, z]); if (!end) k.cyl(.2, .34, h + 1, x, y - 1, z, STEEL, 8).at(x, y + h, z, ry, q => q.box(3.8, .26, .4, 0, 0, 0, STEEL)); else k.at(x, y, z, ry, q => q.box(4.6, .5, 5.4, 0, -.4, 0, '#a7adb1').box(.5, 3.6, .5, 0, 0, 0, STEEL).box(4.6, 1.4, 5, 0, 3.6, 0, c).box(4.8, .3, 5.2, 0, 5, 0, white ? SNOW : DARK)); }
   for (let i = 0; i < n; i++) { const p = tops[i], q = tops[i + 1], d = Math.hypot(q[0] - p[0], q[2] - p[2]), rise = q[1] - p[1], tilt = Math.atan2(rise, d); for (const e of [-1.7, 1.7]) { k.at(p[0], p[1] + .3, p[2], ry, u => { const g = new T.BoxGeometry(.09, .09, Math.hypot(d, rise)); g.rotateX(-tilt); u.add(g, e, rise / 2, d / 2, '#33424b'); if (chairs) for (const t of [.3, .8]) u.box(.07, 1.9, .07, e, rise * t - 1.9, d * t, '#33424b').box(1.5, .14, .6, e, rise * t - 2.1, d * t, c).box(1.5, .8, .12, e, rise * t - 2, d * t + (e > 0 ? -.3 : .3), c); }); } }
 }
 // one timber wing: stone foot, planked walls, balconies, a gabled front that faces +z
 function wing(k, x, z, w, d, floors, y, { big = 0, up = 1 } = {}) { k.at(x, y, z, 0, q => {
   const F = 3.3, H = 1.6 + floors * F, rh = w * .62; q.box(w + .6, 1.6, d + .6, 0, 0, 0, STONE).box(w, floors * F, d, 0, 1.6, 0, WOOD).gable(w, d, rh, 0, H, 0, WOOD);
   for (let i = 1; i < floors * 4; i++) q.box(w + .06, .1, d + .06, 0, 1.6 + i * F / 4, 0, DARK);
-  if (up) { roof(q, w + 3, d + 3, rh * (w + 3) / w, 0, H - .9, 0); for (const e of [-1, 1]) q.box(.3, H - .4, .3, e * (w / 2 + .9), 0, d / 2 + 1.1, BEAM); }
+  if (up) { roof(q, w + 3, d + 3, rh * (w + 3) / w, 0, H - .9, 0, white); for (const e of [-1, 1]) q.box(.3, H - .4, .3, e * (w / 2 + .9), 0, d / 2 + 1.1, BEAM); }
   for (let f = 0; f < floors; f++) { const Y = 1.6 + f * F, n = Math.max(2, Math.floor(w / 3.1)); for (let i = 0; i < n; i++) q.win((i - (n - 1) / 2) * w / n, Y + .7, d / 2 + .06, 1.5, 1.8, { frame: '#f3e3c4' }); if (f && !big) q.box(w + .4, .2, 1.4, 0, Y, d / 2 + .7, DARK).box(w + .4, .12, .12, 0, Y + 1.05, d / 2 + 1.35, BEAM).box(w + .4, .5, .06, 0, Y + .35, d / 2 + 1.35, '#a8714a');
     q.at(w / 2, 0, 0, Q, s => { const m = Math.max(2, Math.floor(d / 3.2)); for (let i = 0; i < m; i++) s.win((i - (m - 1) / 2) * d / m, Y + .7, .06, 1.4, 1.8, { frame: '#f3e3c4' }); }); }
   if (big) { // the great window, all the way up into the roof
@@ -40,22 +42,24 @@ function wing(k, x, z, w, d, floors, y, { big = 0, up = 1 } = {}) { k.at(x, y, z
     q.box(w + 1, .25, 5, 0, 1.5, d / 2 + 2.6, '#a8714a').box(w + 1, .12, .12, 0, 2.6, d / 2 + 5, BEAM); for (let i = 0; i <= 8; i++) q.box(.12, 1.1, .12, (i / 8 - .5) * (w + 1), 1.6, d / 2 + 5, BEAM);
   } else if (up) q.win(0, H + .5, d / 2 + .06, 1.6, 1.9, { frame: '#f3e3c4' });
 }); }
-const chimney = (k, x, y, z, h) => k.box(1.9, h, 1.9, x, y, z, STONE).box(2.3, .4, 2.3, x, y + h, z, '#6d6a66').box(1.6, .3, 1.6, x, y + h + .4, z, SNOW);
-const chalet = (k, x, z, ry, s = 1) => k.at(x, hill(x, z) - .4, z, ry, q => { q.box(6.4 * s, 1, 6.4 * s, 0, 0, 0, STONE).box(6 * s, 3.4 * s, 6 * s, 0, 1, 0, '#a06a42').gable(6 * s, 6 * s, 3.4 * s, 0, 1 + 3.4 * s, 0, '#a06a42'); roof(q, 8 * s, 7.8 * s, 4.5 * s, 0, .6 + 3.4 * s, 0); q.win(-1.4 * s, 1.8, 3.05 * s, 1.2, 1.5, { frame: '#f3e3c4' }).door(1.4 * s, 1, 3.05 * s, RED).win(0, 1 + 3.6 * s, 3.05 * s, 1.1, 1.2, { frame: '#f3e3c4' }).at(3 * s, 0, 0, Q, u => u.win(-1.4 * s, 1.9, .05, 1.2, 1.5, { frame: '#f3e3c4' }).win(1.4 * s, 1.9, .05, 1.2, 1.5, { frame: '#f3e3c4' })); q.box(.9, 2.6, .9, 1.6 * s, 3.6 * s + 1.6, -1.4 * s, STONE); });
+const chimney = (k, x, y, z, h) => k.box(1.9, h, 1.9, x, y, z, STONE).box(2.3, .4, 2.3, x, y + h, z, '#6d6a66').box(1.6, .3, 1.6, x, y + h + .4, z, white ? SNOW : DARK);
+const chalet = (k, x, z, ry, s = 1) => k.at(x, hill(x, z) - .4, z, ry, q => { q.box(6.4 * s, 1, 6.4 * s, 0, 0, 0, STONE).box(6 * s, 3.4 * s, 6 * s, 0, 1, 0, '#a06a42').gable(6 * s, 6 * s, 3.4 * s, 0, 1 + 3.4 * s, 0, '#a06a42'); roof(q, 8 * s, 7.8 * s, 4.5 * s, 0, .6 + 3.4 * s, 0, white); q.win(-1.4 * s, 1.8, 3.05 * s, 1.2, 1.5, { frame: '#f3e3c4' }).door(1.4 * s, 1, 3.05 * s, RED).win(0, 1 + 3.6 * s, 3.05 * s, 1.1, 1.2, { frame: '#f3e3c4' }).at(3 * s, 0, 0, Q, u => u.win(-1.4 * s, 1.9, .05, 1.2, 1.5, { frame: '#f3e3c4' }).win(1.4 * s, 1.9, .05, 1.2, 1.5, { frame: '#f3e3c4' })); q.box(.9, 2.6, .9, 1.6 * s, 3.6 * s + 1.6, -1.4 * s, STONE); });
 
+export const SKI = { draw: ski, high: 65 }; // drawn by itself on the map of Pine Summit
 function ski(k, F, name) {
-  const { st, busy, pick } = F, r = random(214), Y = 3, steep = pick[0], village = pick[1], hot = pick[2], cut = st > 0 || busy, open = st > 2; RUNS = steep ? STEEP : GENTLE; ground(k, r, cut);
+  const { st, busy, pick } = F, r = random(214), Y = 3, steep = pick[0], village = pick[1], hot = pick[2], cut = st > 0 || busy, open = st > 2; RUNS = steep ? STEEP : GENTLE; hill = F.bare ? patch.wrap(peaks, 3) : peaks; white = F.bare && F.season ? 0 : 1; const warm = F.bare && F.season === 2; ground(k, r, cut, F);
   const top = steep ? [-24, -21] : [-24.5, -11], foot = [-1, 16], top2 = [17, -29], foot2 = [17, 3], homes = [[43, -3, 0, 1], [34, -9, 0, .9], [-36, 26, .1, 1], [-26, 33, 0, 1.05], [-42, 36, .1, .9]], hut = [-16.5, -26];
   // where the lodge, the rink, the road and the cabins are, so no tree stands there
   const busy_ = (x, z) => x > -5 && x < 48 && z > 2 && z < 40 || x > -20 && z > 24 || runAt(x, z) < 5.4 || away(x, z, [foot, top]) < 3.4 || away(x, z, [foot2, top2]) < 3.4 || Math.hypot(x - hut[0], z - hut[1]) < 7 || homes.some(h => Math.hypot(x - h[0], z - h[1]) < 5.4 || Math.abs(x - z - h[0] + h[1]) < 3 && x > h[0] && x < h[0] + 7);
-  for (let i = 0; i < 900; i++) { const x = X0 + 2 + r() * (X1 - X0 - 4), z = Z0 + 2 + r() * (Z1 - Z0 - 4), y = hill(x, z), s = .62 + r() * .5; if (y > 27 + r() * 6 || r() < .35) continue; if (Math.abs(hill(x + 1.5, z) - hill(x - 1.5, z)) + Math.abs(hill(x, z + 1.5) - hill(x, z - 1.5)) > 6.4) continue; if (cut ? busy_(x, z) : x > 0 && x < 40 && z > 8 && z < 38 && (r() < .8 || Math.hypot(x - 16, z - 22) < 8 || Math.hypot(x - 9, z - 35) < 6)) continue; fir(k, x, y, z, s, r); }
+  for (let i = 0; i < 900; i++) { const x = X0 + 2 + r() * (X1 - X0 - 4), z = Z0 + 2 + r() * (Z1 - Z0 - 4), y = hill(x, z), s = .62 + r() * .5; if (y > 27 + r() * 6 || r() < .35 || F.bare && patch.rim(x, z) > .97) continue; if (Math.abs(hill(x + 1.5, z) - hill(x - 1.5, z)) + Math.abs(hill(x, z + 1.5) - hill(x, z - 1.5)) > 6.4) continue; if (cut ? busy_(x, z) : x > 0 && x < 40 && z > 8 && z < 38 && (r() < .8 || Math.hypot(x - 16, z - 22) < 8 || Math.hypot(x - 9, z - 35) < 6)) continue; fir(k, x, y, z, s, r, white); }
   if (!cut) { // an old herder's hut and a sign
-    k.at(16, Y, 22, .25, q => { q.box(5, 2.4, 4, 0, 0, 0, '#7d6650'); roof(q, 6.4, 5.4, 2.4, 0, 2.1, 0); q.box(1.1, 1.8, .1, 0, 0, 2.02, '#3b2f26'); }); glim(k, 17.6, Y + 2, 24.4, 8, .24); for (let i = 0; i < 7; i++) k.box(.2, 1.3, .2, 24 + i * 2.4, Y, 30, '#6b5442').box(2.5, .14, .12, 25.2 + i * 2.4, Y + .8, 30, '#7d6650'); return forSale(k, 9, Y, 34); }
+    k.at(16, Y, 22, .25, q => { q.box(5, 2.4, 4, 0, 0, 0, '#7d6650'); roof(q, 6.4, 5.4, 2.4, 0, 2.1, 0, white); q.box(1.1, 1.8, .1, 0, 0, 2.02, '#3b2f26'); }); glim(k, 17.6, Y + 2, 24.4, 8, .24); for (let i = 0; i < 7; i++) k.box(.2, 1.3, .2, 24 + i * 2.4, Y, 30, '#6b5442').box(2.5, .14, .12, 25.2 + i * 2.4, Y + .8, 30, '#7d6650'); return forSale(k, 9, Y, 34); }
   lift(k, foot, top, RED, st > 0); lift(k, foot2, top2, BLUE, st > 0);
   // poles along the runs, and floodlights once they are open
   RUNS.forEach((l, i) => { let n = 0; for (let j = 0; j + 1 < l.length; j++) for (let t = .1; t < 1; t += .22) for (const e of [-1, 1]) { const [a, b] = l[j], [c, d] = l[j + 1], L = Math.hypot(c - a, d - b), x = mix(a, c, t) - (d - b) / L * 3.2 * e, z = mix(b, d, t) + (c - a) / L * 3.2 * e; if (runAt(x, z) < 2.8) continue; const y = hill(x, z); if (st && n++ % 5 === 0) post(k, x, y - .3, z, 9.5, 4); else k.box(.14, 1.5, .14, x, y, z, steep && i === 1 ? INK : i === 1 ? '#2f8a5c' : i ? BLUE : RED); } });
   for (const [x, z] of [foot, top, foot2, top2]) glim(k, x + 2.6, hill(x, z) + 3.4, z + 2.8, 8, .3);
-  k.box(32, .12, 6, 34, Y - .04, 36, '#aeb9c1').box(7, .12, 14, 30, Y - .03, 30, '#aeb9c1'); post(k, 20.4, Y, 39.8); post(k, 35.4, Y, 32.2);
+  if (F.bare) k.box(7, .12, 78, 30, Y - .03, 76, white ? '#aeb9c1' : '#cdbf9f'); // down to the valley road
+  k.box(F.bare ? 24 : 32, .12, 6, F.bare ? 30 : 34, Y - .04, 36, white ? '#aeb9c1' : '#cdbf9f').box(7, .12, 14, 30, Y - .03, 30, white ? '#aeb9c1' : '#cdbf9f'); post(k, 20.4, Y, 39.8); post(k, 35.4, Y, 32.2);
   if (st < 2) { site(k, 39, Y, 28); planks(k, 11, Y + .05, 27); }
   if (st < 1) { k.at(-4, Y, 26, .6, q => q.box(4, 1.2, 2.4, 0, .9, 0, '#e9a820').box(1.8, 1.8, 2, -.8, 2.1, 0, '#e9a820').box(1.6, 1, 2.1, -.7, 2.6, 0, '#33424b').box(4.4, .9, .6, 0, 0, -1.2, INK).box(4.4, .9, .6, 0, 0, 1.2, INK).box(.3, 1.6, 3.4, 2.8, .1, 0, STEEL)); return; }
   if (st < 2 && !busy) { k.box(34, .14, 17, 22, Y, 15, '#a58d72'); for (const [x, z] of [[5, 6.5], [39, 6.5], [5, 23.5], [39, 23.5]]) k.box(.24, 1.6, .24, x, Y, z, RED); k.box(34, .06, .06, 22, Y + 1.3, 23.5, '#ffffff').box(.06, .06, 17, 39, Y + 1.3, 15, '#ffffff'); return; } // pegs and string where the lodge will go
@@ -76,14 +80,14 @@ function ski(k, F, name) {
   else { RUNS.forEach((l, i) => { const [a, b] = l[2], x = a + 4.4, z = b + (i ? 1.4 : 0), y = hill(x, z); k.at(x, y, z, 2.4, q => { q.box(1.6, .5, 1.6, 0, 0, 0, INK).cyl(.2, .3, 1.6, 0, .4, 0, GOLD, 8); const g = new T.CylinderGeometry(.75, .55, 1.9, 12); g.rotateX(Q - .5); q.add(g, 0, 2.5, .2, GOLD); for (let j = 0; j < 9; j++) q.ball(.16 + j * .07, (r() - .5) * j * .35, 3.2 + j * .32 - j * j * .03, 1.4 + j * .75, '#ffffff', 0); }); });
     k.at(41, Y, 28.4, .3, q => q.box(4.4, 1.3, 2.6, 0, .9, 0, RED).box(1.9, 1.5, 2.4, .6, 2.2, 0, '#33424b').box(2, .2, 2.5, .6, 3.7, 0, RED).box(4.8, .9, .8, 0, 0, -1.2, INK).box(4.8, .9, .8, 0, 0, 1.2, INK).box(.3, 1.4, 3.8, 3, .1, 0, STEEL)); glim(k, 43.4, Y + 2, 30, 7, .24); }
   if (!village) homes.forEach(h => chalet(k, ...h)); else homes.slice(2).forEach(h => chalet(k, ...h)); for (const [x, z] of village ? homes.slice(2) : homes) glim(k, x + 2.2, hill(x, z) + 2.4, z + 4, 6.5, .2);
-  { const [x, z] = hut, y = hill(x, z); k.at(x, y - 1.4, z, 0, q => { q.box(8, 3, 7, 0, -1, 0, STONE).box(7.4, 3.4, 6.4, 0, 2, 0, '#a06a42'); roof(q, 9.4, 8.4, 4, 0, 5, 0); q.gable(7.4, 6.4, 3.1, 0, 5.4, 0, '#a06a42'); for (const e of [-2, 0, 2]) q.win(e, 3, 3.25, 1.4, 1.7, { frame: '#f3e3c4' }); q.box(9, .25, 4, 0, 1.9, 5, '#a8714a').parasol(-2.4, 5.2, RED, 2.1).parasol(2.4, 5.2, GOLD, 2.1).flag(4, 2, 6.6, RED, 6); glim(q, -4, 4.4, 5, 8, .24); glim(q, 4, 4.4, 4, 8, .24); }); }
+  { const [x, z] = hut, y = hill(x, z); k.at(x, y - 1.4, z, 0, q => { q.box(8, 3, 7, 0, -1, 0, STONE).box(7.4, 3.4, 6.4, 0, 2, 0, '#a06a42'); roof(q, 9.4, 8.4, 4, 0, 5, 0, white); q.gable(7.4, 6.4, 3.1, 0, 5.4, 0, '#a06a42'); for (const e of [-2, 0, 2]) q.win(e, 3, 3.25, 1.4, 1.7, { frame: '#f3e3c4' }); q.box(9, .25, 4, 0, 1.9, 5, '#a8714a').parasol(-2.4, 5.2, RED, 2.1).parasol(2.4, 5.2, GOLD, 2.1).flag(4, 2, 6.6, RED, 6); glim(q, -4, 4.4, 5, 8, .24); glim(q, 4, 4.4, 4, 8, .24); }); }
   k.flag(14, Y, 40.4, RED, 7).flag(41, Y, 40.4, BLUE, 7);
-  k.at(44, Y, 35, 0, q => { q.box(5.4, 2.2, 2.4, 0, .5, 0, RED).box(5, 1, 2.3, 0, 1.5, 0, '#33424b').box(5.5, .3, 2.5, 0, 2.7, 0, SNOW).box(.9, .9, 2.6, -1.6, 0, 0, INK).box(.9, .9, 2.6, 1.6, 0, 0, INK); glim(q, -2.8, 1, .8, 5, .2); });
-  if (F.shut) return; let n = 0; for (const l of RUNS) for (let j = 0; j + 1 < l.length; j++) for (let i = 0; i < 3; i++) { const t = r(), [a, b] = l[j], [c, d] = l[j + 1], x = mix(a, c, t) + (r() - .5) * 3.6, z = mix(b, d, t) + (r() - .5) * 2; skier(k, x, hill(x, z) + .1, z, Math.atan2(c - a, d - b) + (r() - .5) * 1.2, COATS[n++ % 7]); } for (let i = 0; i < 12; i++) { const x = -15 + r() * 12, z = 20 + r() * 4; skier(k, x, hill(x, z), z, r() * 6, COATS[n++ % 7], 1); }
+  k.at(44, Y, 35, 0, q => { q.box(5.4, 2.2, 2.4, 0, .5, 0, RED).box(5, 1, 2.3, 0, 1.5, 0, '#33424b').box(5.5, .3, 2.5, 0, 2.7, 0, white ? SNOW : DARK).box(.9, .9, 2.6, -1.6, 0, 0, INK).box(.9, .9, 2.6, 1.6, 0, 0, INK); glim(q, -2.8, 1, .8, 5, .2); });
+  if (F.shut) return; let n = 0; for (const l of RUNS) for (let j = 0; j + 1 < l.length; j++) for (let i = 0; i < 3; i++) { const t = r(), [a, b] = l[j], [c, d] = l[j + 1], x = mix(a, c, t) + (r() - .5) * 3.6, z = mix(b, d, t) + (r() - .5) * 2; skier(k, x, hill(x, z) + .1, z, Math.atan2(c - a, d - b) + (r() - .5) * 1.2, COATS[n++ % 7], 1.15, warm ? 0 : 1); } for (let i = 0; i < 12; i++) { const x = -15 + r() * 12, z = 20 + r() * 4; skier(k, x, hill(x, z), z, r() * 6, COATS[n++ % 7], 1, warm ? 0 : 1); }
 }
 const cabin = (k, x, z, s) => { chalet(k, x, z, 0, s * .92); glim(k, x + 1.8, 5.6, z + 3.6, 5.5, .18); };
 // the warm hall in the middle of the village
-const hall = (k, x, y, z, name) => k.at(x, y, z, 0, q => { q.box(12.6, 1, 8.6, 0, 0, 0, STONE).box(12, 3.6, 8, 0, 1, 0, WOOD).gable(12, 8, 5, 0, 4.6, 0, WOOD); roof(q, 14, 9.6, 5.9, 0, 4, 0); for (const e of [-4.4, 4.4]) q.win(e, 1.9, 4.05, 2, 2, { frame: '#f3e3c4' }); for (const e of [-1.3, 0, 1.3]) q.pane(e, 2.5, 4.06, 1.1, 2.6); q.box(7.6, 1.3, .2, 0, 4.7, 4.1, BEAM).brand(name, 7.3, 1.1, RED, CREAM, 0, 5.35, 4.25); q.at(6, 0, 0, Q, u => u.win(-2, 1.9, .05, 1.6, 1.8, { frame: '#f3e3c4' }).win(2, 1.9, .05, 1.6, 1.8, { frame: '#f3e3c4' })); for (const e of [-5.4, 5.4]) glim(q, e, 3.6, 5, 9, .24); });
+const hall = (k, x, y, z, name) => k.at(x, y, z, 0, q => { q.box(12.6, 1, 8.6, 0, 0, 0, STONE).box(12, 3.6, 8, 0, 1, 0, WOOD).gable(12, 8, 5, 0, 4.6, 0, WOOD); roof(q, 14, 9.6, 5.9, 0, 4, 0, white); for (const e of [-4.4, 4.4]) q.win(e, 1.9, 4.05, 2, 2, { frame: '#f3e3c4' }); for (const e of [-1.3, 0, 1.3]) q.pane(e, 2.5, 4.06, 1.1, 2.6); q.box(7.6, 1.3, .2, 0, 4.7, 4.1, BEAM).brand(name, 7.3, 1.1, RED, CREAM, 0, 5.35, 4.25); q.at(6, 0, 0, Q, u => u.win(-2, 1.9, .05, 1.6, 1.8, { frame: '#f3e3c4' }).win(2, 1.9, .05, 1.6, 1.8, { frame: '#f3e3c4' })); for (const e of [-5.4, 5.4]) glim(q, e, 3.6, 5, 9, .24); });
 
 // ---------- the private island ----------
 const BAY = [18, 20]; // the lagoon in front
@@ -178,6 +182,6 @@ function ship(k, F, name) {
 }
 
 // ---------- one picture ----------
-const ALL = { ski: { draw: ski, high: 65 }, isle: { draw: isle, high: 40 }, ship: { draw: ship, high: 48 }, ...COUNTRY, ...TRAVEL, ...RESORTS };
+const ALL = { ski: SKI, isle: { draw: isle, high: 40 }, ship: { draw: ship, high: 48 }, ...COUNTRY, ...TRAVEL, ...RESORTS };
 export const PLACES = Object.keys(ALL);
 export const place = (v, F) => { const key = ALL[F.dest] ? F.dest : 'ski'; return raise(ALL[key], key, v, F); };

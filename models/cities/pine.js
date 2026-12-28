@@ -5,6 +5,8 @@
 // t meters up the spur. Both give [x, z]. See parts.js and roads.js.
 import { T, mats, matte, clamp, ease, mix, rough, random, draw, solid, spread, crowd, drift, neon, pools, network, winding, tree, figure, inside as within } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob, beside, board, disc, face, win, panes, pitch, awning, shopfront, turned, bench, beam, path, person, LEAF } from '../parts.js';
+import { SKI } from '../places.js';
+import { raise } from '../place-parts.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const HP = (s, t) => M(100 + .908 * s + .418 * t, 150 + .418 * s - .908 * t), ST = (x, z) => { const [e, f] = EF(x, z), a = e - 100, b = f - 150; return [.908 * a + .418 * b, .418 * a - .908 * b]; };
 const TURN = .13, G0 = [-592, -84], GR = (u, v) => M(G0[0] + u * C(TURN) - v * S(TURN), G0[1] + u * S(TURN) + v * C(TURN)), GX = [0, 108, 174, 240], GZ = [0, 60, 120, 180]; // the claim: u along its long streets, v down
@@ -36,7 +38,7 @@ export const N = network([
 
 // ---------- the lots, measured against the streets so none can overlap ----------
 const P = survey(N, LAND), G = P.G;
-const MARK = HP(196, 188); P.box(MARK[0], MARK[1], 86, 62, 0);
+const MARK = HP(196, 188); P.box(MARK[0], MARK[1], 86, 62, 0); const PEAK = M(-700, -132); G.take(...PEAK, 116, 100, E); G.take(...M(-670, -50), 12, 70, E); // the pasture under the west wall where the ski lodge comes, and its lane
 const lots = P.lots([
   [['road', HP(42, 0)], ['road', HP(131, 0)], ['road', HP(238, 0)], ['road', HP(328, 0)], ['tarn', M(290, 332)], ['tarn', M(404, 384)]],
   [['main', M(-300, 76)], ['main', M(-206, 82)], ['mill', M(-290, -66)], ['mill', M(-136, -56)], ['gz1', GR(54, 60)], ['gz3', GR(54, 180)]],
@@ -54,12 +56,13 @@ export const city = {
   order: [1, 0, 2], styles: [['starter', 'alpine', 'starter'], ['alpine', 'old', 'city', 'alpine'], ['alpine', 'old', 'alpine', 'modern']], chateau: true, rise: 30,
   plan, road: '#5b6166', curb: '#d3cabb', lot: '#9cc070', cars: .85, folk: 1.2,
   site: { at: MARK, y: 42 },
-  gates: { arch: [[466.95, -72.21, -4.36, 16.4], [5.9, 126.68, -4.02, 14.4], [15.5, 86.84, 0.43, 13.4]], lamps: { '1,0': [-6.5, 15, 37], '1,2': [-7, 15, 37.5], '2,2': [-7, 16, 37] } }, // from test/tools/gates.mjs: road:470 main:60 slope:300
+  gates: { arch: [[466.95, -72.21, -4.36, 16.4], [5.9, 126.68, -4.02, 14.4], [15.5, 86.84, 0.43, 13.4]], lamps: { '2,1': [-8.5, 15, 37], '2,2': [-7, 15.5, 37] } }, // from test/tools/gates.mjs: road:470 main:60 slope:300
   sky: (q, night) => ({ bg: night ? ['#38506e', '#1d3f4c', '#1b3f3c', '#2e3a44'][q] : ['#dbe6ee', '#a9c97e', '#94bf68', '#b8a860'][q], hemi: [night ? '#6d8fd0' : ['#e2efff', '#dff0ff', '#d8efff', '#fff0dc'][q], night ? '#4a5378' : '#b0ab90', night ? q ? 1.8 : 1.4 : q ? 2.25 : 1.95], sun: [night ? '#8fb0ff' : ['#fff4e2', '#fff3da', '#fff1d6', '#ffeccb'][q], night ? .8 : q ? 3.2 : 2.8] }),
   snow: q => +(q === 0), cold: true,
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86b55e').box(34, .06, 2.4, 0, .1, 4, GRAVEL); for (const [x, z] of [[-11, -8], [9, -9], [-3, 11]]) k.pine(x, z, 1.5, .1); k.box(3, .3, 1.6, 8, .1, 9, '#e87a9a').box(3, .3, 1.6, -9, .1, 9, GOLD); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(20, 20), 420] : [...M(-52, 20), 235], lim: { x: [-480, 600], z: [-400, 470] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(20, 20), 420] : [...M(-52, 20), 235], lim: { x: [-600, 600], z: [-400, 470] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 26), deals: tag(at.deals, 15), chalet: tag(CHALET, 17) }),
+  dest: { k: 'ski', at: [...PEAK, E], down: 2.95, size: 1, land: GROUND, lit: [[6, 24, 15, '#ffd9a0'], [22, 28, 15, '#ffd9a0'], [38, 24, 15, '#ffd9a0']], draw: (v, F) => raise(SKI, 'ski', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
   build
 };
@@ -197,7 +200,7 @@ export function build(at_) {
   // ---------- trees: firs up to the tree line, larches that turn gold ----------
   const fir = c => solid(k => { k.cyl(.2, .3, 1.4, 0, 0, 0, '#6b4a30', 4).cone(2.1, 3.4, 0, 1, 0, c[0], 6).cone(1.55, 3, 0, 3, 0, c[1], 6).cone(.95, 2.8, 0, 5, 0, c[0], 6); }), larch_ = (c, d) => solid(k => { k.cyl(.18, .28, 2, 0, 0, 0, '#7a5a40', 4).cone(1.8, 4, 0, 1.4, 0, c, 6).cone(1.15, 3.6, 0, 4, 0, d, 6); });
   W.kind('fir', [fir(['#dfe8ee', '#c3d3d8']), fir(['#2f6b4a', '#3a7a55']), fir(['#2c6646', '#37754f']), fir(['#2f6547', '#3a7350'])], ['#ffffff']); W.kind('larch', [larch_('#a89a86', '#cdd6da'), larch_('#9cc26a', '#aecf7c'), larch_('#6fa653', '#7fb35f'), larch_('#dda033', '#e8b84a')], ['#ffffff']);
-  { const cells = new Map(), near = (x, z, d) => { const i = Math.floor(x / 9), j = Math.floor(z / 9); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [p, q] of cells.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p - x, q - z) < d) return true; const k = i + ',' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, z]); return false; }, clearOf = (x, z) => runNear(x, z) > 3 && nearLine(PASS.P, x, z) > 8 && nearLine(VI.P, x, z) > 9 && Math.hypot(MARK[0] - x, MARK[1] - z) > 50 && (([e, f]) => Math.abs(e + 205) > 12 || f > -140 || f < -440)(EF(x, z));
+  { const cells = new Map(), near = (x, z, d) => { const i = Math.floor(x / 9), j = Math.floor(z / 9); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const [p, q] of cells.get((i + a) + ',' + (j + b)) || []) if (Math.hypot(p - x, q - z) < d) return true; const k = i + ',' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push([x, z]); return false; }, clearOf = (x, z) => runNear(x, z) > 3 && nearLine(PASS.P, x, z) > 8 && nearLine(VI.P, x, z) > 9 && Math.hypot(MARK[0] - x, MARK[1] - z) > 50 && Math.hypot(PEAK[0] - x, PEAK[1] - z) > 56 && (([e, f]) => Math.abs(e + 205) > 12 || f > -140 || f < -440)(EF(x, z));
     for (let i = 0; i < 30000; i++) { const far = i > 21000, x = far ? -1000 + r() * 2000 : -560 + r() * 1080, z = far ? -1000 + r() * 1900 : -520 + r() * 1090, h = ground(x, z); if (h < 1.2 || h > 112 + 30 * rough(x * .6, z * .6) || !clearOf(x, z)) continue; if (rough(x * .22 + 3, z * .22) < -.42 || near(x, z, far ? 8.4 : 5.6)) continue; const top = P.high(x, z, 4, 4); const s = 1.15 + r() * .85; if (h + 8 * s > top + (h > 0 ? 0 : 0)) continue; W.tree(rough(x * .5, z * .5 + 60) > .28 ? 'larch' : 'fir', x, z, s); } }
   W.avenue((x, z, s) => s.name[0] === 'g' || s.name === 'road' ? null : r() < .5 ? 'larch' : r() < .4 ? 'fir' : null, { step: 14, s: .72, off: 2.4 }); W.scatter(5200, [-560, -420, 620, 560], (x, z) => flat_(x, z) && rough(x * .3 + 20, z * .3) > -.35 ? [r() < .62 ? 'fir' : 'larch', 1.15] : null, { room: 4, road: 6, dry: 3 });
 
