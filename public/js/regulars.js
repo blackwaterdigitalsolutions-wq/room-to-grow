@@ -63,7 +63,7 @@ function regsStart(s) {
     last: typeof m.last === 'string' ? m.last.slice(0, 120) : '',
   }));
   const next = Number.isInteger(r.next) && r.next >= 0 ? r.next : s.week + 8;
-  s.regs = { seed, pool, met, next, auto: r.auto === 1 ? 1 : 0 };
+  s.regs = { seed, pool, met, auto: r.auto === 1 ? 1 : 0, next }; // same key order as regsNew, so a loaded game matches one that never stopped
 }
 // checks whether hotel h satisfies regular c right now
 function regHappy(h, c) {
