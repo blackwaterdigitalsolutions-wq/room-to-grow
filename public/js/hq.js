@@ -2,8 +2,8 @@
 // ---------- offices ----------
 const HQ = [
   { n: 'The back room', c: 0, up: 0, need: 1, seats: 0, spare: 0, d: 'A desk, a kettle and a view of the ice machine.' },
-  { n: 'Rooms above a shop', c: 8e4, up: 300, need: 3, seats: 2, spare: 0, d: 'Two rooms, a real door and a sign with your name on it.' },
-  { n: 'An office building downtown', c: 5e5, up: 1800, need: 6, seats: 3, spare: 3, yld: .03, d: 'A lobby, meeting rooms and people you have not met yet.' },
+  { n: 'Rooms above a shop', c: 8e4, up: 300, need: 3, seats: 4, spare: 0, d: 'Two rooms, a real door and a sign with your name on it.' },
+  { n: 'An office building downtown', c: 5e5, up: 1800, need: 6, seats: 6, spare: 3, yld: .03, d: 'A lobby, meeting rooms and people you have not met yet.' },
   { n: 'A tower on the skyline', c: 3e6, up: 6500, need: 10, seats: 8, spare: 8, yld: .0125, d: 'The tallest thing on the street. You can see it from the ferry.' }];
 const MOVE = 6;
 // ---------- departments ----------
