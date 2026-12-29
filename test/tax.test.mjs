@@ -111,12 +111,12 @@ test('Why net worth moved matches real cash change in a tax week', () => {
   near(s.led.why.cash, Math.round(s.co.you.cash - cash0), 1);
 });
 
-test('CFO tax planning job lowers the effective company tax rate by up to 3 points', () => {
+test('CFO tax planning job lowers the effective company tax rate by up to 6 points', () => {
   const s = ready({ seed: 5, week: 80, hotels: 3, city: 0, cash: 5e6, debt: 0, cond: 80, rep: 65 });
   assert.equal(G.taxRate(s), G.TAX_RATE);
   s.hq.exec.cfo = { r: 'cfo', k: 10, on: { tax: 1 } };
-  near(G.taxCfoCut(s), 0.03, 1e-9);
-  near(G.taxRate(s), 0.18, 1e-9);
+  near(G.taxCfoCut(s), 0.06, 1e-9);
+  near(G.taxRate(s), 0.15, 1e-9);
   s.hq.exec.cfo.on.tax = 0;
   assert.equal(G.taxRate(s), G.TAX_RATE);
 });

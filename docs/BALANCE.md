@@ -1083,7 +1083,7 @@ A grand hotel of 80 rooms or more, on a street with land at 1.4 or higher, can s
 
 Each city has one landmark. It can be restored once you own two hotels there: three paid steps of 26 weeks, one landmark at a time. Once open, all your hotels in that city draw 10% more guests (`MARKPULL = 0.1`) and it earns ticket money (`MARKTAKE`). Numbers are in landmarks.js.
 
-- `MARKCOST = 2` sets the price. A bigger or richer city costs more and earns more, so the wait is alike: a landmark pays for itself in about 2 to 4.5 years after it opens, counting tickets and the extra guests of two or three hotels.
+- `MARKCOST = 2` sets the price. A bigger or richer city costs more and earns more, so the wait is alike: a landmark pays for itself in about 2 to 4.5 years after it opens, counting tickets and the extra guests of two or three hotels. Since #349 a company worth over $30M pays more and sells more tickets: see "The late game, tuned".
 - Advertising its secret brings 30% more tickets and 8% more vacationers but 10% fewer business guests. It pays in vacation cities, costs money in business cities (Kingsbridge, Fort Calder), and is about even in Port Avalon.
 - A new simulated player, `keeper`, plays like `full` and also restores landmarks. Over 40 pairs of games on the same seeds, its worth against `full` was 0.91 after 6 years, 0.96 after 8 and 1.04 (give or take 0.08) after 10. It wins less often inside the goal's time (75% against 85% on Standard, The Starlite), because the money is tied up early. So a landmark is a long investment, and ignoring it is never a mistake. Prices 30% lower or higher gave about the same.
 - Players who ignore it are not touched: five strategies on three seeds, 230 weeks, end the same as before.
@@ -1353,7 +1353,7 @@ Same seeds, same games: 20 games of each of the 15 strategies on Standard, The S
 - **Inquiries.** Cities that are over the limit at the same time send one letter, and the next letter is at least 13 weeks later. Each city keeps its own park, fine and court case, at the old prices.
 - **Trouble in the building.** Up to 20 hotels nothing changed. Over 20, a new fault is a line in the news and a row in Go to, and the repair costs the same. Only one left alone for 16 weeks calls, and at most once in 13 weeks.
 - **Six late calls** come from week 312 on, with 20 hotels or more, 30 to 45 weeks apart, and none comes back within three years. They roll their own dice, so they never change the rest of the game.
-- **The tax job** was not changed, only shown. A finance chief costs about $2,830 a week at skill 4.8 and takes 1.4 points off the tax rate, so tax planning alone pays for them at about $10M of taxable profit a year. At skill 10 it is 3 points, and about $8M.
+- **The tax job** was not changed, only shown (#349 doubled it later: see "The late game, tuned"). A finance chief costs about $2,830 a week at skill 4.8 and takes 1.4 points off the tax rate, so tax planning alone pays for them at about $10M of taxable profit a year. At skill 10 it is 3 points, and about $8M.
 
 ## Quarterly dividend and private withdrawal allowance (#450)
 
@@ -2244,3 +2244,99 @@ Story, Standard, The Starlite, the chief player, 260 weeks, seeds 200 to 239 and
 
 - One seed says little: 26 games reach it only with the change, and 17 only without it. Seed 5, which test/modes.test.mjs used to check alone, is one that stops short, at $6.7M.
 - The test now plays seeds 1 to 12 and wants 8. With this change 9 get there, and without it 12.
+
+## The late game, tuned (#349, 2026-12-29)
+
+No target at the top of this file was moved. `node test/tools/late.mjs` plays these games again.
+
+Story on Standard, The Starlite, two rivals, tax on, 12 years, 40 games each (seeds 1 to 40). Middle net worth in $M among the games still going. Main is at rtg-167:
+
+| Player | | Year 4 | Year 6 | Year 8 | Year 10 | Year 12 | Bust |
+|---|---|---|---|---|---|---|---|
+| steady | main | 14.9 | 23.7 | 29.5 | 38.8 | 52.2 | 0 |
+| steady | now | 14.9 | 23.2 | 32.5 | 42.1 | 56.7 | 0 |
+| chief | main | 9.3 | 20.8 | 41.4 | 118.1 | 284.6 | 2 |
+| chief | now | 9.4 | 20.6 | 39.7 | 121.4 | 327.3 | 1 |
+| person | main | 10.8 | 18.9 | 24.1 | 30.8 | 36.0 | 3 |
+| person | now | 10.8 | 18.6 | 26.7 | 34.3 | 38.6 | 4 |
+| everything | main | 33.1 | 60.4 | 87.6 | 118.6 | 158.9 | 11 |
+| everything | now | 26.3 | 55.0 | 102.0 | 136.2 | 156.9 | 12 |
+
+The spread between games is wide. A gap of a tenth between two middles is noise.
+
+**The head office.** Rooms above a shop cost $80k and $300 a week, from $120k and $500. Executives ask 45% of the full rate there, 75% in an office building and all of it in a tower (`PAYLV`). When you move up their pay goes up with the office, and nobody's pay goes down. The finance chief's tax job takes 0.6 points a skill level off the tax rate, from 2 to 6 points, up from 0.3 and 1 to 3. Over 80 games (seeds 1 to 80), average net worth in $M:
+
+| | Year 3 | Year 4 | Year 5 | Year 6 | Year 7 |
+|---|---|---|---|---|---|
+| steady, now | 8.1 | 15.9 | 15.7 | 26.2 | 25.4 |
+| chief, main | 6.5 | 11.7 | 13.2 | 23.4 | 29.5 |
+| chief, now | 6.5 | 11.6 | 14.2 | 24.7 | 31.8 |
+| full (chief with no office), main | 6.4 | 11.7 | 14.2 | 25.0 | 29.4 |
+| office share of hotel profit, main | 10% | 15% | 17% | 14% | 15% |
+| office share of hotel profit, now | 5% | 9% | 13% | 11% | 14% |
+
+- chief is within a tenth of steady at years 5 and 6 and ahead from year 7. By middles it is 13.0 against 14.8, 20.9 against 23.3, then 25.3 against 21.9.
+- The office no longer holds chief back: it is level with full by year 5 and ahead by year 7. What is left of the gap in years 3 and 4 is not the office. full has the same gap with no office at all.
+- Main was already better here than the 12 games in the section above suggested.
+
+**Idle cash.** From year 5, when fewer than two independents are left in your cities and you hold a tenth of your worth in cash, a chain with more than three hotels lets its weakest one there go, for sale, at most once every eight weeks (`SPARE`). It has its own dice. The first four years, and so the second hotel, are not touched: person is the same win for win and bust for bust in the tables below. Middle share of person's worth that sits in cash:
+
+| | Year 4 | Year 6 | Year 8 | Year 10 | Year 12 |
+|---|---|---|---|---|---|
+| Main | 4% | 10% | 17% | 30% | 40% |
+| Now | 4% | 8% | 12% | 24% | 26% |
+
+Two versions were tried and dropped:
+
+- New hotels on empty lots. Rivals bought them too, the hotels you compete with went from about 17 to 40, and person went bust in 30 games of 40.
+- The same sales without the cash rule. steady, which never had idle cash, reached 45.0 at year 8 and chief was behind it again.
+
+**Landmarks.** Over $30M of net worth in the money of year 1, the price and the tickets both grow with the company, up to 20 times (`MARKBIG`). The scale is set when the first step starts. A landmark begun in an old save keeps its price. The 10% more guests is the same for everyone, so tickets carry most of the return for a big company: about 12% of the price a year. Two chief games:
+
+| Net worth | Whole price, main | Whole price, now | Tickets a year, now |
+|---|---|---|---|
+| $13M | $1.1M | $1.1M | $0.13M |
+| $53M | | $1.7M | $0.22M |
+| $294M | | $10.0M | $1.2M |
+| $440M to $447M | $1.3M (0.3% of worth) | $15.4M (3.4%) | $1.9M |
+
+**Going public.** New investors pay a tenth less than the price growth earns you (`IPOCUT`), and your own shares start at net worth at most. What the owner's fortune does on the day, chief, at worths from $13M to $447M:
+
+| Sold | Main | Now |
+|---|---|---|
+| 10% | +15.5% | -0.3% to -3.3% |
+| 20% | +16.5% | -0.5% to -4.9% |
+| 50% | +19.2% | -1.3% to -9.7% |
+
+It pays when there is something to do with the money. Same seeds, listing 20% at week 312 against never listing, games where the listing went through:
+
+| Player | Games | Ahead after 2 years | Ahead after 4 years |
+|---|---|---|---|
+| chief (buys all it can) | 13 | 12 | 12 |
+| steady and person (short of things to buy) | 21 | 6 | 9 |
+
+One changed choice changes the rest of a game, so read the counts, not any one game.
+
+**The first four years.** `npm run balance`, 60 games each, win rate / bust rate, main to now where they differ (one game is 1.7 points):
+
+| Player | Easy | Standard | Tough | The mess | First snow |
+|---|---|---|---|---|---|
+| idle | 0% / 5% | 0% / 17% | 0% / 30% | 0% / 35% | 0% / 97% |
+| tidy | 0% / 0% | 0% / 0% | 0% / 17% | 3% / 0% | 0% / 0% |
+| steady | 93% / 0% | 70% / 2% | 37% / 25% | 77% / 3% | 60% / 7% |
+| full | 90% / 0% | 63% / 2% | 35% / 18% | 53% / 2% | 55% / 0% |
+| roam | 92% / 0% | 78% / 0% | 48% / 25% | 73% / 3% | 77% / 3% |
+| chief | 82% / 0% to 88% / 0% | 50% / 3% to 53% / 2% | 35% / 18% to 33% / 18% | 52% / 2% to 53% / 2% | 58% / 2% |
+| person | 77% / 0% | 58% / 3% | 13% / 23% | 77% / 5% | 25% / 15% |
+| reader | 85% / 3% | 67% / 0% | 10% / 18% | 73% / 0% | 17% / 17% |
+| keeper | 83% / 0% | 60% / 2% | 27% / 22% | 43% / 3% | 50% / 3% |
+| settler | 90% / 0% | 63% / 2% | 35% / 18% | 53% / 2% | 57% / 0% |
+| reckless | 67% / 12% | 47% / 27% | 8% / 58% | 60% / 18% | 0% / 53% to 0% / 52% |
+| maxed | 67% / 38% to 67% / 42% | 53% / 37% | 12% / 65% to 12% / 63% | 50% / 43% to 50% / 45% | 7% / 40% to 7% / 38% |
+| credit | 98% / 3% | 88% / 5% | 48% / 28% | 82% / 13% | 73% / 7% to 73% / 5% |
+| builder | 92% / 0% | 78% / 0% | 37% / 23% | 77% / 3% | 60% / 3% |
+| everything | 97% / 3% to 98% / 0% | 92% / 3% to 90% / 7% | 50% / 32% to 45% / 35% | 83% / 15% to 80% / 13% | 80% / 10% to 78% / 8% |
+
+- Standard against the targets: every win rate that was inside its target still is. chief has no target of its own.
+- The bust targets for full debt are missed by about as much as on main: credit 5% (target 25 to 50%), everything 7% (35 to 65%), reckless 27% (over 55%). That was so before this change and is not touched here.
+- everything moves because it goes public as soon as it can and now gets less for it.

@@ -74,6 +74,15 @@ function addCity(s) {
   for (const k of ['boost', 'pull']) if (s[k]) while (s[k].length < s.towns * 3) s[k].push(1);
   for (const h of s.hotels) if (h.id >= had) h.occ = clamp(forecast(s, h, h.rate), 0, 1); return true;
 }
+// Late in a game the independents run out. When next to nothing is left to buy in your cities, a chain with hotels to spare lets its weakest one there go to a private owner, who offers it for sale (#349).
+// It is a hotel that is already open, because a new one would only split the same guests between more rooms. A chain only bothers with a buyer who has money: a tenth of what the company is worth in cash. Never before the four years of the story are up, never for a company of one or two hotels, and it has its own dice
+const SPARE = { from: 209, every: 8, own: 3, few: 2, keep: 3, cash: .1 };
+function chainSells(s) {
+  if (s.week < SPARE.from || s.week % SPARE.every || mine(s).length < SPARE.own || s.co.you.cash < worth(s) * SPARE.cash || s.hotels.filter(h => h.o === 'ind' && !h.flag && s.cities.includes(cityOf(h))).length >= SPARE.few) return null;
+  const h = RIV.filter(o => rivalIndependent(s, o) && !rivalPending(s, o) && mine(s, o).length > SPARE.keep).flatMap(o => mine(s, o)).filter(h => s.cities.includes(cityOf(h)) && !h.work && !h.flag).sort((a, b) => a.last / value(a) - b.last / value(b))[0]; if (!h) return null;
+  const o = h.o, c = s.co[o], x = value(h), pay = Math.min(c.debt, x * .7), dice = { ...s, seed: s.seed ^ Math.imul(s.week, 0x2c1b3c6d) }; c.cash += x - pay; c.debt -= pay;
+  h.o = 'ind'; release(h); h.want = 1; meet(dice, h); h.cool = 0; h.ask = Math.max(1, h.want); h.listed = s.week; say(s, `${CO[o]} let ${h.name} ${onSt(h.d)} go. The new owner would sell it.`, 'deal'); return h;
+}
 const allCities = s => { while (s.towns < CITY.length) addCity(s); };
 const mine = (s, o = 'you') => s.hotels.filter(h => h.o === o);
 const skill = (s, r) => (s.team[r] ? s.team[r].k : 0) + boost(s, r);
@@ -322,7 +331,9 @@ function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) 
 const RELIST = 52, PUBRUN = 2500, relistIn = s => s.pub.on || !s.pub.left ? 0 : Math.max(0, s.pub.left + RELIST - s.week);
 const canList = s => !s.pub.on && !relistIn(s) && worth(s) >= 8e6 && mine(s).length >= 4;
 const listMult = s => { const b = stake(s), a = (s.nw[Math.max(0, s.nw.length - 27)] || [b])[0]; return clamp(1 + (b / Math.max(a, 1e6) - 1) * .5, .9, 1.15); };
-function goPublic(s, f) { if (!canList(s)) return false; const m = listMult(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: (1 - f) * own1(s), sent: m, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; s.bond.eq = 0; Object.assign(s.divPolicy, { regular: 0, last: -1, profit: 0, advice: 0, wait: {} }); boardSeat(s); compNew(s); hang(s, 'ipo', { x: Math.round(r * .94) }); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
+// new investors want a tenth off for taking the risk, and your own shares start at net worth at best. Anything above that has to be earned in the market (#349)
+const IPOCUT = .9, listPrice = s => listMult(s) * IPOCUT, listStart = s => Math.min(1, listMult(s));
+function goPublic(s, f) { if (!canList(s)) return false; const m = listPrice(s), at = listStart(s), r = Math.round(worth(s) * m * f / (1 - f)); s.co.you.cash += r * .94; book(s, 'own', r * .94); s.pub = { on: true, own: (1 - f) * own1(s), sent: at, faith: 70, q: 0, want: Math.max(5e4, weekly(s) * 13), since: s.week, cool: 13 }; s.bond.eq = 0; Object.assign(s.divPolicy, { regular: 0, last: -1, profit: 0, advice: 0, wait: {} }); boardSeat(s); compNew(s); hang(s, 'ipo', { x: Math.round(r * .94) }); say(s, `Your company is public. The listing raised ${usd(r * .94)}.`, 'good'); return true; }
 const weekly = s => fees(s) + mine(s).reduce((a, h) => a + noi(h), 0) / 52 - s.co.you.debt * rateOf(s) / 52 - office(s) + interest(s);
 // selling new shares and buying them back: house.js
 const office = s => ((400 + 400 * Math.max(0, mine(s).length - 1) + 600 * (s.cities.length - 1)) * priceNow + Object.values(s.team).reduce((a, p) => a + (p ? p.pay : 0), 0) + (s.pub.on ? PUBRUN * priceNow : 0) + hqRun(s)) * (1 - perk(s, 'office')) + (s.me ? compSalary(s) : 0) + bizRun(s) + coverRun(s);
@@ -534,6 +545,7 @@ function step(s) {
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
   for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } } }
   if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } }
+  chainSells(s);
   empireCall(s, true); deeper(s); lifeWeek(s, salary, record); record('rewards', checkGoals);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;

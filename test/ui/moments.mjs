@@ -19,7 +19,7 @@ for (const z of SIZES) {
   await go(p, 'go', 'shop'); assert.match(await p.locator('#body [data-a=buything]:disabled').first().innerText(), /You are \$.+ short/); await p.context().close();
   // the finance chief's tax job, and seats that are all taken
   p = await open(full, z); await go(p, 'hqgo', 'top'); const seat = p.locator('#body [data-a=exhire]:disabled'); if (await seat.count()) assert.match(await seat.first().innerText(), /No seat free|short/); assert.ok(await fits(p), at); await go(p, 'exgo', 'cfo');
-  const job = p.locator('#body [data-a=exjob][data-v="cfo,tax"]'); assert.match(await job.innerText(), /Cuts the income tax rate by 1\.4 points, from 21\.0% to 19\.6%\. It saved \$73k last quarter, about \$5,?\S+ a week\. They are paid \$2/); await job.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, 'tax', z); await p.context().close();
+  const job = p.locator('#body [data-a=exjob][data-v="cfo,tax"]'); assert.match(await job.innerText(), /Cuts the income tax rate by 2\.9 points, from 21\.0% to 18\.1%\. It saved \$73k last quarter, about \$5,?\S+ a week\. They are paid \$2/); await job.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(p, 'tax', z); await p.context().close();
 }
 // the first pop-up: the way in is in sight without scrolling
 for (const z of SIZES) { const p = await open(null, z), box = await p.locator('#dlg [data-a=fdok]').boundingBox(); assert.ok(box.y >= 0 && box.y + box.height <= z[1], `Open the doors is in sight at ${z[0]}x${z[1]}`); assert.ok(await p.evaluate(() => { const r = document.querySelector('#dlg [data-a=fdok]').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).dataset.a === 'fdok'; })); await shot(p, 'sign', z);

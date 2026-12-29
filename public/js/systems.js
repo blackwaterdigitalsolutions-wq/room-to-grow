@@ -236,7 +236,7 @@ function mendSave(s) {
       const x = s.hq.exec[r];
       if (!obj(x)) { if (x !== undefined && x !== null) s.hq.exec[r] = null; continue; }
       if (!ok(x.k, 0, 10)) x.k = 1;
-      if (!ok(x.pay, 0)) x.pay = execPay(x.k);
+      if (!ok(x.pay, 0)) x.pay = execPay(x.k, s);
     }
   }
   if (obj(s.me)) { need(s.me, 'glow', 0); need(s.me, 'fame', 0); if (!int(s.me.pay, PAYS.length)) s.me.pay = 0; }

@@ -58,7 +58,7 @@ function acaHead(s, h, r) {
 }
 const acaSeat = (s, r) => { const e = roleExec(r), old = e && s.hq.exec[e]; return { e, old: old || null, ok: !!e && (!!old || execs(s).length < seats(s)) }; };
 function acaExec(s, r) {
-  const p = s.team[r], q = acaSeat(s, r); if (!p || p.cert !== 'exec' || !q.ok) return false; const k = nextSkill(p, 'exec'), one = { r: q.e, k, name: p.name, face: p.face, pay: homePay(execPay(k)), mood: 85, home: 1, up: p.up || 'the company' }; if (typeof barsOf === 'function') Object.assign(one, barsOf(one), { loy: 80 });
+  const p = s.team[r], q = acaSeat(s, r); if (!p || p.cert !== 'exec' || !q.ok) return false; const k = nextSkill(p, 'exec'), one = { r: q.e, k, name: p.name, face: p.face, pay: homePay(execPay(k, s)), mood: 85, home: 1, up: p.up || 'the company' }; if (typeof barsOf === 'function') Object.assign(one, barsOf(one), { loy: 80 });
   if (q.old) say(s, `${q.old.name} left the company.`); s.hq.exec[q.e] = { ...one, since: s.week, on: Object.fromEntries(Object.keys(EXEC[q.e].jobs).map(j => [j, 1])), lim: 1, used: { w: s.week, x: 0 }, log: [] }; s.team[r] = null; say(s, `${p.name} went from ${one.up} to ${EXEC[q.e].n.toLowerCase()}.`, 'good'); return true;
 }
 // who has finished and waits for you to move them up

@@ -7,7 +7,7 @@
 // Losses carry forward across quarters. Set-aside estimate updates weekly; bill is paid quarterly.
 // Old saves start with $250k allowance and skip weeks already in the current quarter. Weekly challenges are never taxed.
 const TAX_RATE = .21;
-const TAX_CFO_MAX = .03;
+const TAX_CFO_MAX = .06;
 const TAX_ALLOW = 250000;
 const TAX_FADE = [104, 156]; // the weeks the allowance shrinks over
 const TAX_LOSS_MAX = 1e11;
@@ -47,7 +47,7 @@ function taxStart(s) {
 }
 
 // how far a finance chief this good can bring the rate down
-const taxSkill = x => clamp((x.k || 0) * .003, .01, TAX_CFO_MAX);
+const taxSkill = x => clamp((x.k || 0) * .006, .02, TAX_CFO_MAX);
 function taxCfoCut(s) {
   const x = s && s.hq && s.hq.exec && s.hq.exec.cfo;
   return !x || !x.on || !x.on.tax ? 0 : taxSkill(x);

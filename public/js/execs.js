@@ -6,7 +6,7 @@ const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH
 function barsOf(p) { const d = { seed: (p.face | 0) * 7 + 13 }; return { lead: +clamp(2.6 + rnd(d) * 4.6 + (p.k - 5) * .1, 1, 10).toFixed(1), loy: Math.round(40 + rnd(d) * 20) }; }
 const jobsOn = x => Object.values(x.on).filter(Boolean).length;
 // where their mood is heading: pay against what this skill is worth, how the company is doing, trust, and options
-const execAim = (s, x, pay = x.pay) => clamp(50 + (pay / execPay(x.k) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + Math.min(JOBMOOD, jobsOn(x)) * 4 + optMood(s, x), 0, 100);
+const execAim = (s, x, pay = x.pay) => clamp(50 + (pay / execPay(x.k, s) - 1) * 90 + (s.led && s.led.net > 0 ? 10 : -14) + Math.min(JOBMOOD, jobsOn(x)) * 4 + optMood(s, x), 0, 100);
 // ---------- what the bars do ----------
 // leadership: managers and team leads at every hotel feel better or worse, a few points for each executive
 const leadLift = s => s.hq ? clamp(execs(s).reduce((a, x) => a + (x.lead - LEADMID) * LEADLIFT, 0), -LIFTMAX, LIFTMAX) : 0;
@@ -20,7 +20,7 @@ const loyAim = (s, x) => clamp(34 + Math.min(30, (s.week - x.since) / 52 * 8) + 
 function execGrow(s, x, on) { x.loy += (loyAim(s, x) - x.loy) * .03; if (on) x.lead = Math.min(10, x.lead + .008); } // people learn to lead by being given something to run
 // ---------- pay ----------
 // one step is 10% up or down. A cut hurts more than a raise pleases, so going up and down again only loses
-const canPay = (s, r, d) => { const x = s.hq.exec[r]; if (!x) return false; const f = execPay(x.k); return d > 0 ? x.pay * 1.1 <= f * PAYHIGH : x.pay / 1.1 >= f * PAYLOW; };
+const canPay = (s, r, d) => { const x = s.hq.exec[r]; if (!x) return false; const f = execPay(x.k, s); return d > 0 ? x.pay * 1.1 <= f * PAYHIGH : x.pay / 1.1 >= f * PAYLOW; };
 function payStep(s, r, d) { if (!canPay(s, r, d)) return false; if (d > 0) return raiseExec(s, r); const x = s.hq.exec[r]; x.pay = Math.round(x.pay / 1.1 / 10) * 10; x.mood = Math.max(0, x.mood - 15); x.loy = Math.max(0, x.loy - 4); return true; }
 // ---------- the chief people officer ----------
 const coachCost = y => y.pay * 2;
@@ -33,7 +33,7 @@ RUN.chro = (s, x) => {
     if (t && s.week % 3 === 0 && may(s, x, schoolCost(t.p))) { const c = schoolCost(t.p); if (schoolLead(s, t.h, t.r, true)) { spend(s, x, c); note_(s, x, `sent ${t.p.name} for training`, c); } }
   }
   if (x.on.glad) { // the unhappiest person who is not already paid well over the odds
-    const sad = [...hs.filter(h => h.gm).map(h => ({ p: h.gm, f: fairPay(h.gm.k), go: () => raiseGm(s, h) })), ...own.flatMap(h => Object.keys(POST).filter(r => leadOf(h, r)).map(r => ({ p: leadOf(h, r), f: leadPay(leadOf(h, r).k), go: () => raiseLead(s, h, r) }))), ...execs(s).filter(y => y !== x).map(y => ({ p: y, f: execPay(y.k), go: () => raiseExec(s, y.r) }))].filter(o => o.p.mood < 48 && o.p.pay < o.f * 1.3).sort((a, b) => a.p.mood - b.p.mood)[0];
+    const sad = [...hs.filter(h => h.gm).map(h => ({ p: h.gm, f: fairPay(h.gm.k), go: () => raiseGm(s, h) })), ...own.flatMap(h => Object.keys(POST).filter(r => leadOf(h, r)).map(r => ({ p: leadOf(h, r), f: leadPay(leadOf(h, r).k), go: () => raiseLead(s, h, r) }))), ...execs(s).filter(y => y !== x).map(y => ({ p: y, f: execPay(y.k, s), go: () => raiseExec(s, y.r) }))].filter(o => o.p.mood < 48 && o.p.pay < o.f * 1.3).sort((a, b) => a.p.mood - b.p.mood)[0];
     if (sad) { sad.go(); note_(s, x, `gave ${sad.p.name} a raise`); }
   }
   if (x.on.grow && s.week % 4 === 0) { const y = execs(s).filter(y => y.lead < 9).sort((a, b) => a.lead - b.lead)[0]; if (y && may(s, x, coachCost(y))) { const c = coachCost(y); s.co.you.cash -= c; spend(s, x, c); y.lead = Math.min(10, y.lead + .5 * (1 - y.lead / 12)); note_(s, x, y === x ? 'took a week to learn from other leaders' : `coached ${y.name}`, c); } }
