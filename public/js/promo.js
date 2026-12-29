@@ -10,7 +10,11 @@ const PROMO = {
   writer: { n: 'Travel writer visits', c: .014, s: [.05, .27, .04], up: 0, down: .08, d: 'A free stay, and then an honest story.', tip: 'They write what they see. A worn hotel gets a bad story.' },
   wedding: { n: 'Wedding packages', c: .0125, s: [0, .05, .85], up: .15, down: .2, d: 'Forty cousins, two nights, one cake.', tip: 'Needs a ballroom, a garden or a restaurant. Best in spring and summer.' },
   radio: { n: 'Local radio', c: .0135, s: [.09, .2, .12], up: .5, down: .6, d: 'A jingle by Friday, guests by Saturday.', tip: 'Best with rooms to fill, or when an event is on. Forgotten in two weeks.' },
-  deal: { n: 'Seasonal deals', c: .002, s: [.07, .36, .26], up: .4, down: .5, cut: [0, .032, .06, .09], d: 'Stay three nights, pay for less.', tip: 'Best out of season. Guests who would have come anyway take the deal too.' } };
+  deal: { n: 'Seasonal deals', c: .002, s: [.07, .36, .26], up: .4, down: .5, cut: [0, .032, .06, .09], d: 'Stay three nights, pay for less.', tip: 'Best out of season. Guests who would have come anyway take the deal too.' },
+  // these three run for a set number of weeks and then end. People have to forget one before it works again. rep: points of reputation a week, for each size
+  flash: { n: 'Flash sale', c: .003, s: [.22, 1, .55], up: .8, down: .85, weeks: 3, rep: [0, -.3, -.45, -.6], cut: [0, .03, .05, .075], d: 'Silly prices, and a parking lot full by Friday.', tip: 'The fastest way to fill empty rooms. The crowd is hard on your name.' },
+  open: { n: 'Open house', c: .036, s: [.07, .12, .12], up: .35, down: .4, weeks: 6, rep: [0, .4, .65, .85], d: 'Pie in the lobby, and a look at every floor.', tip: 'Few new guests, but the whole town starts to speak well of you.' },
+  fair: { n: 'Trade fair stand', c: .0125, s: [.21, .02, .2], up: .3, down: .35, weeks: 10, d: 'A bowl of mints and a hundred business cards.', tip: 'Brings business guests and groups, the ones that radio and deals miss.' } };
 const REACHOUT = {
   brand: { n: 'Brand campaign', c: .0115, s: [.08, .09, .08], up: .08, down: .1, d: 'Your name in every city, week after week.', tip: 'Builds brand strength, and a strong brand makes it work better. Needs a brand.' },
   loyal: { n: 'Loyalty program', c: .004, s: [.26, .07, .03], up: .05, down: .08, cut: [0, .007, .013, .02], d: 'The tenth night is on the house.', tip: 'Best with many hotels in several cities. Slow to build. Free nights cost a little of every stay.' },
@@ -98,14 +102,24 @@ function promoWorth(s, h, k, e) { // campaign as it would stand; compare the sam
     return typical;
   } finally { if (was) box[k] = was; else delete box[k]; }
 }
+// ---------- the campaigns that end ----------
+const promoLeft = (s, k, e) => promoDef(k).weeks && e && e.l ? Math.max(0, promoDef(k).weeks - (s.week - e.w)) : 0; // weeks still to run
+const promoRests = (k, e) => promoDef(k).weeks && e && !e.l && e.r ? Math.max(1, Math.ceil(Math.log(.02 / Math.abs(e.r)) / Math.log(1 - promoDef(k).down))) : 0; // weeks until people have forgotten it, and it can run again
+// how much of a run people hear, spread over the weeks you pay for: it builds, ends, and is forgotten
+const promoRun = k => { const d = promoDef(k); let r = 0, x = 0; for (let i = 0; i < d.weeks; i++) { r += (1 - r) * d.up; x += r; } while (r > .02) { r *= 1 - d.down; x += r; } return x / d.weeks; };
+// reputation at the end of a run, against the same hotel without it. It drifts back by 8% of the way each week, see market()
+const promoRepEnd = (k, l) => { const d = promoDef(k); let x = 0; if (d.rep) for (let i = 0; i < d.weeks; i++) x = x * .92 + d.rep[l]; return Math.round(x * 10) / 10; };
+// what one more point of reputation brings a hotel in a week, at today's rate. Nothing is changed
+const promoPoint = (s, h) => { const was = h.rep, at = x => { h.rep = clamp(was + x, 0, 100); const p = profitAt(s, h, h.rate); h.rep = was; return p; }; return (at(3) - at(-3)) / 6; };
 const VISITS = [0, .1, .2, .3], TALE = [0, .59, .84, .98]; // chance of a visit each week, and how much of a story is around on average
-const promoSteady = (h, k, l) => k === 'writer' ? TALE[l] * clampStory(h) : REACH[l];
+const promoSteady = (h, k, l) => k === 'writer' ? TALE[l] * clampStory(h) : REACH[l] * (promoDef(k).weeks ? promoRun(k) : 1);
 const promoPlan = (s, h, k, l) => promoWorth(s, h, k, { l, r: promoSteady(h, k, l) }); // once it is as well known as it will get
 const promoNow = (s, h, k) => { const e = onOf(s, h, k); return e ? promoWorth(s, h, k, e) : null; };
 function setPromo(s, h, k, l) {
   if (!promoDef(k) || ![0, 1, 2, 3].includes(l) || k === 'brand' && l && !s.brand) return false; if (PROMO[k] && (!h || h.o !== 'you' || h.work && h.work.k === 'build')) return false;
   const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, e = box[k]; if ((e ? e.l : 0) === l) return false;
   const sold = Math.round((PROMO[k] ? [h] : mine(s)).reduce((a, x) => a + (x.nights || 0), 0));
+  if (l && promoRests(k, e)) return false;
   if (!l) { if (e.r) e.l = 0; else delete box[k]; } else if (e && e.l) e.l = l; else box[k] = { l, r: e ? e.r : 0, w: s.week, n: sold };
   return true;
 }
@@ -116,7 +130,8 @@ function promoStep(k, e) { const d = promoDef(k), to = k === 'writer' ? 0 : REAC
 function promoWeek(s) {
   if (!s.promo) return;
   for (const h of s.hotels) { const p = h.promo; if (!p) continue; if (h.o !== 'you') { delete h.promo; continue; }
-    for (const k in p) { const e = p[k]; if (shut(h)) { e.r *= 1 - PROMO[k].down; continue; } if (promoStep(k, e)) { delete p[k]; continue; }
+    for (const k in p) { const e = p[k]; if (shut(h)) { e.r *= 1 - PROMO[k].down; if (promoLeft(s, k, e) === 1) e.l = 0; /* its last week went by behind closed doors */ continue; } if (promoStep(k, e)) { delete p[k]; continue; }
+      const d = PROMO[k]; if (d.weeks && e.l) { if (d.rep) h.rep = clamp(h.rep + d.rep[e.l], 0, 100); if (promoLeft(s, k, e) <= 1) { e.l = 0; say(s, `The ${d.n.toLowerCase()} at ${h.name} is over.`); } }
       if (k === 'writer' && e.l && promoRoll(s) < VISITS[e.l]) { const q = clamp(clampStory(h) + (promoRoll(s) - .5) * .5, -1, 1); e.r = clamp(e.r * .4 + q * .8, -1, 1); say(s, q > .15 ? `A travel writer loved ${h.name}.` : q < -.15 ? `A travel writer stayed at ${h.name} and wrote about the stains.` : `A travel writer called ${h.name} fine. Just fine.`, q > .15 ? 'good' : q < -.15 ? 'bad' : ''); } } }
   const on = s.promo.on; for (const k in on) { const e = on[k]; if (promoStep(k, e)) { delete on[k]; continue; }
     if (k === 'brand' && s.brand) s.brand.str = clamp(s.brand.str + .55 * e.r * (1 - s.brand.str / 100), 0, 100);
