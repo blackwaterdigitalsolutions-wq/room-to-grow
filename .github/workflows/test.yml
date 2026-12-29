@@ -5,31 +5,68 @@ on:
     branches: [main]
 permissions:
   contents: read
-# a new push to a pull request stops the older run
+# a new push to a pull request stops the older run; main runs are never cancelled
 concurrency:
   group: test-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # the rules tests on one machine and the browser tests shared over five. test/ui/run.mjs says which browser test goes where.
+  # Docs-only pull requests skip the test matrix, but the workflow still runs so the required "test" gate below
+  # always reports. (paths-ignore would skip the whole workflow and the required check would never arrive.)
+  # Anything unsure runs everything; pushes to main always run everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          docs_only=false
+          if [ "${{ github.event_name }}" = pull_request ] && git fetch --no-tags --depth=1 origin "$BASE_SHA" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE_SHA" HEAD)
+            if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvE '(^docs/|\.md$)'; then docs_only=true; fi
+          fi
+          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
+  # the rules tests shared over four machines and the browser tests over ten. Node's --test-shard deals the rules files
+  # out in turn; test/ui/run.mjs says which browser test goes where, balanced by how long each one takes.
   # They are one matrix so that on a pull request the first failure stops all the others. Main always runs everything to the end.
   checks:
-    name: ${{ matrix.share == 'rules' && 'rules' || format('browser ({0})', matrix.share) }}
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
+    name: ${{ format('{0} ({1})', matrix.kind, matrix.share) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
-        share: [rules, 1, 2, 3, 4, 5]
+        include:
+          - { kind: rules, share: 1 }
+          - { kind: rules, share: 2 }
+          - { kind: rules, share: 3 }
+          - { kind: rules, share: 4 }
+          - { kind: browser, share: 1 }
+          - { kind: browser, share: 2 }
+          - { kind: browser, share: 3 }
+          - { kind: browser, share: 4 }
+          - { kind: browser, share: 5 }
+          - { kind: browser, share: 6 }
+          - { kind: browser, share: 7 }
+          - { kind: browser, share: 8 }
+          - { kind: browser, share: 9 }
+          - { kind: browser, share: 10 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Rules tests
-        if: matrix.share == 'rules'
-        run: npm test
+        if: matrix.kind == 'rules'
+        run: node --test --test-shard=${{ matrix.share }}/4 "test/*.test.mjs" "worker/*.test.mjs"
       - name: Browser tests
-        if: matrix.share != 'rules'
+        if: matrix.kind == 'browser'
         env:
           STOP_EARLY: ${{ github.event_name == 'pull_request' && '1' || '' }}
         run: |
@@ -39,9 +76,9 @@ jobs:
           CHROME=$(which google-chrome) npm run test:ui -- ${{ matrix.share }}
   # main only accepts a pull request when the check called "test" passes, so this one speaks for all of them
   test:
-    needs: [checks]
+    needs: [changes, checks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: test "${{ needs.checks.result }}" = success
+      - run: test "${{ needs.changes.outputs.docs_only }}" = true || test "${{ needs.checks.result }}" = success
