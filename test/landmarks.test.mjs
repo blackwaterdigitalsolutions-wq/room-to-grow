@@ -14,12 +14,12 @@ test('every city has a landmark and a legend of its own, in plain words', () => 
 test('it takes two open hotels in that city, the cash, and a free crew', () => {
   const s = owner(); assert.equal(G.markWhy(s, 0), ''); assert.equal(G.markWhy(s, 1), 'own'); assert.ok(!G.markStart(s, 1)); for (const c of [-1, 1.5, s.towns, NaN]) assert.ok(!G.markStart(s, c)); assert.deepEqual(s.marks, {});
   const own = G.mine(s).filter(h => G.cityOf(h) === 0); own.slice(1).forEach(h => { h.o = 'ind'; }); assert.equal(G.markWhy(s, 0), 'own'); own[1].o = 'you'; assert.equal(G.markWhy(s, 0), ''); own[1].work = { k: 'build', w: 3 }; assert.equal(G.markWhy(s, 0), 'own', 'a hotel still being built does not count'); own[1].work = null;
-  s.co.you.cash = G.markCost(0, 0) - 1; assert.equal(G.markWhy(s, 0), 'cash'); assert.ok(!G.markStart(s, 0)); s.co.you.cash++; assert.ok(G.markStart(s, 0)); assert.equal(s.co.you.cash, 0); assert.equal(G.markWhy(s, 0), 'busy'); assert.ok(!G.markStart(s, 0), 'nobody pays twice');
+  s.co.you.cash = 0; s.co.you.cash = G.markCost(s, 0, 0) - 1; assert.equal(G.markWhy(s, 0), 'cash'); assert.ok(!G.markStart(s, 0)); s.co.you.cash++; assert.ok(G.markStart(s, 0)); assert.equal(s.co.you.cash, 0); assert.equal(G.markWhy(s, 0), 'busy'); assert.ok(!G.markStart(s, 0), 'nobody pays twice');
   s.co.you.cash = 5e7; for (const h of s.hotels) if (h.d === 3) { h.o = 'you'; h.work = null; } assert.equal(G.markWhy(s, 1), 'crew'); assert.match(G.markView(s, 1).at, /Halcyon/);
 });
 test('three steps, each paid for once, then it opens and stays open', () => {
   const s = owner(), before = s.co.you.cash; let paid = 0;
-  for (let i = 0; i < 3; i++) { assert.ok(G.markStart(s, 0)); paid += G.markCost(0, i); assert.equal(before - s.co.you.cash, paid); crew(s, G.MARKSTEP[i].w - 1); assert.equal(s.marks[0].st, i); crew(s, 1); assert.equal(s.marks[0].st, i + 1); assert.equal(s.marks[0].w, 0); }
+  for (let i = 0; i < 3; i++) { assert.ok(G.markStart(s, 0)); paid += G.markCost(s, 0, i); assert.equal(before - s.co.you.cash, paid); crew(s, G.MARKSTEP[i].w - 1); assert.equal(s.marks[0].st, i); crew(s, 1); assert.equal(s.marks[0].st, i + 1); assert.equal(s.marks[0].w, 0); }
   assert.ok(G.markOpen(s, 0)); assert.equal(G.markWhy(s, 0), 'open'); assert.ok(!G.markStart(s, 0)); assert.equal(paid, G.markView(s, 0).total);
 });
 test('selling up between steps never leaves you stuck with half a landmark', () => { const s = owner(); G.markStart(s, 0); crew(s, 26); for (const h of G.mine(s).slice(1)) h.o = 'ind'; assert.equal(G.markWhy(s, 0), ''); assert.ok(G.markStart(s, 0)); });

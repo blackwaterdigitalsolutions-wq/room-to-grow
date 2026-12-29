@@ -30,7 +30,7 @@ test('loyalty grows with years, mood and options', () => {
 });
 test('pay moves in steps. Up and down again only loses, and there is a floor and a ceiling', () => {
   const s = firm(), x = seat(s, 'coo'), p = x.pay, m = x.mood, l = x.loy; assert.ok(G.payStep(s, 'coo', 1)); near(x.pay, p * 1.1, 6); assert.equal(x.mood, m + 10); assert.ok(G.payStep(s, 'coo', -1)); near(x.pay, p, 12); assert.ok(x.mood < m && x.loy < l);
-  for (let i = 0; i < 40; i++) G.payStep(s, 'coo', -1); assert.ok(x.pay >= G.execPay(x.k) * .59); assert.equal(G.canPay(s, 'coo', -1), false); for (let i = 0; i < 40; i++) G.payStep(s, 'coo', 1); assert.ok(x.pay <= G.execPay(x.k) * 3.01); assert.equal(G.canPay(s, 'coo', 1), false); assert.equal(G.payStep(s, 'cfo', 1), false, 'nobody there');
+  for (let i = 0; i < 40; i++) G.payStep(s, 'coo', -1); assert.ok(x.pay >= G.execPay(x.k, s) * .59); assert.equal(G.canPay(s, 'coo', -1), false); for (let i = 0; i < 40; i++) G.payStep(s, 'coo', 1); assert.ok(x.pay <= G.execPay(x.k, s) * 3.01); assert.equal(G.canPay(s, 'coo', 1), false); assert.equal(G.payStep(s, 'cfo', 1), false, 'nobody there');
 });
 test('the people officer fills posts, trains leads, keeps people and coaches executives, inside the limits', () => {
   const s = firm(2), x = seat(s, 'chro'); x.k = 10; s.crew.run = 0; for (const h of G.mine(s)) { h.crew = {}; h.work = null; } only(x, 'posts'); const before = G.mine(s).flatMap(h => G.leads(h)).length; weeks(s, 12); assert.ok(G.mine(s).flatMap(h => G.leads(h)).length > before); assert.ok(x.used.x > 0); assert.ok(x.log.some(l => /hired|training/.test(l.t)));
@@ -51,10 +51,10 @@ test('poach event skips executives already paid far above market so pay cannot c
   const s = firm(); const coo = seat(s, 'coo');
   const poach = G.CALL.find(e => e.t === 'Someone wants your best executive');
   assert.ok(poach, 'poach call must exist');
-  coo.pay = Math.round(G.execPay(coo.k) * 1.65);
+  coo.pay = Math.round(G.execPay(coo.k, s) * 1.65);
   assert.equal(poach.w(s), 0);
   const cfo = seat(s, 'cfo');
-  cfo.pay = Math.round(G.execPay(cfo.k));
+  cfo.pay = Math.round(G.execPay(cfo.k, s));
   assert.ok(poach.w(s) > 0);
   assert.equal(poach.x(s).r, 'cfo');
 });

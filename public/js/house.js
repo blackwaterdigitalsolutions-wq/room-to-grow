@@ -3,7 +3,7 @@
 // fee: what the house keeps. drop and lift: how far the price moves against you for each part of the company that changes hands. sag: what new shares do to the mood of investors
 // most: the largest part in one go. pace: weeks to wait for each part, never under 13. A tenth sold or a twentieth bought is the 13 weeks it always was
 const HOUSE = { sell: { fee: .04, drop: .3, sag: .45, most: .3, pace: 130 }, buy: { fee: .02, lift: .4, most: .2, pace: 260 }, kept: { fee: .02, drop: .3, sag: .225, most: .3, pace: 130 }, step: .01, wait: 13 };
-const ipoGet = (s, f) => Math.round(worth(s) * listMult(s) * f / (1 - f) * .94);
+const ipoGet = (s, f) => Math.round(worth(s) * listPrice(s) * f / (1 - f) * .94);
 const saleWeeks = (k, f) => Math.max(HOUSE.wait, Math.round(HOUSE[k].pace * f));
 // f is the part of the company the shares will be. k is 'sell' for new shares or 'kept' for treasury stock, which costs less to sell because investors have seen it before
 function saleOfShares(s, f, k = 'sell') { const H = HOUSE[k], gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, own: s.pub.own * (1 - f), wait: saleWeeks(k, f) }; }

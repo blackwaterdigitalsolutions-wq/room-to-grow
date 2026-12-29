@@ -8,9 +8,9 @@ const say = (s, ...a) => G.say(s, ...a);
 const boss = (s, k, on = 1) => { s.hq.lv = 2; s.hq.exec.cfo = { r: 'cfo', k, name: 'Ada Finch', face: 1, pay: 2800, mood: 70, on: { tax: on }, lim: 1, used: { w: 1, x: 0 }, log: [], since: 1, lead: 5, loy: 50 }; return s; };
 const bill = (s, profit) => { s.week = 104; s.tax.loss = s.tax.free = s.tax.skip = 0; s.bk.cur = { rev: profit }; s.led = { net: 0 }; G.taxWeek(s); };
 test('the tax job shows this person\'s own cut and what it saved last quarter', () => {
-  const s = boss(ready(), 4.8), j = G.taxJob(s); assert.ok(Math.abs(j.cut - .0144) < 1e-9); assert.ok(Math.abs(j.to - .1956) < 1e-9); assert.equal(j.saved, null, 'no bill yet');
-  bill(s, 2.6e6); const k = G.taxJob(s); assert.equal(k.saved, Math.round(2.6e6 * .0144)); assert.equal(k.week, Math.round(k.saved / 13)); assert.equal(s.tax.last + k.saved, 2.6e6 * G.TAX_RATE);
-  const off = boss(ready(), 10, 0); assert.equal(G.taxCfoCut(off), 0); assert.equal(G.taxJob(off).cut, .03); bill(off, 2.6e6); assert.equal(off.tax.saved, 0); assert.equal(G.taxJob(ready()), null);
+  const s = boss(ready(), 4.8), j = G.taxJob(s); assert.ok(Math.abs(j.cut - .0288) < 1e-9); assert.ok(Math.abs(j.to - .1812) < 1e-9); assert.equal(j.saved, null, 'no bill yet');
+  bill(s, 2.6e6); const k = G.taxJob(s); assert.equal(k.saved, Math.round(2.6e6 * .0288)); assert.equal(k.week, Math.round(k.saved / 13)); assert.equal(s.tax.last + k.saved, 2.6e6 * G.TAX_RATE);
+  const off = boss(ready(), 10, 0); assert.equal(G.taxCfoCut(off), 0); assert.equal(G.taxJob(off).cut, .06); bill(off, 2.6e6); assert.equal(off.tax.saved, 0); assert.equal(G.taxJob(ready()), null);
   const old = copy(s); delete old.tax.saved; assert.equal(G.migrate(old).tax.saved, null, 'an old save does not know');
 });
 // ---------- the weekly message ----------
