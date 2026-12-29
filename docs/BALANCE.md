@@ -2317,3 +2317,26 @@ It pays when there is something to do with the money. Same seeds, listing 20% at
 
 One changed choice changes the rest of a game, so read the counts, not any one game.
 
+**The first four years.** `npm run balance`, 60 games each, win rate / bust rate, main to now where they differ (one game is 1.7 points):
+
+| Player | Easy | Standard | Tough | The mess | First snow |
+|---|---|---|---|---|---|
+| idle | 0% / 5% | 0% / 17% | 0% / 30% | 0% / 35% | 0% / 97% |
+| tidy | 0% / 0% | 0% / 0% | 0% / 17% | 3% / 0% | 0% / 0% |
+| steady | 93% / 0% | 70% / 2% | 37% / 25% | 77% / 3% | 60% / 7% |
+| full | 90% / 0% | 63% / 2% | 35% / 18% | 53% / 2% | 55% / 0% |
+| roam | 92% / 0% | 78% / 0% | 48% / 25% | 73% / 3% | 77% / 3% |
+| chief | 82% / 0% to 88% / 0% | 50% / 3% to 53% / 2% | 35% / 18% to 33% / 18% | 52% / 2% to 53% / 2% | 58% / 2% |
+| person | 77% / 0% | 58% / 3% | 13% / 23% | 77% / 5% | 25% / 15% |
+| reader | 85% / 3% | 67% / 0% | 10% / 18% | 73% / 0% | 17% / 17% |
+| keeper | 83% / 0% | 60% / 2% | 27% / 22% | 43% / 3% | 50% / 3% |
+| settler | 90% / 0% | 63% / 2% | 35% / 18% | 53% / 2% | 57% / 0% |
+| reckless | 67% / 12% | 47% / 27% | 8% / 58% | 60% / 18% | 0% / 53% to 0% / 52% |
+| maxed | 67% / 38% to 67% / 42% | 53% / 37% | 12% / 65% to 12% / 63% | 50% / 43% to 50% / 45% | 7% / 40% to 7% / 38% |
+| credit | 98% / 3% | 88% / 5% | 48% / 28% | 82% / 13% | 73% / 7% to 73% / 5% |
+| builder | 92% / 0% | 78% / 0% | 37% / 23% | 77% / 3% | 60% / 3% |
+| everything | 97% / 3% to 98% / 0% | 92% / 3% to 90% / 7% | 50% / 32% to 45% / 35% | 83% / 15% to 80% / 13% | 80% / 10% to 78% / 8% |
+
+- Standard against the targets: every win rate that was inside its target still is. chief has no target of its own.
+- The bust targets for full debt are missed by about as much as on main: credit 5% (target 25 to 50%), everything 7% (35 to 65%), reckless 27% (over 55%). That was so before this change and is not touched here.
+- everything moves because it goes public as soon as it can and now gets less for it.
