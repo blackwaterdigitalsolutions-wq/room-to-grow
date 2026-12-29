@@ -110,7 +110,7 @@ function coWeek(s, b) { const rent = plotRent(s, b), up = plotUp(s, b), l = cove
 const letWeek = (s, b) => isMyLet(s, b) ? myWeek(s, b) : coWeek(s, b);
 // every way to pay for one that is for sale: who owns it, what it takes today, and what it leaves in a normal week as it is let now
 const letWays = (s, b) => [{ who: 'co', part: 0, cash: plotPrice(s, b), have: s.co.you.cash, left: coWeek(s, b).left, why: !buyOk(s, plotPrice(s, b)) ? 'board' : '' }, ...LENDS.map(part => { const p = myPlan(s, b, part), loan = p.amt ? { amt: p.amt, r: p.r, pay: p.pay, late: 0, n: 0 } : undefined; return { who: 'me', part, cash: p.cash, have: s.me.cash, amt: p.amt, r: p.r, pay: p.pay, left: myWeek(s, { ...b, loan }).left, why: part && barred(s) ? 'barred' : '' }; })];
-const buyLet = (s, id, i) => i === 0 ? buyPlot(s, id) : buyMine(s, id, LENDS[i - 1]);
+const buyLet = (s, id, i, fin) => i === 0 ? buyPlot(s, id, fin) : buyMine(s, id, LENDS[i - 1]);
 const letTotals = s => ({ co: s.fund.own.reduce((a, b) => a + coWeek(s, b).left, 0), me: letsOf(s).own.reduce((a, b) => a + myWeek(s, b).left, 0) }), myCoverCost = (s, l) => Math.round(letsOf(s).own.reduce((a, b) => a + letPrem(s, b, l), 0) * letUp(letsOf(s).hist.filter(x => x.paid > 0 && s.week - x.w < COVX.years).length, Math.max(1, letsOf(s).own.length)));
 // what needs somebody: a loan that is late, or a building nobody will sign for. Not if there is a manager or a property chief to see to it
 const letsNeed = s => [...lateLets(s).map(b => ({ b, k: 'late', left: HOMELOAN.miss - b.loan.n })), ...allLets(s).filter(b => b.c < SHABBY && !(isMyLet(s, b) ? letsOf(s).man : runsIt(s, 'cre', 'lets'))).map(b => ({ b, k: 'worn' }))];

@@ -30,3 +30,9 @@ test('old saves load, and broken ones are put right', () => {
   const g = at({ kinds: { queen: { n: 10, p: 1.2 } }, deal: [5, 0, 0], redo: { k: 'stay', from: 'queen', n: 10, w: 2 } }); assert.deepEqual([g.kinds, g.deal, g.redo], [{ queen: { n: 10, p: 1.2 } }, [5, 0, 0], { k: 'stay', from: 'queen', n: 10, w: 2 }]);
   h.kinds = { queen: { n: 10, p: 1.3 } }; h.deal = [5, 0, 0]; h.o = 'mer'; step(s); assert.equal(h.deal, undefined); assert.equal(h.kinds.queen.p, 1, 'a new owner keeps the rooms, not your prices'); assert.ok(!bad(s));
 });
+// #647: loading used to sort the kinds of room, and the operations chief prices them in turn, so a loaded game priced another one
+test('a loaded game prices the same kind of room as the game it was saved from', () => {
+  const s = ready({ hotels: 3, week: 100 }); s.hq.lv = 3; const h = G.mine(s)[0]; h.t = 2; h.rooms = 240; h.kinds = { stay: { n: 90, p: .7 }, queen: { n: 90, p: .7 } }; // big enough for a step in price to be worth it
+  const l = G.migrate(copy(s)), at = x => x.hotels.find(q => q.id === h.id); 
+  const x = { name: 'Ada', k: 10, on: { prices: 1 }, log: [], lim: 3, pay: 1 }; let moved = 0; for (let w = 100; w < 160; w += 2) { s.week = l.week = w; const was = JSON.stringify(h.kinds); G.DO.coo.prices(s, x); G.DO.coo.prices(l, { ...x, log: [] }); if (JSON.stringify(h.kinds) !== was) moved++; assert.deepEqual(at(l).kinds, at(s).kinds, `week ${w}`); } assert.ok(moved > 0);
+});
