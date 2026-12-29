@@ -2389,3 +2389,16 @@ Selected results, equal in both runs:
 | idle | 0% | - | 0% |
 
 The existing baseline is already outside several bands in this small sample. Reported for Trevor; no calibration changes made.
+
+## Managers set staffing levels (#645)
+
+Off unless the player switches it on, and it uses no dice. `npm run balance -- 10 normal,starlite` gives the same table on main (rtg-176) and with this change, for all 15 players.
+
+Switched on, against leaving the level alone and against a player who picks the best level by hand every month. Six hotels with managers, four years, the same 20 seeds, median company worth:
+
+| Starting cash | Left alone | Managers set it | By hand | Games overdrawn |
+|---|---|---|---|---|
+| $200k | $17.8M | $19.3M | $19.8M | 0 of 20 in each |
+| $5M | $25.4M | $24.7M | $24.3M | 0 of 20 in each |
+
+So it is worth about what doing it yourself is worth, and no more.
