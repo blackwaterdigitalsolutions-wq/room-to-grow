@@ -380,7 +380,7 @@ All of this is bought with personal money (world.js). A player who never touches
 - The whole ball club is worth $1.00B in week 1 and grows 4% a year. You buy 5% at a time, about $50M for the first share, and the first share puts you in charge. Selling pays 94% of what your part is worth. All the club's money, stands and prizes are split by your share.
 - A club bought at the old $32M price counts as 3.2%, so its owner keeps the same weekly money and at least the same value.
 - The table is for that 3.2%. A 5% owner gets 1.56 times as much.
-- The rich list runs from $2M to $184B. Each step near the bottom is about four times the one below. Simulated ten-year empires are worth $208M to $273M, which is eighth place. The goal is the top 8, which takes about as much money as the top 3 did on the old list. The badge for number one is now for being worth $1B, because nobody can pass real fortunes. A 16-year game reached $445M to $520M, so that badge is a very long goal.
+- The rich list runs from $110M to $184B (#625). It used to go down to $2M, so a new player was on it. Now nobody is on it with less than the smallest fortune. The goal is to get on it, which takes the same money as the old goal, the top 8: more than Hollis Grange's $110M, which grows 4% a year. Simulated ten-year empires are worth $208M to $273M. The badge for number one is now for being worth $1B, because nobody can pass real fortunes. A 16-year game reached $445M to $520M, so that badge is a very long goal.
 - The Gulls, four years, 80 runs for each row. Rookies, Regulars and Stars are now what the general manager aims for (see the players below):
 
 | Coach, players, tickets | Money a year | Titles in 4 years | Fans |
@@ -711,6 +711,38 @@ raising the rate, and extra wear:
 So a careful player gains a little and a careless one loses a lot. The brand
 campaign also lifts brand strength, which brings franchise fees that are not
 counted here.
+
+### Three campaigns that end (#623)
+
+Flash sale (3 weeks), Open house (6 weeks) and Trade fair stand (10 weeks) end
+by themselves, and cannot run again at that hotel until people have forgotten
+the last one, which takes 2 to 10 weeks. Two of them move the hotel's reputation. A
+marketing chief leaves them alone, so they are always the player's choice.
+
+No target or band moved. 70 games (14 strategies, five stories and levels, 260
+or 520 weeks) end in the same saved state to the last digit as before.
+
+What a dollar brings back at one hotel, with the reputation it gains or loses
+counted for as long as it lasts (ready, seed 7922, week 120, condition 80,
+reputation 65). One point of reputation is worth $172 to $197 a week there:
+
+| Hotel | Flash sale, S/M/L | Open house, S/M/L | Trade fair, S/M/L |
+|---|---|---|---|
+| Starlite, 67% full | 1.37 / 0.99 / 0.61 | 1.71 / 1.37 / 1.10 | 2.33 / 1.78 / 1.33 |
+| The Alder, 40% full | 2.06 / 1.49 / 0.97 | 1.10 / 0.88 / 0.70 | 1.56 / 1.19 / 0.90 |
+| Gull House, 66% full | 3.44 / 2.34 / 1.53 | 2.15 / 1.70 / 1.36 | 1.23 / 0.96 / 0.73 |
+
+The same four hotels played for 78 weeks, 14 games each, with the campaign
+started again whenever it could be, on the hotels' own profit:
+
+| Campaign | A dollar brings back | Reputation at the end |
+|---|---|---|
+| Flash sale, S/M/L | 1.55 / 0.94 / 0.39 | -3.1 / -4.6 / -3.8 |
+| Open house, S/M/L | 1.80 / 0.82 / 0.77 | +1.3 / +3.7 / +4.8 |
+| Trade fair, S/M/L | 2.82 / 1.19 / 1.34 | -0.3 / -0.3 / -0.5 |
+| For comparison, Medium: billboard, writer, wedding | 1.06, 0.88, 1.32 | about -0.5 |
+
+These carry an error of 0.2 to 0.6 (1.1 for the small trade fair).
 
 ## Amenities and extras (#163)
 

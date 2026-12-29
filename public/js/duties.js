@@ -107,8 +107,9 @@ const DO = {
       if (!c || !may(s, x, ACA[c].c)) return; const f = c === 'lead' ? null : acaFit(s, c)[0]; if (f ? enroll(s, c, f.h.id, f.r) : enroll(s, c)) { spend(s, x, ACA[c].c); note_(s, x, `sent ${s.aca.list[s.aca.list.length - 1].name} to the academy`, ACA[c].c); }
     } } };
 // one change at a time: the campaign, at the level, that adds the most once it is known. Only started while there is cash to spare
+// campaigns that end by themselves, and change what people think of a hotel, stay your call
 function tuneAds(s, x, h, defs) {
-  const o = Object.keys(defs).filter(k => k !== 'brand' || s.brand).map(k => {
+  const o = Object.keys(defs).filter(k => !defs[k].weeks && (k !== 'brand' || s.brand)).map(k => {
     const e = onOf(s, h, k), l = e ? e.l : 0; if (l && s.week - e.w < SETTLED) return null; const net = [0, 1, 2, 3].map(i => i ? promoPlan(s, h, k, i).net : 0), b = net.indexOf(Math.max(...net)); return { k, l, b, up: net[b] - net[l] };
   }).filter(o => o && o.b !== o.l && o.up > 150 && (o.b < o.l || spare(s) > 0)).sort((p, q) => q.up - p.up)[0];
   if (o && setPromo(s, h, o.k, o.b)) note_(s, x, `${o.b ? o.l ? 'changed' : 'started' : 'stopped'} ${defs[o.k].n.toLowerCase()}${h ? ` at ${h.name}` : ' for every hotel'}`);
