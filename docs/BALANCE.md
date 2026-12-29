@@ -2372,3 +2372,20 @@ One changed choice changes the rest of a game, so read the counts, not any one g
 - Standard against the targets: every win rate that was inside its target still is. chief has no target of its own.
 - The bust targets for full debt are missed by about as much as on main: credit 5% (target 25 to 50%), everything 7% (35 to 65%), reckless 27% (over 55%). That was so before this change and is not touched here.
 - everything moves because it goes public as soon as it can and now gets less for it.
+
+## Build 13 gameplay smoke comparison (#611, #612, #613, #619)
+
+Paired `npm run balance -- 5 normal,starlite` on main (rtg-171) and the gameplay bundle, using the same five seeds: all 15 strategies had identical wins, median win weeks and busts. Fourteen also had identical median net worth. Chief's median net worth moved from $16.8M to $14.2M (80% wins, median week 182, 20% busts in both). The wider office allows additional executive payroll. This is a five-seed smoke comparison, not enough to estimate true win or bust rates or establish causation. No balance targets or bands changed.
+
+Selected results, equal in both runs:
+
+| Strategy | Win | Median win week | Bust |
+|---|---|---|---|
+| steady | 80% | 154 | 20% |
+| full | 80% | 188 | 20% |
+| credit | 100% | 144 | 0% |
+| everything | 100% | 146 | 20% |
+| reckless | 80% | 196 | 40% |
+| idle | 0% | - | 0% |
+
+The existing baseline is already outside several bands in this small sample. Reported for Trevor; no calibration changes made.

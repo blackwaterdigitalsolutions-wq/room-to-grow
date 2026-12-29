@@ -26,27 +26,34 @@ function creditWeek(s) {
 // ---------- fixed-rate term loans ----------
 const TERM_YEARS = [3, 5, 10, 20];
 const termList = s => Array.isArray(s.termLoans) ? s.termLoans : [];
+// Each term contract is tied to its originating lender. Legacy contracts had no
+// lender field; their best available attribution is the saved primary bank.
+const bankKey = k => typeof k === 'string' && Object.hasOwn(BANKS,k);
+const termBank = (s, l) => bankKey(l.bank) ? l.bank : bankKey(s.bank?.k) ? s.bank.k : 'vale';
+const termAt = (s, k) => termList(s).filter(l => termBank(s, l) === k);
+const termBankOpen = (s,k) => bankKey(k) && (BANKS[k].open(s) || termAt(s,k).length > 0);
+const bankBalance = (s, k) => termAt(s, k).reduce((a, l) => a + l.amt, 0) + (k === s.bank.k ? s.co.you.debt + (s.cl?.used || 0) : 0);
 const termDebt = s => termList(s).reduce((a, l) => a + l.amt, 0);
 const termPayment = l => l.w <= 1 ? l.amt * (1 + l.r / 52) : Math.min(l.amt * (1 + l.r / 52), l.pay);
 const termAnnual = s => termList(s).reduce((a, l) => a + termPayment(l) * 52, 0);
 const termInterest = s => termList(s).reduce((a, l) => a + l.amt * (l.r + (s.hold ? .02 : 0)) / 52, 0);
 const paymentFor = (x, r, weeks) => r > 0 ? x * (r / 52) / -Math.expm1(-weeks * Math.log1p(r / 52)) : x / weeks;
 const debtService = s => s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s) - termDebt(s)) * .09 + bondCost(s) * 52 + termAnnual(s);
-function termQuote(s, amount, years) {
+function termQuote(s, amount, years, k = s.bank.k) {
   const x = Math.floor(amount), w = years * 52;
-  if (!Number.isSafeInteger(x) || x < 1 || !TERM_YEARS.includes(years)) return null;
-  const r = Math.max(0, loanMove(s, x).r1), pay = paymentFor(x, r, w);
+  if (!Number.isSafeInteger(x) || x < 1 || !TERM_YEARS.includes(years) || !bankKey(k)) return null;
+  const r = Math.max(0, atBank(s, k, () => loanMove(s, x).r1)), pay = paymentFor(x, r, w);
   const income = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52;
-  const service = debtService(s) + s.co.you.debt * (r - rateOf(s)) + pay * 52;
-  const why = s.hold ? 'The bank is waiting for payments.' : x > room(s) ? 'Above your borrowing limit.' : income < bankOf(s).cover * service ? 'Profit does not cover the scheduled payments.' : (s.termLoans || []).length >= 32 ? 'Pay off a term loan first.' : '';
-  return { amt: x, r, pay, w, why };
+  const service = debtService(s) + s.co.you.debt * (Math.max(0, loanMove(s, x).r1) - rateOf(s)) + pay * 52;
+  const why = !termBankOpen(s,k) ? BANKS[k].need : s.hold ? 'The bank is waiting for payments.' : x > atBank(s, k, () => room(s)) ? 'Above this lender limit.' : income < BANKS[k].cover * service ? 'Profit does not cover the scheduled payments.' : (s.termLoans || []).length >= 32 ? 'Pay off a term loan first.' : '';
+  return { amt: x, r, pay, w, why, bank: k };
 }
-function termMax(s, years) { let lo=0,hi=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(room(s))); while(lo<hi){const mid=Math.floor((lo+hi+1)/2),p=termQuote(s,mid,years);if(p&&!p.why)lo=mid;else hi=mid-1;}return lo; }
+function termMax(s, years, k = s.bank.k) { if (!termBankOpen(s,k)) return 0; let lo=0,hi=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(atBank(s,k,()=>room(s)))); while(lo<hi){const mid=Math.floor((lo+hi+1)/2),p=termQuote(s,mid,years,k);if(p&&!p.why)lo=mid;else hi=mid-1;}return lo; }
 const termLeft = (l, extra = 0) => { const a=Math.max(0,l.amt-extra); return a ? Math.max(1,Math.ceil(l.r>0?-Math.log1p(-a*l.r/52/l.pay)/Math.log1p(l.r/52):a/l.pay)) : 0; };
-function takeTerm(s, amount, years) {
-  const p = termQuote(s, amount, years); if (!p || p.why) return false;
-  s.termLoans ||= []; s.termLoans.push({ amt: p.amt, r: p.r, pay: p.pay, w: p.w }); s.co.you.cash += p.amt; book(s, 'notes', p.amt);
-  say(s, `The bank lent ${usd(p.amt)} for ${years} years, at ${usd(p.pay)} each week.`); return true;
+function takeTerm(s, amount, years, k = s.bank.k) {
+  const p = termQuote(s, amount, years, k); if (!p || p.why) return false;
+  s.termLoans ||= []; s.termLoans.push({ amt: p.amt, r: p.r, pay: p.pay, w: p.w, bank: k }); s.co.you.cash += p.amt; book(s, 'notes', p.amt);
+  say(s, `${BANKS[k].n} lent ${usd(p.amt)} for ${years} years, at ${usd(p.pay)} each week.`); return true;
 }
 function payTerm(s, i, amount) {
   if (!Number.isFinite(amount) || amount <= 0) return false; const l = termList(s)[i], x = Math.min(l?.amt || 0, Math.floor(amount));
@@ -68,7 +75,7 @@ function termWeek(s) {
   if (s.termLoans) s.termLoans = s.termLoans.filter(l => l.amt > .000001);
   return cost;
 }
-function termStart(s) { if (!Array.isArray(s.termLoans)) s.termLoans = []; else s.termLoans = s.termLoans.filter(l => l && Number.isFinite(l.amt) && l.amt > 0 && Number.isFinite(l.r) && l.r >= 0 && Number.isFinite(l.pay) && l.pay > l.amt * l.r / 52 && Number.isInteger(l.w) && l.w > 0); }
+function termStart(s) { if (!Array.isArray(s.termLoans)) s.termLoans = []; else s.termLoans = s.termLoans.filter(l => l && Number.isFinite(l.amt) && l.amt > 0 && Number.isFinite(l.r) && l.r >= 0 && Number.isFinite(l.pay) && l.pay > l.amt * l.r / 52 && Number.isInteger(l.w) && l.w > 0).map(l => ({ ...l, bank: termBank(s,l) })); }
 
 // ---------- stock options ----------
 // x.opt = { n: shares, strike, w: week granted, used: shares already bought, g: which size }
