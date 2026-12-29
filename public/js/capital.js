@@ -23,6 +23,53 @@ function creditWeek(s) {
   if (c.cash < 0) { const x = Math.min(Math.ceil(-c.cash + 1e4), creditFree(s)); if (drawCredit(s, x)) say(s, `Your line of credit covered ${usd(x)}. You have ${usd(creditFree(s))} left on it.`, 'bad'); }
   else if (l.auto && l.used > 0 && c.cash > CL.spare) payCredit(s, c.cash - CL.spare);
 }
+// ---------- fixed-rate term loans ----------
+const TERM_YEARS = [3, 5, 10, 20];
+const termList = s => Array.isArray(s.termLoans) ? s.termLoans : [];
+const termDebt = s => termList(s).reduce((a, l) => a + l.amt, 0);
+const termPayment = l => l.w <= 1 ? l.amt * (1 + l.r / 52) : Math.min(l.amt * (1 + l.r / 52), l.pay);
+const termAnnual = s => termList(s).reduce((a, l) => a + termPayment(l) * 52, 0);
+const termInterest = s => termList(s).reduce((a, l) => a + l.amt * (l.r + (s.hold ? .02 : 0)) / 52, 0);
+const paymentFor = (x, r, weeks) => r > 0 ? x * (r / 52) / -Math.expm1(-weeks * Math.log1p(r / 52)) : x / weeks;
+const debtService = s => s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s) - termDebt(s)) * .09 + bondCost(s) * 52 + termAnnual(s);
+function termQuote(s, amount, years) {
+  const x = Math.floor(amount), w = years * 52;
+  if (!Number.isSafeInteger(x) || x < 1 || !TERM_YEARS.includes(years)) return null;
+  const r = Math.max(0, loanMove(s, x).r1), pay = paymentFor(x, r, w);
+  const income = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52;
+  const service = debtService(s) + s.co.you.debt * (r - rateOf(s)) + pay * 52;
+  const why = s.hold ? 'The bank is waiting for payments.' : x > room(s) ? 'Above your borrowing limit.' : income < bankOf(s).cover * service ? 'Profit does not cover the scheduled payments.' : (s.termLoans || []).length >= 32 ? 'Pay off a term loan first.' : '';
+  return { amt: x, r, pay, w, why };
+}
+function termMax(s, years) { let lo=0,hi=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(room(s))); while(lo<hi){const mid=Math.floor((lo+hi+1)/2),p=termQuote(s,mid,years);if(p&&!p.why)lo=mid;else hi=mid-1;}return lo; }
+const termLeft = (l, extra = 0) => { const a=Math.max(0,l.amt-extra); return a ? Math.max(1,Math.ceil(l.r>0?-Math.log1p(-a*l.r/52/l.pay)/Math.log1p(l.r/52):a/l.pay)) : 0; };
+function takeTerm(s, amount, years) {
+  const p = termQuote(s, amount, years); if (!p || p.why) return false;
+  s.termLoans ||= []; s.termLoans.push({ amt: p.amt, r: p.r, pay: p.pay, w: p.w }); s.co.you.cash += p.amt; book(s, 'notes', p.amt);
+  say(s, `The bank lent ${usd(p.amt)} for ${years} years, at ${usd(p.pay)} each week.`); return true;
+}
+function payTerm(s, i, amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return false; const l = termList(s)[i], x = Math.min(l?.amt || 0, Math.floor(amount));
+  if (!l || !Number.isFinite(x) || x <= 0 || x > s.co.you.cash) return false;
+  l.amt -= x; s.co.you.cash -= x; book(s, 'notes', -x);
+  if (l.amt < .000001) s.termLoans.splice(i, 1);
+  else l.w = termLeft(l);
+  return true;
+}
+// Scheduled principal is a financing cash movement, not interest or tax expense. On a bank hold the term pauses and its interest is capitalized.
+function termWeek(s) {
+  let cost = 0;
+  for (const l of s.termLoans || []) {
+    const interest = l.amt * (l.r + (s.hold ? .02 : 0)) / 52;
+    if (s.hold) { l.amt += interest; l.pay = paymentFor(l.amt, l.r, l.w); book(s, 'int', interest); book(s, 'notes', interest); continue; }
+    const principal = l.w <= 1 ? l.amt : Math.min(l.amt, Math.max(0, l.pay - interest));
+    l.amt -= principal; l.w--; s.notePaid += principal; cost += interest + principal;
+  }
+  if (s.termLoans) s.termLoans = s.termLoans.filter(l => l.amt > .000001);
+  return cost;
+}
+function termStart(s) { if (!Array.isArray(s.termLoans)) s.termLoans = []; else s.termLoans = s.termLoans.filter(l => l && Number.isFinite(l.amt) && l.amt > 0 && Number.isFinite(l.r) && l.r >= 0 && Number.isFinite(l.pay) && l.pay > l.amt * l.r / 52 && Number.isInteger(l.w) && l.w > 0); }
+
 // ---------- stock options ----------
 // x.opt = { n: shares, strike, w: week granted, used: shares already bought, g: which size }
 // A quarter can be used after a year, then a sixteenth every 13 weeks for three more. They only use them when the price is above the strike.
@@ -70,6 +117,7 @@ function awardWeek(s) {
 // new shares sold, or bought back, change how many there are
 const reshare = (s, m) => { if (!s.pub.on) return; s.pub.sh = shares(s) * m; const f = s.raid && s.raid.foe; if (f) { f.pct /= m; f.friend /= m; } };
 function capitalStart(s) {
+  termStart(s);
   const t = s.tre; if (!s.pub.on || !t || !(t.n > 0 && Number.isFinite(t.n) && t.cost >= 0 && Number.isFinite(t.cost))) s.tre = noKept();
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], a = x && x.gift; if (a && !(AWARD[a.g] && a.n > 0 && Number.isFinite(a.n) && a.w > 0)) x.gift = null; }
   if (s.cl === undefined) s.cl = null; const l = s.cl; if (l && !(l.lim > 0 && l.used >= 0)) s.cl = null;

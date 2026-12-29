@@ -1,6 +1,7 @@
 // Exchange lending. The quotes and cash flows are calculated in securities.js.
 TABS.securities = U => {
   let who='me', key='g2', size=5;
+  const id=()=>`security-${who}-${key}`;
   const rate=n=>(n*100).toFixed(2)+'%', term=c=>c.term<104?c.term+' weeks':c.term/52+' years';
   const title=k=>securityName(k)+' - '+term(SECURITY[k])+(SECURITY[k].grade?' ('+SECURITY[k].grade+')':'');
   const amount=s=>Math.floor(Math.max(0,securityPurse(s,who).cash)*size/100);
@@ -12,19 +13,19 @@ TABS.securities = U => {
       '<div class="row">'+(c.short?U.btn(h.roll?'Auto-renew: on':'Auto-renew: off','secroll',h.id):'')+U.btn('Sell for '+U.usd(q.net),'secsell',h.id)+'</div></article>';
   };
   return {html:()=>{
-    const s=U.S,c=SECURITY[key],p=securityPlan(s,who,key,amount(s));
+    const s=U.S,c=SECURITY[key];
     return U.seg('secowner',['Your money','Company money'],who,['me','co'])+
       U.figs([['Available cash',U.usd(securityPurse(s,who).cash)],['Bonds and notes held',U.usd(securityValue(s,who))]])+
       '<h3>Your holdings</h3>'+ (securityLots(s,who).map(h=>holding(s,h)).join('')||U.empty('No bonds or notes held.'))+
       '<h3>New issues</h3><p class="soft">Rates follow the central bank. Bond prices can fall when rates rise; longer bonds move more. Short notes repay at face value, even if sold early, but earn interest only at maturity. Bonds cost 0.4% to sell. Corporate borrowers may miss payments or default.</p>'+
       SECURITY_GROUPS.map(([label,keys])=>'<h3>'+label+'</h3>'+keys.map(k=>U.btn(title(k)+' - '+rate(securityYield(s,k)),'secsel',k,false,k===key?'go full':'full')).join('')).join('')+
       '<h3>Buy '+title(key)+'</h3>'+U.seg('secsize',['1%','5%','10%','25%','All'],size,[1,5,10,25,100])+
-      (p?U.figs([['Purchase at par',U.usd(p.face)],['Annual rate',rate(p.coupon)],[c.short?'Interest at maturity':'Weekly coupon',U.usd(p.interest)],['Term',term(c)]])+U.btn(p.why==='board'?'Board approval needed':p.why==='limit'?'Holding limit reached':'Buy '+U.usd(p.face),'secbuy','',!!p.why,'go full')+(p.why==='board'?U.btn('Go to the board','toboard'):''):U.empty('Minimum purchase: $100.'));
+      U.moneySlider(id(),Math.min(1e15,securityPurse(s,who).cash),x=>{const p=securityPlan(s,who,key,x);return p?U.figs([['Purchase at par',U.usd(p.face)],['Annual rate',rate(p.coupon)],[c.short?'Interest at maturity':'Weekly coupon',U.usd(p.interest)],['Term',term(c)]])+U.btn(p.why==='board'?'Board approval needed':p.why==='limit'?'Holding limit reached':'Buy '+U.usd(p.face),'secbuy',x,!!p.why,'go full')+(p.why==='board'?U.btn('Go to the board','toboard'):''):U.empty('Minimum purchase: $100.');},{min:100,initial:Math.max(100,amount(s))});
   },act:{
     secowner:v=>{if(['me','co'].includes(v))who=v;},
     secsel:v=>{if(Object.hasOwn(SECURITY,v))key=v;},
-    secsize:v=>{if([1,5,10,25,100].includes(+v))size=+v;},
-    secbuy:()=>{if(securityBuy(U.S,who,key,amount(U.S)))U.sfx.deal();else U.sfx.down();},
+    secsize:v=>{if([1,5,10,25,100].includes(+v)){size=+v;U.moneySet(id(),amount(U.S));}},
+    secbuy:v=>{if(securityBuy(U.S,who,key,+v))U.sfx.deal();else U.sfx.down();},
     secsell:v=>{if(securitySell(U.S,who,+v))U.sfx.deal();else U.sfx.down();},
     secroll:v=>{securityRoll(U.S,who,+v);}
   }};

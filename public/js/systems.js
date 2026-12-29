@@ -42,7 +42,7 @@ function closeDeal(s, h, p, terms) {
   if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
-function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s); }
+function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s) + termWeek(s); }
 function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
 // ---------- brand and franchise ----------
@@ -149,7 +149,7 @@ function opening(s) {
 const GRACE = 26; // you took over a loan you did not choose, so the bank waits half a year before it judges
 function deeper(s) {
   brandWeek(s); bidsWeek(s); if (s.lock && s.week >= s.lock.until) { s.lock = null; say(s, 'Your rate lock ended. Your loans float again.'); }
-  const cover = coverage(s), bw = bankOf(s).weak; if (s.week > GRACE && s.co.you.debt > 3e5 && (cover < bw.cover || ltv(s) > bw.ltv)) { s.weak = (s.weak || 0) + 1; if (s.weak === bw.w && !s.sur) {
+  const cover = coverage(s), bw = bankOf(s).weak; if (s.week > GRACE && s.co.you.debt + termDebt(s) > 3e5 && (cover < bw.cover || ltv(s) > bw.ltv)) { s.weak = (s.weak || 0) + 1; if (s.weak === bw.w && !s.sur) {
     // Walt's first call has priority. Retry the bank warning next weak week.
     if (s.ev && s.ev.i === EVI(CALL[0].t)) s.weak--;
     else { s.sur = bw.sur; bankSour(s); s.ev = { i: EVI('Your banker is calling') }; }
@@ -166,7 +166,7 @@ function deeper(s) {
 }
 // The starting hotels are appraised on the season before you arrive, and it takes half a year for those values to settle. Until then a rival's change says nothing about the rival (#344, #401)
 const RIVSETTLE = 27;
-const coverage = s => { const d = s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52; return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
+const coverage = s => { const d = debtService(s); return d < 1 ? 99 : (mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52) / d; };
 // ---------- starting points ----------
 const SCEN = {
   starlite: { n: 'The Starlite', d: 'One worn motel, one loan. The classic start.' },
@@ -253,7 +253,7 @@ function mendSave(s) {
     if (h.gm && !(obj(h.gm) && typeof h.gm.name === 'string' && ok(h.gm.k) && ok(h.gm.pay) && ok(h.gm.mood))) h.gm = null; if (h.past !== undefined && !(obj(h.past) && Array.isArray(h.past.r) && Array.isArray(h.past.p) && h.past.p.every(x => ok(x)) && h.past.r.every(x => x === null || ok(x)))) delete h.past;
   }
 }
-function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; pricesStart(s); startupStart(s); mendSave(s); securitiesStart(s);
+function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return s; termStart(s); pricesStart(s); startupStart(s); mendSave(s); securitiesStart(s);
   if (!Number.isSafeInteger(s.birthdayCount) || s.birthdayCount < 0) s.birthdayCount = s.ev && s.ev.i === EVI('A regular has a birthday') ? 1 : 0;
   // Event indices are permanent; old saves begin with no outstanding draws.
   s.evDue = Object.fromEntries(Object.entries(s.evDue && typeof s.evDue === 'object' ? s.evDue : {}).filter(([i, n]) => String(+i) === i && DRAWN.includes(+i) && Number.isSafeInteger(n) && n !== 0 && Math.abs(n) <= s.week));
@@ -263,7 +263,7 @@ function hydrate(s) { if (!Array.isArray(s.hotels) || !s.co || !s.co.you) return
 // ---------- badges, kept across games ----------
 const BADGE = [
   ['first', 'Open sign', 'Refresh your first hotel', s => s.done.includes(0) || s.mode === 'tycoon' && best(s, h => h.cond) >= 85], ['deal', 'Firm handshake', 'Close three deals at the table', s => (s.deals || 0) >= 3], ['full', 'No vacancy', 'Fill a hotel completely', s => mine(s).some(h => h.occ > .995 && !h.work && !h.redo && h.nights >= full(h) * .995 && full(h) > 0)], ['award', 'Hotel of the year', 'Win a city award', s => s.awards > 0],
-  ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own hotels in three cities', s => new Set(mine(s).map(cityOf)).size >= 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => stake(s) >= GOAL && (s.done.includes(10) || s.mode === 'tycoon') && s.week <= END + 1],
+  ['flag', 'Flying colors', 'Have five hotels fly your flag', s => flags(s).length >= 5], ['nodebt', 'Free and clear', 'Be worth $5M with no bank debt', s => s.co.you.debt + termDebt(s) < 1 && stake(s) >= 5e6], ['three', 'Three cities', 'Own hotels in three cities', s => new Set(mine(s).map(cityOf)).size >= 3], ['ten', 'Lost bet', 'Be worth $10M by the end of year 4', s => stake(s) >= GOAL && (s.done.includes(10) || s.mode === 'tycoon') && s.week <= END + 1],
   ['ipo', 'Ring the bell', 'Go public', s => s.pub.on], ['buyout', 'Whole table', 'Buy out a rival group', s => RIV.some(o => s.co[o].gone === 'bought')], ['mess', 'Cleaned up', 'Reach $5M from The mess', s => s.scen === 'mess' && stake(s) >= 5e6], ['snow', 'Snowed in', 'Reach $5M from First snow', s => s.scen === 'snow' && stake(s) >= 5e6]];
 
 // ---------- the economy ----------
