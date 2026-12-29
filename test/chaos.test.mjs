@@ -26,7 +26,7 @@ function moves(R) {
 for (const [i, story] of ['starlite', 'mess', 'snow', 'starlite'].entries()) test(`years of random choices, game ${i + 1}`, () => {
   let q = i * 7919 + 11; const R = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, M = moves(R), names = Object.keys(M), s = G.newGame(i * 131 + 7, 'normal', story, i + 1), at = () => `week ${s.week}`;
   for (let w = 0; w < 200; w++) {
-    s.over = null; s.report = null; if (w % 20 === 10) { s.co.you.cash += w > 60 ? 1.5e7 : 1e6; s.me.cash += 2e6; delete s.bk; G.moneyStart(s); }
+    s.over = null; s.report = null; if (w % 30 === 15) G.setLevels(s, !s.crew.lvl); /* no dice, so the list of choices stays the same */ if (w % 20 === 10) { s.co.you.cash += w > 60 ? 1.5e7 : 1e6; s.me.cash += 2e6; delete s.bk; G.moneyStart(s); }
     if (s.ev) { const v = G.evView(s); assert.equal(broken([v.t, v.b, v.c.map(c => c[0])]), '', v.t); G.resolve(s, R() * v.c.length | 0); assert.ok(gap(s) < 5, `books after ${v.t}`); }
     for (let k = 0; k < 7 && !s.over && G.mine(s).length; k++) { const m = names[R() * names.length | 0], a = M[m](s); if (!a) continue; const c = s.co.you.cash, p = s.me.cash; assert.equal(typeof G[m], 'function', m); G[m](...BARE.includes(m) ? a : [s, ...a]); assert.equal(broken(s), '', `${m}, ${at()}`); assert.ok(gap(s) < 5, `books after ${m}, ${at()}`); if (c >= 0) assert.ok(s.co.you.cash > -1, `${m} overspent, ${at()}`); if (p >= 0) assert.ok(s.me.cash > -1, `${m} overspent your own money, ${at()}`); }
     if (s.over) continue; const l = w % 5 ? null : G.migrate(copy(s)); G.step(s); if (l) { G.step(l); assert.equal(differ(copy(s), copy(l)), '', `loaded save, ${at()}`); }
