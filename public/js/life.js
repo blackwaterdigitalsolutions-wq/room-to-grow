@@ -16,7 +16,7 @@ function letGo(s, h) { if (!h.gm) return false; say(s, `${h.gm.name} left ${h.na
 const TENURE = 13, canPromote = h => !!h.gm && h.gm.k >= 5 && (h.gm.weeks || 0) >= TENURE; // a quarter in the job first, or people would be hired just to skip the queue
 function promote(s, h, r) { const g = h.gm; if (!canPromote(h) || !ROLE[r]) return false; const k = clamp(Math.round(g.k / 2), 1, 5); s.team[r] = { r, k, name: g.name, face: g.face, pay: Math.round(headPay(k) * .9 / 10) * 10, rose: h.name }; h.gm = null; say(s, `${g.name} went from running ${h.name} to head of ${ROLE[r].n.toLowerCase()}.`, 'good'); return true; }
 function gmWeek(s) {
-  if (s.week % 6 === 0) newGms(s);
+  if (hiringRefreshDue(s)) newGms(s);
   for (const h of mine(s)) {
     const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }

@@ -54,7 +54,7 @@ function leadGain(s, h, r, k) {
 const setLeads = (s, on) => { s.crew.run = on ? 1 : 0; };
 const handled = (s, h) => !!(s.crew.run && h.gm); // this hotel's manager looks after the leads
 function crewWeek(s) {
-  const c = s.crew; if (s.week % 6 === 3) newLeads(s); const got = []; levelsWeek(s);
+  const c = s.crew; if (hiringRefreshDue(s)) newLeads(s); const got = []; levelsWeek(s);
   for (const h of mine(s)) {
     if (handled(s, h) && !(h.work && h.work.k === 'build')) managerCares(s, h, got);
     for (const r in POST) {

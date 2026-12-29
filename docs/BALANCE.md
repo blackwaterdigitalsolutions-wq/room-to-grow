@@ -2402,3 +2402,30 @@ Switched on, against leaving the level alone and against a player who picks the 
 | $5M | $25.4M | $24.7M | $24.3M | 0 of 20 in each |
 
 So it is worth about what doing it yourself is worth, and no more.
+
+## Monthly recruitment (#650, #657)
+
+General managers, hotel team leads, and company department-head candidates now
+refresh on the same 12 monthly boundaries per 52-week year (4 or 5 weeks
+apart). Executive candidates retain the existing cadence. Hiring fees, pay
+formulas, role eligibility and staffing delegation are unchanged.
+
+Paired preliminary `npm run balance -- 3 normal,starlite` on base f764316
+and the monthly change, same three seeds (3, 7922, 15841). The candidate uses
+the existing seeded recruiters, so changing the weeks on which they draw
+changes the shared random stream and can change outcomes even without hiring.
+
+| Strategy | Main win / bust / median win week / worth | Monthly win / bust / median win week / worth |
+|---|---|---|
+| idle | 0% / 0% / - / $1.5M | 0% / 0% / - / $1.3M |
+| steady | 100% / 0% / 146 / $25.9M | 67% / 0% / 174 / $11.7M |
+| full | 67% / 33% / 146 / $14.9M | 33% / 0% / 176 / $8.0M |
+| credit | 100% / 0% / 149 / $28.2M | 100% / 0% / 178 / $17.9M |
+| everything | 100% / 33% / 150 / $37.7M | 100% / 33% / 177 / $20.1M |
+| reckless | 100% / 33% / 196 / $12.2M | 33% / 67% / 184 / $9.0M |
+
+Three seeds are a smoke sample, not a statistically useful calibration run.
+Both sides are outside several existing bands; the lower full win rate and
+slower debt-strategy wins need Trevor's review. No target, price, profit,
+loan, or staffing band has been changed. #645 subsequently merged with its
+default-off behavior proven neutral in its own ten-seed sample above.
