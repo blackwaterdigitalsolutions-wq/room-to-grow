@@ -114,7 +114,7 @@ function because(s, h, k) {
   return { out, moved };
 }
 // ---------- how the guests in a city are split ----------
-function cityPart(s, c) { const hs = inCity(s, c), n = hs.reduce((a, h) => a + (h.nights || 0), 0), r = roomsOf(hs), o = [...new Set(hs.map(h => h.o))]; return o.map(o => { const x = hs.filter(h => h.o === o); return { o, rooms: r ? roomsOf(x) / r : 0, guests: n ? x.reduce((a, h) => a + (h.nights || 0), 0) / n : 0, hotels: x.length }; }).sort((a, b) => b.guests - a.guests); }
+function cityPart(s, c) { const hs = inCity(s, c), n = s.week > 1 ? hs.reduce((a, h) => a + (h.nights || 0), 0) : 0, r = roomsOf(hs), o = [...new Set(hs.map(h => h.o))]; return o.map(o => { const x = hs.filter(h => h.o === o); return { o, rooms: r ? roomsOf(x) / r : 0, guests: n ? x.reduce((a, h) => a + (h.nights || 0), 0) / n : 0, hotels: x.length }; }).sort((a, b) => b.guests - a.guests); }
 // ---------- what guests rate: a reading of what already moves reputation, never a second effect ----------
 const CATS = { clean: 'Cleanliness', serve: 'Service', worth: 'Value', comfy: 'Comfort' };
 const SAYS = { worn: 'clean', fresh: 'clean', house: 'clean', thin: 'serve', warm: 'serve', desk: 'serve', dear: 'worth', cheap: 'worth', work: 'comfy', chef: 'comfy' };

@@ -60,7 +60,7 @@ const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'R
 const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpiper', 'The Marlow', 'Lantern House', 'Seabright', 'The Linden', 'Foxglove', 'Copper Gate', 'The Ellery', 'Swan House', 'Northlight', 'The Quill'];
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const usd = x => { const a = Math.abs(x), g = x < 0 ? '-$' : '$'; return g + (a >= 9995e8 ? (a / 1e12).toFixed(a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2) + 'T' : a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
+const usd = x => { const a = Math.abs(x), g = x <= -.5 ? '-$' : '$'; return g + (a >= 9995e8 ? (a / 1e12).toFixed(a >= 1e14 ? 0 : a >= 1e13 ? 1 : 2) + 'T' : a >= 9995e5 ? (a / 1e9).toFixed(a >= 1e11 ? 0 : a >= 1e10 ? 1 : 2) + 'B' : a >= 999500 ? (a / 1e6).toFixed(a >= 1e8 ? 0 : a >= 1e7 ? 1 : 2) + 'M' : a >= 1e4 ? Math.round(a / 1e3) + 'k' : Math.round(a).toLocaleString('en-US')); };
 // Hypothetical event previews use isolated dice; real games never enter this map.
 // whole percentages that always add up to 100, for the parts of one thing
 const wholePcts = a => { const t = a.reduce((n, x) => n + x, 0) || 1, x = a.map(v => v / t * 100), out = x.map(Math.floor), left = Math.round(x.reduce((n, v) => n + v, 0)) - out.reduce((n, v) => n + v, 0); x.map((v, i) => [v - out[i], i]).sort((p, q) => q[0] - p[0] || p[1] - q[1]).slice(0, Math.max(0, left)).forEach(([, i]) => { out[i]++; }); return out; };

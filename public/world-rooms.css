@@ -5,7 +5,7 @@
 #app[data-world=rooms] .board{background:none;padding:0;border-radius:0;margin-bottom:34px}
 #app[data-world=rooms] #body .board>h3{margin:0 0 14px;padding:9px 16px;background:var(--plate);color:#f6e6bd;border-radius:4px;box-shadow:inset 0 0 0 2px var(--plate),inset 0 0 0 3.5px var(--brass)}#app[data-world=rooms] #body .board>h3::after{content:none}
 #app[data-world=rooms] .board:not(:first-of-type)>:not(h3){background:var(--door);margin-block:0;padding:10px 16px;max-width:none}#app[data-world=rooms] .board>.lead{padding-top:14px!important;border-radius:4px 4px 0 0}#app[data-world=rooms] .board:not(:first-of-type)>:last-child{border-radius:0 0 4px 4px;padding-bottom:16px}
-.rms{display:grid;gap:22px;padding:5px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.rms{display:grid;gap:22px;padding:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .rm{background:var(--door);border-radius:4px;overflow:hidden;box-shadow:0 0 0 5px light-dark(#7a5236,#4a3426)}.rm h4,.offer h4{margin:0!important;font-size:19px!important;font-weight:800}
 .room{display:block;width:100%;height:auto}.rpic{position:relative;border-bottom:4px solid light-dark(#7a5236,#4a3426)}
 .fob{position:absolute;right:12px;bottom:-32px;display:grid;justify-items:center;width:66px;padding:7px 4px 9px;background:#8c2f3c;color:#fff;clip-path:polygon(18% 0,82% 0,100% 20%,100% 80%,82% 100%,18% 100%,0 80%,0 20%);line-height:1.05}.fob b{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}.fob>span{font-size:12.5px;font-weight:600}.fob svg{margin-bottom:1px}

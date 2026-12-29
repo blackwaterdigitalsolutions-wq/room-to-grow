@@ -375,3 +375,10 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #foot>#toast.on button,#sheet>#toast.on button{display:none}
 }
 #app.snap #city-build{visibility:hidden}
+
+/* A costly choice remains available without reading as a recommendation. */
+.price.caution:not(:disabled){background:var(--bg);border:1.5px solid var(--low);color:var(--ink)}
+#stats .worth-debt{display:block;font-size:11px;line-height:1.1;color:var(--soft)}
+
+/* Keep the two-row HUD clear of the city controls on short landscape screens. The debt tooltip remains. */
+@media(max-width:1000px) and (max-height:520px){#stats .worth-debt{display:none}}
