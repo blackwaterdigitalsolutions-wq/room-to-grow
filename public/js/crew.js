@@ -54,7 +54,7 @@ function leadGain(s, h, r, k) {
 const setLeads = (s, on) => { s.crew.run = on ? 1 : 0; };
 const handled = (s, h) => !!(s.crew.run && h.gm); // this hotel's manager looks after the leads
 function crewWeek(s) {
-  const c = s.crew; if (s.week % 6 === 3) newLeads(s); const got = [];
+  const c = s.crew; if (s.week % 6 === 3) newLeads(s); const got = []; levelsWeek(s);
   for (const h of mine(s)) {
     if (handled(s, h) && !(h.work && h.work.k === 'build')) managerCares(s, h, got);
     for (const r in POST) {
@@ -74,6 +74,20 @@ function managerCares(s, h, got) {
   const c = s.co.you, fair_ = k => leadPay(k) * jobSize(h), r = (s.week + h.id) % 4 ? null : postsOf(h).find(r => !leadOf(h, r));
   if (r && canPost(h, r) && !shut(h)) { const k = 1.5 + h.gm.k * .4 + rnd(s.crew); if (c.cash - fair_(k) * 4 > SAFE && leadGain(s, h, r, k) > fair_(k) * 1.1) { const [p] = rename(s, [leadPerson(s, r, k)]); c.cash -= leadFee(h, p); seat(s, h, p); got.push(`${h.gm.name.split(' ')[0]} hired ${p.name} as ${POST[r].n.toLowerCase()} at ${h.name}`); } }
   for (const r in POST) { const p = leadOf(h, r); if (!p) continue; if (p.mood < 48 && p.pay < leadPay(p.k) * 1.3) raiseLead(s, h, r); else if (c.cash - schoolCost(p) > SAFE * 3 && (s.week + h.id) % 13 === 0 && autoSchool(s, h, r)) schoolLead(s, h, r, true); }
+}
+// ---------- staffing levels, left to the managers (#645) ----------
+// s.crew.lvl: 1 when they may set them. Off until the player asks, and no dice, so a game that ignores it plays out the same
+// Each manager looks once a month and picks what earns the most once guests have noticed, never lean. More staff also needs LVLWK weeks of the extra pay, and of what the company is losing, in the bank above SAFE
+const LVLWK = 13, LVLMIN = 100, setLevels = (s, on) => { s.crew.lvl = on ? 1 : 0; }, levelled = (s, h) => !!(s.crew.lvl && h.gm && h.o === 'you');
+// what the manager would do here today: to a level, more pay a week, more profit a week, and wait when the cash is not there. null: nothing to change. held: extra pay other managers took on this week
+function levelPlan(s, h, held = 0) {
+  if (!levelled(s, h) || shut(h) || h.work) return null; const v = staffView(s, h), now = v[h.staff], to = v[1].profit >= v[2].profit ? 1 : 2, gain = v[to].profit - now.profit, pay = v[to].pay - now.pay; if (to === h.staff || gain < LVLMIN) return null;
+  const need = SAFE + (pay + held + Math.max(0, -operatingNet(s))) * LVLWK; return { to, pay, gain, need, wait: to > h.staff && (!!s.hold || !!s.late || s.co.you.cash < need) };
+}
+function levelsWeek(s) {
+  if (!s.crew.lvl) return; const did = []; let held = 0;
+  for (const h of mine(s)) { if ((s.week + h.id) % 4) continue; const p = levelPlan(s, h, held); if (!p || p.wait) continue; h.staff = p.to; held += Math.max(0, p.pay); did.push(`${h.gm.name.split(' ')[0]} ${p.pay > 0 ? 'hired more staff' : 'cut back the staff'} at ${h.name}, now ${STAFF[p.to].n.toLowerCase()}. Pay is ${usd(Math.abs(p.pay))} a week ${p.pay > 0 ? 'higher' : 'lower'}, and profit should end up about ${usd(Math.round(p.gain / 100) * 100)} a week higher`); }
+  if (did.length) say(s, `${did.length === 1 ? did[0] : `Your managers changed the staffing at ${did.length} hotels. ${did[0]}`}.`, 'good');
 }
 // a rival calls. A manager who looks after the leads matches the offer. Otherwise it is up to you
 function wooed(s, h, r) {
@@ -110,6 +124,6 @@ function crewStart(s) {
   const man = (p, r) => !p || typeof p !== 'object' || !Object.hasOwn(POST, p.r) || r && p.r !== r || typeof p.name !== 'string' || !/^[A-Za-z' .-]{2,40}$/.test(p.name) || !num(p.face, 0, 1e7) || !num(p.k, 0, 10) || !num(p.pay, 0, 1e5) || !num(p.mood, 0, 100) ? null
     : { r: p.r, name: p.name, face: p.face, k: p.k, pay: p.pay, mood: p.mood, ...Object.fromEntries(['since', 'weeks', 'tr', 'bon', 'safe', 'home', 'certw', 'schoolAt'].filter(q => wk(p[q])).map(q => [q, p[q]])), ...p.cert === 'gm' ? { cert: 'gm' } : {}, ...p.up === 'housekeeping' ? { up: p.up } : {} };
   for (const h of s.hotels) if (h.crew) h.crew = h.o === 'you' && typeof h.crew === 'object' ? Object.fromEntries(Object.keys(POST).map(r => [r, man(h.crew[r], r)])) : null;
-  s.crew = { seed: Number.isInteger(C.seed) ? C.seed : s.seed ^ 0x3c6ef3, run: C.run ? 1 : 0, next: wk(C.next) ? C.next : s.week + 8, rose: wk(C.rose) ? C.rose : 0, pool: Array.isArray(C.pool) ? C.pool.map(p => man(p)).filter(Boolean).slice(0, 6) : [] };
+  s.crew = { seed: Number.isInteger(C.seed) ? C.seed : s.seed ^ 0x3c6ef3, run: C.run ? 1 : 0, lvl: C.lvl ? 1 : 0, next: wk(C.next) ? C.next : s.week + 8, rose: wk(C.rose) ? C.rose : 0, pool: Array.isArray(C.pool) ? C.pool.map(p => man(p)).filter(Boolean).slice(0, 6) : [] };
   if (!Array.isArray(C.pool)) newLeads(s);
 }
