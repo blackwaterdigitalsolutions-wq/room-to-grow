@@ -38,11 +38,11 @@ TABS.giving = U => {
     act: {
       givecity: v => { city = +v; }, givesee: k => { on = k; sfx.tap(); }, givewho: v => { by = v === 'co' ? 'co' : 'me'; sfx.tap(); }, givefund: v => { deep = v; add = 0; document.getElementById('body').scrollTop = 0; },
       gift: k => { const c = GIFTS[k].c, nm = by === 'co' ? `${firmTag(S())} ${GIFTS[k].as || GIFTS[k].n.replace(/ w/, ' W')}` : giftName(S(), k); U.ask(`Give ${CITY[city].n} a ${GIFTS[k].n.toLowerCase()}?`, `It will be called the ${esc(nm)}. ${usd(c)} leaves ${by === 'co' ? 'the company' : 'your own pocket'} for good.`, [['Give it', 'giftok', k], ['Not now', 'x', '']]); },
-      giftok: k => { U.free(); S().fresh = []; if (giveGift(S(), city, k, by)) { sfx.win(); U.party(); U.banner(esc(giftName(S(), k, city)), `Open in ${CITY[city].n}.`); } },
+      giftok: k => { U.free(); S().fresh = []; if (giveGift(S(), city, k, by)) { sfx.win(); U.banner(esc(giftName(S(), k, city)), `Open in ${CITY[city].n}.`); } },
       givepct: v=>{if(setGivePct(S(),+v/100))sfx.tap();}, giverate: i => { if (setGive(S(), +i)) {U.moneySet('giving-rate',Math.round(giveRateOf(S())*10000));sfx.tap();} }, givecause: k => { setCause(S(), k); sfx.tap(); },
       fundadd: i => { add = +i; sfx.tap(); }, fundfor: k => { cause = k; sfx.tap(); }, fundcause: k => { if (fundCause(S(), k)) sfx.tap(); },
       fundaskamount: x => U.ask(`${fundOf(S())?'Put':'Open with'} ${usd(+x)}?`, `It leaves ${by==='co'?'the company':'your own pocket'} for good. Gives ${usd(x*FUND.pay)} a year.`, [['Confirm','fundgo',x],['Not now','x','']]), fundask: x => U.ask(`${fundOf(S()) ? 'Put' : 'Open it with'} ${usd(+x)}${fundOf(S()) ? ' in' : ''}?`, `It leaves ${by === 'co' ? 'the company' : 'your own pocket'} for good. The foundation gives away about ${usd(x * FUND.pay)} of it a year.`, [[fundOf(S()) ? 'Put it in' : 'Open it', 'fundgo', x], ['Not now', 'x', '']]),
-      fundgo: x => { U.free(); S().fresh = []; const first = !fundOf(S()); if (fundPut(S(), +x, by, cause)) { add = 0; sfx.win(); if (first) { U.party(); U.banner(esc(fundName(S())), 'Open for good.'); } } },
+      fundgo: x => { U.free(); S().fresh = []; const first = !fundOf(S()); if (fundPut(S(), +x, by, cause)) { add = 0; sfx.win(); if (first) { U.banner(esc(fundName(S())), 'Open for good.'); } } },
     },
   };
 };

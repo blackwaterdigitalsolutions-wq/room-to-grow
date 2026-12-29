@@ -33,6 +33,6 @@ TABS.moments = U => {
     // nothing to redraw while the page is already up
     dialog: () => { const p = U.S.page; if (!$('dlg').open || !$('moment')) PAGE[p.k](p); },
     check,
-    act: { pageok: () => { pageDone(U.S); U.free(); U.party(120); } },
+    act: { pageok: () => { pageDone(U.S); U.free(); } },
   };
 };

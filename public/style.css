@@ -378,3 +378,10 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 
 /* A single amount chooser for cash decisions. Only its consequences redraw as the thumb moves. */
 .money-picker{min-width:0;margin:12px 0}.money-picker input[type=range]{width:100%;margin:8px 0;min-height:44px}.money-exact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--soft)}.money-exact label{display:flex;align-items:center;gap:6px;font-size:13px}.money-exact input{width:min(130px,40vw);min-width:0;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
+
+/* A costly choice remains available without reading as a recommendation. */
+.price.caution:not(:disabled){background:var(--bg);border:1.5px solid var(--low);color:var(--ink)}
+#stats .worth-debt{display:block;font-size:11px;line-height:1.1;color:var(--soft)}
+
+/* Keep the two-row HUD clear of the city controls on short landscape screens. The debt tooltip remains. */
+@media(max-width:1000px) and (max-height:520px){#stats .worth-debt{display:none}}
