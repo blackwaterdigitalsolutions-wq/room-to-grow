@@ -51,7 +51,7 @@ test('marketing looks after regulars just before they come', () => {
   const s = firm('cmo'), m = (id, at, st = 'here') => ({ id, l: 2, st, at, visits: 1, comp: 0, used: 0, perkOn: 0, rival: null, last: '' }); s.regs.met = [m('clara', s.week + 2), m('devon', s.week + 9), m('tessa', 0, 'won')]; run(s, 'cmo', 'regs', 1); assert.deepEqual(s.regs.met.map(x => x.comp), [1, 0, 0]); assert.equal(s.regs.met[2].perkOn, 1);
 });
 test('campaigns only start when they earn more than they cost, and a loser is stopped', () => {
-  const s = firm('cmo'), hs = G.mine(s); run(s, 'cmo', 'promo', 10); for (const h of hs) for (const k in h.promo || {}) assert.ok(h.promo[k].l > 0);
+  const s = firm('cmo'), hs = G.mine(s); run(s, 'cmo', 'promo', 10); for (const h of hs) for (const k in h.promo || {}) assert.ok(h.promo[k].l > 0); for (const h of hs) for (const k of ['flash', 'open', 'fair']) assert.ok(!(h.promo || {})[k], 'campaigns that end stay your call');
   const t = firm('cmo'), h = G.mine(t)[0]; h.am = []; assert.ok(G.setPromo(t, h, 'wedding', 3)); h.promo.wedding.w = t.week - 20; assert.ok(G.promoPlan(t, h, 'wedding', 3).net < 0); run(t, 'cmo', 'promo', 15); assert.ok(!h.promo.wedding || h.promo.wedding.l < 3);
 });
 test('product leaves company prices alone', () => { const s = firm('cto'); for (const k of Object.keys(G.EXTRA)) assert.ok(G.setStd(s, k, -1)); const was = G.mine(s).map(h => JSON.stringify(h.xt)); run(s, 'cto', 'extra', 12); assert.deepEqual(G.mine(s).map(h => JSON.stringify(h.xt)), was); });

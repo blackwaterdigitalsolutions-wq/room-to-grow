@@ -101,4 +101,5 @@ GO.push(
   { t: 'Be worth $250M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 2.5e8 },
   { t: 'Be worth $500M', h: 'Half a billion, and it started with one tired motel.', r: 0, go: 'rivals', p: s => stake(s) / 5e8 });
 ORDER.push(GO.length - 4, GO.length - 3, GO.length - 2, GO.length - 1);
+ORDER.push(...ORDER.splice(ORDER.indexOf(19), 1)); // the rich list starts at a billion, so it is the last goal of all
 BADGE.push(['promise', 'A promise kept', 'Finish what you told Walt you would do', s => aimDone(s)], ['exit', 'Wired on Friday', 'Sell the whole company', s => s.over === 'sold']);
