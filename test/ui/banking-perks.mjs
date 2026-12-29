@@ -35,7 +35,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   await p.locator('#split').waitFor();
   assert.ok((await p.locator('#split').innerText()).includes(cap));
   assert.match(await p.locator('#split').innerText(),/Maximum loan on this purchase/);
-  await shot('purchase-finance','#fin');await p.click('#x');
+  await shot('purchase-finance','#fin');await p.click('[data-a=leave]');await p.click('#x');
   await tile('stocks');await p.click('#subs [data-v=securities]');
   await p.click('[data-a=secsel][data-v=g2]');await p.locator('#money-exact-security-me-g2').fill('12345');
   assert.equal(await p.locator('[data-a=secbuy]').getAttribute('data-v'),'12345');
