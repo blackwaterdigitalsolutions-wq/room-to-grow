@@ -11,7 +11,7 @@ TABS.num = U => {
   const sheet = h => {
     const b = lastBill(U.S, h); if (!b) return empty('The first full week is not over yet.');
     const o = h.bill0, l = loanPart(U.S, h), rows = (m, s) => Object.keys(m).filter(k => b[k] || o && o[k]).map(k => line(h, k, m[k], s * b[k], o ? s * (b[k] - (o[k] || 0)) : null)).join(''), was = o && income(o) - outgo(o), profit = income(b) - outgo(b), net = profit - (l.wait ? 0 : l.int);
-    return `<div class="acct"><div class="ln hd"><span></span><i class="mv">Change</i><b>Week ${b.w}</b></div><h4>Money in</h4>${rows(IN, 1)}${sum('All money in', income(b), o ? income(b) - income(o) : null)}<h4>Money out</h4>${rows(OUT, -1)}${sum('All money out', -outgo(b), o ? outgo(o) - outgo(b) : null, '', true)}${sum('Profit before the loan', profit, o ? profit - was : null, 'big')}
+    return `<div class="acct-result"><span>${l.int ? 'Net income, week ' : 'Profit before loan, week '}${b.w}</span><b class="${net < 0 ? 'bad' : ''}">${usd(net)}</b></div><div class="acct"><div class="ln hd"><span></span><i class="mv">Change</i><b>Week ${b.w}</b></div><h4>Money in</h4>${rows(IN, 1)}${sum('All money in', income(b), o ? income(b) - income(o) : null)}<h4>Money out</h4>${rows(OUT, -1)}${sum('All money out', -outgo(b), o ? outgo(o) - outgo(b) : null, '', true)}${sum('Profit before the loan', profit, o ? profit - was : null, 'big')}
       ${l.int ? line(h, 'loan', l.wait ? 'Loan interest, not paid yet' : 'Its part of the loan interest', -l.int, null) : ''}${l.int ? sum('Net income', net, null, 'big') : ''}${l.am ? `<div class="ln"><span>Its part of paying the loan down</span><i class="mv"></i><b>${usd(-l.am)}</b></div>${sum('Cash it leaves you', net - l.am, null)}` : ''}</div><p class="soft hint">Tap a line to see why.</p>${U.S.led ? `<h4>From hotels to company, last week</h4>${companyLed()}` : ''}`;
   };
   // money in, one bar a week
@@ -22,7 +22,7 @@ TABS.num = U => {
   };
   return { html: h => {
     const g = markSegs(U.S, h, segs(h, h.rate)), t = g.reduce((a, x) => a + x, 0), of = wholePcts(g), p = pastNow(h);
-    return `${sec('money', 'Profit and loss', h.name)}${sheet(h)}
+    return `${sec('money', 'Profit and loss')}${sheet(h)}
       ${sec('money', 'Profit each week', `Last ${wks(Math.max(1, p.p.length))}`)}${weeksHtml(p.p)}<p class="soft">${yearly(h)}</p>
       ${sec('money', 'Money in each week')}${bars(p.r)}${part(h)}
       ${sec('house', 'Who stays here')}<div class="mix" aria-hidden="true">${SEG.map((n, i) => `<i class="g${i}" style="flex-grow:${Math.max(.001, g[i] / t)}"></i>`).join('')}</div><dl class="mixl">${SEG.map((n, i) => `<div><dt><i class="g${i}"></i>${n}</dt><dd>${of[i]}%</dd></div>`).join('')}</dl>`;
