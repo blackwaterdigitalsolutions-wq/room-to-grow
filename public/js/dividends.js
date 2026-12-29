@@ -2,7 +2,7 @@
 // Public policy and special payouts require an amount-specific majority of the five seats.
 const divRound = x => Math.max(0, Math.floor(x / 1e4) * 1e4);
 const privateQuarter = s => Math.floor((s.week - 1) / 13);
-const payoutRoom = s => s.hold || broken(s) || !(coverage(s) > 1.2 || s.co.you.debt < 1) ? 0 : divRound(s.co.you.cash * .8);
+const payoutRoom = s => s.hold || broken(s) || !(coverage(s) > 1.2 || s.co.you.debt + termDebt(s) < 1) ? 0 : divRound(s.co.you.cash * .8);
 function dividendStart(s) {
   const d = s.divPolicy || {}, amount = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
   s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, specQ: Number.isInteger(d.specQ) && d.specQ <= privateQuarter(s) ? d.specQ : -1, specPaid: Number.isFinite(d.specPaid) && d.specPaid >= 0 ? d.specPaid : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };

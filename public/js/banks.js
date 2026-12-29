@@ -28,7 +28,7 @@ function moveBank(s, k) {
   s.bank.k = k; s.bank.since = s.week; say(s, had ? `${BANKS[k].n} took over your loan of ${usd(s.co.you.debt)}.` : `${BANKS[k].n} is your bank now.`, 'good'); return true;
 }
 // a good week: you owe something, you are not overdrawn, and the bank has nothing to complain about. Losing its patience, or asking it to wait, costs half your history there
-function bankWeek(s) { const b = s.bank; if (s.co.you.debt < 1) return; if (!s.sur && !s.hold && !s.late && s.co.you.cash >= 0) b.good[b.k] = goodAt(s, b.k) + 1; }
+function bankWeek(s) { const b = s.bank; if (s.co.you.debt + termDebt(s) < 1) return; if (!s.sur && !s.hold && !s.late && s.co.you.cash >= 0) b.good[b.k] = goodAt(s, b.k) + 1; }
 const bankSour = s => { const b = s.bank; if (b) b.good[b.k] = Math.floor(goodAt(s, b.k) / 2); };
 // the person who calls you
 const bankerOf = s => { const b = bankOf(s); return { name: b.boss, face: b.face, bg: b.bg }; };

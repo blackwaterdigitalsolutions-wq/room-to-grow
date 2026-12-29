@@ -108,6 +108,7 @@ const RUN = {
   cfo(s, x) {
     const c = s.co.you;
     if (x.on.notes && !s.hold) { const i = s.notes.findIndex(n => (!hasShark(s) || n.shark && profitableWeeks(s)) && n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; if (n.amt > soloMax(s, x)) file(s, x, 'note', [n.to, n.h]); else { payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } } }
+    if (x.on.debt && canPayExtraDebt(s) && !c.debt && termDebt(s) > 0 && ltv(s) > .45 && s.week % 4 === 0) { const i=s.termLoans.reduce((best,l,j)=>l.r>s.termLoans[best].r?j:best,0), p=Math.floor(Math.min(s.termLoans[i].amt,spare(s)*.4,s.hq.big)); if(p>0 && payTerm(s,i,p))note_(s,x,'paid extra on a term loan',p); }
     if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44, s.hq.big) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
     if (x.on.lock && !s.lock && c.debt > 5e5 && s.base <= .055 - (10 - x.k) * .0012 && lockRate(s)) note_(s, x, 'locked your loan rate for two years');
   },

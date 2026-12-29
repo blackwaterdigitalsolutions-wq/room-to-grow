@@ -73,26 +73,26 @@ function startupRisk(c) {
   const mean=.8*5.5+.17*12+.025*25.5+.005*67.5;
   return {fail,sale,ipo,multiple:sale+ipo*mean/startupRoundPrice(c)};
 }
+function startupPlan(s,c,who,budget) {
+  if(!c||s.week>=c.open||!['me','co'].includes(who)||!Number.isFinite(budget)||budget<=0)return null;
+  const price=startupRoundPrice(c), h=startupHolding(c,who), n=Math.floor(budget/price), cost=n*price;
+  const why=n<1||n>c.pool||h.n+n>c.total*.50?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
+  return {n,cost,pct:n/c.total,post:(h.n+n)/c.total,why};
+}
+const startupMax = (s,c,who) => Math.max(0,Math.floor(Math.min(c.pool,c.total*.5-startupHolding(c,who).n,startupPurse(s,who).cash/startupRoundPrice(c))) * startupRoundPrice(c));
 function startupOffers(s,c,who) {
   if(!c||s.week>=c.open||!['me','co'].includes(who))return [];
-  const price=startupRoundPrice(c), h=startupHolding(c,who);
-  return [.01,.025,.05].map((pct,i)=>{
-    const n=Math.floor(c.total*pct), cost=n*price;
-    const why=n>c.pool||h.n+n>c.total*.50?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
-    return {i,n,cost,pct,post:(h.n+n)/c.total,why};
-  });
+  const price=startupRoundPrice(c);
+  return [.01,.025,.05].map((pct,i)=>{const n=Math.floor(c.total*pct),p=startupPlan(s,c,who,n*price+price/1000);return {...p,i,pct};});
+}
+function startupExecute(s,c,who,p) {
+  if(!p||p.why)return false; const h=startupHolding(c,who);startupPurse(s,who).cash-=p.cost;
+  if(who==='co')book(s,'prop',-p.cost);h.n+=p.n;h.cost+=p.cost;c.pool-=p.n;return true;
 }
 function startupInvest(s,id,who,i) {
-  if(!Number.isInteger(i)||i<0||i>2)return false;
-  const c=startupAt(s,id),p=startupOffers(s,c,who)[i];
-  if(!p||p.why)return false;
-  const h=startupHolding(c,who);startupPurse(s,who).cash-=p.cost;
-  if(who==='co')book(s,'prop',-p.cost);
-  h.n+=p.n;h.cost+=p.cost;c.pool-=p.n;
-  // The round is backstopped by the syndicate. Our purchase replaces part
-  // of its committed allocation, so the already-booked raise is not double counted.
-  return true;
+  if(!Number.isInteger(i)||i<0||i>2)return false;const c=startupAt(s,id);return startupExecute(s,c,who,startupOffers(s,c,who)[i]);
 }
+function startupInvestAmount(s,id,who,budget) {const c=startupAt(s,id);return startupExecute(s,c,who,startupPlan(s,c,who,budget));}
 function startupValue(s,who) {
   return startupList(s).reduce((a,c)=>a+c[who].n*startupRoundPrice(c),0);
 }

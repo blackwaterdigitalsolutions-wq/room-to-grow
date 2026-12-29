@@ -10,7 +10,7 @@ const bondOwed = s => s.bond ? s.bond.list.reduce((a, b) => a + b.amt, 0) : 0, c
 // ---------- the rating ----------
 // four things make it, 100 points in all. add and cash try it on with that much more debt and money, and change nothing
 function ratingParts(s, add = 0, r = .08) {
-  const debt = s.co.you.debt + owed(s) + add, v = port(s) || 1, pay_ = s.co.you.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52 + add * r, made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, w = Math.max(1, worth(s));
+  const debt = s.co.you.debt + owed(s) + add, v = port(s) || 1, pay_ = debtService(s) + add * r, made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, w = Math.max(1, worth(s));
   return [{ k: 'lev', n: 'What you owe', max: 40, x: 40 * clamp(1 - (debt / v - .1) / .75, 0, 1), v: debt / v }, { k: 'cov', n: 'Profit against payments', max: 25, x: pay_ < 1 ? 25 : 25 * clamp((made / pay_ - .8) / 3.2, 0, 1), v: pay_ < 1 ? 99 : made / pay_ }, { k: 'size', n: 'Size', max: 15, x: 15 * clamp(Math.log10(w / 1e6) / 1.5, 0, 1), v: w }, { k: 'hist', n: 'Keeping your word', max: 20, x: s.bond.hist, v: s.bond.hist }];
 }
 const ratingScore = (s, add, r) => ratingParts(s, add, r).reduce((a, p) => a + p.x, 0), gradeFor = x => { const i = GRADE_AT.findIndex(y => x >= y); return i < 0 ? 6 : i; }, gradeNow = s => gradeFor(ratingScore(s));
@@ -23,7 +23,7 @@ const yieldAt = (s, g, term, cov) => s.base + SPREAD[g] + (TERMX[term] || 0) + M
 const bondGrade = (s, x) => Math.max(s.bond.g, gradeFor(ratingScore(s, x))); // buyers look at you with the new debt in place, and never see you better than your rating
 const quote = (s, x, term, cov) => { const g = bondGrade(s, x); return { g, r: Math.round(yieldAt(s, g, term, cov) * 1e4) / 1e4, fee: Math.round(x * (.015 + .004 * g)), get: x - Math.round(x * (.015 + .004 * g)) }; };
 function bondMost(s) {
-  const c = s.co.you, r = yieldAt(s, Math.max(0, s.bond.g), 10), made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, pays = c.debt * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52;
+  const c = s.co.you, r = yieldAt(s, Math.max(0, s.bond.g), 10), made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, pays = debtService(s);
   return Math.max(0, Math.floor(Math.min(port(s) * BOND.cap[Math.max(0, s.bond.g)] - c.debt - owed(s), (made / BOND.most - pays) / r, worth(s)) / 1e5) * 1e5);
 }
 const bondWhy = s => !s.pub.on ? 'private' : s.bond.g < 0 ? 'unrated' : !s.bond.list.length && worth(s) < BOND.open ? 'small' : s.bond.g > 5 ? 'junk' : s.hold ? 'hold' : s.co.you.cash < 0 ? 'cash' : s.bond.cool > s.week ? 'soon' : s.bond.list.length >= BOND.max ? 'many' : bondMost(s) < BOND.min ? 'full' : '';
@@ -41,10 +41,11 @@ function bondPrice(s, b) { const n = Math.max(1, b.due - s.week) / 52, y = yield
 const lowest_ = (s, b) => 1 - Math.min(.2, .02 * (s.week - b.at) / 52), callFee = (s, b) => b.r * BOND.call * clamp((b.due - s.week) / (b.term * 52), 0, 1);
 const backAt = (s, b) => { const p = bondPrice(s, b), call = 1 + callFee(s, b); return p < 1 ? Math.min(call, Math.max(p, lowest_(s, b)) + BOND.tender) : call; }, redeemCost = (s, b, x = b.amt) => Math.round(Math.min(x, b.amt) * backAt(s, b));
 const backWhy = (s, b, x = b.amt) => s.hold ? 'hold' : s.week - b.at < BOND.keep ? 'soon' : s.co.you.cash < redeemCost(s, b, x) ? 'cash' : '';
-function buyBond(s, id, part = 1) {
-  const l = s.bond.list, b = l.find(b => b.id === +id); if (!b || !(part > 0 && part <= 1)) return false; const x = part === 1 ? b.amt : Math.round(b.amt * part / 1e3) * 1e3, c = redeemCost(s, b, x); if (!(x > 0) || backWhy(s, b, x)) return false;
-  s.co.you.cash -= c; book(s, 'notes', -x); b.amt -= x; if (b.amt < 1e3) s.bond.list = l.filter(q => q !== b); s.bond.cool = Math.max(s.bond.cool, s.week + BOND.keep); say(s, `You bought back ${usd(x)} of your bonds for ${usd(c)}.`, 'good'); return true;
+function buyBondAmount(s,id,amount) {
+  const l=s.bond.list,b=l.find(b=>b.id===+id),x=Math.floor(amount); if(!b||!Number.isSafeInteger(x)||x<=0||x>b.amt||backWhy(s,b,x))return false;
+  const c=redeemCost(s,b,x);s.co.you.cash-=c;book(s,'notes',-x);b.amt-=x;if(!b.amt)s.bond.list=l.filter(q=>q!==b);s.bond.cool=Math.max(s.bond.cool,s.week+BOND.keep);say(s,`You bought back ${usd(x)} of your bonds for ${usd(c)}.`,'good');return true;
 }
+function buyBond(s,id,part=1) {const b=s.bond.list.find(b=>b.id===+id);if(!b||!(part>0&&part<=1))return false;return buyBondAmount(s,id,part===1?b.amt:Math.min(b.amt,Math.round(b.amt*part/1e3)*1e3));}
 // ---------- the day it falls due ----------
 const handSet = (s, x) => { const a = mine(s).filter(h => !h.work).sort((p, q) => value(p) - value(q)), one = a.find(h => value(h) * BOND.take >= x); if (mine(s).length < 2) return null; if (one) return [one]; const o = []; let v = 0; for (const h of a.reverse()) { if (v >= x || o.length >= mine(s).length - 1) break; o.push(h); v += value(h) * BOND.take; } return v >= x ? o : null; };
 const shareFor = (s, x) => { const v = s.pub.on ? mcap(s) : worth(s); return v > 0 ? x * BOND.share / (v + x * BOND.share) : 1; };

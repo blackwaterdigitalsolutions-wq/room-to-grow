@@ -375,3 +375,6 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #foot>#toast.on button,#sheet>#toast.on button{display:none}
 }
 #app.snap #city-build{visibility:hidden}
+
+/* A single amount chooser for cash decisions. Only its consequences redraw as the thumb moves. */
+.money-picker{min-width:0;margin:12px 0}.money-picker input[type=range]{width:100%;margin:8px 0;min-height:44px}.money-exact{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;color:var(--soft)}.money-exact label{display:flex;align-items:center;gap:6px;font-size:13px}.money-exact input{width:min(130px,40vw);min-width:0;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit}
