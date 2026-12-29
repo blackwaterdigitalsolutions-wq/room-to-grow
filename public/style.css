@@ -49,7 +49,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--btn);margin:0}input[
 svg.ch{width:100%;height:170px;display:block;margin-top:8px}.say{padding:11px 0;border-top:1px solid var(--line);font-size:15px;margin:0}
 #act{display:flex;gap:8px;padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px))}#act .go{flex:2;min-height:48px;font-size:17px}#act button{flex:1}
 @media(max-height:560px){#goal span{display:none}}
-.pic{margin:14px 0 4px}.inside{display:block;width:100%;height:auto;border-radius:14px}.rev{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.stars{white-space:nowrap;margin-right:4px}.stars svg{vertical-align:-2px}.back{border:0;background:var(--zone);margin-bottom:10px;font-size:15px}
+.pic{margin:14px 0 4px}.inside{display:block;width:100%;height:auto;border-radius:14px}.rev{margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.stars{white-space:nowrap;margin-right:4px}.stars svg{vertical-align:-2px}.back,.hub-back{border:0;background:var(--zone);margin-bottom:10px;font-size:15px}
 .card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;font-weight:400}.card span{display:block;font-size:15px;line-height:1.35}.card .good,.card .bad{font-weight:600}.thumb{width:64px;height:76px;background:linear-gradient(var(--s1),var(--s2));border-radius:10px;padding:4px 4px 0}
 .who,.talk{display:flex;gap:12px;align-items:center;margin:4px 0 8px}.who svg,.talk svg{flex:none}.who p{margin:0;font-size:15px}.talk{align-items:flex-start}.bubble{background:var(--zone);border-radius:4px 16px 16px 16px;padding:10px 14px;margin:6px 0 0}.pips i{display:inline-block;width:22px;height:9px;border-radius:5px;background:var(--line);margin-left:5px}.pips .on{background:var(--btn)}
 .terms{display:grid;grid-template-columns:1fr 1fr;gap:8px}.terms button{text-align:left;padding:10px 12px}.terms span{display:block;font-weight:400;font-size:13px;margin-top:3px}#split{margin:10px 0}
@@ -150,7 +150,7 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 #foot{grid-area:2/1;background:var(--bg);z-index:2;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
 #news{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:0;border-radius:14px;padding:10px 14px;background:light-dark(#fbf4e4,#17363d);color:light-dark(#2d2a22,#eaf6f4)}#news b{display:block;font-weight:400;font-size:13px;color:light-dark(#655c45,#a5c4c6)}#news span span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
 .chev{flex:none;color:var(--soft)}
-#act{padding:0;gap:10px}#act button,#act .go{min-height:58px;border-radius:16px;font-size:18px;font-weight:800;border:0}#act #goto{flex:1;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;gap:9px}#act .go{flex:1.5}
+#act{padding:0;gap:10px}#act button,#act .go{min-height:58px;border-radius:16px;font-size:18px;font-weight:800;border:0}#act #goto{flex:1.25;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;padding-inline:6px}#act .go{flex:1.35}
 .count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#ffd34d;color:#3d2f00;font:800 14px/1 Figtree,sans-serif}
 #toast{position:absolute;z-index:6;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:fit-content;max-width:min(560px,calc(100% - 24px));margin:0 auto;background:#0f3d46;color:#fff;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:600;box-shadow:0 4px 16px #0005,0 0 0 1.5px #ffffff30;opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .2s,transform .2s}
 #toast.on{opacity:1;transform:none}#toast.on button{pointer-events:auto;margin-left:8px;color:inherit;background:transparent;border:1px solid currentColor;padding:5px 8px;border-radius:5px;font:inherit}#toast.dn{background:#8c2718}#app:not(.open) #toast{bottom:calc(164px + env(safe-area-inset-bottom,0px))}#app.intro:not(.open) #toast{display:none}
@@ -196,13 +196,13 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 @media(min-width:1200px) and (min-height:521px){#app.open #toast{left:16px;right:auto;margin:0;max-width:calc(50% - 412px)}}
 /* phones held sideways: short, so the tabs of a place stand on the left instead of taking a row */
 @media(min-width:520px) and (max-width:1000px) and (max-height:520px){
-#app{--foot:304px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal:not(.walt) .meter{margin-top:5px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:none}#act button,#act .go{min-height:50px;font-size:17px}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#app{--foot:368px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal:not(.walt) .meter{margin-top:5px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:none}#act{gap:6px}#act button,#act .go{min-height:50px;font-size:15px;padding-inline:8px}#act #goto{flex:1.4;gap:4px}#act .go{flex:1.15}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #app.open #sheet{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}#sheet header{grid-column:1/3;padding:8px 16px!important}#sheet header #x,#sheet header #next2{height:44px}
 #body{grid-area:2/2;padding:4px 20px 24px!important}#subs{grid-area:2/1;grid-auto-flow:row;grid-auto-columns:auto;align-content:start;width:104px;border-top:0;border-right:1px solid var(--line);padding:4px 6px!important;overflow-y:auto}#subs button{min-height:56px}
 .hero{display:none}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#body .figs{grid-template-columns:repeat(3,minmax(0,1fr))}#body .figs>:first-child:nth-last-child(3){grid-column:auto}#body .figs>:first-child:nth-last-child(3) b{font-size:27px}}
 @media(min-width:520px) and (max-width:740px) and (max-height:520px){#soon{display:none}}
 /* the smallest phones held sideways: the same layout, with narrower buttons, and the zoom and camera above them instead of beside them, where they would cover your hotel */
-@media(min-width:520px) and (max-width:639px) and (max-height:520px){#app{--foot:290px}#act button,#act .go{padding-inline:10px;white-space:nowrap}#show{right:var(--foot)}#show .row button{padding-inline:10px;font-size:15px}#city .zoom,.street3 .zoom{right:16px;bottom:74px}#goal{width:min(250px,100vw - 230px)}}
+@media(min-width:520px) and (max-width:639px) and (max-height:520px){#app{--foot:344px}#act button,#act .go{padding-inline:6px;font-size:14px;white-space:nowrap}#show{right:var(--foot)}#show .row button{padding-inline:10px;font-size:15px}#city .zoom,.street3 .zoom{right:16px;bottom:74px}#goal{width:min(250px,100vw - 230px)}}
 /* ---------- audit fixes ---------- */
 #goal[hidden]{display:none}#app.intro #show,#app.intro .plane{display:none}a{color:inherit}
 .card{margin:0;width:100%;padding:12px 0}.cards{margin-top:18px}@media(hover:hover){.card:hover{box-shadow:-8px 0 0 var(--zone),8px 0 0 var(--zone)}}
@@ -294,7 +294,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 .report-link,#act #report-map,#toast.on .report-link{background:light-dark(#e8f4f2,#1b5965);color:light-dark(#0f3d46,#fff);border:1.5px solid var(--on);font-weight:800}
 #toast.on .report-link{background:#fff;color:#0f3d46}
 #report-map[hidden],#report-page[hidden]{display:none}
-#act #report-map{flex:1.15;font-size:15px;padding-inline:8px}
+#act #report-map{flex:1.05;font-size:15px;padding-inline:8px}
 #sheet header #report-page{flex:none;width:auto;min-width:44px;height:48px;padding:0 10px;font-size:14px;white-space:nowrap}
 #sheet header>div{min-width:0}
 #subhead{overflow-wrap:anywhere}
@@ -352,7 +352,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #app[data-world=fix] #body .board .item>button{grid-column:1;justify-self:end;margin:0}
 }
 @media(min-width:520px) and (max-width:1000px) and (max-height:520px){
-  #app{--foot:280px}
+  #app{--foot:368px}
   #stats{flex:none;width:min(420px,calc(100% - 58px))}
   #stats dd{font-size:17px}
   #top{top:calc(59px + var(--safe));gap:6px}
