@@ -12,7 +12,7 @@ test('their own dice: the state of the lead pool never changes how the rest of t
 });
 test('hiring takes cash, one person for each post, and a chef only where there is a kitchen', () => {
   const { s, h } = firmOf(), i = s.crew.pool.findIndex(p => p.r === 'desk'), fee = G.leadFee(h, s.crew.pool[i]); assert.ok(G.hireLead(s, h, i)); assert.equal(s.co.you.cash, 5e6 - fee); assert.equal(G.stepUp(s, h, 'desk'), false);
-  h.am = ['pool']; assert.deepEqual(G.postsOf(h), ['desk', 'house']); assert.equal(G.stepUp(s, h, 'chef'), false); h.am = ['dine']; assert.ok(G.stepUp(s, h, 'chef')); assert.equal(G.stepUp(s, h, 'nobody'), false);
+  h.am = ['pool']; assert.deepEqual(G.postsOf(h), ['desk', 'house']); assert.equal(G.stepUp(s, h, 'chef'), false); h.am = ['bfast']; assert.deepEqual(G.postsOf(h), ['desk', 'house', 'chef']); assert.ok(G.stepUp(s, h, 'chef')); assert.ok(G.crewFood(h) > 0 && G.crewRep(h) > 0); h.crew = {}; h.am = ['dine']; assert.ok(G.stepUp(s, h, 'chef')); assert.equal(G.stepUp(s, h, 'nobody'), false);
   s.co.you.cash = 0; assert.equal(G.hireLead(s, h, s.crew.pool.findIndex(p => p.r === 'house')), false); assert.equal(G.stepUp(s, G.mine(s, 'mer')[0] || s.hotels.find(x => x.o !== 'you'), 'desk'), false);
 });
 test('leads help while they are content, half as much when they are not, and not at all while closed', () => {
