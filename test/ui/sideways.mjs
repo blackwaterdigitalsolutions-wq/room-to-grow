@@ -7,6 +7,9 @@ const open = async (game, width, height) => { const p = await (await b.newContex
 const rest = async p => { const at = () => p.evaluate(() => { const { x, z, s, left } = document.querySelector('.street3').info(); return [x, z, s, left].join(); }); let a, c = await at(); do { a = c; await p.waitForTimeout(300); c = await at(); } while (a !== c || !c.endsWith(',0')); };
 for (const [width, height] of [[540, 405], [568, 320], [667, 375]]) {
   const p = await open(fresh, width, height); await rest(p); for (let i = 0; i < 4 && await p.locator('dialog[open]').count(); i++) await p.locator('dialog[open] button').last().click(); await p.waitForTimeout(300);
+  // #600: the debt explanation must not add a third HUD row in landscape.
+  assert.equal(await p.locator('#stats .worth-debt').isVisible(), false);
+  assert.match(await p.locator('#stats dt[title]').getAttribute('title'), /after debts.*owed/);
   const hits = await p.evaluate(() => { const L = ['#stats', '#hud #menu', '#goal', '#where button', '#show .row', '#cam', '.street3 .zoom', '#goto', '#next'].map(q => [q, document.querySelector(q).getBoundingClientRect()]), out = []; for (const [q, r] of L) if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(q + ' is off the screen'); L.forEach(([q, r], i) => { for (const [k, t] of L.slice(i + 1)) if (r.left < t.right - 1 && t.left < r.right - 1 && r.top < t.bottom - 1 && t.top < r.bottom - 1) out.push(`${q} covers ${k}`); }); return out; });
   assert.deepEqual(hits, [], `${width} by ${height}`); assert.equal((await p.locator('#city').boundingBox()).height, height, 'the map has the whole height'); assert.ok(await p.evaluate(() => { const t = document.querySelector('.street3 .tag.mine').getBoundingClientRect(), c = document.querySelector('#top').getBoundingClientRect(); return t.top > c.bottom && t.bottom < innerHeight; }), 'your hotel can be seen'); await p.context().close();
 }
