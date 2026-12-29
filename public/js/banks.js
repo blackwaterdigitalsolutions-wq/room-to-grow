@@ -1,5 +1,5 @@
 // Room to Grow: four banks. Each one lends on its own terms, and has its own temper when money is short. Rules only, no drawing.
-// s.bank = { k: your bank, since: week you came, good: { bank: weeks you borrowed there and kept your word } }. There is one main loan, and it sits at one bank.
+// s.bank = { k: your bank, since: week you came, good: { bank: weeks you borrowed there and kept your word } }. There is one primary revolving facility; fixed-term contracts may come from any open lender.
 // Vale Savings is the bank every game had before this file, with the very same numbers. An older save starts there, so its loan, rate and lock do not move
 // spread: on top of the base rate. steep: how fast the rate climbs once you owe more than 40% of what your hotels are worth. down: the part of a purchase that must be your own cash. ltv and cover: how far it lends. hold: weeks it waits when you run dry, 0 if it does not. slump: extra rate in a recession. cut: what is left of a credit line when one starts
 // weak: when it loses patience (profit covers payments less than cover times, or debt over ltv of your hotels, for w weeks), what it then adds, and what takes that off again
@@ -28,7 +28,7 @@ function moveBank(s, k) {
   s.bank.k = k; s.bank.since = s.week; say(s, had ? `${BANKS[k].n} took over your loan of ${usd(s.co.you.debt)}.` : `${BANKS[k].n} is your bank now.`, 'good'); return true;
 }
 // a good week: you owe something, you are not overdrawn, and the bank has nothing to complain about. Losing its patience, or asking it to wait, costs half your history there
-function bankWeek(s) { const b = s.bank; if (s.co.you.debt + termDebt(s) < 1) return; if (!s.sur && !s.hold && !s.late && s.co.you.cash >= 0) b.good[b.k] = goodAt(s, b.k) + 1; }
+function bankWeek(s) { const b = s.bank; if (!s.sur && !s.hold && !s.late && s.co.you.cash >= 0) for (const k of Object.keys(BANKS)) if ((k === b.k ? s.co.you.debt : 0) + termAt(s,k).reduce((a,l)=>a+l.amt,0) >= 1) b.good[k] = goodAt(s,k) + 1; }
 const bankSour = s => { const b = s.bank; if (b) b.good[b.k] = Math.floor(goodAt(s, b.k) / 2); };
 // the person who calls you
 const bankerOf = s => { const b = bankOf(s); return { name: b.boss, face: b.face, bg: b.bg }; };
