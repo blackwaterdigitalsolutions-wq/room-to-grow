@@ -1182,7 +1182,7 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]') || (onX && Math.hypot(e.clientX - onX[0], e.clientY - onX[1]) < 8 ? $('x') : null); onX = null; if (b) act(b); });
   $('city').addEventListener('keydown', e => { const b = e.target.closest('[data-a]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(b); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open && !$('dlg').open && !e.defaultPrevented) act($('x')); });
-  $('dlg').addEventListener('cancel', e => { if (S.over) e.preventDefault(); else if (S.ev) { e.preventDefault(); A.evpeek(); draw(); } else { hold = false; heir_ = null; if (home_) { target_ = 0; goHome(); draw(); } else if ($('fsign')) { e.preventDefault(); A.fdbk(); } } });
+  $('dlg').addEventListener('cancel', e => { if (S.over) e.preventDefault(); else if (S.ev) { e.preventDefault(); A.evpeek(); draw(); } else { hold = false; heir_ = null; if (home_) { target_ = 0; goHome(); draw(); } else if ($('fsign')) { e.preventDefault(); setFounder(S, {}); draw(); } } });
   $('dlg').addEventListener('input', e => { const k = { fname: 'n', fco: 'co' }[e.target.id]; if (k) { fd[k] = e.target.value; $('fsign').innerHTML = signArt(fd, signName()); } });
   $('dlg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#fname,#fco')) { e.preventDefault(); act($('dlg').querySelector('[data-a=fdok]')); } });
   $('body').addEventListener('pointerdown', e => { if (e.target.matches('input') && auto) stop(); });
