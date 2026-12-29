@@ -108,7 +108,7 @@ function trustWhy(s, h) {
   if (p.rent <= 0 || noi(h) <= p.rent * 52) return 'The hotel must earn enough to cover the rent.';
   if (!buyOk(s, p.building)) return boardNo(s);
   // Existing covenants must remain covered after the sale and the new fixed rent.
-  const payments = (s.co.you.debt - p.bank) * (rateOf(s) + .026) + (owed(s) - bondOwed(s)) * .09 + bondCost(s) * 52;
+  const payments = debtService(s) - p.bank * (rateOf(s) + .026);
   const earnings = mine(s).reduce((a, x) => a + noi(x), fees(s) * 52) - p.rent * 52;
   if (s.bond.list.some(b => b.cov) && payments > 0 && earnings < payments * BOND.cover) return 'The rent would break your promise to bondholders.';
   return '';

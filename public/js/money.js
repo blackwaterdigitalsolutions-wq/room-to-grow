@@ -34,14 +34,14 @@ const shortBy = s => Math.max(0, -s.co.you.cash);
 const keepOf = (s, h) => { const p = saleOf(s, h); return p - bankCut(s, p); };
 const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sort((a, b) => value(a) - value(b))[0] || mine(s).sort((a, b) => value(b) - value(a))[0];
 const operatingNet = s => s.led ? s.led.net + (s.led.tax || 0) : 0;
-const rescueDue = s => [...s.notes, ...(s.bond ? s.bond.list : [])].filter(n => n.due <= s.week + 12).reduce((a, n) => a + n.amt, 0);
+const rescueDue = s => [...s.notes, ...(s.bond ? s.bond.list : [])].filter(n => n.due <= s.week + 12).reduce((a, n) => a + n.amt, 0) + (s.termLoans || []).reduce((a,l) => a + Math.min(l.amt, termPayment(l) * Math.min(12,l.w)),0);
 const sharkLoan = s => { const due = rescueDue(s), burn = Math.max(0, -operatingNet(s)), up = x => Math.ceil(x / 1e4) * 1e4, most = Math.floor(worth(s) * .22 / 1e4) * 1e4, get = Math.max(up(shortBy(s) + 1e4), Math.min(up(shortBy(s) + 12 * burn + due + 5e4), most)); return { get, owe: Math.round(get * (1 + SHARK.fee)), due, uncovered: Math.max(0, shortBy(s) + due - get) }; };
 const hasShark = s => s.notes.some(n => n.shark);
 // every way out, with its price. why is empty when you can take it
 function rescues(s) {
   const o = [], h = quickSale(s), l = sharkLoan(s), own = Math.ceil((shortBy(s) + 1e4) / 1e4) * 1e4;
   o.push({ k: 'shark', n: 'Take a rescue loan', x: l.get, owe: l.owe, due: l.due, uncovered: l.uncovered, why: hasShark(s) ? 'You already have one.' : worth(s) < l.owe * 4 ? 'You own too little for them to risk it.' : '' });
-  if (s.co.you.debt > 1) o.push({ k: 'hold', n: 'Ask the bank for time', why: s.hold ? 'The bank is already waiting.' : !bankOf(s).hold ? `${bankOf(s).n} does not wait for anybody.` : s.held && ltv(s) > .85 ? 'You owe more than 85% of what your hotels are worth.' : s.held && s.week - s.held < HOLD_AGAIN ? `They gave you time in week ${s.held}. Not again so soon.` : '' });
+  if (s.co.you.debt + termDebt(s) > 1) o.push({ k: 'hold', n: 'Ask the bank for time', why: s.hold ? 'The bank is already waiting.' : !bankOf(s).hold ? `${bankOf(s).n} does not wait for anybody.` : s.held && ltv(s) > .85 ? 'You owe more than 85% of what your hotels are worth.' : s.held && s.week - s.held < HOLD_AGAIN ? `They gave you time in week ${s.held}. Not again so soon.` : '' });
   if (s.me && s.me.cash >= own) o.push({ k: 'own', n: 'Use your own money', x: own, why: '' });
   if (h && mine(s).length > 1) o.push({ k: 'sell', id: h.id, n: `Sell ${h.name}`, x: saleOf(s, h), get: keepOf(s, h), why: '' });
   return o;

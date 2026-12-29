@@ -14,7 +14,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'lig
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=money]');
   const check = async (where) => {
     const flow = p.locator(where + ' .cash-flow'); assert.equal(await flow.count(), 1);
-    assert.match(await flow.innerText(), /Seller and rescue loan principal\s+-\$19,000/);
+    assert.match(await flow.innerText(), /Term, seller and rescue loan principal\s+-\$19,000/);
     const rows = (await flow.locator('.lab b').allInnerTexts()).map(t => Number(t.replace(/[^\d-]/g, '')));
     assert.equal(rows.slice(0, -1).reduce((a, v) => a + v, 0), rows.at(-1));
     assert.ok(await flow.evaluate(e => e.scrollWidth <= e.clientWidth + 1));

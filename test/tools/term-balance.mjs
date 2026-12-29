@@ -1,0 +1,4 @@
+// Optional term-finance variant for balance checks; the existing strategies remain the revolving-credit baseline.
+import {game as G} from '../load.mjs'; import {bots,run} from './bots.mjs';
+bots.term = s => { bots.steady(s); if(s.week%13===1 && !s.termLoans.length && s.co.you.cash<5e5 && G.coverage(s)>1.5){for(const y of [5,10,20]){const x=Math.min(250000,G.termMax(s,y));if(x>=50000&&G.takeTerm(s,x,y))break;}} };
+const n=+process.argv[2]||5;for(const bot of ['steady','term']){const a=[];let loans=0,termPeak=0;for(let i=0;i<n;i++){let peak=0;const r=run(bot,i*7919+3,'normal','starlite',260,s=>{peak=Math.max(peak,G.termDebt(s));});if(peak>0)loans++;termPeak=Math.max(termPeak,peak);a.push(r);} const weeks=a.filter(r=>r.win).map(r=>r.win).sort((a,b)=>a-b);console.log(bot,JSON.stringify({n,wins:a.filter(r=>r.win).length,busts:a.filter(r=>r.bust).length,medianWin:weeks[weeks.length>>1]||null,termGames:loans,termPeak:Math.round(termPeak)}));}

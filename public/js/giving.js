@@ -53,15 +53,16 @@ function fundWeek_(s) {
 // ---------- the company's giving, run by the marketing chief ----------
 // You pick the causes and how much of the profit. Once a year they give the biggest thing it has added up to, to the city with the most rooms of yours that does not have it
 DUTY.cmo = { ...DUTY.cmo, give: ['Giving', 'Gives in the company\'s name, to the causes and with the budget you set at city hall.'] }; EXEC.cmo.jobs.give = DUTY.cmo.give;
-const GIVEAT = 20, giveYear = s => Math.max(0, operatingNet(s)) * GIVERATE[ofGive(s).rate] * 52, causesOn = s => CAUSEKEYS.filter(k => ofGive(s).cause[k]);
+const giveRateOf = s => ofGive(s).ratePct ?? GIVERATE[ofGive(s).rate], GIVEAT = 20, giveYear = s => Math.max(0, operatingNet(s)) * giveRateOf(s) * 52, causesOn = s => CAUSEKEYS.filter(k => ofGive(s).cause[k]);
 const giftNext = (s, most) => Object.keys(GIFTS).filter(k => ofGive(s).cause[GIFTS[k].cause] && GIFTS[k].c <= most).sort((a, b) => GIFTS[b].c - GIFTS[a].c).flatMap(k => [...s.cities].filter(c => !gave(s, c, k) && mine(s).some(h => cityOf(h) === c)).sort((a, b) => roomsOf(mine(s).filter(h => cityOf(h) === b)) - roomsOf(mine(s).filter(h => cityOf(h) === a))).map(c => [c, k]))[0];
-function setGive(s, i) { if (!(GIVERATE[i] >= 0) || s.give.rate === i) return false; s.give.rate = i; if (!i) s.give.pot = 0; return true; }
+function setGive(s, i) { if (!(GIVERATE[i] >= 0) || s.give.rate === i && s.give.ratePct == null) return false; s.give.rate = i; s.give.ratePct=null; if (!i) s.give.pot = 0; return true; }
+function setGivePct(s,p) {if(!Number.isFinite(p)||p<0||p>10)return false;s.give.ratePct=p/100;if(!p)s.give.pot=0;return true;}
 function setCause(s, k) { if (!Object.hasOwn(CAUSE, k)) return false; if (s.give.cause[k]) delete s.give.cause[k]; else s.give.cause[k] = 1; return true; }
 Object.assign(DECIDE, {
   gift: { j: 'give', n: (s, x, c, k) => `Give ${CITY[c].n} a ${GIFTS[k].n.toLowerCase()} for ${usd(GIFTS[k].c)}`, size: (s, x, c, k) => GIFTS[k].c, ok: (s, x, c, k) => ['', 'cash'].includes(giftWhy(s, c, k, 'co')), why: (s, x, c, k) => `The giving budget has reached ${usd(s.give.pot)}. Our ${CITY[c].n} hotels would gain ${GIFTS[k].rep} in reputation, and the name on it is ours.`, did: (s, x, c, k) => `gave ${CITY[c].n} a ${GIFTS[k].n.toLowerCase()}`, go: (s, x, c, k) => { if (!giveGift(s, c, k, 'co')) return false; s.give.pot = Math.max(0, s.give.pot - GIFTS[k].c); return true; } },
   fund: { j: 'give', n: (s, x, d) => `${fundOf(s) ? 'Put' : 'Open a foundation with'} ${usd(d)}${fundOf(s) ? ` into ${fundName(s).replace(/^The/, 'the')}` : ''}`, size: (s, x, d) => d, ok: (s, x, d) => ['', 'cash'].includes(fundWhy(s, d, 'co')), why: (s, x, d) => `Every city we are in has what we can afford to build. This would give away about ${usd(d * FUND.pay)} a year, for good.`, did: (s, x, d) => `put ${usd(d)} into the foundation`, go: (s, x, d) => { if (!fundPut(s, d, 'co')) return false; s.give.pot = Math.max(0, s.give.pot - d); return true; } } });
 DO.cmo.give = (s, x) => {
-  const g = s.give; if (!g || !g.rate || !causesOn(s).length) return; g.pot += Math.max(0, operatingNet(s)) * GIVERATE[g.rate]; if (s.week % 52 !== GIVEAT || !calm_(s) || s.hq.asks.cmo) return;
+  const g = s.give; if (!g || !giveRateOf(s) || !causesOn(s).length) return; g.pot += Math.max(0, operatingNet(s)) * giveRateOf(s); if (s.week % 52 !== GIVEAT || !calm_(s) || s.hq.asks.cmo) return;
   const n = giftNext(s, Math.min(g.pot, Math.max(0, idle(s)))); if (n) { bring(s, x, 'gift', ...n); return; } const d = Math.floor(Math.min(g.pot, Math.max(0, idle(s))) / 1e6) * 1e6; if (d >= (fundOf(s) ? 1e6 : FUND.min)) bring(s, x, 'fund', d);
 };
 // ---------- how it ends ----------
@@ -83,7 +84,7 @@ function giveStart(s) {
     fund = { by: f.by === 'co' ? 'co' : 'me', w: Math.min(s.week, Math.round(f.w)), e: f.e, in: f.in, meIn: Math.min(f.in, amt(f.meIn)), out: amt(f.out), on: on.slice(0, n), did, log: (Array.isArray(f.log) ? f.log : []).filter(g => g && wk(g.w) && Object.hasOwn(CAUSE, g.k) && !!CITY[g.c] && num(g.x, 1e12) && num(g.n, 1e12)).map(g => ({ w: g.w, k: g.k, c: g.c, x: g.x, n: g.n })).slice(-12), seed: Number.isInteger(f.seed) ? f.seed : s.seed ^ 0x6d13c5 };
   }
   const cause = {}; for (const k of CAUSEKEYS) if (o.cause && o.cause[k]) cause[k] = 1;
-  s.give = { co, me: num(o.me, 1e13) ? o.me : sum(s.me.gifts), coSum: num(o.coSum, 1e13) ? o.coSum : sum(co), mine: num(o.mine, 1e13) ? o.mine : 0, rate: Number.isInteger(o.rate) && GIVERATE[o.rate] >= 0 ? o.rate : 0, cause, pot: amt(o.pot), fund,
+  s.give = { co, me: num(o.me, 1e13) ? o.me : sum(s.me.gifts), coSum: num(o.coSum, 1e13) ? o.coSum : sum(co), mine: num(o.mine, 1e13) ? o.mine : 0, rate: Number.isInteger(o.rate) && GIVERATE[o.rate] >= 0 ? o.rate : 0, ratePct: Number.isFinite(o.ratePct)&&o.ratePct>=0&&o.ratePct<=.1?o.ratePct:null, cause, pot: amt(o.pot), fund,
     log: (Array.isArray(o.log) ? o.log : []).filter(g => g && wk(g.w) && (g.k === 'fund' || Object.hasOwn(GIFTS, g.k)) && !!CITY[g.c] && num(g.x, 1e13)).map(g => ({ w: g.w, k: g.k, c: g.c, x: g.x, by: g.by === 'co' ? 'co' : 'me' })).slice(-60) };
 }
 // ---------- answers for the screens ----------

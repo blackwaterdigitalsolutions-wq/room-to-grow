@@ -249,7 +249,7 @@ const mcap = s => worth(s) * s.pub.sent;
 const firm = s => s.pub.on ? Math.round(mcap(s) * s.pub.own) : s.bond && s.bond.eq ? Math.round(worth(s) * (1 - s.bond.eq)) : worth(s); // your share of the company. Bondholders can own a part of a private one
 const stake = s => firm(s) + meWorth(s); // everything you own
 // what you still owe sellers is debt too: it counts in loan to value, coverage and how much more you can borrow
-const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0) + bondOwed(s);
+const owed = s => (s.notes || []).reduce((a, n) => a + n.amt, 0) + (s.cl ? s.cl.used : 0) + bondOwed(s) + termDebt(s);
 const DOWN = .25, FIRST_DOWN = .12; // the part of every purchase that must be your own cash at Vale Savings. Other banks have their own, see banks.js. Every bank asks for less on the first one, and in Story on the first one out of town
 const firstDeal = s => !s.grew && mine(s).length === 1, downOf = (s, h) => firstDeal(s) || h && farDeal(s, h) ? FIRST_DOWN : bankOf(s).down;
 const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (port(s, o) || 1);
@@ -257,7 +257,7 @@ const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (po
 const HEAVY = { from: .55, room: .3, x: 1.5, small: 15e6, big: 3e7, after: 52 };
 const heavyRate = s => s.week <= HEAVY.after || mine(s).length < 2 ? 0 : clamp(ltv(s) - HEAVY.from, 0, HEAVY.room) * bankOf(s).steep * HEAVY.x * clamp((HEAVY.big - port(s)) / (HEAVY.big - HEAVY.small), 0, 1);
 const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
-const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv, n / (bankOf(s).cover * (rateOf(s) + .026))))); };
+const line = (s, xs = []) => { const all = mine(s).concat(xs), v = all.reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv, n / (bankOf(s).cover * (rateOf(s) + .026)) - Math.max(0, termAnnual(s) / (rateOf(s) + .026) - termDebt(s))))); };
 const room = (s, xs = [], more = 0) => s.hold ? 0 : Math.max(0, line(s, xs) - s.co.you.debt - owed(s) - more);
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
