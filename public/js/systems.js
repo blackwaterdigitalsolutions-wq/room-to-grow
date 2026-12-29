@@ -19,7 +19,11 @@ function armFlaw(s, h) { h.seen = false; if (h.flaw) h.flaw.due = s.week + 3 + (
 const needOf = (s, h) => (econ(s) < .93 ? -.05 : econ(s) > 1.06 ? .04 : 0) - (owns(s, 'sail') && h.d < 3 ? .02 : 0) + (h.ask ? Math.min(h.ask, Math.max(h.want, h.ask - .07)) : lowest(s, h));
 const openingAsk = (s, h) => Math.ceil(Math.max(h.ask || 0, needOf(s, h) + (h.ask ? .03 : .11)) * 100 - 1e-9) / 100;
 function talkOpen(s, h) { if (h.cool || h.work || !s.cities.includes(cityOf(h))) return false; const need = needOf(s, h), p = sellerOf(s, h); s.talk = { id: h.id, need, ask: openingAsk(s, h), pat: 4, line: h.o === 'ind' ? WHY[p.why].hi : { mer: 'I will hear you out. Meridian does not sell in a hurry.', pik: 'New boiler, new beds, new price. Let us not waste a morning.', mar: 'One does not usually sell. One is prepared to listen.' }[h.o] || 'Everything has a price, friend. Impress me.', log: [] }; return true; }
-const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] ? v[k] : 0), 0); };
+// The inspection already lowered the as-is asking price. A repair-inclusive offer
+// adds the actual quoted repair cost to the seller's required price, not a second discount.
+const inspectionDeal = h => h.o !== 'you' && h.seen && h.flaw && h.flaw.known ? { cost: flawCost(h), name: FLAW[h.flaw.k].n } : null;
+const repairPremium = (h, terms) => terms.repair && inspectionDeal(h) ? inspectionDeal(h).cost / Math.max(1, value(h)) : 0;
+const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] && Object.hasOwn(v, k) ? v[k] : 0), 0) - repairPremium(h, terms); };
 function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - downOf(s, h))) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
@@ -38,7 +42,7 @@ const LOW = .2, PEN = { youWalk: 2, theyWalk: 8, lowPatience: 2, groupNo: 13 };
 function talkLeave(s) { const h = s.talk && s.hotels.find(x => x.id === s.talk.id); if (h) h.cool = PEN.youWalk; s.talk = null; return !!h; }
 const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
 function closeDeal(s, h, p, terms) {
-  const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag; give(s, h, 'you', p.price); h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
+  const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag, repair = terms.repair && inspectionDeal(h), seller = h.o; give(s, h, 'you', p.price); if (repair) { if (s.co[seller]) s.co[seller].cash -= repair.cost; h.flaw = null; say(s, 'The seller completed the agreed repair before you took the keys.', 'good'); } h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
   if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
