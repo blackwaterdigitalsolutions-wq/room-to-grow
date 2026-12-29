@@ -5,7 +5,7 @@ const POST = {
   desk: { n: 'Front desk lead', d: 'A better reputation.', fx: k => { const v = +(k * .6).toFixed(1); return `Reputation ${v.toFixed(1)} point${v === 1 ? '' : 's'} higher`; }, up: 'warm' },
   house: { n: 'Head housekeeper', d: 'Rooms wear out slower and supplies go further.', fx: k => `Rooms wear out ${Math.round(k * 3)}% slower, supplies cost ${Math.round(k * 1.5)}% less`, up: 'handy' },
   chef: { n: 'Head chef', d: 'More food and bar income, and a better reputation.', fx: k => { const v = +(k * .25).toFixed(1); return `Food and bar income up ${Math.round(k * 4)}%, reputation ${v.toFixed(1)} point${v === 1 ? '' : 's'} higher`; }, up: 'social' } };
-const KITCHEN = ['dine', 'roof', 'ball'], cooks = h => h.am.some(k => KITCHEN.includes(k)); // a chef needs somewhere to cook
+const KITCHEN = ['bfast', 'dine', 'roof', 'ball'], cooks = h => h.am.some(k => KITCHEN.includes(k)); // a chef needs somewhere to cook
 const PAST = {
   desk: ['Ran the desk on a cruise ship.', 'Speaks four languages, one of them loudly.', 'Used to direct school plays.', 'Has never forgotten a face.', 'Drove a night bus for six years.', 'Once found a guest\'s lost parrot.'],
   house: ['Can make a bed in ninety seconds.', 'Kept a hospital spotless for ten years.', 'Raised five kids. Nothing scares them.', 'Folds towels into swans, on request.', 'Was a ship\'s quartermaster.', 'Carries a stain chart at all times.'],
@@ -17,7 +17,7 @@ const postsOf = h => Object.keys(POST).filter(r => r !== 'chef' || cooks(h) || h
 const LOWMOOD = 36, RISE = 5; // below LOWMOOD people do half the job. At skill RISE, after a quarter here, they can run a hotel
 const doing = (h, r) => { const p = leadOf(h, r); return !p || h.o !== 'you' || shut(h) || r === 'chef' && !cooks(h) ? 0 : p.k * (p.mood < LOWMOOD ? .5 : 1); };
 const crewRep = h => doing(h, 'desk') * .6 + doing(h, 'chef') * .25, crewWear = h => 1 - doing(h, 'house') * .03, crewSupply = h => 1 - doing(h, 'house') * .015;
-const crewFood = h => doing(h, 'chef') * .04 * h.am.reduce((a, k) => a + (KITCHEN.includes(k) ? (AM[k].inc || 0) * amUp(h, k) : 0), 0) * T[h.t].m; // more for each night sold
+const crewFood = h => doing(h, 'chef') * .04 * h.am.reduce((a, k) => a + (KITCHEN.includes(k) ? (AM[k].inc || (k === 'bfast' ? .25 : 0)) * amUp(h, k) : 0), 0) * T[h.t].m; // more for each night sold
 const crewPay = h => leads(h).reduce((a, p) => a + payAt(h, p), 0);
 // ---------- finding people ----------
 function leadPerson(s, r, k) { const c = s.crew; k = +clamp(k, 1, 10).toFixed(1); return { r, name: FIRST[rnd(c) * FIRST.length | 0] + ' ' + LAST[rnd(c) * LAST.length | 0], face: rnd(c) * 1e6 | 0, k, pay: Math.round(leadPay(k) * (.9 + rnd(c) * .25) / 10) * 10, mood: 68 }; }
