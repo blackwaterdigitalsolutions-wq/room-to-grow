@@ -284,6 +284,15 @@ function staffView(s, h) {
 }
 // what a job really costs: the bill, plus the profit lost while the hotel is closed for it
 const workBill = (s, h, k, a) => workCost(s, h, k, a) + (['upgrade', 'wing'].includes(k) ? Math.max(0, Math.round((yearProfit(s, h) || 0) / 52 * workWeeks(k, a) + sum(costs(s, { ...h, work: { k } }, 0)) * workWeeks(k, a))) : 0);
+// The jobs that pay for themselves soonest, for the list of your hotels: every hotel's best one first, then its next best. Looks at your 20 biggest at most. Nothing is changed
+function bestWork(s, n = 4) {
+  const per = mine(s).filter(h => !h.work && !shut(h)).sort((a, b) => value(b) - value(a)).slice(0, 20).map(h => {
+    const o = h.cond < 88 ? [['refresh']] : []; for (const k in AM) if (h.am.includes(k)) { if (amUp(h, k) === 1) o.push(['better', k]); } else if (AM[k].t <= h.t && h.am.length < T[h.t].am) o.push(['amen', k]);
+    return o.map(([k, a]) => { const gain = workGain(s, h, k, a), cost = workCost(s, h, k, a); return { h, k, a, cost, gain, weeks: cost / gain }; }).filter(x => x.gain > 0 && x.weeks <= 520).sort((a, b) => a.weeks - b.weeks);
+  }), out = [];
+  for (let i = 0; out.length < n && per.some(l => l[i]); i++) out.push(...per.map(l => l[i]).filter(Boolean).sort((a, b) => a.weeks - b.weeks));
+  return out.slice(0, n);
+}
 // ---------- limits on size ----------
 // Share of a city is your part of its rooms. Over WATCH the city warns you. Over LIMIT, and at least 8 weeks after the
 // warning, it opens an inquiry. This is a price on dominance, never a wall: one deal lifts the limit in that city for good,
