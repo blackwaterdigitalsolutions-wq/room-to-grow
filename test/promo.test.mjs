@@ -35,6 +35,16 @@ test('a game with marketing plays on, saves, and cleans up what makes no sense',
   const old = copy(mid); delete old.promo; assert.deepEqual(G.migrate(old).promo.on, {});
 });
 
+test('three campaigns end by themselves, are paid for by the week, and cannot start again until they are forgotten', () => {
+  for (const k of ['flash', 'open', 'fair']) { const s = copy(mid), h = G.mine(s)[0], d = G.PROMO[k]; assert.ok(G.setPromo(s, h, k, 2)); let paid = 0; while (h.promo[k].l) { paid++; assert.equal(G.promoLeft(s, k, h.promo[k]), d.weeks - paid + 1); assert.ok(G.promoCost(s, h) > 0); G.promoWeek(s); s.week++; assert.ok(paid < 20); }
+    assert.equal(paid, d.weeks, k); assert.equal(G.promoCost(s, h), 0); assert.equal(G.setPromo(s, h, k, 1), false, 'not yet'); const wait = G.promoRests(k, h.promo[k]); let n = 0; while (h.promo[k]) { G.promoWeek(s); s.week++; n++; } assert.ok(Math.abs(n - wait) <= 1, `${k} said ${wait}, took ${n}`); assert.ok(G.setPromo(s, h, k, 1)); }
+  const c = copy(mid), x = G.mine(c)[0]; G.setPromo(c, x, 'flash', 2); x.work = { k: 'upgrade', w: 9 }; for (let i = 0; i < 4; i++) { G.promoWeek(c); c.week++; } assert.equal(x.promo.flash.l, 0, 'it ends on time at a hotel closed for work');
+  const s = copy(mid), h = G.mine(s)[0]; G.setPromo(s, h, 'fair', 1); s.week += 4; const m = G.migrate(copy(s)).hotels.find(x => x.id === h.id); assert.deepEqual(m.promo, h.promo, 'a save in the middle of one'); assert.equal(G.promoRests('board', { l: 0, r: .5 }), 0, 'the others never have to wait');
+});
+test('an open house lifts reputation by what the card says, a flash sale costs some, and the rest leave it alone', () => {
+  for (const k of LK) for (const l of [1, 2, 3]) { const end = on => { const s = copy(mid), h = G.mine(s)[0]; h.am = ['garden']; h.rep = 60; if (on) h.promo = { [k]: { l, r: 0, w: s.week, n: 0 } }; for (let i = 0; i < (G.PROMO[k].weeks || 6); i++) { h.rep += (60 - h.rep) * .08; G.promoWeek(s); s.week++; } return h.rep; }, x = end(true) - end(false); assert.ok(Math.abs(x - G.promoRepEnd(k, l)) < .06, `${k} ${l}: ${x}`); assert.equal(Math.sign(G.promoRepEnd(k, l)), { flash: -1, open: 1 }[k] || 0); }
+  const s = copy(mid), h = G.mine(s)[0], was = JSON.stringify(s); assert.ok(G.promoPoint(s, h) > 0); assert.equal(JSON.stringify(s), was, 'asking changes nothing');
+});
 test('a nearly full motel checks ordinary busy-week demand before promising a return (#558)', () => {
   const s = ready({ hotels: 1, cash: 5e6, cond: 90, rep: 85 });
   const h = G.mine(s)[0]; h.occ = .89;
