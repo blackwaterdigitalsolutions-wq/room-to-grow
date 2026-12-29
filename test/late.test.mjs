@@ -18,6 +18,7 @@ test('when next to nothing is left to buy, a chain lets a hotel go, and no new r
 });
 test('it never touches the first four years, a small company, a chain with few hotels, or a city that still has some for sale', () => {
   assert.equal(G.chainSells(dry(208)), null); assert.equal(G.chainSells(dry(217)), null, 'every eight weeks');
+  const poor = dry(216); poor.co.you.cash = 1e5; assert.equal(G.chainSells(poor), null, 'only a buyer with money');
   const small = dry(216); G.mine(small)[0].o = G.RIV[0]; assert.equal(G.chainSells(small), null);
   const few = dry(216); for (const o of G.RIV) for (const h of G.mine(few, o).slice(G.SPARE.keep)) h.o = 'you'; assert.equal(G.chainSells(few), null);
   const left = dry(216); left.hotels.filter(h => h.o !== 'you' && left.cities.includes(G.cityOf(h))).slice(0, 2).forEach(h => { h.o = 'ind'; }); assert.equal(G.chainSells(left), null);

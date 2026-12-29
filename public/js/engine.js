@@ -75,10 +75,10 @@ function addCity(s) {
   for (const h of s.hotels) if (h.id >= had) h.occ = clamp(forecast(s, h, h.rate), 0, 1); return true;
 }
 // Late in a game the independents run out. When next to nothing is left to buy in your cities, a chain with hotels to spare lets its weakest one there go to a private owner, who offers it for sale (#349).
-// It is a hotel that is already open, because a new one would only split the same guests between more rooms. Never before the four years of the story are up, never for a company of one or two hotels, and it has its own dice
-const SPARE = { from: 209, every: 8, own: 3, few: 2, keep: 3 };
+// It is a hotel that is already open, because a new one would only split the same guests between more rooms. A chain only bothers with a buyer who has money: a tenth of what the company is worth in cash. Never before the four years of the story are up, never for a company of one or two hotels, and it has its own dice
+const SPARE = { from: 209, every: 8, own: 3, few: 2, keep: 3, cash: .1 };
 function chainSells(s) {
-  if (s.week < SPARE.from || s.week % SPARE.every || mine(s).length < SPARE.own || s.hotels.filter(h => h.o === 'ind' && !h.flag && s.cities.includes(cityOf(h))).length >= SPARE.few) return null;
+  if (s.week < SPARE.from || s.week % SPARE.every || mine(s).length < SPARE.own || s.co.you.cash < worth(s) * SPARE.cash || s.hotels.filter(h => h.o === 'ind' && !h.flag && s.cities.includes(cityOf(h))).length >= SPARE.few) return null;
   const h = RIV.filter(o => rivalIndependent(s, o) && !rivalPending(s, o) && mine(s, o).length > SPARE.keep).flatMap(o => mine(s, o)).filter(h => s.cities.includes(cityOf(h)) && !h.work && !h.flag).sort((a, b) => a.last / value(a) - b.last / value(b))[0]; if (!h) return null;
   const o = h.o, c = s.co[o], x = value(h), pay = Math.min(c.debt, x * .7), dice = { ...s, seed: s.seed ^ Math.imul(s.week, 0x2c1b3c6d) }; c.cash += x - pay; c.debt -= pay;
   h.o = 'ind'; release(h); h.want = 1; meet(dice, h); h.cool = 0; h.ask = Math.max(1, h.want); h.listed = s.week; say(s, `${CO[o]} let ${h.name} ${onSt(h.d)} go. The new owner would sell it.`, 'deal'); return h;
