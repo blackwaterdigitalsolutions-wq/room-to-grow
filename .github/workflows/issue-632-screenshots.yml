@@ -1,0 +1,38 @@
+name: Capture issue 632 review screenshots
+on:
+  push:
+    branches: [codex/632-screenshot-capture]
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Capture real game tabs
+        run: |
+          mkdir -p /tmp/632-shots
+          python -m http.server 8787 --directory public > /tmp/632-server.log 2>&1 &
+          for i in $(seq 20); do curl -sf http://localhost:8787/ >/dev/null && break; sleep 1; done
+          CI=1 CHROME=$(which google-chrome) SHOT=/tmp/632-shots node test/ui/design-retest.mjs
+          test "$(find /tmp/632-shots -name '*.png' | wc -l)" -eq 16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: issue-632-screenshots
+          path: /tmp/632-shots/
+      - name: Add screenshots to design-shots only
+        run: |
+          git fetch origin design-shots
+          git switch -c review-shots FETCH_HEAD
+          mkdir -p 632-design-retest
+          cp /tmp/632-shots/*.png 632-design-retest/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 632-design-retest
+          git commit -m "Issue 632: real game phone and iPad, light and dark"
+          git push origin HEAD:design-shots
