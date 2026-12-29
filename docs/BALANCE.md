@@ -719,7 +719,7 @@ by themselves, and cannot run again at that hotel until people have forgotten
 the last one, which takes 2 to 10 weeks. Two of them move the hotel's reputation. A
 marketing chief leaves them alone, so they are always the player's choice.
 
-No target or band moved. 70 games (14 strategies, five stories and levels, 260
+No target or band moved. 75 games (15 strategies, five stories and levels, 260
 or 520 weeks) end in the same saved state to the last digit as before.
 
 What a dollar brings back at one hotel, with the reputation it gains or loses
