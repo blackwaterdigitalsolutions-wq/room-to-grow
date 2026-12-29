@@ -40,6 +40,7 @@ for (const width of [360, 390, 820]) for (const colorScheme of ['light', 'dark']
     assert.deepEqual(bad, [false], `${width} ${colorScheme} ${tab}: no clipping`);
     if (tab === 'run') {
       assert.equal(await p.locator('#rate').count(), 1);
+      assert.ok(await p.evaluate(() => document.querySelector('#rate').getBoundingClientRect().bottom < document.querySelector('#body').getBoundingClientRect().bottom), 'rate decision visible without scrolling');
       assert.ok(await p.locator('.board').first().innerText().then(t => t.includes('Set your room rate')));
     }
     if (tab === 'num') {

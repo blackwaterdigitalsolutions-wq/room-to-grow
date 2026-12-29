@@ -388,9 +388,9 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 
 /* Run is the front desk: today's decision first, the hotel drawing after the rates. */
 #app[data-world=run] #body{padding-top:14px}
-#app[data-world=run] #body>.figs{padding:0 0 16px;margin:12px 0 10px;border-bottom:2px solid var(--street);gap:12px 18px}
-#app[data-world=run] #body>.figs>:first-child b{font-size:clamp(30px,7vw,38px)}
-#app[data-world=run] #body>.two{padding:10px 0 18px;border-bottom:1px solid var(--line)}
+#app[data-world=run] #body .run-snapshot>.figs{padding:0 0 16px;margin:12px 0 10px;border-bottom:2px solid var(--street);gap:12px 18px}
+#app[data-world=run] #body .run-snapshot>.figs>:first-child b{font-size:clamp(30px,7vw,38px)}
+#app[data-world=run] #body .run-snapshot>.two{padding:10px 0 0;border-top:1px solid var(--line)}
 #app[data-world=run] #body .board{margin-bottom:30px}
 #app[data-world=run] #body .board>h3{font-size:19px;border-bottom:2px solid var(--k)}
 #app[data-world=run] .ratehead label{font-size:32px;letter-spacing:-.02em}
