@@ -196,13 +196,13 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 @media(min-width:1200px) and (min-height:521px){#app.open #toast{left:16px;right:auto;margin:0;max-width:calc(50% - 412px)}}
 /* phones held sideways: short, so the tabs of a place stand on the left instead of taking a row */
 @media(min-width:520px) and (max-width:1000px) and (max-height:520px){
-#app{--foot:304px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal:not(.walt) .meter{margin-top:5px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:none}#act button,#act .go{min-height:50px;font-size:17px}#act #goto{flex:1.25;gap:6px}#act .go{flex:1.25}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#app{--foot:368px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal:not(.walt) .meter{margin-top:5px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:none}#act{gap:6px}#act button,#act .go{min-height:50px;font-size:15px;padding-inline:8px}#act #goto{flex:1.4;gap:4px}#act .go{flex:1.15}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #app.open #sheet{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}#sheet header{grid-column:1/3;padding:8px 16px!important}#sheet header #x,#sheet header #next2{height:44px}
 #body{grid-area:2/2;padding:4px 20px 24px!important}#subs{grid-area:2/1;grid-auto-flow:row;grid-auto-columns:auto;align-content:start;width:104px;border-top:0;border-right:1px solid var(--line);padding:4px 6px!important;overflow-y:auto}#subs button{min-height:56px}
 .hero{display:none}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}#body .figs{grid-template-columns:repeat(3,minmax(0,1fr))}#body .figs>:first-child:nth-last-child(3){grid-column:auto}#body .figs>:first-child:nth-last-child(3) b{font-size:27px}}
 @media(min-width:520px) and (max-width:740px) and (max-height:520px){#soon{display:none}}
 /* the smallest phones held sideways: the same layout, with narrower buttons, and the zoom and camera above them instead of beside them, where they would cover your hotel */
-@media(min-width:520px) and (max-width:639px) and (max-height:520px){#app{--foot:290px}#act button,#act .go{padding-inline:10px;white-space:nowrap}#show{right:var(--foot)}#show .row button{padding-inline:10px;font-size:15px}#city .zoom,.street3 .zoom{right:16px;bottom:74px}#goal{width:min(250px,100vw - 230px)}}
+@media(min-width:520px) and (max-width:639px) and (max-height:520px){#app{--foot:344px}#act button,#act .go{padding-inline:6px;font-size:14px;white-space:nowrap}#show{right:var(--foot)}#show .row button{padding-inline:10px;font-size:15px}#city .zoom,.street3 .zoom{right:16px;bottom:74px}#goal{width:min(250px,100vw - 230px)}}
 /* ---------- audit fixes ---------- */
 #goal[hidden]{display:none}#app.intro #show,#app.intro .plane{display:none}a{color:inherit}
 .card{margin:0;width:100%;padding:12px 0}.cards{margin-top:18px}@media(hover:hover){.card:hover{box-shadow:-8px 0 0 var(--zone),8px 0 0 var(--zone)}}
@@ -352,7 +352,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
   #app[data-world=fix] #body .board .item>button{grid-column:1;justify-self:end;margin:0}
 }
 @media(min-width:520px) and (max-width:1000px) and (max-height:520px){
-  #app{--foot:280px}
+  #app{--foot:368px}
   #stats{flex:none;width:min(420px,calc(100% - 58px))}
   #stats dd{font-size:17px}
   #top{top:calc(59px + var(--safe));gap:6px}
