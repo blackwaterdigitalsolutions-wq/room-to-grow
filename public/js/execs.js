@@ -1,4 +1,4 @@
-// Room to Grow: who your executives are. Three bars for each of them, their pay, and the chief people officer. Rules only, no drawing.
+// Room to Grow: who your executives are. Three bars for each of them, their pay, and the chief human resources officer. Rules only, no drawing.
 // Expertise is x.k, the skill they always had. x.lead is leadership from 1 to 10, x.loy is loyalty from 0 to 100. Both sit in the middle for an ordinary person, and the middle changes nothing.
 // s.hq.die is dice of its own for the fifth seat, so the other four people looking for work are the same ones as before
 const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH = 3, JOBMOOD = 3; // past three jobs, more work does not cheer anybody up
@@ -10,7 +10,7 @@ const execAim = (s, x, pay = x.pay) => clamp(50 + (pay / execPay(x.k, s) - 1) * 
 // ---------- what the bars do ----------
 // leadership: managers and team leads at every hotel feel better or worse, a few points for each executive
 const leadLift = s => s.hq ? clamp(execs(s).reduce((a, x) => a + (x.lead - LEADMID) * LEADLIFT, 0), -LIFTMAX, LIFTMAX) : 0;
-// expertise: the chief people officer works like a bigger People team, as the other four help their departments
+// expertise: the chief human resources officer works like a bigger People team, as the other four help their departments
 const hrSize = s => dept(s, 'hr') + boost(s, 'ppl');
 const staffCare = s => hrSize(s) * 5 + leadLift(s); // points of mood for everyone who runs a hotel or a post
 // loyalty: how unhappy they get before they quit, and how much it takes to keep them when a rival calls
@@ -22,7 +22,7 @@ function execGrow(s, x, on) { x.loy += (loyAim(s, x) - x.loy) * .03; if (on) x.l
 // one step is 10% up or down. A cut hurts more than a raise pleases, so going up and down again only loses
 const canPay = (s, r, d) => { const x = s.hq.exec[r]; if (!x) return false; const f = execPay(x.k, s); return d > 0 ? x.pay * 1.1 <= f * PAYHIGH : x.pay / 1.1 >= f * PAYLOW; };
 function payStep(s, r, d) { if (!canPay(s, r, d)) return false; if (d > 0) return raiseExec(s, r); const x = s.hq.exec[r]; x.pay = Math.round(x.pay / 1.1 / 10) * 10; x.mood = Math.max(0, x.mood - 15); x.loy = Math.max(0, x.loy - 4); return true; }
-// ---------- the chief people officer ----------
+// ---------- the chief human resources officer ----------
 const coachCost = y => y.pay * 2;
 RUN.chro = (s, x) => {
   const hs = mine(s).filter(h => !shut(h) && !(h.work && h.work.k === 'build')), own = hs.filter(h => !handled(s, h)); // a manager who looks after the leads keeps doing it
@@ -41,6 +41,31 @@ RUN.chro = (s, x) => {
 // ---------- older and imported saves ----------
 function execsStart(s) {
   const q = s.hq, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; q.die = { seed: q.die && Number.isInteger(q.die.seed) ? q.die.seed : s.seed ^ 0x2c1b7d };
-  const fill = (p, hired) => { const b = barsOf(p); if (!num(p.lead, 1, 10)) p.lead = b.lead; if (!num(p.loy, 0, 100)) p.loy = hired ? Math.round(loyAim(s, p)) : b.loy; };
+  const fill = (p, hired) => { const b = barsOf(p); if (!num(p.lead, 1, 10)) p.lead = b.lead; if (!num(p.loy, 0, 100)) p.loy = hired ? Math.round(loyAim(s, p)) : b.loy; if (hired) { if (p.trainUntil !== undefined && !num(p.trainUntil, 0, s.week + EXEC_TRAIN.weeks)) p.trainUntil = 0; if (p.trainAgain !== undefined && !num(p.trainAgain, 0, s.week + EXEC_TRAIN.cooldown)) p.trainAgain = 0; } };
   for (const r in q.exec) if (q.exec[r]) fill(q.exec[r], true); if (Array.isArray(q.pool)) q.pool.forEach(p => fill(p, false));
+}
+
+// Coaching is optional and paid up front; the executive keeps working.
+const EXEC_TRAIN = { weeks: 4, gain: .6, cooldown: 13 };
+function execTraining(s, r) {
+  const x = s.hq.exec[r]; if (!x) return null;
+  const cost = Math.round(x.pay * 4), left = Math.max(0, (x.trainUntil || 0) - s.week), wait = Math.max(0, (x.trainAgain || 0) - s.week);
+  return { cost, left, wait, gain: Math.min(EXEC_TRAIN.gain, 10 - x.k), why: left ? 'busy' : x.k >= 10 ? 'max' : wait ? 'wait' : s.co.you.cash < cost ? 'cash' : !buyOk(s, cost) ? 'board' : '' };
+}
+function trainExec(s, r) {
+  const p = execTraining(s, r); if (!p || p.why) return false;
+  const x = s.hq.exec[r]; pay(s, p.cost); book(s, 'hq', p.cost); x.trainUntil = s.week + EXEC_TRAIN.weeks; x.trainAgain = s.week + EXEC_TRAIN.cooldown; return true;
+}
+function execTrainingWeek(s, x) {
+  if (!x.trainUntil || s.week + 1 < x.trainUntil) return;
+  x.k = Math.min(10, x.k + EXEC_TRAIN.gain); x.trainUntil = 0; say(s, x.name + ' finished executive training.', 'good');
+}
+// The cash-only contract is unchanged. An optional option package exchanges
+// part of weekly salary for an exercise right, using the existing vesting rules.
+function hireMix(s, p, mix = 0) {
+  if (!Number.isInteger(mix) || mix < 0 || mix > GRANT.length) return null;
+  if (!mix) return { pay: p.pay, opt: null, own: own1(s) };
+  const g = GRANT[mix - 1], n = Math.round(shares(s) * g.p), strike = s.pub.on ? sharePrice(s) : Math.max(0, worth(s)) / shares(s);
+  if (!(strike > 0)) return null;
+  return { pay: Math.round(p.pay * (1 - g.cut) / 10) * 10, opt: { n, strike, w: s.week, used: 0, g: mix - 1 }, own: own1(s) * shares(s) / (shares(s) + n) };
 }

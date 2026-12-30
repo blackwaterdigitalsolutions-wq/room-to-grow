@@ -36,9 +36,9 @@ const destHeld = (s, k) => { const x = destAt(s, k); if (!x) return 0; if (x.st 
 const destValue = s => s.dest ? DESTKEYS.reduce((a, k) => a + destHeld(s, k), 0) : 0;
 const destShutOut = (s, k) => DEST[k].city !== undefined && locked(s, DEST[k].city); // its city comes in a later chapter
 // why the next stage cannot start. Empty when it can
-function destWhy(s, k, o = 0) { const x = destAt(s, k); return !s.dest.on ? 'small' : x && x.st > 2 ? 'open' : x && x.w ? 'busy' : !x && destShutOut(s, k) ? 'city' : !x && destSites(s).length >= destCrews(s) ? 'other' : s.co.you.cash < destCost(k, x ? x.st : 0, o) ? 'cash' : ''; }
-function destStart_(s, k, o) {
-  if (!Object.hasOwn(DEST, k) || o !== 0 && o !== 1 || destWhy(s, k, o)) return false; const x = destAt(s, k) || (s.dest.p[k] = { st: 0, w: 0, pick: [], paid: 0, in: 0, dry: 0, fix: 0, mend: 0 }), c = destCost(k, x.st, o);
+function destWhy(s, k, o = 0, fin = null) { const x = destAt(s, k); return !s.dest.on ? 'small' : x && x.st > 2 ? 'open' : x && x.w ? 'busy' : !x && destShutOut(s, k) ? 'city' : !x && destSites(s).length >= destCrews(s) ? 'other' : s.co.you.cash < (fin ? finPlan(s, destCost(k, x ? x.st : 0, o), fin).cash : destCost(k, x ? x.st : 0, o)) ? 'cash' : ''; }
+function destStart_(s, k, o, fin = null) {
+  if (!Object.hasOwn(DEST, k) || o !== 0 && o !== 1 || destWhy(s, k, o, fin)) return false; const cost = destCost(k, destAt(s,k)?.st || 0, o), q = finPlan(s, cost, fin); if (q.amt && (!buyOk(s, cost) || !finTake(s, q))) return false; const x = destAt(s, k) || (s.dest.p[k] = { st: 0, w: 0, pick: [], paid: 0, in: 0, dry: 0, fix: 0, mend: 0 }), c = destCost(k, x.st, o);
   s.co.you.cash -= c; bookFar(s, -c); x.paid += c; x.pick[x.st] = o; x.w = DEST[k].time[x.st]; say(s, x.st ? `The builders are back at ${DEST[k].n}.` : `Work has started on ${DEST[k].n}, your own ${DEST[k].kind.toLowerCase()}.`, 'good'); return true;
 }
 function destSell(s, k) { const x = destAt(s, k); if (!x) return false; const v = destHeld(s, k); s.co.you.cash += v; bookFar(s, v); delete s.dest.p[k]; say(s, `You sold ${DEST[k].n} for ${usd(v)}.`); return true; }

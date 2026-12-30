@@ -1,4 +1,4 @@
-// Room to Grow: the chief people officer sets the staff benefits (#452). Rules only, no drawing. Loaded after handover.js.
+// Room to Grow: the chief human resources officer sets the staff benefits (#452). Rules only, no drawing. Loaded after handover.js.
 // They work out what each benefit is worth, spend where a dollar does the most, and change one benefit at a time. A year of benefits stays inside half of what they may spend, so the rest is left for people and training.
 // A raise that costs more in a year than they may decide alone waits on your desk, like everything else they do (chiefs.js).
 const BENLIM = .5, BENBAND = 60, MOODPAY = 90; // BENBAND: dollars a week a change must be worth. MOODPAY: points of mood that double pay would buy, from payAim in voice.js

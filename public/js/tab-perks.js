@@ -17,7 +17,7 @@ TABS.perks = U => {
     return `<li class="ben ${n ? 'on' : ''}"><img src="img/ben-${k}.webp" alt="" width="720" height="400"><div><h4>${b.n}</h4><p>${b.d}</p><div class="set">${b.per === 'on' ? '' : `<small>${b.by}</small>`}${boss ? `<p class="step theirs"><b>${benShort(s, k, n)}</b></p>` : set(k, n, can)}</div>
       <dl><div><dt>Cost a week</dt><dd>${usd(benBill(s, k, n))}</dd></div><div><dt>Staff mood</dt><dd class="${n ? 'good' : ''}">${n ? plus(f('mood')) : 0}</dd></div></dl><p class="soft does">${does}</p></div></li>`;
   };
-  // who looks after it: you, or the chief people officer
+  // who looks after it: you, or the chief human resources officer
   const who = x => {
     if (!x) { const y = U.S.hq.exec.chro; return y ? `<div class="item"><p>${y.name} can set all of these for you.</p>${btn('Hand it over', 'exjob', 'chro,perks')}</div>` : ''; }
     const cap = benCap(x), now = benYear(U.S); return `<div class="item"><p><b>${x.name} sets these for you.</b> ${cap === Infinity ? `They cost ${usd(now)} a year, with no limit.` : `They cost ${usd(now)} a year, and may go up to ${usd(cap)}. That is half of what ${x.name.split(' ')[0]} may spend.`}</p>${btn('Take it back', 'exjob', 'chro,perks')}</div>`;
@@ -25,7 +25,7 @@ TABS.perks = U => {
   return {
     html: () => {
       const s = U.S, n = bens(s).length; if (!s.hq.lv) return '';
-      if (!benOpen(s)) return `<h3>Staff benefits</h3>${empty('Start the People team, above, or hire a chief people officer, to offer health cover, paid leave and more.')}`;
+      if (!benOpen(s)) return `<h3>Staff benefits</h3>${empty('Start the People team, above, or hire a chief human resources officer, to offer health cover, paid leave and more.')}`;
       const w = repWorth(s), x = benChief(s);
       return `<h3>Staff benefits<em>${n ? `${usd(benSum(s))} a week` : 'None yet'}</em></h3><p class="soft">The same for everyone at every hotel you own. The first dollars do the most.${n ? ` Together they lift staff mood ${plus(benMood(s))} and reputation ${plus(benRep(s))}, and ${Math.round((1 - benKeep(s)) * 100)}% fewer people are hired away.` : ' A company without benefits does fine too.'}</p>${who(x)}${benCan(s) ? '' : '<p class="bad">You closed the People team, so you can only take benefits down from here.</p>'}
         <ul class="benrow" tabindex="0" aria-label="Staff benefits">${BENKEYS.map(k => card(k, w, !!x)).join('')}</ul><div class="bennav">${btn('Previous', 'bento', -1)}<span aria-hidden="true">${BENKEYS.map(() => '<i></i>').join('')}</span>${btn('Next', 'bento', 1)}</div>`;

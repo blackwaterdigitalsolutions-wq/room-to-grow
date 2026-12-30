@@ -34,7 +34,7 @@ for(const [width,height,colorScheme] of sizes){
   await p.waitForTimeout(1500);assert.equal((await saved()).week,stopped);
   assert.ok(await p.locator('#report-map').isVisible());await fits();
   if(width===360)await p.waitForTimeout(12500);
-  await p.click('#report-map');assert.match(await p.locator('#dlgt').innerText(),/Week \d+ report/);assert.match(await p.locator('#dlg').innerText(),/At a glance/);
+  await p.click('#report-map');assert.match(await p.locator('#dlgt').innerText(),/Week \d+ report/);assert.match(await p.locator('#dlg').innerText(),/Hotel forecast vs actual/);
   await p.click('#dlg [data-a=x]');
   // The report also persists in a page header; the goal offers real shortfall guidance.
   await p.click('#goal');assert.match(await p.locator('#body').innerText(),/company cash at today's opening terms/);assert.ok(await p.locator('#report-page').isVisible());
