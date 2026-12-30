@@ -414,7 +414,7 @@
     const over = l.used - l.lim;
     return `<h3 id="credit">Credit reserve</h3><p class="soft">Covers you automatically when cash runs short. Interest is charged only on what you use. The revolving loan and reserve share your borrowing limit.</p>${figs([['Used', usd(l.used)], ['Left to use', usd(free)], ['Interest rate', r]])}${over > 0 ? `<p class="bad">The bank cut your limit to ${usd(l.lim)}. ${usd(Math.max(1e4, l.over / CL.weeks))} is paid back each week until you are under it.</p>` : ''}
       <h4>Draw from the reserve</h4>${moneySlider('reserve-draw',free,x=>btn(`Draw ${usd(x)}`, 'cldraw', x,!x,'go full'),{initial:Math.min(free,5e4)})}<h4>Pay back the reserve</h4>${moneySlider('reserve-pay',Math.min(l.used,c.cash),x=>btn(`Pay ${usd(x)}`, 'clpay', x,!x,'go full'),{initial:Math.min(l.used,c.cash)})}${l.used && c.cash>=l.used?btn(`Clear reserve ${usd(l.used)}`,'clpay',l.used):''}
-      ${toggle(`Pay it back each week from cash over ${usd(CL.spare)}`, 'clauto', l.auto)}${hint('In a recession the bank cuts the reserve limit in half.')}${canRaise(S) ? item(`Raise the limit to ${usd(most)}`, `Costs ${usd((most - l.lim) * CL.fee)}.`, btn('Raise', 'clraise', '', c.cash < (most - l.lim) * CL.fee)) : ''}${l.used ? '' : `<div class="row">${btn('Close the line', 'clclose')}</div>`}`;
+      ${toggle(`Pay it back each week from cash over ${usd(CL.spare)}`, 'clauto', l.auto)}${hint('In a recession the bank cuts the reserve limit in half.')}${canRaise(S) ? item(`Raise the limit to ${usd(most)}`, `Costs ${usd((most - l.lim) * CL.fee)}.`, btn('Raise', 'clraise', '', c.cash < (most - l.lim) * CL.fee)) : ''}${l.used ? '' : `<div class="row">${btn('Close reserve', 'clclose')}</div>`}`;
   };
   // ---------- stock options ----------
   const optHtml = (r, x) => {
@@ -468,7 +468,7 @@
   const termRepayHtml = () => (S.termLoans||[]).length ? `<h3>Term loans</h3>${S.termLoans.map((l,i)=>`<article class="cert"><h4>${BANKS[termBank(S,l)].n}</h4>${figs([['Balance',exact(l.amt)],['Fixed rate',pct1(l.r)],['Weekly payment',exact(termPayment(l))],['Weeks left',l.w]])}${moneySlider('term-pay-'+i,Math.min(Math.ceil(l.amt),Math.floor(S.co.you.cash)),x=>figs([['Remaining balance',exact(Math.max(0,l.amt-x))],['Weeks after payment',termLeft(l,x)]])+btn(`Pay extra ${exact(Math.min(l.amt,x))}`,'termpay',`${i},${x}`,!x,'go full'),{initial:Math.min(Math.ceil(l.amt),Math.floor(S.co.you.cash),50000)})}</article>`).join('')}` : '';
   function pBank() {
     const c = S.co.you;
-    return ['Term loans', `${termBorrowHtml()}<h3>Your bank debt</h3>${figs([['Across all banks',usd(c.debt+termDebt(S)+(S.cl?.used||0))],['Fixed term balance',usd(termDebt(S))],['Weekly term payments',usd(termAnnual(S)/52)]])}<p class="soft">Your primary bank is ${bankOf(S).n}. The revolving loan and emergency reserve are there; fixed term loans stay with their own lenders.</p>`];
+    return ['Term loans', `${termBorrowHtml()}<h3>Your bank debt</h3>${figs([['Across all banks',usd(c.debt+termDebt(S)+(S.cl?.used||0))],['Fixed term balance',usd(termDebt(S))],['Weekly term payments',usd(termAnnual(S)/52)]])}<p class="soft">Your primary bank is ${bankOf(S).n}. The revolving loan and credit reserve are there; fixed term loans stay with their own lenders.</p>`];
   }
   function pCredit() {
     const c = S.co.you, a = room(S), n = mine(S).reduce((x, h) => x + noi(h), 0), ds = debtService(S);
