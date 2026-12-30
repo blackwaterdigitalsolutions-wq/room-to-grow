@@ -56,6 +56,8 @@ const STORY = [
   [/^Prices stood still last year/, 60, () => 'Prices stood still last year', () => 'Nothing costs more than it did.'],
   [/^Prices have started to move/, 84, () => 'Prices are on the move', () => 'After two still years, everything costs a little more or less each week.'],
   [/^Fuel and food are running short/, 79, () => 'Fuel and food run short', () => 'Prices are climbing faster.'],
+  [/^Work has started on (.+?), your own (.+)\.$/, 76, m => `Work starts on ${m[1]}`, m => `Construction begins on a new ${m[2]}.`],
+  [/^Work has started on (.+?)\. (.+)$/, 76, m => `Work starts on ${m[1]}`, m => m[2]],
   [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => f.k === 'bad' ? 'Hotels there expect fewer guests.' : 'Hotels there expect a rush.', 'street'],
   [/^Quarterly profit was (.+)\. Investors expected (.+)\.$/, 57, (m, me, s, f) => `${me} ${f.k === 'good' ? 'beats' : 'misses'} its target`, m => `Profit was ${m[1]}. Investors expected ${m[2]}.`],
   [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, m => `Sources say about ${m[3]} weeks.`],

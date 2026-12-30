@@ -83,6 +83,9 @@ function termWeek(s) {
     if (s.hold) { l.amt += interest; l.pay = paymentFor(l.amt, l.r, l.w); book(s, 'int', interest); book(s, 'notes', interest); continue; }
     const principal = l.w <= 1 ? l.amt : Math.min(l.amt, Math.max(0, l.pay - interest));
     l.amt -= principal; l.w--; s.notePaid += principal; cost += interest + principal;
+    const lender = BANKS[termBank(s,l)].n, last = l.amt * (1 + l.r / 52);
+    if (l.amt <= .000001) say(s, `Your ${lender} term loan is paid off.`, 'good');
+    else if (l.w === 1 && (last >= 100000 || last >= Math.max(1,s.co.you.cash) * .1)) say(s, `Your final ${lender} term loan payment of ${usd(last)} is due next week.`);
   }
   if (s.termLoans) s.termLoans = s.termLoans.filter(l => l.amt > .000001);
   return cost;
@@ -169,5 +172,6 @@ function splitCompany(s, ratio) {
   if (!holdsVote(s)) boardLog(s, q.votes, 'Stock split approved.');
   say(s, 'Shares split. Ownership and company value are unchanged.', 'good'); return true;
 }
-const shareNumber = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const ownershipText = x => x < .5 && x >= .4995 ? "49.9%" : +(x * 100).toFixed(1) + "%";
+const shareNumber = n => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 const shareMoney = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

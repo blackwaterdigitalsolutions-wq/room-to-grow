@@ -4,7 +4,7 @@
 // s.hq.nope = { 'buy,12': week, buy: week }: what you turned down, and when they may bring it up again, or bring anything of that kind. s.hq.die3: dice of their own for finding these three, so nobody else's luck changes
 const BIGS = [25e4, 1e6, 5e6, 25e6, 1e8, 5e8], BIGDEF = 1e6, ASKFOR = 26, NOFOR = 52, NOKIND = 8;
 Object.assign(EXEC, {
-  cre: { n: 'Chief real estate officer', s: 'property chief', r: 'est', own: 2, d: 'Buys, builds and sells, and looks after what you rent out.', jobs: {
+  cre: { n: 'Chief real estate officer', s: 'CRE', r: 'est', own: 2, d: 'Buys, builds and sells, and looks after what you rent out.', jobs: {
     buy: ['Buying hotels', 'Finds ones that pay for themselves, has them inspected, and borrows half at most.'],
     build: ['Building hotels', 'New hotels on empty lots, and an office in the next city once you have outgrown the last one.'],
     sell: ['Selling hotels', 'Lets the weakest go, and answers when somebody wants one of yours.'],
@@ -145,7 +145,7 @@ DO.cio = {
     if (s.week % 4 !== 1) return; const f = s.fund, at = y => { const [lo, hi] = yearRange(s, y); return hi > lo ? (priceOf(s, y) - lo) / (hi - lo) : .5; };
     for (const y of Object.keys(f.port)) if (STOCK[y] && !runs_(s, y) && f.port[y].n * priceOf(s, y) > f.port[y].cost * 1.6 && at(y) > .9) { const v = f.port[y].n * priceOf(s, y), p = v - f.port[y].cost; if (v > soloMax(s, x) || !fundTrade(s, y, -v - 1)) continue; note_(s, x, `sold our shares in ${STOCK[y].n}, ${usd(p)} up`); return; }
     const c = loose(s), have = fundStock(s), most = worth(s) * HOLDMOST; if (!calm_(s) || c < investFloor(s) || have > most) return;
-    const y = Object.keys(STOCK).filter(y => STOCK[y].v < .045 && STOCK[y].g + STOCK[y].d > .065 && (!marketStock(y) || stakeOf(s, y) < ONEMOST) && (f.port[y] ? f.port[y].n * priceOf(s, y) : 0) < most / 3).sort((a, b) => at(a) - at(b))[0]; if (!y) return;
+    const y = Object.keys(STOCK).filter(y => !s.raid.own[y] && STOCK[y].v < .045 && STOCK[y].g + STOCK[y].d > .065 && (!marketStock(y) || stakeOf(s, y) < ONEMOST) && (f.port[y] ? f.port[y].n * priceOf(s, y) : 0) < most / 3).sort((a, b) => at(a) - at(b))[0]; if (!y) return;
     const d = Math.floor(Math.min(c * .1, most - have, most / 3, soloMax(s, x), execLeft(s, x), marketStock(y) ? capOf(s, y) * (ONEMOST + .005 - stakeOf(s, y)) : Infinity) / 1e4) * 1e4; if (d >= 1e4 && may(s, x, d) && fundTrade(s, y, d)) { spend(s, x, d); note_(s, x, `bought shares in ${STOCK[y].n}`, d); }
   },
   debts(s, x) {

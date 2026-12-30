@@ -80,7 +80,7 @@ const stockDividend = (s, y, rate) => s.econ.k === 3 && STOCK[y] && marketStock(
 const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
 const heldPct = (s, o) => stakeOf(s, symOf(o)); // your own shares and the company's, counted once. See raid.js
-const live = (s, y) => !RSYM[y] || !s.co[RSYM[y]].gone;
+const live = (s, y) => !s.raid?.own[y] && (!RSYM[y] || !s.co[RSYM[y]].gone);
 // the average price x dollars of shares would pay. A big order pushes it up, and it counts what you already hold, so slicing an order into small pieces saves nothing
 const costOf = (s, y, x) => { const q = x > 0 && order(s, y, x / (1 - FEE)); return q ? q.px : priceOf(s, y); };
 function trade(s, y, x) { // x is dollars, negative sells
