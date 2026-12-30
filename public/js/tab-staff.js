@@ -23,8 +23,21 @@ TABS.crew = U => {
   // who picks the level here, and what they are waiting for
   const levelSays = h => { if (!levelled(U.S, h)) return ''; const n = first(h.gm.name), p = levelPlan(U.S, h); return `<p class="soft">${p && p.wait ? `${n} wants ${STAFF[p.to].n.toLowerCase()} staffing here, but is holding off until the company has ${U.S.hold || U.S.late ? 'its debts in order' : `${usd(p.need)} in cash`}.` : `${n} looks at this once a month and picks what earns the most, never lean. A level you pick yourself stays until then.`}</p>`; };
   const h_ = v => U.S.hotels.find(h => h.id === +v);
-  return { html: h => `${sec('people', 'General manager')}${h.gm ? badge(h) : `<p class="soft">Nobody runs this place but you. A good manager lifts reputation, trims staff costs and can look after repairs.</p>${gmPool()}`}${OPEN.people(U.S) ? leadsHtml(h) : ''}
-      ${sec('people', 'Staffing', `${STAFF[h.staff].n} now`)}${levelSays(h)}${staffHtml(h)}${h.pledge > U.S.week ? `<p class="soft hint">You promised to keep the staff. No lean staffing for ${wks(h.pledge - U.S.week)}.</p>` : ''}
+  // an executive who hires for you, and the way to their page to take the job back. Without this, filled seats look like hiring has gone (#646)
+  const HIRES = { coo: ['staff', 'hires and trains managers for you'], chro: ['posts', 'fills empty lead posts for you'] };
+  const hirer = r => runsIt(U.S, r, HIRES[r][0]) ? `<div class="hirer">${face(U.S.hq.exec[r], 40)}<p><b>${U.S.hq.exec[r].name}</b>, your ${EXEC[r].s}, ${HIRES[r][1]}.</p>${btn('Change', 'exgo', r)}</div>` : '';
+  // everybody who works here, and where to hire them. The rest of the page is these rows, opened up
+  const line = (n, who, say, l, to) => `<div class="post"><p><b>${n}</b><span>${who}</span>${say ? `<span class="soft">${say}</span>` : ''}</p><button data-a="staffto" data-v="${to}" aria-label="${l}: ${n.toLowerCase()}">${l}</button></div>`;
+  const roster = h => {
+    const g = h.gm, all = postsOf(h).length, n = leads(h).length, posts = OPEN.people(U.S) && !(h.work && h.work.k === 'build');
+    return `${sec('people', 'Hire for this hotel')}<div class="posts">${line('Regular staff', `${STAFF[h.staff].n}, ${usd(staffView(U.S, h)[h.staff].pay)} a week`, 'Front desk, cleaning and everyone else', 'Hire', 'staffing')}
+      ${line('General manager', g ? g.name : 'Nobody yet', g ? 'The seat is full. Let them go to hire somebody else' : '', g ? 'Manage' : 'Hire', 'staffgm')}
+      ${posts ? line('Team leads', `${n} of ${all} hired`, n === all ? 'Every post is full. Let one go to hire somebody else' : '', n === all ? 'Manage' : 'Hire', 'staffleads') : ''}</div>`;
+  };
+  const spot = id => `<span id="${id}" class="staffspot" tabindex="-1"></span>`;
+  return { hirer, html: h => `${roster(h)}
+      ${sec('people', 'Regular staff', `${STAFF[h.staff].n} now`)}${spot('staffing')}<p class="soft">Lean hires fewer people. Attentive hires more, and guests notice.</p>${levelSays(h)}${staffHtml(h)}${h.pledge > U.S.week ? `<p class="soft hint">You promised to keep the staff. No lean staffing for ${wks(h.pledge - U.S.week)}.</p>` : ''}
+      ${sec('people', 'General manager')}${spot('staffgm')}${h.gm ? hirer('coo') + badge(h) : `<p class="soft">Nobody runs this place but you. A good manager lifts reputation, trims staff costs and can look after repairs.</p>${gmPool()}`}${OPEN.people(U.S) ? leadsHtml(h) : ''}
       ${h.work && h.work.k === 'build' ? '' : guests(h)}`,
-    act: { levelrun: () => { setLevels(U.S, !U.S.crew.lvl); sfx.tap(); }, gmmore: v => { raiseGm(U.S, h_(v)); sfx.up(); }, gmless: v => { if (cutGm(U.S, h_(v))) { sfx.down(); toast(`${h_(v).gm.name} took it badly.`, 'dn'); } } } };
+    act: { staffto: id => { U.jump(id); }, levelrun: () => { setLevels(U.S, !U.S.crew.lvl); sfx.tap(); }, gmmore: v => { raiseGm(U.S, h_(v)); sfx.up(); }, gmless: v => { if (cutGm(U.S, h_(v))) { sfx.down(); toast(`${h_(v).gm.name} took it badly.`, 'dn'); } } } };
 };
