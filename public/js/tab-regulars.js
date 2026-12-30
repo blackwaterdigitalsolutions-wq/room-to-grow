@@ -38,9 +38,10 @@ TABS.regulars = U => {
       const empty = v.nextIn !== null
         ? `<p class="soft">No regulars yet. Your first returning guest arrives ${v.nextIn > 0 ? 'in about ' + waitWord(v.nextIn) : 'this week'}.</p>`
         : `<p class="soft">No regulars this game.</p>`;
-      return `${sec('house', 'Regulars', fact)}<div class="reg-list">${ordered.length ? ordered.map(row).join('') : empty}</div>`;
+      return `${sec('house', 'Regulars', fact)}${U.toggle('Accept free loyalty perks automatically<small>All hotels. Pauses if company cash is overdrawn. Never buys upgrades.</small>', 'regauto', U.S.regs.auto)}<div class="reg-list">${ordered.length ? ordered.map(row).join('') : empty}</div>`;
     },
     act: {
+      regauto: () => toggleRegAuto(U.S),
       regcomp: id => {
         if (compRegular(U.S, id)) { U.sfx.tap(); U.toast('Upgrade noted for their next visit.'); }
       },

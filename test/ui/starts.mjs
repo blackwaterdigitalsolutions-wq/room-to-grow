@@ -13,7 +13,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'lig
   // a company that owes a lot reads what that adds to its rate, and one that does not reads nothing
   for (const [x, on] of [[.75, 1], [.4, 0]]) {
     const s = ready({ seed: 5, week: 100, hotels: 2, cash: 3e5 }); Object.assign(s, { ev: null, report: null, page: null, fresh: [], notes: [], cl: null }); s.co.you.debt = Math.round(G.port(s) * x); await p.evaluate(v => localStorage.setItem('roomtogrow1', v), JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]');
-    if (await p.locator('#app.open').count()) await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=bank], #body .tile[data-v=borrow]'); if (await p.locator('#subs [data-v=borrow]').count()) await p.click('#subs [data-v=borrow]');
+    if (await p.locator('#app.open').count()) await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=bank], #body .tile[data-v=borrow]'); await p.click('#subs [data-v=credit]');
     assert.equal(await p.locator('#heavy').count(), on, `${at} ${x}`); if (on) { assert.match(await p.locator('#heavy').innerText(), /Past 55%, the bank adds extra to your rate, now \d\.\d\d points/); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1), at); await shot('borrow'); }
   }
   await c.close();

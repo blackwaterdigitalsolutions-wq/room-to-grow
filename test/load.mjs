@@ -15,7 +15,7 @@ const MORE = {
   extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek,EXTRA,extrasView,setExtra,setupExtra,extraOn,extraNeeds,extraPrice,extraSteps,extraTake,setupCost,NICKEL',
   promo: 'promoPull,promoCost,promoStart,promoWeek,PROMO,REACHOUT,PRICE,promoFit,promoBill,promoPlan,promoNow,promoSteady,promoWorth,setPromo,stopAds,fullTake,promoLeft,promoRests,promoRun,promoRepEnd,promoPoint',
   voice: 'yearly,bestRate,conN,full,billWeek,voiceStart,voiceWeek,lastBill,loanPart,because,cityPart,votes,vote,lifts,aboutOf,payAim,cutGm,cutWhy,PAYCUT,gmDoes,BILLIN,BILLOUT,income,outgo,CATS,RV,pastNow',
-  regulars: 'REG_DRAW,REG_MAX,REG_COMP,REG_WANT,REG_CAST,regById,regBudget,regCompCost,regsNew,regsStart,regHappy,regPickHotel,regsWeek,compRegular,acceptRegPerk,regPull,regRep,regsView',
+  regulars: 'REG_DRAW,REG_MAX,REG_COMP,REG_WANT,REG_CAST,regById,regBudget,regCompCost,regsNew,regsStart,regHappy,regPickHotel,regsWeek,compRegular,acceptRegPerk,toggleRegAuto,autoRegPerks,regPull,regRep,regsView',
   desk: 'DESK_AMS,DESK_MAX_OFFERS,DESK_KIND,deskOpen,deskNew,deskStart,deskQuote,deskKindsFor,makeOffer,acceptEvent,declineEvent,setDeskAuto,deskWeek,deskView,EV',
   execs: 'barsOf,jobsOn,execAim,leadLift,hrSize,staffCare,quitAt,matchPay,loyAim,canPay,payStep,coachCost,execsStart,PAYLV,execPay,LEADMID,LOYMID',
   stars: 'CRITIC,STARAT,STARPAY,starPay,starsOf,critSees,critReport,critNow,critVisit,starGain,starsWeek,starsStart,seePlaque,freshReport,FIRSTVISIT,RUMOR',

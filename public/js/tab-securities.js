@@ -16,14 +16,14 @@ TABS.securities = U => {
     const s=U.S,c=SECURITY[key];
     return U.seg('secowner',['Your money','Company money'],who,['me','co'])+
       U.figs([['Available cash',U.usd(securityPurse(s,who).cash)],['Bonds and notes held',U.usd(securityValue(s,who))]])+
-      '<h3>Your holdings</h3>'+ (securityLots(s,who).map(h=>holding(s,h)).join('')||U.empty('No bonds or notes held.'))+
+      '<h3 id="security-purchase">Buy with '+(who==='me'?'your money':'company money')+'</h3><p><b>'+title(key)+'</b></p><p class="soft">Choose an exact amount or a quick percentage. Select a different bond below.</p>'+U.seg('secsize',['1%','5%','10%','25%','All'],size,[1,5,10,25,100])+
+      U.moneySlider(id(),Math.min(1e15,securityPurse(s,who).cash),x=>{const p=securityPlan(s,who,key,x);return p?U.figs([['Purchase at par',U.usd(p.face)],['Annual rate',rate(p.coupon)],[c.short?'Interest at maturity':'Weekly coupon',U.usd(p.interest)],['Term',term(c)]])+U.btn(p.why==='board'?'Board approval needed':p.why==='limit'?'Holding limit reached':'Buy '+U.usd(p.face),'secbuy',x,!!p.why,'go full')+(p.why==='board'?U.btn('Go to the board','toboard'):''):U.empty('Minimum purchase: $100.');},{min:100,initial:Math.max(100,amount(s))})+
       '<h3>New issues</h3><p class="soft">Rates follow the central bank. Bond prices can fall when rates rise; longer bonds move more. Short notes repay at face value, even if sold early, but earn interest only at maturity. Bonds cost 0.4% to sell. Corporate borrowers may miss payments or default.</p>'+
       SECURITY_GROUPS.map(([label,keys])=>'<h3>'+label+'</h3>'+keys.map(k=>U.btn(title(k)+' - '+rate(securityYield(s,k)),'secsel',k,false,k===key?'go full':'full')).join('')).join('')+
-      '<h3>Buy '+title(key)+'</h3>'+U.seg('secsize',['1%','5%','10%','25%','All'],size,[1,5,10,25,100])+
-      U.moneySlider(id(),Math.min(1e15,securityPurse(s,who).cash),x=>{const p=securityPlan(s,who,key,x);return p?U.figs([['Purchase at par',U.usd(p.face)],['Annual rate',rate(p.coupon)],[c.short?'Interest at maturity':'Weekly coupon',U.usd(p.interest)],['Term',term(c)]])+U.btn(p.why==='board'?'Board approval needed':p.why==='limit'?'Holding limit reached':'Buy '+U.usd(p.face),'secbuy',x,!!p.why,'go full')+(p.why==='board'?U.btn('Go to the board','toboard'):''):U.empty('Minimum purchase: $100.');},{min:100,initial:Math.max(100,amount(s))});
+      '<h3>Your holdings</h3>'+ (securityLots(s,who).map(h=>holding(s,h)).join('')||U.empty('No bonds or notes held.'));
   },act:{
     secowner:v=>{if(['me','co'].includes(v))who=v;},
-    secsel:v=>{if(Object.hasOwn(SECURITY,v))key=v;},
+    secsel:v=>{if(Object.hasOwn(SECURITY,v)){key=v;requestAnimationFrame(()=>U.$('security-purchase')?.scrollIntoView({block:'start'}));}},
     secsize:v=>{if([1,5,10,25,100].includes(+v)){size=+v;U.moneySet(id(),amount(U.S));}},
     secbuy:v=>{if(securityBuy(U.S,who,key,+v))U.sfx.deal();else U.sfx.down();},
     secsell:v=>{if(securitySell(U.S,who,+v))U.sfx.deal();else U.sfx.down();},
