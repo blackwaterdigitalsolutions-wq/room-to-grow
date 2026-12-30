@@ -33,8 +33,12 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   await shot('credit-lines');await p.click('#x');
   await select(target.id);if(await p.locator('[data-a=talk]').count())await p.click('[data-a=talk]');
   await p.locator('#split').waitFor();
-  assert.ok((await p.locator('#split').innerText()).includes(cap));
-  assert.match(await p.locator('#split').innerText(),/Maximum loan on this purchase/);
+  const quoteState=await saved(), quoteHotel=quoteState.hotels.find(h=>h.id===target.id), pct=+(await p.locator('#offer').inputValue())/100, quote=G.plan(quoteState,quoteHotel,pct,{},1);
+  const split=await p.locator('#split').innerText();
+  assert.match(split,/Minimum cash at closing/);
+  assert.match(split,/Maximum loan on this purchase/);
+  assert.ok(split.includes('$'+Math.floor(quote.loan).toLocaleString('en-US')));
+  assert.match(split,/Credit and term loans share the borrowing limit/);
   await shot('purchase-finance','#fin');await p.click('[data-a=leave]');await p.click('#x');
   await tile('stocks');await p.click('#subs [data-v=securities]');
   await p.click('[data-a=secsel][data-v=g2]');await p.locator('#money-exact-security-me-g2').fill('12345');

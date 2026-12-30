@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { ready } from '../tools/ready.mjs';
 import { game as G } from '../load.mjs';
 const s = ready({week:300, hotels:4, cash:50e6, rivals:4});
-s.house.on=1; s.founder={...s.founder,n:'Ann Lee',co:'Lee Hotels',set:1}; s.fresh=[];
+s.house.on=1; s.me.cash=1e6; s.founder={...s.founder,n:'Ann Lee',co:'Lee Hotels',set:1}; s.fresh=[];
 assert.ok(G.goPublic(s,.3)); s.fresh=[];
 const priv = JSON.parse(JSON.stringify(s)); priv.pub.own=1; priv.pub.sent=1.2;
 assert.ok(G.goPrivate(priv)); priv.fresh=[];
@@ -23,8 +23,8 @@ try {
     const load=async x=>{await p.evaluate(x=>{localStorage.clear();localStorage.setItem('roomtogrow1',x);},JSON.stringify(x));await p.reload();await p.click('[data-a=play]'); if(await p.locator('#app.open').count())await p.click('#x');await p.click('#goto');};
     const body=p.locator('#body'), own=body.locator('[data-a=tab][data-v=public].stk'), shot=async n=>{assert.ok(await body.evaluate(e=>e.scrollWidth<=e.clientWidth+1));if(out&&width!==360)await p.screenshot({path:`${out}/${n}-${width}-${colorScheme}.png`});};
     await load(s); await body.locator('.tile[data-v=stocks]').click();
-    await p.click('[data-a=marketsector][data-v="0"]'); assert.match(await own.innerText(),/Lee Hotels[\s\S]*You own 70%/); await shot('exchange-all');
-    await p.click('[data-a=marketsector][data-v="1"]'); assert.equal(await own.count(),1); await shot('exchange-hotels');
+    await p.click('[data-a=marketsector][data-v="0"]'); assert.match(await own.innerText(),/Lee Hotels[\s\S]*You own 70%/); await own.scrollIntoViewIfNeeded(); await shot('exchange-all');
+    await p.click('[data-a=marketsector][data-v="1"]'); assert.equal(await own.count(),1); await own.scrollIntoViewIfNeeded(); await shot('exchange-hotels');
     await own.click(); assert.match(await body.innerText(),/Your stake/);
     await load(priv); await body.locator('.tile[data-v=stocks]').click(); for(const v of [0,1]){await p.click(`[data-a=marketsector][data-v="${v}"]`);assert.equal(await own.count(),0);}
     for(const [x,name] of [[listed,'listed'],[unlisted,'unlisted']]){
@@ -32,7 +32,7 @@ try {
       assert.match(await body.innerText(),name==='listed'?/Listed for sale/:/Unsolicited approach/);
       assert.equal(await body.locator('.terms [data-v=carry]').count(),name==='listed'?1:0);
       assert.match(await p.locator('#split').innerText(),/Minimum cash at closing[\s\S]*Maximum loan on this purchase[\s\S]*Company cash needed/);
-      await shot('table-'+name);
+      await shot('table-'+name); await body.locator('#split').scrollIntoViewIfNeeded(); await shot('finance-'+name);
     }
     assert.deepEqual(errors,[]); await ctx.close();
   }
