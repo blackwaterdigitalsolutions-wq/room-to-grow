@@ -53,7 +53,7 @@ const ROLE = {
   mkt: { n: 'Marketing', d: k => `Demand ${k * 2}% higher at every hotel` },
   dev: { n: 'Development', d: k => `Building work ${k * 3}% cheaper` } };
 // riv: how often rivals act, slump: how much travel is left in a recession, first: how much more is left in the first one
-const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .12 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
+const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .09 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
 const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar', 'van', 'ost', 'dun', 'tal']; // the first four can be there on day one. The rest arrive later (entrants.js). Kept by place, so add new ones at the end
 const FIRST = ['Nora', 'Desmond', 'Priya', 'Luca', 'Ines', 'Tobias', 'Amara', 'Wen', 'Odette', 'Ruben', 'Salma', 'Gideon', 'Mei', 'Callum', 'Yara', 'Felix'];
 const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'Romero', 'Haddad', 'Novak', 'Barrow', 'Ishii', 'Castellan', 'Pryce', 'Moreau'];
@@ -260,7 +260,10 @@ const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (po
 // a company with two hotels or more pays extra on debt past 55% of what they are worth. It fades out while its hotels go from $15M to $30M, and each bank adds as much as it is steep. Never in the first year, because the mess starts with three hotels and more debt than they are worth (#348)
 const HEAVY = { from: .55, room: .3, x: 1.5, small: 15e6, big: 3e7, after: 52 };
 const heavyRate = s => s.week <= HEAVY.after || mine(s).length < 2 ? 0 : clamp(ltv(s) - HEAVY.from, 0, HEAVY.room) * bankOf(s).steep * HEAVY.x * clamp((HEAVY.big - port(s)) / (HEAVY.big - HEAVY.small), 0, 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
+// in a recession the bank also charges more when company cash is under a small part of the loan. It climbs to the full rate at no cash, and fades out while your hotels go from $30M to $60M (#746)
+const THIN = { part: .08, rate: .2, small: 3e7, big: 6e7 };
+const thinCash = s => Math.round(s.co.you.debt * THIN.part), thinRate = s => s.econ.k !== 3 || s.week <= HEAVY.after || mine(s).length < 2 || s.co.you.debt < 1 ? 0 : THIN.rate * clamp(1 - Math.max(0, s.co.you.cash) / (THIN.part * s.co.you.debt), 0, 1) * clamp((THIN.big - port(s)) / (THIN.big - THIN.small), 0, 1);
+const rateOf = s => thinRate(s) + (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
 // xs: what you are buying, at its average over a year. extra: what a strong hotel adds to the part backed by property, see loanTerms
 const line = (s, xs = [], extra = 0) => { const all = mine(s), v = all.concat(xs).reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + xs.reduce((a, h) => a + cashAvg(h) * 52, 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv + extra, n / (bankOf(s).cover * (rateOf(s) + .026)) - Math.max(0, termAnnual(s) / (rateOf(s) + .026) - termDebt(s))))); };
 const room = (s, xs = [], more = 0, extra = 0) => s.hold ? 0 : Math.max(0, line(s, xs, extra) - s.co.you.debt - owed(s) - more);
@@ -293,7 +296,7 @@ function takeover(s, o, pct, terms = {}) {
   if (pct < takeNeed(s, o, terms) - 1e-9) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(takeNeed(s, o, terms) * 100)}% of net worth${carry ? ' if part of it is paid later' : ''}. No talks for a quarter.` }; }
   c.cash += r.cash - (price - carry - loan); c.debt += loan + r.debt; book(s, 'hotels', r.cash - price + carry);
   s.notes = s.notes.filter(n => n.o !== o); // what you owed this group you now owe yourself. It was in the price
-  if (carry) s.notes.push({ to: `the old owners of ${CO[o]}`, h: `the ${CO[o]} group`, amt: carry, due: s.week + NOTE.weeks }); book(s, 'taken', r.debt);
+  if (carry) s.notes.push({ to: `the old owners of ${CO[o]}`, h: `the ${CO[o]} group`, amt: carry, due: s.week + NOTE.weeks, call: 1 }); book(s, 'taken', r.debt);
   g.hs.forEach(h => { h.o = 'you'; h.grand = 0; h.hung = s.week + SHOWS; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
   pageRival(s, o, g.hs, loan, r.debt, price); delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
