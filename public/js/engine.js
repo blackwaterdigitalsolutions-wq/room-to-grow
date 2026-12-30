@@ -314,6 +314,19 @@ function freeName(s) {
   return 'Hotel ' + s.nid; // defensive fallback for an imported state beyond the map's capacity
 }
 // ---------- team ----------
+// The game has 52 weeks per year. Twelve hiring months alternate four and
+// five weeks; the calendar itself is the schedule, so old saves need no new key.
+const hiringMonth = week => Math.floor((week - 1) * 12 / 52);
+const hiringRefreshDue = s => s.week > 1 && hiringMonth(s.week) !== hiringMonth(s.week - 1);
+const hiringRefreshIn = s => Math.ceil((hiringMonth(s.week) + 1) * 52 / 12) + 1 - s.week;
+// Keep the old draw budget at the old dates so changing a recruiting calendar
+// cannot also reroll the economy. Extra monthly draws use isolated, seeded dice.
+// The legacy draw is reused on coincident dates; no hidden candidate pool is saved.
+function monthlyCandidates(s, dice, legacyDue, salt, draw) {
+  const legacy = legacyDue ? draw(dice) : null;
+  if (!hiringRefreshDue(s)) return null;
+  return legacy || draw({ ...dice, seed: dice.seed ^ Math.imul(s.week, salt) });
+}
 const headPay = k => (250 + k * 330) * priceNow; // a department head
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round(headPay(k) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
 // nobody looking for work shares a name with anyone else you might meet. Uses no luck, so a seed still replays the same
@@ -322,7 +335,8 @@ function rename(s, list) {
   for (const p of list) { const [a, b] = p.name.split(' '), i = LAST.indexOf(b), j = FIRST.indexOf(a); for (let n = 1; used.has(p.name) && n < FIRST.length * LAST.length; n++) p.name = `${FIRST[(j + Math.floor(n / LAST.length)) % FIRST.length]} ${LAST[(i + n) % LAST.length]}`; used.add(p.name); }
   return list;
 }
-const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt', 'dev'][rnd(s) * 4 | 0]].map(r => person(s, r)); rename(s, s.pool); };
+const drawPool = s => ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt', 'dev'][rnd(s) * 4 | 0]].map(r => person(s, r));
+const newPool = s => { s.pool = rename(s, drawPool(s)); };
 // what the screens should ask before hiring: who, if anyone, loses the job
 function hireCheck(s, i) { const p = s.pool[i]; return !p ? { ok: false, why: 'gone', replaces: null } : { ok: s.co.you.cash >= p.pay * 4, why: s.co.you.cash >= p.pay * 4 ? '' : 'cash', cost: p.pay * 4, replaces: s.team[p.r] || null }; }
 function hire(s, i) { const p = s.pool[i]; if (!p || s.co.you.cash < p.pay * 4) return false; s.co.you.cash -= p.pay * 4; s.team[p.r] = p; s.pool.splice(i, 1); say(s, `${p.name} joined as head of ${ROLE[p.r].n.toLowerCase()}.`, 'good'); return true; }
@@ -541,7 +555,8 @@ function step(s) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
   }
-  if (s.week % 10 === 0) newPool(s);
+  const applicants = monthlyCandidates(s, s, s.week % 10 === 0, 0x21d36a9b, drawPool);
+  if (applicants) s.pool = rename(s, applicants);
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
   for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } } }
   if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } }
