@@ -153,7 +153,7 @@ function weeklyTurn(s) {
   if (!s.over && s.week >= WEEKLY_END) { s.over = 'challenge'; s.ev = null; s.report = null; }
 }
 const weeklyScore = s => s.over === 'challenge' && s.week === WEEKLY_END ? Math.max(0, Math.round(stake(s) - s.weeklyBase)) : s.over ? 0 : null;
-const weeklyScoreText = (spec, s) => `Inn Charge weekly challenge | ${spec.date} UTC | ${CITY[spec.city].n} | ${spec.n} | Score: $${weeklyScore(s)} | ${s.over === 'challenge' ? '52 weeks completed' : 'Ended early'}`;
+const weeklyScoreText = (spec, s) => `Inn Charge weekly challenge | ${spec.date} UTC | ${CITY[spec.city].n} | ${spec.n} | Score: $${weeklyScore(s).toLocaleString("en-US")} | ${s.over === 'challenge' ? '52 weeks completed' : 'Ended early'}`;
 // Saves use their own envelope, never a game slot or sync code.
 const weeklyEnvelope = (spec, s) => JSON.stringify({ id: spec.id, game: s });
 function weeklyLoad(spec, t, read) {
