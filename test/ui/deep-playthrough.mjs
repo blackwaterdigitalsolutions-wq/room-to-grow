@@ -26,10 +26,10 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')));
   const cash = () => p.locator('[data-n=cash]').textContent();
   const shot = async (name, selector) => {
-    if (selector) await p.locator(selector).first().evaluate(e => e.scrollIntoView({ block: 'center' }));
+    if (selector) await p.locator(selector).first().evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
     assert.ok(await p.locator('#hud').evaluate(e => e.scrollWidth <= e.clientWidth + 1), name + ' header');
     if (await p.locator('#app.open').count()) assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1), name + ' page');
-    if (shotDir && width !== 360) { await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: shotDir + '/' + name + '-' + width + '-' + colorScheme + '.png', animations: 'disabled' }); }
+    if (shotDir && width !== 360) { await p.waitForTimeout(350); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: shotDir + '/' + name + '-' + width + '-' + colorScheme + '.png', animations: 'disabled' }); }
   };
   if (await p.locator('#app.open').count()) await p.click('#x');
   assert.equal(await cash(), G.usd(s.co.you.cash));
@@ -40,7 +40,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   assert.ok(await p.locator('#body [data-a=office]').isEnabled()); await shot('property-office'); await p.click('#x');
   await p.click('#city [data-a=sel][data-v="' + rival.id + '"]');
   assert.match(await p.locator('#body').innerText(), /Last week\s+Not known yet/);
-  assert.match(await p.locator('#body').innerText(), /Rooms full\s+96%/);
+  assert.match(await p.locator('#body').innerText(), /Rooms full\s+96%/); await shot('hotel-overview', '#body .figs');
   const office = p.locator('#body [data-a=office]'); assert.ok(await office.isEnabled()); await shot('hotel-office', '#body [data-a=office]');
   await office.click(); assert.match(await p.locator('#dlg').innerText(), /leaves you \$453k/);
   await shot('office-confirm'); await p.click('#dlg [data-a=x]');
@@ -63,7 +63,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   await p.click('#subs [data-v=credit]'); assert.match(await p.locator('#body').innerText(), /Covers you automatically when cash runs short/);
   assert.equal(await p.locator('#body h3#credit').count(), 1); await shot('bank-reserve');
   await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=people]');
-  await shot('recruit-names', '#body h3');
+  await shot('recruit-names', '#body h3:has-text("Managers looking for work")');
   await ctx.close();
 }
 await browser.close(); assert.deepEqual(errors, []); console.log('Deep playthrough: committed HUD, office paths, unknown profits, honest reserve, recruitment names.');
