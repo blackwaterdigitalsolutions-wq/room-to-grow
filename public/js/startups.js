@@ -76,10 +76,10 @@ function startupRisk(c) {
 function startupPlan(s,c,who,budget) {
   if(!c||s.week>=c.open||!['me','co'].includes(who)||!Number.isFinite(budget)||budget<=0)return null;
   const price=startupRoundPrice(c), h=startupHolding(c,who), n=Math.floor(budget/price), cost=n*price;
-  const why=n<1||n>c.pool||h.n+n>c.total*.50?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
+  const why=n<1||n>c.pool||c.me.n+c.co.n+n>c.total*.50?'allocation':cost>startupPurse(s,who).cash?'cash':who==='co'&&!buyOk(s,h.cost+cost)?'board':'';
   return {n,cost,pct:n/c.total,post:(h.n+n)/c.total,why};
 }
-const startupMax = (s,c,who) => Math.max(0,Math.floor(Math.min(c.pool,c.total*.5-startupHolding(c,who).n,startupPurse(s,who).cash/startupRoundPrice(c))) * startupRoundPrice(c));
+const startupMax = (s,c,who) => Math.max(0,Math.floor(Math.min(c.pool,c.total*.5-c.me.n-c.co.n,startupPurse(s,who).cash/startupRoundPrice(c))) * startupRoundPrice(c));
 function startupOffers(s,c,who) {
   if(!c||s.week>=c.open||!['me','co'].includes(who))return [];
   const price=startupRoundPrice(c);
@@ -106,6 +106,22 @@ function startupQuarter(s,c) {
   c.cash+=profit;if(c.cash<0){c.debt-=c.cash;c.cash=0;}
   c.quarters.push({w:s.week,rev,profit});if(c.quarters.length>24)c.quarters.shift();
 }
+// Listed startup shares cannot exceed a quarter across the two purses.
+// Excess shares are sold at the listing quote, with proportional cost basis.
+function startupCapListed(s,y) {
+  const c=startupPublic(s,y), me=s.me.port[y], co=s.fund.port[y];
+  const total=(me?.n||0)+(co?.n||0), cap=Math.floor(c.total*.25);
+  if(total<=cap || !(priceOf(s,y)>0))return;
+  const keepMe=Math.max(cap-(co?.n||0),Math.min(me?.n||0,Math.floor(cap*(me?.n||0)/total)));
+  for(const [who,h,keep] of [['me',me,keepMe],['co',co,cap-keepMe]]) {
+    if(!h||h.n<=keep)continue;
+    const sold=h.n-keep, basis=h.cost*sold/h.n, proceeds=sold*priceOf(s,y), port=who==='me'?s.me.port:s.fund.port;
+    if(who==='me')s.me.cash+=personalSale(s,proceeds,basis);
+    else {s.co.you.cash+=proceeds;book(s,'prop',proceeds);realizedShares(s,proceeds,basis);}
+    if(keep)port[y]={n:keep,cost:h.cost-basis};else delete port[y];
+  }
+  say(s,`${startupName(c)}: shares above the 25% listed ownership limit were sold at the market price.`,'good');
+}
 function startupFinish(s,c,outcome,price) {
   const v=s.startups; if(!v.active.includes(c)||!['fail','sale','ipo'].includes(outcome))return false;
   const y=startupTicker(c.id), p=price??(outcome==='ipo'?startupIpoPrice(v):0);
@@ -127,6 +143,7 @@ function startupFinish(s,c,outcome,price) {
       else {s.co.you.cash+=proceeds;book(s,'prop',proceeds);realizedShares(s,proceeds,h.cost);}
     }
   }
+  if(outcome==='ipo')startupCapListed(s,y);
   if(c.me.n||c.co.n||outcome==='ipo')say(s,outcome==='ipo'?`${startupName(c)} listed on the exchange as ${y}.`:outcome==='sale'?`${startupName(c)} was acquired; invested capital was returned.`:`${startupName(c)} failed. Its investors lost their capital.`,outcome==='fail'?'bad':'good');
   v.active=v.active.filter(x=>x!==c);return true;
 }

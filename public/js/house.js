@@ -5,7 +5,7 @@
 const HOUSE = { sell: { fee: .04, drop: .3, sag: .45, most: .3, pace: 130 }, buy: { fee: .02, lift: .4, most: .2, pace: 260 }, kept: { fee: .02, drop: .3, sag: .225, most: .3, pace: 130 }, step: .01, wait: 13 };
 const ipoGet = (s, f) => Math.round(worth(s) * listPrice(s) * f / (1 - f) * .94);
 // The initial listing has always had SH outstanding after the float.
-const ipoShares = (s, f) => { const count = SH * (1 - f), issued = SH * f; return { count, issued, after: SH, founder: count * own1(s), price: ipoGet(s,f) / .94 / issued }; };
+const ipoShares = (s, f) => { const count = SH * (1 - f), issued = SH * f; return { count, issued, after: SH, founder: count * own1(s), price: Math.round(worth(s) * listPrice(s) * f / (1 - f)) / issued, openPrice: (worth(s) + Math.round(worth(s) * listPrice(s) * f / (1 - f)) * .94) * listStart(s) / SH }; };
 const saleWeeks = (k, f) => Math.max(HOUSE.wait, Math.round(HOUSE[k].pace * f));
 // f is the part of the company the shares will be. k is 'sell' for new shares or 'kept' for treasury stock, which costs less to sell because investors have seen it before
 function saleOfShares(s, f, k = 'sell') { const H = HOUSE[k], gross = Math.round(mcap(s) * f / (1 - f) * (1 - H.drop * f)), fee = Math.round(gross * H.fee); return { f, gross, fee, get: gross - fee, count: shares(s), after: shares(s) / (1 - f), issued: shares(s) * f / (1 - f), own: s.pub.own * (1 - f), wait: saleWeeks(k, f) }; }

@@ -29,8 +29,9 @@ const climb = (s, y, x) => { const f = floatOf(s, y), k = RSYM[y] ? 0 : RAID.fre
 const blockCost = (s, y, a, b) => capOf(s, y) * (climb(s, y, b) - climb(s, y, a));
 // how many shares x dollars buys, and what is really paid
 function order(s, y, x) {
+  if (!live(s, y)) return null;
   const p = priceOf(s, y), net = x * (1 - FEE); if (!(p > 0) || !(x > 0)) return null; if (!canOwn(y)) {
-    const n = portfolioStock(y,s) ? Math.min(net / p, Math.max(0, 1 - stakeOf(s, y)) * sharesOf(s, y)) : net / p;
+    const n = portfolioStock(y,s) ? Math.min(net / p, Math.max(0, (startupPublic(s,y) ? .25 : 1) - stakeOf(s, y)) * sharesOf(s, y)) : net / p;
     return n > 1e-7 ? { n, pay: Math.min(x, n * p / (1 - FEE)), px: p } : null;
   }
   const a = stakeOf(s, y), top = stakeCap(s, y), sh = sharesOf(s, y); if (top - a < 1e-7) return null; const all = blockCost(s, y, a, top); let n;

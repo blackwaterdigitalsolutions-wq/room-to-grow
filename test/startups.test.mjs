@@ -83,7 +83,7 @@ test('late rounds can reward strong companies, and saved quotes survive the reba
   const offer=G.startupOffers(restored,old,'co')[0]; close(offer.cost,offer.n*20);
 });
 
-test('startup ownership can pass 10% and caps at 50% per payer (#570)',()=>{
+test('startup ownership can pass 10% and caps at 50% combined (#761)',()=>{
   const s=setup();s.me.cash=1e9;const c=G.startupNew(s);
   for(let r=0;r<4;r++){
     if(r>0){s.week=c.next;c.round++;G.startupRound(s,c);}
