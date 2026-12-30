@@ -99,7 +99,8 @@ test('Head of Development always asks before opening a new city and UI gates app
   assert.match(chiefs, /office:\s*\{\s*ceo:\s*true,/);
 
   const tabChiefs = fs.readFileSync(new URL('../public/js/tab-chiefs.js', import.meta.url), 'utf8');
-  assert.match(tabChiefs, /a\.k === 'office' && q && TAB\.unlock && TAB\.unlock\.gate\(s, q\.a\[0\]\)/);
+  assert.match(tabChiefs, /a\.k === 'office' && q && U\.gate\(s, q\.a\[0\]\)/); // TAB belongs to ui.js: naming it here broke every yes (#727)
+  assert.match(fs.readFileSync(new URL('../public/js/ui.js', import.meta.url), 'utf8'), /U\.gate = \(s, c\) => !!\(TAB\.unlock && TAB\.unlock\.gate\(s, c\)\)/);
 
   const s = ready({ hotels: 3, cash: 20e6 });
   s.cities = [0];

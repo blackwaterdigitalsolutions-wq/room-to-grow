@@ -175,7 +175,7 @@ EXEC.cio.jobs.startups=['Startup funding','Invests spare company money in strong
 DO.cio.startups=(s,x)=>{
   if(!calm_(s)||s.week%4!==2)return;
   const cash=idle(s),room=worth(s)*.01-startupValue(s,'co');
-  if(cash<1e6||room<1e4)return;
+  if(cash<investFloor(s)||room<1e4)return; // this money cannot be taken back, so it keeps the thicker cushion
   const choices=startupList(s).filter(c=>!c.co.n&&startupQuality(c)>=3.4&&startupRisk(c).multiple>=1).sort((a,b)=>startupQuality(b)-startupQuality(a));
   for(const c of choices){
     const p=startupOffers(s,c,'co').find(p=>!p.why&&p.cost<=Math.min(cash*.02,room,soloMax(s,x),execLeft(s,x)));

@@ -420,3 +420,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 .week-report .report-warning{padding:10px 12px;margin:12px 0;border-left:4px solid var(--pay);background:var(--zone)}
 .week-report h3{border-bottom:1px solid var(--line);padding-bottom:6px}
 .week-report .ledger b{white-space:nowrap}
+/* the way from a message to the decision it is about. It stays on phones, where the other message buttons are left out (#725) */
+#toast.on .desk-link{float:right;min-height:44px;margin:0 0 4px 12px;padding:5px 14px}
+#foot>#toast.on button.desk-link,#sheet>#toast.on button.desk-link{display:inline-block}
+.menurow{margin:0 0 18px}.board .menurow{margin:-6px 0 0}

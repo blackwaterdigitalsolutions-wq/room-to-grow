@@ -25,7 +25,10 @@ Object.assign(EXEC, {
 const soloMax = (s, x) => Math.min(s.hq.big, LIM[x.lim].y);
 function setBig(s, i) { if (!BIGS[i]) return false; s.hq.big = BIGS[i]; return true; }
 // cash a careful company could spare today: what is left after the reserve you set or 3% of the hotels, the tax bill on its way, and what falls due within the year
-const idle = s => s.co.you.cash - Math.max(KEEP[s.hq.keep], port(s) * .03) - taxEstimate(s) - s.notes.reduce((a, n) => a + (n.due - s.week < 52 ? n.amt : 0), 0) - (s.bond ? s.bond.list.reduce((a, b) => a + (b.due - s.week < 52 ? b.amt : 0), 0) : 0);
+const dueSoon = s => s.notes.reduce((a, n) => a + (n.due - s.week < 52 ? n.amt : 0), 0) + (s.bond ? s.bond.list.reduce((a, b) => a + (b.due - s.week < 52 ? b.amt : 0), 0) : 0);
+const idle = (s, part = .03) => s.co.you.cash - Math.max(KEEP[s.hq.keep], port(s) * part) - taxEstimate(s) - dueSoon(s);
+// shares, bonds and notes can be sold again the same week, so they need a thinner cushion than a hotel does: 1% of the hotels. FLOOR: the least spare cash worth investing, half a percent of the hotels, never under $100k or over $1M (#724)
+const LOOSE = .01, loose = s => idle(s, LOOSE), investFloor = s => Math.round(clamp(port(s) * .005, 1e5, 1e6));
 const calm_ = s => !s.hold && !s.late && !hasShark(s) && s.co.you.cash > 0; // nobody goes shopping in a crisis
 const hotelBy = (s, id) => s.hotels.find(h => h.id === id && h.o === 'you'), cityFull = (s, c, more, built = 0) => !(s.law[c] && s.law[c].free) && shareWith(s, c, more, built) > LIMIT - .02;
 // how close they get to the least a seller would take. A good one gets most of the way there
@@ -63,13 +66,13 @@ const DECIDE = {
   rival: { ceo: true, j: 'rivals', n: (s, x, o) => `Buy out ${CO[o]} for ${usd(takePlan(s, o, takeAt(s, o)).price)}`, size: (s, x, o) => { const p = takePlan(s, o, takeAt(s, o)); return p.total + p.debt; }, cash: (s, x, o) => takePlan(s, o, takeAt(s, o)).cash, ok: (s, x, o) => !s.co[o].gone && !s.co[o].cool && mine(s, o).length > 0 && buyOk(s, takePlan(s, o, takeAt(s, o)).price),
     why: (s, x, o) => { const p = takePlan(s, o, takeAt(s, o)), hs = mine(s, o); return `We get ${hs.length} hotel${hs.length === 1 ? '' : 's'} that earn${hs.length === 1 ? 's' : ''} about ${usd(hs.reduce((a, h) => a + noi(h), 0))} a year, and take on ${usd(p.debt)} of debt. It takes ${usd(p.cash)} of our cash.`; }, did: (s, x, o) => `bought out ${CO[o]}`, go: (s, x, o) => !!takeover(s, o, takeAt(s, o)).ok },
   rest: { ceo: true, j: 'rivals', n: (s, x, y) => `Buy the rest of ${nameOf(y)} for ${usd(restCost(s, y))}`, size: (s, x, y) => restCost(s, y), cash: (s, x, y) => restCash(s, y), ok: (s, x, y) => ['', 'cash'].includes(mergeWhy(s, y)), why: (s, x, y) => `We run it already. With the last ${percent(1 - stakeOf(s, y))} of the shares it is all ours.`, did: (s, x, y) => `bought the rest of ${nameOf(y)}`, go: (s, x, y) => !!buyRest(s, y) },
-  debt: { j: 'debts', n: (s, x, o) => `Buy ${usd(debtLot(s, o))} of ${CO[o]}'s debt for ${usd(debtCost(s, o))}`, size: (s, x, o) => debtCost(s, o), ok: (s, x, o) => rivBondOk(s, o) && debtLot(s, o) >= 1e5 && buyOk(s, debtCost(s, o)), why: (s, x, o) => `It pays ${percent(RIVB.r / rivOf(s, o).px)} a year at this price, and their hotels stand behind it.`, did: (s, x, o) => `bought some of ${CO[o]}'s debt`, go: (s, x, o) => buyDebt(s, o, debtLot(s, o)) },
+  debt: { j: 'debts', n: (s, x, o) => `Buy ${usd(debtLot(s, o))} of ${CO[o]}'s debt for ${usd(debtCost(s, o))}`, size: (s, x, o) => debtCost(s, o), ok: (s, x, o) => rivBondOk(s, o) && debtLot(s, o) >= DEBTMIN && buyOk(s, debtCost(s, o)), why: (s, x, o) => `It pays ${percent(RIVB.r / rivOf(s, o).px)} a year at this price, and their hotels stand behind it.`, did: (s, x, o) => `bought some of ${CO[o]}'s debt`, go: (s, x, o) => buyDebt(s, o, debtLot(s, o)) },
   swap: { j: 'debts', n: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return `Take ${h.name} for the debt ${CO[o]} cannot pay`; }, size: (s, x, o, id) => value(s.hotels.find(h => h.id === id)), cash: (s, x, o, id) => swapPlan(s, o, s.hotels.find(h => h.id === id)).cash, ok: (s, x, o, id) => { const h = s.hotels.find(h => h.id === id); return !!h && ['', 'cash'].includes(swapWhy(s, o, h)); }, why: (s, x, o, id) => { const p = swapPlan(s, o, s.hotels.find(h => h.id === id)); return `It is worth ${usd(p.v)}, and we would add ${usd(p.cash)} in cash.`; }, did: (s, x, o, id) => `took ${s.hotels.find(h => h.id === id).name} from ${CO[o]} for its debt`, go: (s, x, o, id) => !!swapDebt(s, o, id) },
   // destinations
   dest: { j: 'plan', n: (s, x, k, o) => { const at = destAt(s, k), i = at ? at.st : 0; return `${i ? 'Carry on with' : 'Start'} ${DEST[k].n}: ${DEST[k].stages[i].o[o].n.toLowerCase()}, for ${usd(destCost(k, i, o))}`; }, size: (s, x, k, o) => destCost(k, destAt(s, k) ? destAt(s, k).st : 0, o), ok: (s, x, k, o) => ['', 'cash'].includes(destWhy(s, k, o)), why: (s, x, k, o) => { const at = destAt(s, k), i = at ? at.st : 0, pick = [...(at ? at.pick.slice(0, i) : []), o]; return `${DEST[k].stages[i].o[o].d} Once it is open I expect about ${usd(destYear(s, k, pick))} a year.`; }, did: (s, x, k) => `put the builders to work at ${DEST[k].n}`, go: (s, x, k, o) => destStart_(s, k, o) },
   mend: { j: 'dest', n: (s, x, k) => `Repair ${DEST[k].n} for ${usd(destAt(s, k).fix)}`, size: (s, x, k) => destAt(s, k).fix, ok: (s, x, k) => !!destAt(s, k) && destAt(s, k).fix > 0, why: (s, x, k) => `It earns nothing until this is done, and about ${usd(destYear(s, k, destAt(s, k).pick) / 52)} a week after.`, did: (s, x, k) => `sent a repair crew to ${DEST[k].n}`, go: (s, x, k) => destMend(s, k) },
   undest: { j: 'close', in: 1, n: (s, x, k) => `Sell ${DEST[k].n} for ${usd(destHeld(s, k))}`, size: (s, x, k) => destHeld(s, k), cash: () => 0, ok: (s, x, k) => !!destAt(s, k), why: (s, x, k) => s.co.you.cash < 0 || ltv(s) > .7 ? 'The company needs the money more than it needs this.' : `It earns about ${usd(destYear(s, k, destAt(s, k).pick))} a year, and a buyer will pay well for that.`, did: (s, x, k) => `sold ${DEST[k].n}`, go: (s, x, k) => destSell(s, k) } };
-const takeAt = (s, o) => boardRange(s, o)[1] / 100, debtLot = (s, o) => Math.floor(Math.min(rivLeft(s, o), Math.max(0, idle(s)) * .06) / 1e4) * 1e4, debtCost = (s, o) => Math.round(debtLot(s, o) * rivOf(s, o).px * (1 + RIVB.fee));
+const takeAt = (s, o) => boardRange(s, o)[1] / 100, debtLot = (s, o) => Math.floor(Math.min(rivLeft(s, o), Math.max(0, loose(s)) * .06) / 1e4) * 1e4, debtCost = (s, o) => Math.round(debtLot(s, o) * rivOf(s, o).px * (1 + RIVB.fee));
 const moveKey = (k, a) => [k, ...a].join(), jobOf = (x, k) => DECIDE[k].j || (x.r === 'cre' ? 'grow' : x.r === 'cto' ? 'amen' : 'care');
 const sizeOf = (s, x, k, a) => DECIDE[k].size(s, x, ...a), cashOf = (s, x, k, a) => (DECIDE[k].cash || DECIDE[k].size)(s, x, ...a), okOf = (s, x, k, a) => { try { return !!DECIDE[k].ok(s, x, ...a); } catch (e) { return false; } }; // a save from anywhere can name a hotel that never was
 // ---------- your desk ----------
@@ -134,20 +137,20 @@ DO.cre = {
     if (h.occ > .88 && h.t > 1 && !fits(h, 'wing', 20) && !h.work) { const p = doorOf(s, h); if (p && !doorWait(s, h) && p.ask <= cash * .1) bring(s, x, 'door', h.id); }
   } };
 // ---------- investments ----------
-const HOLDMOST = .08, ONEMOST = .035;
+const HOLDMOST = .08, ONEMOST = .035, DEBTMIN = 2e4; // DEBTMIN: the smallest lot of a rival's debt worth the paperwork
 const roomiest = s => [...s.cities].sort((a, b) => roomsOf(mine(s).filter(h => cityOf(h) === b)) - roomsOf(mine(s).filter(h => cityOf(h) === a)))[0]; // where the coaches would help most
 const firmHelps = (s, k) => firmGain(s, k, k === 'tours' ? roomiest(s) : undefined), firmBrings = (s, k) => firmEarn(s, k) + firmHelps(s, k); // a week
 DO.cio = {
   shares(s, x) {
     if (s.week % 4 !== 1) return; const f = s.fund, at = y => { const [lo, hi] = yearRange(s, y); return hi > lo ? (priceOf(s, y) - lo) / (hi - lo) : .5; };
     for (const y of Object.keys(f.port)) if (STOCK[y] && !runs_(s, y) && f.port[y].n * priceOf(s, y) > f.port[y].cost * 1.6 && at(y) > .9) { const v = f.port[y].n * priceOf(s, y), p = v - f.port[y].cost; if (v > soloMax(s, x) || !fundTrade(s, y, -v - 1)) continue; note_(s, x, `sold our shares in ${STOCK[y].n}, ${usd(p)} up`); return; }
-    const c = idle(s), have = fundStock(s), most = worth(s) * HOLDMOST; if (!calm_(s) || c < 1e6 || have > most) return;
+    const c = loose(s), have = fundStock(s), most = worth(s) * HOLDMOST; if (!calm_(s) || c < investFloor(s) || have > most) return;
     const y = Object.keys(STOCK).filter(y => STOCK[y].v < .045 && STOCK[y].g + STOCK[y].d > .065 && (!marketStock(y) || stakeOf(s, y) < ONEMOST) && (f.port[y] ? f.port[y].n * priceOf(s, y) : 0) < most / 3).sort((a, b) => at(a) - at(b))[0]; if (!y) return;
     const d = Math.floor(Math.min(c * .1, most - have, most / 3, soloMax(s, x), execLeft(s, x), marketStock(y) ? capOf(s, y) * (ONEMOST + .005 - stakeOf(s, y)) : Infinity) / 1e4) * 1e4; if (d >= 1e4 && may(s, x, d) && fundTrade(s, y, d)) { spend(s, x, d); note_(s, x, `bought shares in ${STOCK[y].n}`, d); }
   },
   debts(s, x) {
     if (s.week % 4 !== 3 || !s.bond) return; for (const o of Object.keys(s.bond.held)) { if (s.co[o].gone) continue; const r = rivOf(s, o); if (r.def) { const h = mine(s, o).filter(h => !swapWhy(s, o, h)).sort((a, b) => noi(b) / value(b) - noi(a) / value(a))[0]; if (h && bring(s, x, 'swap', o, h.id)) return; } else if (rivGrade(s, o) > 4 && s.bond.held[o].f * r.px <= soloMax(s, x) && sellDebt(s, o)) { note_(s, x, `sold the ${CO[o]} debt before it got worse`); return; } }
-    const c = idle(s); if (!calm_(s) || c < 1e6 || s.hq.asks.cio) return; const o = foes(s).filter(o => rivBondOk(s, o) && rivGrade(s, o) <= 3 && debtLot(s, o) >= 1e5 && rivOf(s, o).px <= 1).sort((a, b) => rivOf(s, a).px - rivOf(s, b).px)[0]; if (o) bring(s, x, 'debt', o);
+    if (!calm_(s) || loose(s) < investFloor(s) || s.hq.asks.cio) return; const o = foes(s).filter(o => rivBondOk(s, o) && rivGrade(s, o) <= 3 && debtLot(s, o) >= DEBTMIN && rivOf(s, o).px <= 1).sort((a, b) => rivOf(s, a).px - rivOf(s, b).px)[0]; if (o) bring(s, x, 'debt', o);
   },
   // one company at a time: a quarter to look at how one you own is run, a quarter to look at one you do not
   firms(s, x) {
@@ -163,6 +166,11 @@ DO.cio = {
     for (const y in RSYM) if (runs_(s, y) && !mergeWhy(s, y) && restCash(s, y) < c * .6 && bring(s, x, 'rest', y)) return; if (!(s.house && s.house.on)) return;
     const o = foes(s).filter(o => !s.co[o].gone && !s.co[o].cool && mine(s, o).length).map(o => { const p = takePlan(s, o, takeAt(s, o)); return { o, p, y: mine(s, o).reduce((a, h) => a + noi(h), 0) / Math.max(1, p.total + p.debt) }; }).filter(q => q.p.cash < c * .6 && q.y > .07).sort((a, b) => b.y - a.y)[0]; if (o) bring(s, x, 'rival', o.o);
   } };
+// why the investment chief is not buying, in numbers a player can act on (#724). k: 'off' no jobs, 'crisis', 'cash' too little is spare, 'limit' their year is used up, '' looking. short: what is missing. free: what they may invest today
+function cioWaits(s) {
+  const x = s.hq && s.hq.exec.cio; if (!x) return null; const free = loose(s), keep = Math.max(KEEP[s.hq.keep], port(s) * LOOSE), due = taxEstimate(s) + dueSoon(s), need = investFloor(s), o = { free: Math.max(0, free), keep, due, need, short: 0 };
+  return !jobsOn(x) ? { ...o, k: 'off' } : !calm_(s) ? { ...o, k: 'crisis' } : free < need ? { ...o, k: 'cash', short: need - free } : execLeft(s, x) < 1e4 ? { ...o, k: 'limit' } : { ...o, k: '' };
+}
 // ---------- destinations ----------
 DO.cdo = {
   plan(s, x) {
