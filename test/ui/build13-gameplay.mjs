@@ -22,7 +22,7 @@ for(const width of [360,820])for(const colorScheme of ['light','dark']){
  for(const k of ['vale','moss']){
   await p.click(`[data-a=termbank][data-v=${k}]`);
   await p.locator('#money-exact-term-borrow').fill('12345');
-  await p.click('[data-a=termborrow]');
+  await p.click('[data-a=termborrow]'); await p.click('#dlg [data-a=sure]');
  }
  let x=await saved();assert.deepEqual(x.termLoans.map(l=>l.bank),['vale','moss']);assert.equal(x.bank.k,'vale');assert.equal(x.termLoans[1].amt,12345);assert.ok(await fits());await shot('bank');
  await p.click('#subs [data-v=repay]');assert.match(await p.locator('#body').innerText(),/Vale Savings.*Mossgate Mutual/s);assert.ok(await fits());

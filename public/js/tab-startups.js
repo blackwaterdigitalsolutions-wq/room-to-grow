@@ -21,7 +21,7 @@ TABS.startups = U => {
       U.sec('money','Funding history')+'<dl class="deal">'+[...c.rounds].reverse().map(q=>'<dt>'+STARTUP_ROUNDS[q.r]+'<small> '+date(q.w)+'</small></dt><dd>'+U.usd(q.raise)+' raised</dd>').join('')+'</dl>'+
       U.sec('people','Largest shareholders')+[['Founders',1e6],['Funding syndicate',c.total-1e6-c.me.n-c.co.n],['You',c.me.n],['Your company',c.co.n]].filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="lab"><span>'+n+'</span><b>'+pct(v/c.total)+'</b></div>').join('');
   };
-  return {html:()=>{
+  return {show:(w,i)=>{ if(['me','co'].includes(w))who=w; selected=startupAt(U.S,i)?i:0; },html:()=>{
     const s=U.S,c=startupAt(s,selected),legacy=s.vc;
     const selector=U.seg('ventureowner',['Your money','Company money'],who,['me','co']);
     if(c)return selector+detail(s,c);

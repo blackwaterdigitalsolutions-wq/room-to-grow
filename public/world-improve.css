@@ -5,7 +5,7 @@
 /* a sheet: drawn frame, title block top left, the one fact in its own box */
 #app[data-world=fix] .board{background:var(--bp);border:1.5px solid var(--draft);outline:none;border-radius:0;margin:0 4px 34px;counter-increment:sheet;padding-bottom:18px}#app[data-world=fix] #body{counter-reset:sheet}
 #app[data-world=fix] #body .board>h3{background:var(--bp2);color:var(--ink);padding:0;margin:0 calc(var(--in)*-1) 16px;border-bottom:2px solid var(--draft);min-height:46px;gap:0;align-items:stretch;justify-content:flex-start}#app[data-world=fix] #body .board>h3::after{content:none}
-#app[data-world=fix] #body .board>h3::before{content:"A" counter(sheet);display:grid;place-items:center;width:40px;flex:none;border-right:2px solid var(--draft);font-size:15px;font-weight:600;color:var(--soft)}#app[data-world=fix] .board>h3 span{padding:11px 14px;flex:1;font-weight:800}#app[data-world=fix] .board>h3 em{display:grid;place-items:center;padding:4px 14px;border-left:2px solid var(--draft);font-weight:800;max-width:50%}
+#app[data-world=fix] #body .board>h3::before{content:"A" counter(sheet);display:grid;place-items:center;width:40px;flex:none;border-right:2px solid var(--draft);font-size:.9375rem;font-weight:600;color:var(--soft)}#app[data-world=fix] .board>h3 span{padding:11px 14px;flex:1;font-weight:800}#app[data-world=fix] .board>h3 em{display:grid;place-items:center;padding:4px 14px;border-left:2px solid var(--draft);font-weight:800;max-width:50%}
 /* each job hangs off a dimension line */
 #app[data-world=fix] .board>.item,#app[data-world=fix] .board>div>.item{border-top:0;position:relative;padding:12px 0 12px 20px}#app[data-world=fix] .board .item::before{content:"";position:absolute;left:3px;top:16px;bottom:14px;width:9px;border:solid var(--draft);border-width:1.5px 0;background:linear-gradient(var(--draft),var(--draft)) 50% 0/1.5px 100% no-repeat}
 #app[data-world=fix] .board>.item:nth-child(2),#app[data-world=fix] .board>p+.item{padding-top:12px}
@@ -13,9 +13,9 @@
 #app[data-world=fix] .board button:not(.price):not([aria-pressed]){background:none;border-color:var(--draft);color:var(--ink);border-radius:3px}#app[data-world=fix] input[type=text]{background:var(--zone);border-color:var(--draft);color:var(--ink);border-radius:0}#app[data-world=fix] .price{border-radius:3px}
 #app[data-world=fix] .paint button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px;border-color:var(--draft)}#app[data-world=fix] .paint{gap:12px}
 
-#app[data-world=fix] #body .board>h3 span{font-size:19px}
-#app[data-world=fix] #body .board>h3 em{font-size:15px}
+#app[data-world=fix] #body .board>h3 span{font-size:1.1875rem}
+#app[data-world=fix] #body .board>h3 em{font-size:.9375rem}
 #app[data-world=fix] .board[data-k=house]>h3{border-bottom-style:dashed}
 #app[data-world=fix] .board[data-k=money]>h3{border-bottom:3px double var(--draft)}
-#app[data-world=fix] .board .item p{font-size:16px;line-height:1.4}
-#app[data-world=fix] .board .item p b{font-size:18px}
+#app[data-world=fix] .board .item p{font-size:1rem;line-height:1.4}
+#app[data-world=fix] .board .item p b{font-size:1.125rem}

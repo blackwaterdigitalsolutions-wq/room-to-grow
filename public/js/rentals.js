@@ -110,6 +110,13 @@ function coWeek(s, b) { const rent = plotRent(s, b), up = plotUp(s, b), l = cove
 const letWeek = (s, b) => isMyLet(s, b) ? myWeek(s, b) : coWeek(s, b);
 // every way to pay for one that is for sale: who owns it, what it takes today, and what it leaves in a normal week as it is let now
 const letWays = (s, b) => [{ who: 'co', part: 0, cash: plotPrice(s, b), have: s.co.you.cash, left: coWeek(s, b).left, why: !buyOk(s, plotPrice(s, b)) ? 'board' : '' }, ...LENDS.map(part => { const p = myPlan(s, b, part), loan = p.amt ? { amt: p.amt, r: p.r, pay: p.pay, late: 0, n: 0 } : undefined; return { who: 'me', part, cash: p.cash, have: s.me.cash, amt: p.amt, r: p.r, pay: p.pay, left: myWeek(s, { ...b, loan }).left, why: part && barred(s) ? 'barred' : '' }; })];
+// everything the page for a building on sale has to say, before you buy it: the price, the loan, what is paid today, and one normal week with the loan in it.
+// i: its place in letWays. plan: the company's loan from finPlan. The interest comes off before tax, as it does in the real week. lost: what your other buildings like it would lose in rent
+function buyQuote(s, b, i, plan) {
+  const me = i > 0, price = plotPrice(s, b), p = me ? myPlan(s, b, LENDS[i - 1]) : { fee: 0, years: 0, ...(plan || { price, amt: 0, r: 0, pay: 0, cash: price }) }, week = me ? myWeek(s, { ...b, loan: p.amt ? { amt: p.amt, r: p.r, pay: p.pay, late: 0, n: 0 } : undefined }) : coWeek(s, b);
+  if (!me && p.amt) { week.int = Math.round(p.amt * p.r / 52); week.pay = p.pay; week.tax = week.net > week.int ? Math.round((week.net - week.int) * taxRate(s)) : 0; week.left = week.net - week.tax - week.pay; }
+  return { me, price, amt: p.amt, r: p.r, fee: p.fee, pay: p.pay, cash: p.cash, years: me ? HOMELOAN.weeks / 52 : p.years, have: me ? s.me.cash : s.co.you.cash, week, lost: Math.round(twinLoss(s, b)), fix: fixCost_(s, b) };
+}
 const buyLet = (s, id, i, fin) => i === 0 ? buyPlot(s, id, fin) : buyMine(s, id, LENDS[i - 1]);
 const letTotals = s => ({ co: s.fund.own.reduce((a, b) => a + coWeek(s, b).left, 0), me: letsOf(s).own.reduce((a, b) => a + myWeek(s, b).left, 0) }), myCoverCost = (s, l) => Math.round(letsOf(s).own.reduce((a, b) => a + letPrem(s, b, l), 0) * letUp(letsOf(s).hist.filter(x => x.paid > 0 && s.week - x.w < COVX.years).length, Math.max(1, letsOf(s).own.length)));
 // what needs somebody: a loan that is late, or a building nobody will sign for. Not if there is a manager or a property chief to see to it

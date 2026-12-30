@@ -525,18 +525,21 @@ function evTries(s, i) {
 const evOverdraw = (s, i, tries = evTries(s, i)) => Math.max(0, ...tries.map(t => t.co.you.cash).filter(x => x < 0 && x < s.co.you.cash).map(x => Math.ceil(-x)));
 // What a choice does, in words: cash, reputation, condition, pay and morale. Both ends of the dice are tried, so a gamble shows both and never says which one is coming.
 // What the label says already is left out. An empty answer means it does something these words do not cover
-function evEffect(s, i, tries = evTries(s, i)) {
-  if (!tries.length || tries.some(t => t.over)) return '';
+// whole: for the screen, where every choice carries a line (#738). It repeats what the label says rather than leave the line out
+function evEffect(s, i, tries = evTries(s, i), whole = false) {
+  if (!tries.length || tries.some(t => t.over)) return whole && tries.length && tries.every(t => t.over === 'sold') ? 'The game ends' : '';
   const label = evView(s).c[i][0], id = s.ev.h, sign = x => (x > 0 ? '+' : '-') + Math.abs(x), own = mine(s), pay = t => own.reduce((a, h) => a + costs(s, h, h.nights || 0).staff, 0) * (t.wage / s.wage - 1);
   const moved = (t, f) => { const a = own.map(h => { const x = t.hotels.find(y => y.id === h.id); return { h, x: x && x.o === 'you' ? Math.round(f(x) - f(h)) : 0 }; }), at = a.find(y => y.h.id === id), rest = a.filter(y => y !== at), all = v => rest.length && rest.every(y => y.x === v);
     if (a.length > 1 && all(at ? at.x : rest[0].x) && rest[0].x) return `${sign(rest[0].x)} at every hotel`; const x = at ? at.x : 0; return `${x ? sign(x) : 'no change'}${at && rest.length && rest[0].x && all(rest[0].x) ? `, and ${sign(rest[0].x)} at your other hotels` : ''}`; };
   const money = x => Math.abs(x) < 1 ? 'no change' : (x > 0 ? '+' : '-') + usd(Math.abs(x)), mood = h => h && h.gm ? h.gm.mood : 0, crew = h => h && h.crew ? leads(h).reduce((a, p) => a + p.mood, 0) : 0, up = x => Math.abs(x) < .5 ? 'no change' : x > 0 ? 'up' : 'down', at = t => t.hotels.find(h => h.id === id);
   const look = [['Cash', t => money(t.co.you.cash - s.co.you.cash), x => label.includes(x.slice(1))], ['Your own cash', t => money(t.me.cash - s.me.cash), x => label.includes(x.slice(1))], ['Reputation', t => moved(t, h => h.rep), () => /reputation/i.test(label)], ['Condition', t => moved(t, h => h.cond), () => /condition/i.test(label)], ['Pay', t => { const x = pay(t); return Math.abs(x) < 1 ? 'no change' : `${money(x)} a week from now on`; }, () => false], ['Manager\'s mood', t => up(mood(at(t)) - mood(at(s))), () => false], ['Team leads\' mood', t => up(crew(at(t)) - crew(at(s))), () => false]];
   let luck = false, seen = false; const out = [];
-  for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (!said(x[0])) out.push(`${n} ${x[0]}`); }
+  for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (whole || !said(x[0])) out.push(`${n} ${x[0]}`); }
   if (out.length) return out.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join('; ') + (luck ? '. It could go either way' : '');
-  if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : '';
+  if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : whole ? 'No change to cash or reputation today' : '';
 }
+// a choice that costs you money, whichever way the dice fall
+const evSpends = (s, i, tries = evTries(s, i)) => tries.length > 0 && tries.every(t => !t.over && (t.co.you.cash < s.co.you.cash - .5 || t.me.cash < s.me.cash - .5));
 function resolve(s, i) { econ(s); const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; const end = v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was, end && end.lawyer ? end : null); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));

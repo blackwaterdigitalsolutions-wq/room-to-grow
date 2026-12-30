@@ -39,7 +39,7 @@ TABS.destinations = U => {
       ${v.own ? `${sec('money', v.open ? 'Sell it' : 'Stop here', usd(v.held))}<p>${v.open ? 'A buyer pays for what it earns in a normal year.' : `Somebody else would finish it. You have put in ${usd(v.paid)} and would get ${usd(v.held)} back.`}</p><div class="row">${btn(`Sell for ${usd(v.held)}`, 'destsell', v.k)}</div>` : ''}`];
   };
   return {
-    say: () => { const vs = DESTKEYS.filter(k => destAt(U.S, k)).map(k => destView(U.S, k)), v = vs.find(v => v.fix) || vs.find(v => !v.open) || vs[0]; return v ? `${v.n}. ${state(v)}` : 'Places people travel to see'; },
+    say: () => { const vs = DESTKEYS.filter(k => destAt(U.S, k)).map(k => destView(U.S, k)), v = vs.find(v => v.fix) || vs.find(v => !v.open) || vs[0]; return v ? `${v.n}. ${state(v)}` : ''; },
     html: () => !U.OPEN.dest(U.S) ? ['Destinations', ''] : on && Object.hasOwn(DEST, on) ? one(destView(U.S, on)) : list(), map, at: () => on, see: k => { on = k; near = ''; },
     act: {
       destmap: k => { near = k; sfx.tap(); },
