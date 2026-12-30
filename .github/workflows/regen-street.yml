@@ -1,5 +1,8 @@
 name: Regen street packs (batch)
-on: workflow_dispatch
+on:
+  push:
+    branches: [claude/integration-dec30-batch]
+    paths: [.github/workflows/regen-street.yml]
 permissions:
   contents: write
 jobs:
