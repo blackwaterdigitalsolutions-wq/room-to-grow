@@ -2559,3 +2559,137 @@ The targets at the top were not changed. **For the owner to decide:** The mess g
 easier. Steady there wins 100%, over its 60 to 90%, and reckless 75%, over its 20
 to 60%. Credit and everything on The Starlite win 96%, a point over 75 to 95%.
 Bust targets for heavy debt were missed before and still are.
+
+## New rivals arrive (#723)
+
+A rival that is bought out, closes or is merged away is replaced 26 to 52 weeks later (`ENTRY` in entrants.js).
+A company with offices in 2, 4 and 6 cities also draws a 2nd, 3rd and 4th rival, but never before week 52.
+There are never more than four. Eight groups have a name. When all have been here, the one gone longest returns
+under new owners, and a buyout of it stays on record.
+
+A newcomer has 3 hotels, $900K in cash and debt of 45% of its hotels. It only takes hotels that are not for sale,
+the first where the player is, and leaves at least 2 independent hotels in a city. When too few are left it builds on empty
+lots, and when there are none of those nobody comes. It will not sell the whole group for its first 52 weeks.
+
+**The four-year race.** Newcomers draw from their own seed, so a game that never meets one is the same as before,
+week for week. The Starlite on Standard to week 208. Of 15 bots,
+12 were tried in 17 to 30 games each and met nobody. The two that did, 100 games each, same seeds:
+
+| Strategy | Games that met a newcomer | Win | Middle win | Bust | Middle worth |
+|---|---|---|---|---|---|
+| roam, before | | 95% | week 172 | 0% | $17.6M |
+| roam, after | 40 | 95% | week 173 | 0% | $17.6M |
+| everything, before | | 99% | week 149 | 0% | $50.4M |
+| everything, after | 11 | 99% | week 149 | 0% | $50.4M |
+
+Every game that met nobody ended on the same worth to the dollar. The other stories and levels were not run.
+
+**Ten years.** The `everything` bot buys any rival it can afford. 8 games to week 420, same seeds:
+
+| Game | Rivals before | Rivals after | Worth before | Worth after |
+|---|---|---|---|---|
+| 1 | 2 | 2 | $265M | $265M |
+| 2 | 1 | 2 | $316M | $300M |
+| 3 | 0 | 4 | $447M | $603M |
+| 4 | 1 | 2 | $258M | $293M |
+| 5 | 1 | 2 | $293M | $336M |
+| 6 | 1 | 2 | $202M | $210M |
+| 7 | 1 | 2 | $355M | $859M |
+| 8 | 1 | 1 | $194M | $247M |
+
+**For the owner to decide:** a player who keeps buying rivals now has more of them to buy, and ends up richer in most
+of these games. Before the 52 weeks without talks was added, game 3 reached $923M. A longer wait (`settle`) or a
+slower return (`wait`) would hold that back.
+
+## The investment chief starts sooner (#724)
+
+They used to wait for $1M left over after a reserve of 3% of the hotels, so a
+company with under $1M in cash never saw them act. Now the least is half a percent
+of the hotels, from $100k to $1M. Shares, bonds and notes, which can be sold again,
+keep a reserve of 1%. Startups, companies and rivals keep the 3%.
+
+Everything handed over (`test/tools/delegate.mjs all`), main / with the change:
+
+| Start | Seeds | Company worth | First move by the chief | Bust |
+|---|---|---|---|---|
+| 12 hotels, $900k cash, $1M a year each, after 5 years | 6 | $152M / $145M | week 29 / week 8 | 0 / 0 |
+| 12 hotels, $12M cash, no limit, after 10 years | 3 | $1,274M / $1,232M | not measured | 0 / 0 |
+
+Averages. By seed the change won 3 of 6 and lost 3 of 6, then won 1 of 3. The gaps
+between seeds are far wider than the gap between versions, so this shows no large
+harm and does not rule out a small cost of 3% to 5%. The full win and bust table
+was not run again; `test/engine.test.mjs` checks the main targets. **For the owner
+to decide:** the 1% and the half percent.
+
+## Practice games play Story, and the Tight cash week (#745, #744, Dec 30, 2026)
+
+`run()` in test/tools/bots.mjs used to start a game with no mode, which is `classic`: every city open from week 1. Nobody can pick that, so every table above this line describes a game players do not get. The default is now `story`, the first button on the title screen. Pass `'classic'` to repeat an older table.
+
+The person and reader players also refresh the first motel as long as $10,000 is left after it. They used to want $50,000 left, which Tough never gives, so on Tough they never did the first goal.
+
+60 games each, seeds 18401 to 18460, Story, no other rule changed:
+
+| Level, start | Player | Wins by year 4 | Median week | Bust in 5 years |
+|---|---|---|---|---|
+| Standard, Starlite | person | 76% | 183 | 3% |
+| Standard, Starlite | reader | 80% | 181 | 5% |
+| Standard, Starlite | steady | 93% | 173 | 1% |
+| Standard, Starlite | full | 81% | 178 | 0% |
+| Standard, Starlite | credit | 98% | 132 | 10% |
+| Standard, Starlite | everything | 98% | 132 | 10% |
+| Standard, Starlite | reckless | 78% | 173 | 28% |
+| Standard, The mess | steady | 98% | 168 | 1% |
+| Standard, The mess | reckless | 85% | 180 | 38% |
+| Standard, First snow | person | 53% | 177 | 1% |
+| Standard, First snow | steady | 91% | 160 | 0% |
+| Relaxed, Starlite | steady | 98% | 141 | 0% |
+| Relaxed, Starlite | reckless | 85% | 158 | 21% |
+| Tough, Starlite | person | 36% | 187 | 15% |
+| Tough, Starlite | reader | 55% | 190 | 8% |
+| Tough, Starlite | steady | 58% | 179 | 18% |
+| Tough, Starlite | reckless | 16% | 174 | 61% |
+
+No target moved. Several rows sit above theirs, which is #746.
+
+Tight cash, the weekly challenge: 45 weeks from Jan 4, 2027, every city three times. The start was $120,000 where the first refresh costs $160,000. It is now topped up to that job plus $40,000, so $200,000 in most cities against the usual $240,000. Pine Summit already had enough.
+
+| | Before | After |
+|---|---|---|
+| Weeks where waiting beats every active player | 7 of 45 | 0 of 45 |
+| Person ends with no gain | 13 of 45 | 1 of 45 |
+| Steady ends with no gain | 8 of 45 | 0 of 45 |
+| Idle ends with no gain | 20 of 45 | 20 of 45 |
+
+## Debt in a recession (#746, Dec 30, 2026)
+
+Players who borrow all they can were as safe as careful ones. Loan to value does not tell them apart: at week 104 both owe about the same share. Cash does. So a recession now tests cash, with three changes:
+
+- `THIN` in engine.js. In a recession, a company with two hotels or more pays up to 20 points extra on its loan when company cash is under 8% of that loan. Full extra at no cash, none at 8%, nothing in the first year, and it fades out from $30M to $60M of hotels.
+- `NOTE.call` in systems.js. When a recession starts, a seller you promised to pay later can ask for the money within 44 weeks. Only notes signed from now on, so a deal in an old save keeps its date.
+- `LEVEL.normal.first` is .09, was .12, so the first recession on Standard is a little deeper.
+
+60 games each, seeds 18401 to 18460, Story. Wins by year 4 / bust in 5 years:
+
+| Level, start | Player | Before | After | Target |
+|---|---|---|---|---|
+| Standard, Starlite | person | 76% / 3% | 70% / 5% | none |
+| Standard, Starlite | reader | 80% / 5% | 73% / 10% | none |
+| Standard, Starlite | steady | 93% / 1% | 85% / 1% | 60 to 90 / under 15 |
+| Standard, Starlite | full | 81% / 0% | 75% / 1% | 60 to 90 / under 15 |
+| Standard, Starlite | credit | 98% / 10% | 96% / 31% | 75 to 95 / 25 to 50 |
+| Standard, Starlite | everything | 98% / 10% | 96% / 38% | 75 to 95 / 35 to 65 |
+| Standard, Starlite | reckless | 78% / 28% | 63% / 58% | 20 to 60 / over 55 |
+| Standard, The mess | steady | 98% / 1% | 91% / 5% | 60 to 90 |
+| Standard, The mess | reckless | 85% / 38% | 68% / 50% | none |
+| Standard, First snow | person | 53% / 1% | 45% / 6% | none |
+| Standard, First snow | steady | 91% / 0% | 90% / 3% | none |
+| Relaxed, Starlite | steady | 98% / 0% | 98% / 0% | none |
+| Relaxed, Starlite | reckless | 85% / 21% | 73% / 40% | none |
+| Tough, Starlite | person | 36% / 15% | 35% / 11% | none |
+| Tough, Starlite | reader | 55% / 8% | 55% / 13% | none |
+| Tough, Starlite | steady | 58% / 18% | 55% / 23% | none |
+| Tough, Starlite | reckless | 16% / 61% | 18% / 66% | none |
+
+Every bust target is met. Wins for credit, everything and reckless are 1 to 3 points over, and The mess is 1 point over. Not met: credit and everything still win at a median of week 135, and the target is 90 to 120. On other seeds the reckless bust rate moves: 100 games (seeds 18401 to 18500) of a close version (same cash rule) gave 47%.
+
+Tried and left out: counting seller debt in the cash rule (credit still bust only 12%), and calling seller debt in 32 weeks (credit bust 57% over 100 games, past its target) or 52 (28%, at the bottom of it). This replaces the 10% bust rate for heavy borrowers that was accepted for #348.

@@ -4,7 +4,7 @@ const URL_ = process.env.URL || 'http://localhost:8787/', b = await chromium.lau
 // A new game takes its seed from the clock, so stop the clock. Game 2 has no pop-up in its first weeks. Game 27 has one in week 3
 const open = async (width, seed) => { const p = await (await b.newContext({ viewport: { width, height: 740 }, reducedMotion: 'reduce' })).newPage(); await p.addInitScript(n => { Date.now = () => n; }, seed); p.setDefaultTimeout(5000); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL_);
   const at = () => p.evaluate(() => { const e = document.activeElement; return e.id || [e.dataset.a, e.dataset.v].join(' '); }), press = async (sel, want) => { await p.focus(sel); await p.keyboard.press('Enter'); assert.equal(await at(), want, `${width} ${sel}`); };
-  await press('#title [data-a=play]', 'dlgt'); await press('dialog [data-a=fdok]', 'goal'); return { p, at, press };
+  await press('#title [data-a=play]', 'dlgt'); await press('dialog [data-a=fdok]', 'stats'); return { p, at, press };
 };
 for (const width of [360, 1280]) {
   const { p, at, press } = await open(width, 2);

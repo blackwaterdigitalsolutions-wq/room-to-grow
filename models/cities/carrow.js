@@ -38,7 +38,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G;
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G;
 const MARK = M(-330, 262); P.box(MARK[0], MARK[1], 86, 62, 0);
 const MINSTER = P.box(...M(-40, -54), 74, 84, .12);
 const lots = P.lots([
@@ -67,7 +67,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 14), hall: tag(at.hall, 26), deals: tag(at.deals, 14) }),
   dest: { k: 'river', at: [...BOAT(-8, 9), LT], down: 2.4, size: 1, lit: [[-20, 4, 14, '#ffd9a0'], [2, 4, 14, '#ffd9a0'], [24, 4, 14, '#ffd9a0']], draw: (v, F) => raise(RIVER_BOAT, 'river', v, F) }, // moored under the castle, on the city's own river
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- one old material for the whole town ----------

@@ -25,7 +25,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const YARD = M(-768, 20); G.take(...YARD, 114, 96, E); G.take(...M(-674, 44), 68, 13, E); // the shipyard off the west beach where the cruise ship is built, and the way there
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const YARD = M(-768, 20); G.take(...YARD, 114, 96, E); G.take(...M(-674, 44), 68, 13, E); // the shipyard off the west beach where the cruise ship is built, and the way there
 const lots = P.lots([
   [['strand', M(-134, -148)], ['strand', M(-42, -176)], ['strand', M(50, -188)], ['strand', M(142, -182)], ['strand', M(234, -160)], ['strand', M(322, -122)]],
   [['walk', M(-146, 238)], ['walk', M(-52, 256)], ['gz1', GR(54, 60)], ['gz2', GR(54, 120)], ['gz3', GR(54, 180)]],
@@ -123,11 +123,11 @@ export const city = {
   gates: { arch: [[195.7, -325.48, 0, 14.4], [-87.84, 346, 2.2, 11.4], [292.81, -340.37, -0.45, 13.4]], lamps: { '0,0': [-7, 16, 37], '0,1': [-7.5, 15, 37], '0,3': [-7, 17, 37], '0,5': [-6.5, 15, 37], '1,3': [-5, 15, 37], '2,0': [-8, 14.5, 37], '2,1': [-7, 15, 38], '2,3': [4, 15, 37] } }, // from test/tools/gates.mjs: strand:200 gz3:60 point:120
   sky: (q, night) => night ? { bg: '#0d4a63', hemi: ['#93aee8', '#46547a', 1.75], sun: ['#a9bcff', .9] } : { bg: ['#2f9cb8', '#2aa3bd', '#1f9fc0', '#3a9ab0'][q], hemi: ['#eaf4ff', '#cdbb9a', [2.15, 2.2, 2.25, 2.1][q]], sun: [['#fff0dc', '#fff8ea', '#fff6e6', '#ffe4bc'][q], [2.7, 3, 3.1, 2.8][q]] },
   green: k => { k.box(34, .1, 32, 0, 0, 0, '#86bd62'); lay(k, bean(0, 1, 9, 6, .2), .16, SAND); k.box(2.4, .05, 12, 0, .1, 11, SAND); for (const [x, z, w] of [[-10, -10, 11], [9, -11, 9], [-11, 9, 7], [11, 10, 8]]) hibiscus(k, w, x, z); for (const [x, z, s] of [[-4, -3, .9], [5, 2, 1]]) k.palm(x, z, s, .1); k.slab([[-4, 1.7], [-2, .9], [2, .9], [4, 1.7], [2, 1.15], [-2, 1.15]], 1.2, .4, .1, -.6, CORAL); },
-  open: (globalThis.innerWidth || 0) > 700 ? [...M(60, 10), 430] : [...M(60, -30), 235], lim: { x: [-540, 600], z: [-520, 570] },
+  open: (globalThis.innerWidth || 0) > 700 ? [...M(-60, -110), 430] : [...M(-20, -120), 235], lim: { x: [-540, 600], z: [-520, 570] },
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 25), deals: tag(at.deals, 12) }),
   dest: { k: 'ship', at: [...YARD, E], down: 2.95, size: 1.1, lit: [[-24, 22, 15, '#ffd9a0'], [6, 22, 15, '#ffd9a0'], [34, 22, 15, '#ffd9a0']], draw: (v, F) => raise(SHIP, 'ship', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 

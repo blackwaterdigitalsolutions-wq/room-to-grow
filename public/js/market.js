@@ -50,12 +50,12 @@ Object.assign(STOCK, {
 });
 const SECTORS = ['Hotels and travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Fund', 'Other assets'];
 const OLD_MARKET = ['TOWN', 'BOND', 'WING', 'SNAX', 'VOLT', 'CHIP', 'BOTS', 'BLDR', 'PILL', 'BANK'];
-const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar' }, SHARES = 1e7, FEE = .004;
+const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar', VNTY: 'van', OSTR: 'ost', DUNM: 'dun', TALL: 'tal' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
 const stockOf = (s,y) => Object.hasOwn(STOCK,y)?STOCK[y]:startupStock(s,y);
 const marketSector = (y,s) => RSYM[y] ? SECTORS[0] : stockOf(s,y).sec;
-const marketNames = (sector,s) => [...Object.keys(RSYM), ...Object.keys(STOCK), ...startupSymbols(s)].filter(y => marketSector(y,s) === sector);
+const marketNames = (sector,s) => [...Object.keys(RSYM), ...Object.keys(STOCK), ...startupSymbols(s)].filter(y => marketSector(y,s) === sector && (RIV.indexOf(RSYM[y]) < 4 || !!s && s.co[RSYM[y]].gone !== 'none')); // a group that has not come to town yet is not listed
 const marketStock = (y,s) => Object.hasOwn(RSYM, y) || !!stockOf(s,y) && SECTORS.slice(0,6).includes(stockOf(s,y).sec);
 const portfolioStock = (y,s) => !!stockOf(s,y)?.sh; // new names are open-market stakes; no invented takeover perks
 const quoteStart = y => ({ p: STOCK[y].p, f: STOCK[y].p, h: [STOCK[y].p] });
@@ -80,7 +80,7 @@ const stockDividend = (s, y, rate) => s.econ.k === 3 && STOCK[y] && marketStock(
 const rivalPrice = (s, y, sent) => Math.max(.02, +(Math.max(0, group(s, RSYM[y]).eq) / sharesOf(s, y) * .92 * sent).toFixed(3)); // never below what their board would call the floor
 const priceOf = (s, y) => s.mkt.q[y] ? s.mkt.q[y].p : 0;
 const heldPct = (s, o) => stakeOf(s, symOf(o)); // your own shares and the company's, counted once. See raid.js
-const live = (s, y) => !RSYM[y] || !s.co[RSYM[y]].gone;
+const live = (s, y) => !s.raid?.own[y] && (!RSYM[y] || !s.co[RSYM[y]].gone);
 // the average price x dollars of shares would pay. A big order pushes it up, and it counts what you already hold, so slicing an order into small pieces saves nothing
 const costOf = (s, y, x) => { const q = x > 0 && order(s, y, x / (1 - FEE)); return q ? q.px : priceOf(s, y); };
 function trade(s, y, x) { // x is dollars, negative sells

@@ -48,7 +48,7 @@ Object.assign(CALLS, {
   'A shareholder wants more': ['cfo', 'stock', (h, s) => (s.pub.faith < 45 ? pickBy('Pay out', 'Tell him no') : pickBy('Tell him no'))(h, s), () => 'answered Gideon Strand'],
   'Housekeeping wants a raise': ['chro', 'wages', () => 0, () => 'gave housekeeping the raise they asked for'],
   'The staff want a deal': ['chro', 'wages', pickBy('Pay a one-time bonus', 'Raise pay'), () => 'made a deal with the staff'],
-  'Someone wants your best executive': ['chro', 'wages', () => 0, (h, s, x) => `kept ${s.hq.exec[x.r] ? s.hq.exec[x.r].name : 'an executive'} when another company called`],
+  'Someone wants your best executive': ['chro', 'wages', () => 0, (h, s, x) => poachQuote(s, s.hq.exec[x.r]) > (s.hq.exec[x.r]?.pay ?? Infinity) ? `kept ${s.hq.exec[x.r].name} when another company called` : 'handled a competing executive offer'],
   'A school with your name on it': ['chro', 'wages', (h, s) => schoolBill(s) < idle(s) * .05 ? pickBy('Pay')(h, s) : pickBy('Lend them')(h, s), () => 'put your name on a hotel school'],
   'Magazine cover': ['cmo', 'press', () => 0, h => `set up a magazine cover at ${h.name}`],
   'The booking sites want more': ['cmo', 'press', (h, s) => { const c = evView(s).c; return c.length > 1 && /6%/.test(c[1][0]) ? 0 : c.length - 1; }, () => 'dealt with the booking sites'],

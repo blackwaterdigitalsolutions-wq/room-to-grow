@@ -17,7 +17,7 @@ TABS.clubs = U => {
   };
   return {
     html: sp => { const s = U.S, v = leagueView(s, sp), ks = LEAGUE[sp]; at = v.my || (ks.includes(pick[sp]) ? pick[sp] : [...ks].sort((a, b) => here(b) - here(a))[0]); return [SPORT[sp].n, board(s, v, at) + (v.my ? run(s, at) : buy(s, v, at))]; },
-    say: s => { const ks = myClubs(s), k = ks.find(k => inSeason(s, k)) || ks[0]; if (!k) return 'Twelve clubs, three sports'; const r = s.lg.t[k].r; return inSeason(s, k) ? `The ${CLUBS[k].s} are ${r[0]} and ${r[1]}` : `You run the ${CLUBS[k].s}`; },
+    say: s => { const ks = myClubs(s), k = ks.find(k => inSeason(s, k)) || ks[0]; if (!k) return ''; const r = s.lg.t[k].r; return inSeason(s, k) ? `The ${CLUBS[k].s} are ${r[0]} and ${r[1]}` : `You run the ${CLUBS[k].s}`; },
     act: { clubpick: k => { if (isClub(k)) { pick[CLUBS[k].sp] = k; sfx.tap(); } }, club: v => { const [o, i] = v.split(','); if (setClub(U.S, o, +i, at)) sfx.tap(); }, park: () => { if (growPark(U.S, at)) { U.S.fresh = [`Work has started at the ${SPORT[CLUBS[at].sp].home}.`]; sfx.up(); } } },
   };
 };

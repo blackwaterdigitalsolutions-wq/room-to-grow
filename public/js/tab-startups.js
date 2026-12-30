@@ -11,7 +11,7 @@ TABS.startups = U => {
       '<h2>'+startupName(c)+'</h2><p>'+t[1]+'. Led by '+t[2]+'. Founded '+date(c.at)+'.</p>'+
       U.sec('money',STARTUP_ROUNDS[c.round],s.week<c.open?'Open for '+U.wks(c.open-s.week):'Not raising money')+
       U.figs([['Pre-money value',U.usd(r.pre)],['Round size',U.usd(r.raise)],['Your stake',pct(h.n/c.total)],['Your cash',U.usd(cash(s))]])+
-      (offers.length?'<p class="soft">The syndicate backstops the round. New rounds issue more shares and dilute existing owners. Your full investment is at risk.</p>'+U.figs([['Failure',pct(risk.fail)],['Acquisition',pct(risk.sale)],['IPO',pct(risk.ipo)],['Expected exit multiple',risk.multiple.toFixed(2)+'x']])+'<p class="soft">Model estimates, not guarantees. Failure returns nothing; acquisition returns your cost. IPOs can still lose money.</p>'+
+      (offers.length?'<p class="soft">The syndicate backstops the round. New rounds issue more shares and dilute existing owners. Your personal and company holdings together cannot exceed 50%. At listing, shares above the combined 25% limit are sold at the IPO price. Your full investment is at risk.</p>'+U.figs([['Failure',pct(risk.fail)],['Acquisition',pct(risk.sale)],['IPO',pct(risk.ipo)],['Expected exit multiple',risk.multiple.toFixed(2)+'x']])+'<p class="soft">Model estimates, not guarantees. Failure returns nothing; acquisition returns your cost. IPOs can still lose money.</p>'+
         U.moneySlider(`startup-${c.id}-${who}`,Math.ceil(startupMax(s,c,who)),x=>{const p=startupPlan(s,c,who,x);return p?U.figs([['Cost',U.usd(p.cost)],['Shares',p.n.toLocaleString('en-US')],['Stake before',pct(h.n/c.total)],['Stake after',pct(p.post)]])+U.btn(p.why==='board'?'Board approval needed':'Invest '+U.usd(p.cost),'ventureamount',x,!!p.why,'go full')+(p.why==='board'?U.btn('Go to the board','toboard'):''):U.empty('Choose an amount.');},{min:Math.ceil(startupRoundPrice(c)),initial:Math.ceil(offers[0].cost)})+
         offers.map(p=>U.item(pct(p.pct)+' stake',p.n.toLocaleString('en-US')+' shares | After purchase: '+pct(p.post),U.btn(p.why==='allocation'?'Allocation unavailable':U.usd(p.cost)+(p.why==='cash'?' - short':p.why==='board'?' - board approval':''),'venturebuy',p.i,!!p.why))).join('')+
         (offers.some(p=>p.why==='board')?U.btn('Go to the board','toboard'):''):'<p>Next company update in '+U.wks(Math.max(0,c.next-s.week))+'.</p>')+
@@ -21,7 +21,7 @@ TABS.startups = U => {
       U.sec('money','Funding history')+'<dl class="deal">'+[...c.rounds].reverse().map(q=>'<dt>'+STARTUP_ROUNDS[q.r]+'<small> '+date(q.w)+'</small></dt><dd>'+U.usd(q.raise)+' raised</dd>').join('')+'</dl>'+
       U.sec('people','Largest shareholders')+[['Founders',1e6],['Funding syndicate',c.total-1e6-c.me.n-c.co.n],['You',c.me.n],['Your company',c.co.n]].filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).map(([n,v])=>'<div class="lab"><span>'+n+'</span><b>'+pct(v/c.total)+'</b></div>').join('');
   };
-  return {html:()=>{
+  return {show:(w,i)=>{ if(['me','co'].includes(w))who=w; selected=startupAt(U.S,i)?i:0; },html:()=>{
     const s=U.S,c=startupAt(s,selected),legacy=s.vc;
     const selector=U.seg('ventureowner',['Your money','Company money'],who,['me','co']);
     if(c)return selector+detail(s,c);

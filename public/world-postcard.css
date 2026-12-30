@@ -9,9 +9,9 @@
 #snap header{display:flex;align-items:center;gap:12px;background:var(--board);padding:calc(12px + var(--safe)) 16px 12px}#snap header button{flex:none;width:48px;height:48px;padding:0;border:0;background:var(--zone);display:grid;place-items:center}#snap h2{outline-offset:4px}
 #snap .desk{display:grid;align-content:center;justify-items:center;gap:14px;padding:12px;pointer-events:none}#snap .desk :is(button,img){pointer-events:auto}
 #card{display:block;aspect-ratio:3/2;width:var(--cw);height:auto;box-shadow:0 2px 0 #0003}
-#snap .tools{display:flex;align-items:center;gap:8px;width:var(--cw);min-height:44px}#snap .tools p{margin:0 auto 0 0;font-size:15px}#snap .tools button{min-width:44px}#snap .tools button[data-a=snapzoom]{font-size:22px;padding:0}
+#snap .tools{display:flex;align-items:center;gap:8px;width:var(--cw);min-height:44px}#snap .tools p{margin:0 auto 0 0;font-size:.9375rem}#snap .tools button{min-width:44px}#snap .tools button[data-a=snapzoom]{font-size:1.375rem;padding:0}
 #snapsay{margin:0;font-weight:600}#snapsay:empty{display:none}
-#snap .acts{display:flex;justify-content:center;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--board)}#snap .acts button{flex:1;max-width:540px;min-height:58px;font-size:18px;font-weight:800;border:0;background:var(--deep);color:#fff}#snap .acts .go{flex:1.5;background:var(--btn)}
+#snap .acts{display:flex;justify-content:center;gap:10px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--board)}#snap .acts button{flex:1;max-width:540px;min-height:58px;font-size:1.125rem;font-weight:800;border:0;background:var(--deep);color:#fff}#snap .acts .go{flex:1.5;background:var(--btn)}
 /* the picture is taken: one flash, and then it is a card lying on the desk */
 .shot #card{transform:rotate(-1.2deg)}#snap.flash::after{content:'';position:absolute;inset:0;z-index:8;background:#fff;opacity:0;pointer-events:none;animation:flash .4s ease-out}@keyframes flash{from{opacity:.9}to{opacity:0}}
 /* phones held sideways: the card on the left, the buttons beside it */

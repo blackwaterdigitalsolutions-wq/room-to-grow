@@ -6,6 +6,7 @@ import { T, mats, matte, clamp, ease, mix, rough, random, solid, spread, crowd, 
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob as pebble, board, disc, face, win, panes as glazed, pitch, awning, shopfront, turned, bench, beam, person, LEAF as LEAVES } from '../parts.js';
 import { TOWER } from '../places-resorts.js';
 import { raise } from '../place-parts.js';
+import { feet, lampsOf } from '../gates.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const TILT = -.05, O = [0, 92], AV = (u, v = 0) => M(O[0] + u * C(TILT) - v * S(TILT), O[1] + u * S(TILT) + v * C(TILT)); // u meters along the avenue, v meters below it
 export const RINGS = [[250, 172], [470, 300]], RP = (i, t, d = 0) => AV((RINGS[i][0] + d) * S(t), -(RINGS[i][1] + d) * C(t)); // t is 0 at the top of a ring and grows to the right
@@ -15,8 +16,9 @@ const ringPts = (i, a = 90) => { const n = 14; return Array.from({ length: n + 1
 // ---------- streets: [name, which street it counts for, width, places it passes] ----------
 export const N = network([
   ['avenue', 0, 17, [AV(-1100), AV(-600), AV(0), AV(600), AV(1100)]],
-  ['ring1', 1, 12, ringPts(0)], ['ring2', 1, 12, ringPts(1)],
-  ...[-64, -24, 24, 64].map((a, i) => ['ray' + i, 1, 9, [RP(1, a * PI / 180), RP(1, a * PI / 180, 78), RP(1, a * PI / 180, 300)]]), ['spoke0', 1, 9, [RP(0, -1.12), RP(1, -1.12)]], ['spoke1', 1, 9, [RP(0, 1.12), RP(1, 1.12)]],
+  ['ring1', 1, 12, ringPts(0)], ['ring2', 1, 12, ringPts(1)], ['ring3', 1, 10, Array.from({ length: 15 }, (_, j) => RP(1, (-70 + j * 10) * PI / 180, 124))], // the third boulevard gives the towers streets to stand on (#722)
+ 
+  ...[-64, -24, 24, 64].map((a, i) => ['ray' + i, 1, 9, [RP(1, a * PI / 180), RP(1, a * PI / 180, 124), RP(1, a * PI / 180, 300)]]), ['spoke0', 1, 9, [RP(0, -1.12), RP(1, -1.12)]], ['spoke1', 1, 9, [RP(0, 1.12), RP(1, 1.12)]],
   ['broad', 2, 13, [AV(DIAG(0), 0), AV(DIAG(136), 136), AV(DIAG(272), 272), AV(DIAG(330), 330)]],
   ...GZ.map((v, i) => ['g' + i, 2, 9, [AV(DIAG(v), v), AV(X0 + GX[2], v), AV(X0 + GX[5], v)]]), ...GX.map((u, i) => ['h' + i, 2, 9, i ? [AV(X0 + u, 0), AV(X0 + u, 92), AV(X0 + u, 182), AV(X0 + u, 272)] : [AV(X0, 0), AV(X0, 92), AV(X0, 182), AV(X0, 272)]]),
   ['villa', 2, 9, [AV(-560, 0), AV(-566, 90), AV(-520, 180), AV(-420, 232), AV(-300, 262), AV(-170, 300), AV(-40, 330), AV(DIAG(330), 330)]], ['garden', 2, 8, [AV(-330, 0), AV(-322, 80), AV(-300, 170), AV(-300, 262)]]
@@ -24,8 +26,8 @@ export const N = network([
 
 // ---------- the lots, measured against the streets so none can overlap ----------
 export const LAND = [[[-1900, -1900], [1900, -1900], [1900, 1900], [-1900, 1900]].map(p => M(...p))];
-const P = survey(N, LAND), G = P.G, MARK = AV(0, -74); P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const HIGH = M(-545, 425); G.take(...HIGH, 92, 70, E); G.take(...M(-521, 340), 14, 104, E); // the old fairground below the villas where the sky tower goes up, and its road
-const SPIRE = P.box(...RP(0, 0, 34), 52, 42, E - TILT);
+const CAM = 42; const P = survey(N, LAND, CAM), G = P.G, MARK = AV(0, -74); P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const HIGH = M(-545, 425); G.take(...HIGH, 92, 70, E); G.take(...M(-521, 340), 14, 104, E); // the old fairground below the villas where the sky tower goes up, and its road
+const SPIRE = P.box(...RP(0, .13, 54), 52, 42, E - TILT);
 const lots = P.lots([
   [-720, -624, -528, -406, -310, 310, 406, 528, 624, 720].map(u => ['avenue', AV(u)]),
   [...[-.95, -.53, .53, .95].map(t => ['ring1', RP(0, t)]), ...[-.57, -.19, .19, .57, .79].map(t => ['ring2', RP(1, t)])],
@@ -170,7 +172,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 24), hall: tag(at.hall, 38), deals: tag(at.deals, 26) }),
   dest: { k: 'tower', at: [...HIGH, E], down: 2.95, size: 1, lit: [[-8, 14, 18, '#ffd9a0'], [18, 18, 16, '#ffd9a0'], [-28, 18, 15, '#ffd9a0']], draw: (v, F) => raise(TOWER, 'tower', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- houses, one kind to each part of town ----------
@@ -252,11 +254,11 @@ function build(place) {
   // ---------- the golden towers. Their windows are drawn by a shader, so one with 400 of them costs about 100 triangles ----------
   const high = SKY.map(() => []), stone = ['#f3e2b6', '#e8c98a', '#f6ead0', '#dcb473', '#ead9b8', '#d9a85c', '#e9dcbf']; let tn = 0; const TOWERS = [];
   const tower = (x, z, h, w = 1) => { const f = [0, 2, 3, 1, 0, 2, 3, 2, 0, 1, 3][tn++ % 11]; high[f].push([x, .1, z, [w, h / 100, w], E, f === 3 ? '#ffffff' : stone[Math.floor(r() * 7)]]); TOWERS.push([x, z, h]); };
-  const grow = (n, pick_, hi, w = .82) => { for (let i = 0; i < n; i++) { const [x, z, k] = pick_(), size = 36 * w; if (!G.free(x, z, size + 3, size + 1, E, { road: 7, gap: 1.5 })) continue; const h = hi(x, z, k), top = P.high(x, z, size, size, E); if (top < h) { if (top < 34) continue; G.take(x, z, size + 3, size + 1, E); tower(x, z, top - 2, w); continue; } G.take(x, z, size + 3, size + 1, E); tower(x, z, h, w); } };
+  const grow = (n, pick_, hi, w = .82, apart = 1.5) => { for (let i = 0; i < n; i++) { const [x, z, k] = pick_(), size = 36 * w; if (!G.free(x, z, size + 3, size + 1, E, { road: 7, gap: apart })) continue; const h = hi(x, z, k), top = P.high(x, z, size, size, E); if (top < h) { if (top < 34) continue; G.take(x, z, size + 3, size + 1, E); tower(x, z, top - 2, w); continue; } G.take(x, z, size + 3, size + 1, E); tower(x, z, h, w); } };
   // behind the outer ring they stand in a crown that is tallest in the middle
-  grow(900, () => { const t = (r() - .5) * 2.5, d = 62 + r() * 150; return [...RP(1, t, d), Math.abs(t)]; }, (x, z, t) => 128 - t * 58 - r() * 34);
-  grow(260, () => { const t = (r() - .5) * 1.9; return [...RP(0, t, 58 + r() * 34), Math.abs(t)]; }, (x, z, t) => 60 - r() * 18, .66);
-  grow(160, () => { const u = r() < .5 ? -640 + r() * 370 : 280 + r() * 440; return [...AV(u, -60 - r() * 60), 1]; }, () => 58 + r() * 34, .74);
+  grow(500, () => { const t = (r() - .5) * 2.5, d = 44 + r() * 170; return [...RP(1, t, d), Math.abs(t)]; }, (x, z, t) => 104 - t * 40 - r() * 40, .74, 15);
+  grow(260, () => { const t = (r() - .5) * 1.9; return [...RP(0, t, 58 + r() * 34), Math.abs(t)]; }, () => 54 - r() * 18, .6, 12);
+  grow(160, () => { const u = r() < .5 ? -640 + r() * 370 : 280 + r() * 440; return [...AV(u, -60 - r() * 60), 1]; }, () => 50 + r() * 26, .68, 14);
   SKY.forEach((g, i) => { if (high[i].length) spread(town, g, high[i], { cell: 420, material: city3 }); }); spread(town, mass(spire), [[SPIRE[0], .15, SPIRE[1], .92, E - TILT]], { material: city3 });
 
   // ---------- places that people know ----------
@@ -269,7 +271,8 @@ function build(place) {
   // ---------- the town, street by street ----------
   // the cut corners of the outer blocks: a house set across each corner, looking at the crossing
   for (const v of GZ) for (const u of GX) for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const [x, z] = AV(X0 + u + a * 19.4, v + b * 19.4), t = E - TILT + PI / 4; if (!G.free(x, z, 12.5, 12.5, t, { road: 4.6, gap: .1 }) || P.high(x, z, 13, 13, t) < 10) continue; G.take(x, z, 12.5, 12.5, t); W_.stand({ make: flatsy, tall: 4 + r() * 2, floor: 3.4, look: 1 }, x, z, 12.5, 12.5, t, b < 0 ? 1 : -1); }
-  const kind = (x, z, s, side) => { const n = s.name; if (n === 'avenue' && Math.abs(EF(x, z)[0]) < 780) { const a = EF(...s.at(900, 0)), b = EF(...s.at(900, side * 9)); if (b[1] > a[1]) return { make: arcade, look: 1, wide: 17, deep: 11, tall: 1, floor: 5, space: 1.4, set: .6, gap: .1 }; if (Math.abs(EF(x, z)[0]) < 252) return null; } if (n === 'avenue' || n[0] === 'r' && n[1] === 'i') { const [e] = EF(x, z); return Math.abs(e) > 900 ? null : { make: palais, look: r() < .8 ? 1 : 0, wide: 16, deep: 14, tall: 4 + r() * 2, floor: 3.7, space: .3, set: .5, gap: .1 }; } if (n === 'broad' || n[0] === 'g' && n !== 'garden' || n[0] === 'h') return { make: r() < .3 ? palais : flatsy, look: 1, wide: 13, deep: 12.5, tall: 3.2 + r() * 2.4, floor: 3.5, space: .3, set: .4, gap: .1 }; if (n[0] === 's' || n[0] === 'r') { const out = N.clear(x, z), d = Math.hypot(...EF(x, z).map((q, i) => q - [0, 92][i])); return d > 420 ? { make: manor, wide: 19, deep: 15, tall: 2, space: 6, set: 4 } : { make: palais, look: 1, wide: 14, deep: 13, tall: 3.6 + r() * 1.6, floor: 3.7, space: .4, set: .5 }; } return { make: manor, wide: 18, deep: 14.5, tall: 2, space: 5, set: 3.4 }; };
+  const nearSide = (s, side) => { const a = s.at(s.len / 2, 0), b = s.at(s.len / 2, side * 9), c = AV(0); return Math.hypot(b[0] - c[0], b[1] - c[1]) < Math.hypot(a[0] - c[0], a[1] - c[1]); }; // the side of a ring toward the park, which stands between the camera and the street
+  const kind = (x, z, s, side) => { const n = s.name; if (/^ring/.test(n) && nearSide(s, side)) return { make: palais, look: 1, wide: 15, deep: 12, tall: 2, floor: 3.4, space: 7, set: 1.4, gap: .3 }; if (n === 'avenue' && Math.abs(EF(x, z)[0]) < 780) { const a = EF(...s.at(900, 0)), b = EF(...s.at(900, side * 9)); if (b[1] > a[1]) return { make: arcade, look: 1, wide: 17, deep: 11, tall: 1, floor: 5, space: 1.4, set: .6, gap: .1 }; if (Math.abs(EF(x, z)[0]) < 252) return null; } if (n === 'avenue' || n[0] === 'r' && n[1] === 'i') { const [e] = EF(x, z); return Math.abs(e) > 900 ? null : { make: palais, look: r() < .8 ? 1 : 0, wide: 16, deep: 14, tall: 4 + r() * 2, floor: 3.7, space: .3, set: .5, gap: .1 }; } if (n === 'broad' || n[0] === 'g' && n !== 'garden' || n[0] === 'h') return { make: r() < .3 ? palais : flatsy, look: 1, wide: 13, deep: 12.5, tall: 3.2 + r() * 2.4, floor: 3.5, space: .3, set: .4, gap: .1 }; if (n[0] === 's' || n[0] === 'r') { const out = N.clear(x, z), d = Math.hypot(...EF(x, z).map((q, i) => q - [0, 92][i])); return d > 420 ? { make: manor, wide: 19, deep: 15, tall: 2, space: 6, set: 4 } : { make: palais, look: 1, wide: 14, deep: 13, tall: 3.6 + r() * 1.6, floor: 3.7, space: .4, set: .5 }; } return { make: manor, wide: 18, deep: 14.5, tall: 2, space: 5, set: 3.4 }; };
   W_.rows(kind, 1); W_.rows((x, z, s, side) => { const n = s.name; if (n === 'avenue' && Math.abs(EF(x, z)[0]) < 252) return null; if (n === 'avenue') { const a = EF(...s.at(900, 0)), b = EF(...s.at(900, side * 9)); if (b[1] > a[1]) return null; } if (n === 'avenue' || n.startsWith('ring')) return { make: palais, look: 0, wide: 15, deep: 12, tall: 3 + r() * 2, floor: 3.7, space: 1.4, set: 5, gap: .3 }; if (n === 'villa' || n === 'garden' || n[0] === 'r') return { make: manor, wide: 18, deep: 14.5, tall: 2, space: 7, set: 9 }; return null; }, 2);
   // villas in the woods beyond, each with a lawn of its own
   for (let i = 0; i < 900; i++) { const [u, v] = [-900 + r() * 1800, -520 + r() * 1020], [x, z] = AV(u, v), t = E - TILT + (r() - .5) * .3; if (Math.hypot(u / 640, (v + 60) / 330) < 1 || gold(u, v, 20) || !G.free(x, z, 30, 26, t, { road: 9, gap: 3 })) continue; G.take(x, z, 30, 26, t); B.kit(k => { k.box(29, .08, 25, 0, 0, 0, '#a9cf80'); k.at(0, .05, -4, 0, q => manor(q, r, 19, 15, 2, 0, 's')); if (i % 2) { lay(k, bean(6, 8.6, 5, 2.6, .3), .16, PALE); lay(k, bean(6, 8.6, 4.4, 2.1, .3), .2, '#59c1d0'); } k.box(3, .06, 9, -4, .06, 8, PAVE); }, x, z, t, 0); }
@@ -293,9 +296,13 @@ function build(place) {
   PARTERRE.forEach(([w, d, f], i) => { for (let j = 0; j < 300; j++) { const [x, z] = AV(-560 + r() * 600, 14 + r() * 300), t = E - TILT; if (!G.free(x, z, w, d, t, { road: 7, gap: 2 })) continue; const [e, g] = EF(x, z); if (g > 330) continue; G.take(x, z, w, d, t); B.kit(f, x, z, t, 0); } });
 
   // ---------- trees ----------
+  // no street tree where an arch puts its feet or a hotel has its lamps
+  const posts = [...city.gates.arch.flatMap(feet), ...lots.flatMap((l, d) => l.flatMap((_, i) => lampsOf('aurelia', lots, d, i, city.gates.lamps)))], openPave = (x, z) => posts.every(([a, b]) => Math.hypot(a - x, b - z) > 4);
   const crown = (a, b, n = 1) => solid(k => k.cyl(.18, .34, 2.4, 0, 0, 0, '#74543a', 4).ball(1.9 * n, 0, 3.8, 0, a, 1).ball(1.2 * n, .9, 4.7, .5, b, 0)), clipped = c => solid(k => k.cyl(.16, .26, 2.6, 0, 0, 0, '#74543a', 4).box(2.6, 2.4, 2.6, 0, 2.5, 0, c)), cone_ = c => solid(k => k.cone(1.1, 5.4, 0, .2, 0, c, 7)), tallish = c => solid(k => k.cyl(.16, .3, 2, 0, 0, 0, '#74543a', 4).add(new T.SphereGeometry(1.5, 6, 4).scale(1, 2.9, 1), 0, 5.2, 0, c)), bare = solid(k => { k.cyl(.18, .32, 2.8, 0, 0, 0, '#6d5a4c', 4); for (let i = 0; i < 6; i++) k.at(0, 2.2, 0, i * 1.05, q => q.add(new T.ConeGeometry(.2, 3.2, 3, 1, true).translate(0, 1.5, 0).rotateZ(-.4 - i % 3 * .2), 0, 0, 0, '#6d5a4c')); });
   W_.kind('plane', [bare, crown('#a6c46a', '#b7cf74'), crown('#5d9448', '#6fa84f'), crown('#e0a234', '#ecbb4d')], ['#ffffff']); W_.kind('elm', [bare, crown('#8fbd5c', '#a5cd70'), crown('#5f9a4a', '#76b356'), crown('#c8452e', '#dd7a34')], ['#ffffff']); W_.kind('cherry', [bare, crown('#f2a9bf', '#f7c4d2'), crown('#6fae5a', '#84bd6a'), crown('#c9803a', '#dd9a45')], ['#ffffff']); W_.kind('box', [clipped('#5f8a62'), clipped('#6fae5a'), clipped('#4f9150'), clipped('#7f9a4a')], ['#ffffff']); W_.kind('poplar', [bare, tallish('#9cc05a'), tallish('#578f46'), tallish('#e3b23e')], ['#ffffff']); W_.kind('cypress', [cone_('#456f52'), cone_('#4b8455'), cone_('#3f7a49'), cone_('#477a48')], ['#ffffff']);
-  W_.avenue((x, z, s) => { const n = s.name; return n === 'avenue' ? 'plane' : n.startsWith('ring') ? 'box' : n === 'broad' ? null : n[0] === 'g' && n !== 'garden' || n[0] === 'h' ? r() < .7 ? 'plane' : null : r() < .5 ? 'elm' : 'cherry'; }, { step: 11, s: .84, off: 2 });
+  W_.avenue((x, z, s) => { const n = s.name; return !openPave(x, z) ? null : n === 'avenue' ? 'plane' : n.startsWith('ring') ? 'box' : n === 'broad' ? null : n[0] === 'g' && n !== 'garden' || n[0] === 'h' ? r() < .7 ? 'plane' : null : r() < .5 ? 'elm' : 'cherry'; }, { step: 11, s: .84, off: 2 });
+  // a double ring of trees and beds around the palace square, so it does not lie there bare
+  for (const [d, n] of [[.98, 44], [.86, 36]]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, [x, z] = AV(HUB[0] + C(a) * 60 * d, HUB[1] + S(a) * 52 * d); if (S(a) > .72 || !G.free(x, z, 2.6, 2.6, 0, { road: 5, gap: .1 })) continue; W_.tree(i % 3 ? 'box' : 'cherry', x, z, .9); G.take(x, z, 2.6, 2.6, 0); }
   // clipped cones along the rays of the park, and woods at its edges
   for (let i = -6; i <= 6; i++) for (const e of [-.052, .052]) for (let d = 64; d < 128; d += 9) { const a = i * .25 + e * (1 + 4 / d), [u, v] = [HUB[0] + S(a) * d, HUB[1] - C(a) * d * .78], [x, z] = AV(u, v); if (Math.hypot(u / 236, v / 158) > .88 || v > -8 || !G.free(x, z, 1.8, 1.8, 0, { road: 5, gap: .1 })) continue; W_.tree('cypress', x, z, .8); G.take(x, z, 1.8, 1.8, 0); }
   const inPark = (x, z, m = .95) => { const [e, f] = EF(x, z), u = (e - O[0]) * C(TILT) + (f - O[1]) * S(TILT), v = -(e - O[0]) * S(TILT) + (f - O[1]) * C(TILT); return v < -10 && Math.hypot(u / 250, v / 172) < m ? [u, v] : null; };

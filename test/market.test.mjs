@@ -8,7 +8,7 @@ test('all 48 approved listings are unique, eight per sector, with five separate 
   const names=G.SECTORS.slice(0,6).flatMap(sec=>{const ys=G.marketNames(sec);assert.equal(ys.length,8,sec);return ys;});
   assert.equal(new Set(names).size,48); assert.equal(G.marketNames('Fund').length,5);
   assert.deepEqual(G.marketNames('Auto'), ['FNMR','BRMB','VAMB','KETT','OTBY','BTLE','GRDL','GASK']);
-  assert.equal(Object.keys(s.mkt.q).length,55);
+  assert.equal(Object.keys(s.mkt.q).length,51+G.RIV.length);
   for(const y of names){assert.ok(G.priceOf(s,y)>0);assert.ok(G.capOf(s,y)>0);assert.ok(Number.isFinite(G.peOf(s,y)));}
 });
 test('an old save keeps the original quotes, history and cost basis while new names are inserted', () => {

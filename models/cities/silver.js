@@ -33,7 +33,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const CAPE = M(-762, -324); G.take(...CAPE, 104, 86, E); G.take(...M(-742, -255), 13, 54, E); // the low head west of the piers where the space center comes, and its road
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G; P.box(MARK[0], MARK[1] + 2, 86, 62, 0); const CAPE = M(-762, -324); G.take(...CAPE, 104, 86, E); G.take(...M(-742, -255), 13, 54, E); // the low head west of the piers where the space center comes, and its road
 const lots = P.lots([
   [0, 1, 2, 3].flatMap(i => [['r' + i + 'a', RP(i, PI * .5 + .46)], ['r' + i + 'a', RP(i, PI * .5 - .46)]]),
   [['gz1', GR(54, 63)], ['gz2', GR(54, 126)], ['west', M(-400, -126)], ['west', M(-510, -136)], ['east', M(40, -128)], ['east', M(150, -148)], ['east', M(330, -176)]],
@@ -93,7 +93,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 17), hall: tag(at.hall, 27), deals: tag(at.deals, 13) }),
   dest: { k: 'space', at: [...CAPE, E], down: 2.95, size: 1, lit: [[0, 24, 16, '#ffd9a0'], [24, 22, 16, '#ffd9a0'], [-22, -8, 18, '#ffe9c0']], draw: (v, F) => raise(SPACE, 'space', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- houses, one kind to each part of town ----------

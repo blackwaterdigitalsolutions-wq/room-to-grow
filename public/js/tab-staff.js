@@ -24,7 +24,7 @@ TABS.crew = U => {
   const levelSays = h => { if (!levelled(U.S, h)) return ''; const n = first(h.gm.name), p = levelPlan(U.S, h); return `<p class="soft">${p && p.wait ? `${n} wants ${STAFF[p.to].n.toLowerCase()} staffing here, but is holding off until the company has ${U.S.hold || U.S.late ? 'its debts in order' : `${usd(p.need)} in cash`}.` : `${n} looks at this once a month and picks what earns the most, never lean. A level you pick yourself stays until then.`}</p>`; };
   const h_ = v => U.S.hotels.find(h => h.id === +v);
   // an executive who hires for you, and the way to their page to take the job back. Without this, filled seats look like hiring has gone (#646)
-  const HIRES = { coo: ['staff', 'hires and trains managers for you'], chro: ['posts', 'fills empty lead posts for you'] };
+  const HIRES = { coo: ['staff', 'hires and trains managers for you'], chro: ['posts', 'fills empty lead posts for you'], cto: ['beds', 'picks the room types: a floor of standard rooms is rebuilt when it pays for itself within three years'] };
   const hirer = r => runsIt(U.S, r, HIRES[r][0]) ? `<div class="hirer">${face(U.S.hq.exec[r], 40)}<p><b>${U.S.hq.exec[r].name}</b>, your ${EXEC[r].s}, ${HIRES[r][1]}.</p>${btn('Change', 'exgo', r)}</div>` : '';
   // everybody who works here, and where to hire them. The rest of the page is these rows, opened up
   const line = (n, who, say, l, to) => `<div class="post"><p><b>${n}</b><span>${who}</span>${say ? `<span class="soft">${say}</span>` : ''}</p><button data-a="staffto" data-v="${to}" aria-label="${l}: ${n.toLowerCase()}">${l}</button></div>`;

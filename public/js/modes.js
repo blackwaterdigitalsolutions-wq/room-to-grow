@@ -21,7 +21,12 @@ GO.push(
   { step: 1, t: 'Earn official stars from the hotel critic', h: '', r: 0, go: 'run', at: 'stars', p: s => bestStars(s) ? 1 : best(s, h => Math.min(.99, critNow(s, h).sum / STARAT[2])), w: s => bestStars(s) > 3 ? '"Four stars and up! I am telling the whole bus."' : bestStars(s) > 2 ? '"Three stars. The critic never even gave me a chair."' : '"She is hard to please. Fix what she wrote down and she will be back."' });
 const STEPGOALS = GO.map((g, i) => i).filter(i => GO[i].step), MAINGOALS = GO.length - STEPGOALS.length;
 const stepsOn = s => s.mode === 'story' && [0, 1, 2].every(i => s.done.includes(i)) && !s.done.includes(3) && mine(s).length === 1;
-const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s.week >= GO[i].till)) : undefined; // the one on the goal card
+// the campaign that would bring in the most over its cost at one of your hotels today, or null while none would pay (#731). A look only: nothing changes
+function adPick(s) {
+  const bare = mine(s).filter(h => !h.promo), l = mine(s).flatMap(h => Object.keys(PROMO).filter(k => !promoRests(k, onOf(s, h, k)) && !(h.work && h.work.k === 'build')).flatMap(k => [1, 2, 3].map(l => ({ h, k, l, net: promoPlan(s, h, k, l).net }))));
+  for (const h of bare) delete h.promo; const b = l.sort((a, b) => b.net - a.net)[0]; return b && b.net > 50 ? b : null;
+}
+const stepNow = s => stepsOn(s) ? STEPGOALS.find(i => !s.done.includes(i) && !(s.week >= GO[i].till) && (GO[i].at !== 'ads' || adPick(s))) : undefined; // the one on the goal card
 const mainDone = s => s.done.filter(i => !GO[i].step).length; // steps are extra, so "done" counts leave them out
 // the hotel in your cities that takes the least of your cash today, at its asking price or a fair guess at one
 const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h))).map(h => ({ h, cash: plan(s, h, openingAsk(s, h), {}, 1).cash })).sort((a, b) => a.cash - b.cash)[0] || null;
@@ -136,7 +141,7 @@ for (const k of Object.keys(OPEN)) { const f = OPEN[k]; OPEN[k] = s => s.mode ==
 // enters the game seed. The weekly identifier stays fixed throughout a run.
 const WEEKLY_MS = 7 * 864e5, WEEKLY_END = 53, WEEKLY_EPOCH = Date.UTC(1970, 0, 5);
 const WEEKLY_RULES = [
-  { n: 'Tight cash', d: 'Half the usual starting cash.', level: 'normal', funds: 'tight', rivals: 2 },
+  { n: 'Tight cash', d: 'Enough cash to refresh your hotel, and little more.', level: 'normal', funds: 'tight', rivals: 2 },
   { n: 'Hard times', d: 'Start on Tough difficulty.', level: 'hard', funds: 'usual', rivals: 2 },
   { n: 'Crowded market', d: 'Face all four rival groups.', level: 'normal', funds: 'usual', rivals: 4 }
 ];
@@ -144,7 +149,12 @@ function weeklySpec(now) {
   const id = Math.floor((now - WEEKLY_EPOCH) / WEEKLY_MS), mod = (a, b) => (a % b + b) % b, rule = WEEKLY_RULES[mod(Math.floor(id / CITY.length) + id, WEEKLY_RULES.length)];
   return { id, date: new Date(WEEKLY_EPOCH + id * WEEKLY_MS).toISOString().slice(0, 10), seed: 1 + mod(id * 7919 + 31, 0x7ffffffe), city: mod(id, CITY.length), ...rule };
 }
-const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite') => { const s = newGame(spec.seed, spec.level, scen, spec.rivals, 'tycoon', spec.city, spec.funds); taxStart(s); s.tax.off = 1; s.weeklyBase = stake(s); return s; };
+// Half the usual cash could not pay for the first refresh, so waiting beat playing in some cities (#744). The start is topped up to that job plus a small cushion.
+// aid: false gives the start as it was before, for a saved attempt from then
+const WEEKLY_CUSHION = 4e4;
+const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite', aid = true) => { const s = newGame(spec.seed, spec.level, scen, spec.rivals, 'tycoon', spec.city, spec.funds), c = s.co.you;
+  if (aid && spec.funds === 'tight') { const more = Math.max(0, workCost(s, mine(s)[0], 'refresh') + WEEKLY_CUSHION - c.cash); c.cash += more; s.qtr.nw += more; }
+  taxStart(s); s.tax.off = 1; s.weeklyBase = stake(s); return s; };
 function weeklyTurn(s) {
   if (s.over || s.week >= WEEKLY_END) return;
   if (!s.tax) taxStart(s);
@@ -160,7 +170,7 @@ function weeklyLoad(spec, t, read) {
   try { const x = JSON.parse(t); if (!x || x.id !== spec.id) return null; const s = read(JSON.stringify(x.game));
     const valid = s && s.mode === 'tycoon' && s.level === spec.level && s.funds === spec.funds && Number.isInteger(s.week) && s.week >= 1 && s.week <= WEEKLY_END && (!s.over || ['challenge', 'bust', 'sold', 'fired'].includes(s.over)) && (s.over !== 'challenge' || s.week === WEEKLY_END) && (s.week < WEEKLY_END || !!s.over);
     if (!valid) return null;
-    if (!Number.isFinite(s.weeklyBase)) { s.weeklyBase = weeklyGame(spec, s.scen === 'snow' ? 'snow' : 'starlite').weeklyBase; econ(s); }
+    if (!Number.isFinite(s.weeklyBase)) { s.weeklyBase = weeklyGame(spec, s.scen === 'snow' ? 'snow' : 'starlite', false).weeklyBase; econ(s); }
     return s;
   } catch (e) { return null; }
 }

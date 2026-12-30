@@ -84,7 +84,7 @@ const rareCars = Object.keys(THING).filter(k => THING[k].rare), thingName = k =>
 const owns = (s, k) => !!(s.me && s.me.things[k]);
 const thingVal = (s, k) => { const t = THING[k]; if (t.cat === 'team') return Math.round(clubOwn(s, k) * clubWorth(s, k) * .94); const y = (s.week - s.me.things[k].w) / 52, home = t.cat === 'home'; // a home follows prices, and a bit more. Everything else goes by what it cost the day you got it
   return Math.round((t.c * (home ? 1 : (s.me.things[k].p || 1) / priceNow) * Math.max(.25, Math.pow(1 + t.g - (home ? PRICES.usual : 0), y)) + (s.me.things[k].add || 0)) * .94); };
-const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + s.me.port[y].n * priceOf(s, y), 0);
+const stockVal = s => Object.keys(s.me.port).reduce((a, y) => a + (s.raid?.own[y] ? 0 : s.me.port[y].n * priceOf(s, y)), 0);
 const vcVal = s => s.vc.held.reduce((a, v) => a + v.in, 0) + startupValue(s, 'me');
 const artVal = s => s.me.art.reduce((a, x) => a + x.val * .92, 0);
 const meWorth = s => s.me ? Math.round(s.me.cash + Object.keys(s.me.things).reduce((a, k) => a + thingVal(s, k), 0) + stockVal(s) + securityValue(s, 'me') + vcVal(s) + artVal(s) + estateWorth(s) + letsWorth(s)) : 0;
@@ -199,7 +199,7 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
   if (!Number.isFinite(s.me.cash)) s.me.cash = NaN;
   for (const h of s.hotels) { if (h.deco && !DECO[h.deco.k]) h.deco = null; if (h.o !== 'you') for (const k of ['gm', 'deco', 'con']) if (h[k]) h[k] = null; }
   for (const k in s.me.things) if (!THING[k]) delete s.me.things[k]; worldStart(s); letsStart(s); lotsStart(s); giveStart(s); for (const y in s.me.port) if (!stockOf(s,y) && !RSYM[y]) delete s.me.port[y];
-  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [], compat: [] }; s.vc.compat = Array.isArray(s.vc.compat) ? s.vc.compat.filter(w => Number.isSafeInteger(w) && w > s.week && w <= s.week + 6).slice(0,2) : []; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); return s;
+  if (s.care === undefined) s.care = 0; if (!s.law) s.law = {}; if (!s.biz) s.biz = {}; ventureStart(s); sigsStart(s); if (!s.vc) s.vc = { offers: [], held: [], compat: [] }; s.vc.compat = Array.isArray(s.vc.compat) ? s.vc.compat.filter(w => Number.isSafeInteger(w) && w > s.week && w <= s.week + 6).slice(0,2) : []; if (s.auc === undefined) s.auc = null; wheelsStart(s); if (!s.gms) newGms(s); marketStart(s); for (const y of Object.keys(s.raid.own)) { delete s.me.port[y]; delete s.fund.port[y]; } return s;
 }
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town

@@ -36,7 +36,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G;
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G;
 const LAKE = M(-228, -132), MARK = M(-246, -374);
 const lots = P.lots([
   [['oasis', M(-410, -190)], ['oasis', M(-290, -240)], ['oasis', M(-100, -262)], ['palm', M(-290, -36)], ['palm', M(-160, -36)], ['link', M(14, -182)]],
@@ -67,7 +67,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 14), hall: tag(at.hall, 30), deals: tag(at.deals, 13) }),
   dest: { k: 'spring', at: [...WELL, E], down: 2.9, size: 1.15, land: [SAND, '#e0bc88', '#ecd0a2', '#deb582'], draw: (v, F) => raise(SPRING, 'spring', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- the adobe hotels, and small things that stand in the sand ----------

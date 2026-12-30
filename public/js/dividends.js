@@ -2,7 +2,8 @@
 // Public policy and special payouts require an amount-specific majority of the five seats.
 const divRound = x => Math.max(0, Math.floor(x / 1e4) * 1e4);
 const privateQuarter = s => Math.floor((s.week - 1) / 13);
-const payoutRoom = s => s.hold || broken(s) || !(coverage(s) > 1.2 || s.co.you.debt + termDebt(s) < 1) ? 0 : divRound(s.co.you.cash * .8);
+const payoutWhy = s => s.hold ? 'The bank is waiting for payments.' : broken(s) ? 'Bond promises prevent a payout.' : !(coverage(s) > 1.2 || s.co.you.debt + termDebt(s) < 1) ? `Profit covers loan payments ${coverage(s).toFixed(2)} times; more than 1.2 is required.` : !divRound(s.co.you.cash * .8) ? 'There is not enough company cash.' : '';
+const payoutRoom = s => payoutWhy(s) ? 0 : divRound(s.co.you.cash * .8);
 function dividendStart(s) {
   const d = s.divPolicy || {}, amount = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
   s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, specQ: Number.isInteger(d.specQ) && d.specQ <= privateQuarter(s) ? d.specQ : -1, specPaid: Number.isFinite(d.specPaid) && d.specPaid >= 0 ? d.specPaid : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };
@@ -70,6 +71,8 @@ function dividendQuarter(s, profit) {
 }
 DUTY.cfo.dividend = ['Dividend proposal', 'Prepares a sustainable quarterly payout for you to put to the board.'];
 EXEC.cfo.jobs.dividend = DUTY.cfo.dividend;
+// a payout the finance chief suggests that you have not acted on. Null when there is nothing to say
+function dividendHint(s) { const x = s.pub.on && s.hq && s.hq.exec.cfo, d = s.divPolicy; return x && x.on.dividend && d.advice > 0 && d.advice !== d.regular && !cashVoteWait(s, 'regular') ? { x, amt: d.advice, now: d.regular } : null; }
 DO.cfo.dividend = (s, x) => {
   if (!s.pub.on) return;
   const a = dividendAdvice(s);

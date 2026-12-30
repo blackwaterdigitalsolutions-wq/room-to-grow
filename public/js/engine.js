@@ -46,15 +46,15 @@ const STYLE = { quiet: { n: 'Quiet and quick', s: 0 }, retro: { n: 'Roadside ret
 const STAFF = [{ n: 'Lean', c: .7, s: 8 }, { n: 'Standard', c: 1, s: 27 }, { n: 'Attentive', c: 1.35, s: 40 }];
 const STAFFMOOD = [-14, 0, 6]; // what each level does to the mood of the managers and leads
 const ADS = [{ n: 'None', c: 0, b: 0 }, { n: 'Local', c: 700, b: .14 }, { n: 'Citywide', c: 2200, b: .32 }];
-const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', pik: 'Pikestaff', mar: 'Marrowby', ind: 'Independent' };
+const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', pik: 'Pikestaff', mar: 'Marrowby', van: 'Vantry', ost: 'Ostrander', dun: 'Dunmorrow', tal: 'Tallgrove', ind: 'Independent' };
 const ROLE = {
   ops: { n: 'Operations', d: k => `Staff costs ${k * 2}% lower` },
   fin: { n: 'Finance', d: k => `Loan rate ${(k * .12).toFixed(2)} points lower` },
   mkt: { n: 'Marketing', d: k => `Demand ${k * 2}% higher at every hotel` },
   dev: { n: 'Development', d: k => `Building work ${k * 3}% cheaper` } };
 // riv: how often rivals act, slump: how much travel is left in a recession, first: how much more is left in the first one
-const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .12 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
-const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar'];
+const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .09 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
+const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar', 'van', 'ost', 'dun', 'tal']; // the first four can be there on day one. The rest arrive later (entrants.js). Kept by place, so add new ones at the end
 const FIRST = ['Nora', 'Desmond', 'Priya', 'Luca', 'Ines', 'Tobias', 'Amara', 'Wen', 'Odette', 'Ruben', 'Salma', 'Gideon', 'Mei', 'Callum', 'Yara', 'Felix'];
 const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'Romero', 'Haddad', 'Novak', 'Barrow', 'Ishii', 'Castellan', 'Pryce', 'Moreau'];
 const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpiper', 'The Marlow', 'Lantern House', 'Seabright', 'The Linden', 'Foxglove', 'Copper Gate', 'The Ellery', 'Swan House', 'Northlight', 'The Quill'];
@@ -260,7 +260,10 @@ const ltv = (s, o = 'you') => (s.co[o].debt + (o === 'you' ? owed(s) : 0)) / (po
 // a company with two hotels or more pays extra on debt past 55% of what they are worth. It fades out while its hotels go from $15M to $30M, and each bank adds as much as it is steep. Never in the first year, because the mess starts with three hotels and more debt than they are worth (#348)
 const HEAVY = { from: .55, room: .3, x: 1.5, small: 15e6, big: 3e7, after: 52 };
 const heavyRate = s => s.week <= HEAVY.after || mine(s).length < 2 ? 0 : clamp(ltv(s) - HEAVY.from, 0, HEAVY.room) * bankOf(s).steep * HEAVY.x * clamp((HEAVY.big - port(s)) / (HEAVY.big - HEAVY.small), 0, 1);
-const rateOf = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
+// in a recession the bank also charges more when company cash is under a small part of the loan. It climbs to the full rate at no cash, and fades out while your hotels go from $30M to $60M (#746)
+const THIN = { part: .08, rate: .2, small: 3e7, big: 6e7 };
+const thinCash = s => Math.round(s.co.you.debt * THIN.part), thinRate = s => s.econ.k !== 3 || s.week <= HEAVY.after || mine(s).length < 2 || s.co.you.debt < 1 ? 0 : THIN.rate * clamp(1 - Math.max(0, s.co.you.cash) / (THIN.part * s.co.you.debt), 0, 1) * clamp((THIN.big - port(s)) / (THIN.big - THIN.small), 0, 1);
+const rateOf = s => thinRate(s) + (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
 // xs: what you are buying, at its average over a year. extra: what a strong hotel adds to the part backed by property, see loanTerms
 const line = (s, xs = [], extra = 0) => { const all = mine(s), v = all.concat(xs).reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + xs.reduce((a, h) => a + cashAvg(h) * 52, 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv + extra, n / (bankOf(s).cover * (rateOf(s) + .026)) - Math.max(0, termAnnual(s) / (rateOf(s) + .026) - termDebt(s))))); };
 const room = (s, xs = [], more = 0, extra = 0) => s.hold ? 0 : Math.max(0, line(s, xs, extra) - s.co.you.debt - owed(s) - more);
@@ -293,7 +296,7 @@ function takeover(s, o, pct, terms = {}) {
   if (pct < takeNeed(s, o, terms) - 1e-9) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(takeNeed(s, o, terms) * 100)}% of net worth${carry ? ' if part of it is paid later' : ''}. No talks for a quarter.` }; }
   c.cash += r.cash - (price - carry - loan); c.debt += loan + r.debt; book(s, 'hotels', r.cash - price + carry);
   s.notes = s.notes.filter(n => n.o !== o); // what you owed this group you now owe yourself. It was in the price
-  if (carry) s.notes.push({ to: `the old owners of ${CO[o]}`, h: `the ${CO[o]} group`, amt: carry, due: s.week + NOTE.weeks }); book(s, 'taken', r.debt);
+  if (carry) s.notes.push({ to: `the old owners of ${CO[o]}`, h: `the ${CO[o]} group`, amt: carry, due: s.week + NOTE.weeks, call: 1 }); book(s, 'taken', r.debt);
   g.hs.forEach(h => { h.o = 'you'; h.grand = 0; h.hung = s.week + SHOWS; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
   pageRival(s, o, g.hs, loan, r.debt, price); delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
 }
@@ -343,18 +346,32 @@ function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, nam
 // named guests in events. The original dice and the original FIRST array stay
 // unchanged (including birthdays), so this does not reroll anyone's skills.
 const RECRUIT_FIRST = ['Amina', 'Basil', 'Celia', 'Dario', 'Elin', 'Farah', 'Hugo', 'Idris', 'Jana', 'Kiran', 'Leona', 'Mateo', 'Nahla', 'Omar', 'Pia', 'Quinn', 'Rafi', 'Sana', 'Tariq', 'Uma', 'Vera', 'Will', 'Xenia', 'Yusuf', 'Zara', 'Alba', 'Benoit', 'Carys', 'Dina', 'Elias', 'Flora', 'Greta', 'Hana', 'Ivo', 'Jules', 'Keira', 'Lina', 'Marek', 'Niko', 'Orla', 'Petra', 'Rosa', 'Soren', 'Talia', 'Uri', 'Vik', 'Willa', 'Yuki', 'Zain', 'Anika', 'Bruno', 'Chiara', 'Davin', 'Esther', 'Finn', 'Gita', 'Henrik', 'Isla', 'Jonas', 'Klara', 'Lars', 'Mina', 'Noel', 'Oona'];
-function rename(s, list) {
+const RECRUIT_LAST = [...LAST, "Aldren", "Bramwell", "Cairn", "Dunmere", "Elwood", "Fallow", "Grove", "Hollis", "Ingram", "Jansen", "Kestrel", "Lark", "Marden", "Neris", "Oakes", "Pember", "Quill", "Renwick", "Sable", "Tern", "Underhill", "Venn", "Wren", "Yarrow", "Zeller", "Avery", "Bexley", "Corwin", "Dallow", "Evers", "Fenwick", "Granger", "Hale", "Ivers", "Kerr", "Linden", "Merritt", "Noble", "Ormond", "Pell", "Rook", "Sayer", "Tallis", "Vale", "Wolfe", "Arden", "Briar", "Cresswell", "Denton", "Firth", "Gable", "Hart", "Kane", "Lowry", "Moss", "North", "Pike", "Reed", "Shaw", "Thorne", "Vail", "West", "York"];
+function rename(s, list, executive = false) {
+  executive = executive || list === s.hq?.pool;
   const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...s.hotels.map(h => h.seller), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : []), { name: s.ev?.x?.who }].filter(p => p && p.name && !list.includes(p)).map(p => p.name));
-  const first = new Set([...used].map(n => n.split(' ')[0]));
+  const first = new Set([...used].map(n => n.split(' ')[0])), last = new Set((executive ? Object.values(s.hq.exec).filter(Boolean).map(p => p.name) : [...used]).map(n => n.split(' ').at(-1)));
   for (const p of list) {
     const [a, b] = p.name.split(' '), j = FIRST.indexOf(a), i = Math.max(0, LAST.indexOf(b)), start = ((p.face >>> 0) + Math.max(0, j)) % RECRUIT_FIRST.length;
-    // Avoid another first name until all choices are in use, then fall back
-    // to a unique full name. Never change somebody who already has a job.
-    for (let n = 0; n < RECRUIT_FIRST.length * LAST.length; n++) {
-      const given = RECRUIT_FIRST[(start + n) % RECRUIT_FIRST.length], name = given + ' ' + LAST[(i + Math.floor(n / RECRUIT_FIRST.length)) % LAST.length];
-      if (!used.has(name) && (n >= RECRUIT_FIRST.length || !first.has(given))) { p.name = name; break; }
+    // Search given names and surnames independently. A crowded town may
+    // use every surname; do not repeat a first name just to avoid one.
+    const givenNames = RECRUIT_FIRST.map((_, n) => RECRUIT_FIRST[(start + n) % RECRUIT_FIRST.length]);
+    const surnameStart = (i + (p.face >>> 0)) % RECRUIT_LAST.length;
+    const surnames = RECRUIT_LAST.map((_, n) => RECRUIT_LAST[(surnameStart + n) % RECRUIT_LAST.length]);
+    const freshFirst = givenNames.filter(n => !first.has(n)), freshLast = surnames.filter(n => !last.has(n));
+    const givenOrder = [...freshFirst, ...givenNames.filter(n => first.has(n))];
+    const surnameOrder = [...freshLast, ...surnames.filter(n => last.has(n))];
+    // Executive surnames are unique within the leadership team, even if
+    // the given-name pool is exhausted. All other recruits prefer a new
+    // given name first, falling back to a surname already in the city.
+    let name;
+    const byLast = executive && freshLast.length > 0;
+    findName: for (const x of byLast ? surnameOrder : givenOrder) for (const y of byLast ? givenOrder : surnameOrder) {
+      const n = byLast ? y + ' ' + x : x + ' ' + y;
+      if (!used.has(n)) { name = n; break findName; }
     }
-    used.add(p.name); first.add(p.name.split(' ')[0]);
+    if (name) p.name = name;
+    used.add(p.name); first.add(p.name.split(' ')[0]); last.add(p.name.split(' ').at(-1));
   }
   return list;
 }
@@ -381,9 +398,14 @@ const WAYS = {
   mer: { pre: 'Meridian', dare: .8, max: .55, worn: 58, d: 'Steady and well kept. They rarely overpay and seldom sell cheap.' },
   cro: { pre: 'Crown', dare: 1.4, max: .68, worn: 46, d: 'Fast and heavily in debt. They start price wars and sometimes run short of cash.' },
   pik: { pre: 'Pike', dare: 1.2, max: .62, worn: 62, loan: 1, d: 'Buys tired hotels, fixes them and sells them on. Everything they own has a price.' },
-  mar: { pre: 'Marrowby', dare: .8, max: .5, worn: 62, loan: 1, d: 'Small, grand and proud of it. They never cut rates. They go after your best guests instead.' } };
-const CAST = [null, ['cro'], ['mer', 'cro'], ['mer', 'cro', 'pik'], RIV], noRival = () => ({ cash: 0, debt: 0, want: 1.2, cool: 0, gone: 'none', overdrawn: 0 });
-const foes = s => RIV.filter(o => s.co[o].gone !== 'none'), rivalHostile = (s, o) => !s.co[o].gone && !runs_(s, symOf(o)), recruiter = s => ['mer', 'mar', 'cro', 'pik'].find(o => rivalHostile(s, o));
+  mar: { pre: 'Marrowby', dare: .8, max: .5, worn: 62, loan: 1, d: 'Small, grand and proud of it. They never cut rates. They go after your best guests instead.' },
+  van: { pre: 'Vantry', dare: 1.2, max: .62, worn: 52, d: 'New money in a hurry. They buy first and fix things later.' },
+  ost: { pre: 'Ostrander', dare: .9, max: .55, worn: 58, d: 'Three generations of innkeepers. Patient, tidy and hard to rattle.' },
+  dun: { pre: 'Dunmorrow', dare: 1, max: .58, worn: 56, d: 'Watches every dollar. They grow a little each year and never show off.' },
+  tal: { pre: 'Tallgrove', dare: 1.1, max: .6, worn: 60, loan: 1, d: 'Likes empty lots and new buildings. Expect scaffolding.' } };
+const CAST = [null, ['cro'], ['mer', 'cro'], ['mer', 'cro', 'pik'], RIV.slice(0, 4)], noRival = () => ({ cash: 0, debt: 0, want: 1.2, cool: 0, gone: 'none', overdrawn: 0 });
+const boughtOut = (s, o) => s.co[o].gone === 'bought' || !!s.co[o].sold; // sold: you bought them once and the name has since come back
+const foes = s => RIV.filter(o => s.co[o].gone !== 'none'), rivalHostile = (s, o) => !s.co[o].gone && !runs_(s, symOf(o)), recruiter = s => ['mer', 'mar', 'cro', 'pik', ...RIV.slice(4)].find(o => rivalHostile(s, o));
 // the first seven are the everyday ones. The rest keep a big group from owning two hotels with the same name
 const ENDS = ['Park', 'Gate', 'House', 'Row', 'Court', 'Plaza', 'Green'], MORE_ENDS = ['Tower', 'Lodge', 'Square', 'Point', 'Hall', 'Terrace', 'Corner', 'Wharf', 'Garden', 'View', 'Crescent', 'Mews', 'Place', 'Landing', 'Heights', 'Station', 'Manor', 'Walk', 'Arcade', 'Quarter', 'Grange'];
 function newHotelName(s, o) {
@@ -525,18 +547,21 @@ function evTries(s, i) {
 const evOverdraw = (s, i, tries = evTries(s, i)) => Math.max(0, ...tries.map(t => t.co.you.cash).filter(x => x < 0 && x < s.co.you.cash).map(x => Math.ceil(-x)));
 // What a choice does, in words: cash, reputation, condition, pay and morale. Both ends of the dice are tried, so a gamble shows both and never says which one is coming.
 // What the label says already is left out. An empty answer means it does something these words do not cover
-function evEffect(s, i, tries = evTries(s, i)) {
-  if (!tries.length || tries.some(t => t.over)) return '';
+// whole: for the screen, where every choice carries a line (#738). It repeats what the label says rather than leave the line out
+function evEffect(s, i, tries = evTries(s, i), whole = false) {
+  if (!tries.length || tries.some(t => t.over)) return whole && tries.length && tries.every(t => t.over === 'sold') ? 'The game ends' : '';
   const label = evView(s).c[i][0], id = s.ev.h, sign = x => (x > 0 ? '+' : '-') + Math.abs(x), own = mine(s), pay = t => own.reduce((a, h) => a + costs(s, h, h.nights || 0).staff, 0) * (t.wage / s.wage - 1);
   const moved = (t, f) => { const a = own.map(h => { const x = t.hotels.find(y => y.id === h.id); return { h, x: x && x.o === 'you' ? Math.round(f(x) - f(h)) : 0 }; }), at = a.find(y => y.h.id === id), rest = a.filter(y => y !== at), all = v => rest.length && rest.every(y => y.x === v);
     if (a.length > 1 && all(at ? at.x : rest[0].x) && rest[0].x) return `${sign(rest[0].x)} at every hotel`; const x = at ? at.x : 0; return `${x ? sign(x) : 'no change'}${at && rest.length && rest[0].x && all(rest[0].x) ? `, and ${sign(rest[0].x)} at your other hotels` : ''}`; };
   const money = x => Math.abs(x) < 1 ? 'no change' : (x > 0 ? '+' : '-') + usd(Math.abs(x)), mood = h => h && h.gm ? h.gm.mood : 0, crew = h => h && h.crew ? leads(h).reduce((a, p) => a + p.mood, 0) : 0, up = x => Math.abs(x) < .5 ? 'no change' : x > 0 ? 'up' : 'down', at = t => t.hotels.find(h => h.id === id);
   const look = [['Cash', t => money(t.co.you.cash - s.co.you.cash), x => label.includes(x.slice(1))], ['Your own cash', t => money(t.me.cash - s.me.cash), x => label.includes(x.slice(1))], ['Reputation', t => moved(t, h => h.rep), () => /reputation/i.test(label)], ['Condition', t => moved(t, h => h.cond), () => /condition/i.test(label)], ['Pay', t => { const x = pay(t); return Math.abs(x) < 1 ? 'no change' : `${money(x)} a week from now on`; }, () => false], ['Manager\'s mood', t => up(mood(at(t)) - mood(at(s))), () => false], ['Team leads\' mood', t => up(crew(at(t)) - crew(at(s))), () => false]];
   let luck = false, seen = false; const out = [];
-  for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (!said(x[0])) out.push(`${n} ${x[0]}`); }
+  for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (whole || !said(x[0])) out.push(`${n} ${x[0]}`); }
   if (out.length) return out.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join('; ') + (luck ? '. It could go either way' : '');
-  if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : '';
+  if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : whole ? 'No change to cash or reputation today' : '';
 }
+// a choice that costs you money, whichever way the dice fall
+const evSpends = (s, i, tries = evTries(s, i)) => tries.length > 0 && tries.every(t => !t.over && (t.co.you.cash < s.co.you.cash - .5 || t.me.cash < s.me.cash - .5));
 function resolve(s, i) { econ(s); const v = evView(s), id = s.ev.h, was = harmMark(s); s.ev = null; s.fresh = []; const end = v.c[i][1](s); const fix = h => { h.rep = clamp(h.rep, 0, 100); h.cond = clamp(h.cond, 5, 100); }; s.hotels.forEach(fix); harmDone(s, v.t, was, end && end.lawyer ? end : null); checkGoals(s); }
 // ---------- goals ----------
 const best = (s, f) => Math.max(0, ...mine(s).map(f));
@@ -555,7 +580,7 @@ const GO = [
   { t: 'Be worth $6M', h: 'Busy cities pay better. So does a second one.', r: 1e5, go: 'rivals', p: s => stake(s) / 6e6 },
   { t: 'Be worth $10M by the end of year 4', h: 'This is the one your uncle bet you could not do.', r: 25e4, go: 'rivals', p: s => stake(s) / GOAL },
   { t: 'Take the company public', h: 'You need $8M in net worth and four hotels.', r: 0, go: 'public', p: s => s.pub.on ? 1 : Math.min(.99, worth(s) / 8e6, mine(s).length / 4) },
-  { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => s.co[o].gone === 'bought') ? 1 : 0 },
+  { t: 'Buy out a rival group', h: 'Any of them, whole.', r: 0, go: 'rivals', p: s => RIV.some(o => boughtOut(s, o)) ? 1 : 0 },
   { t: 'Be worth $50M', h: 'Your stake, not the company\'s total.', r: 0, go: 'rivals', p: s => stake(s) / 50e6 }];
 function checkGoals(s) { if (s.mode === 'tycoon') return; GO.forEach((g, i) => { if (!s.done.includes(i) && (!g.step || stepsOn(s)) && g.p(s) >= 1) { s.done.push(i); s.co.you.cash += g.r; s.won1 = s.won1 || i === 10; say(s, `Goal reached: ${goalName(s, i)}.${g.r ? ` You earned ${usd(g.r)}.` : ''}`, 'goal'); } }); }
 // in Story the goals of the chapter come first, with small steps on the way to the second hotel. Tycoon has none
@@ -569,7 +594,7 @@ function step(s) {
   const hs = mine(s); annualWeek(s, hs); if (hs.length > 1) s.grew = 1; const op = hs.reduce((a, h) => a + h.last, 0), int = c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52, wait = s.hold ? int : 0, am = s.hold ? 0 : Math.min(c.debt, c.debt * .0005), salary = compSalary(s), hq = office(s);
   const fee = fees(s) - support(s), note = notesWeek(s), inv = interest(s); c.cash += op - int + wait - am - hq + fee - note + inv; c.debt += wait - am; const due = note - s.notePaid; for (const [k, x] of [['fee', fee], ['inv', inv], ['hq', hq], ['int', int + due]]) book(s, k, x); book(s, 'notes', -s.notePaid); if (s.noteDue && c.cash < 0) say(s, `That payment left the company ${usd(-c.cash)} overdrawn. You have six weeks to put it right.`, 'bad'); delete s.noteDue; if (s.auto) hs.forEach(h => { if (!careMax(s, h) && h.cond < 50 && !h.work && c.cash > workCost(s, h, 'refresh') * 1.3 + 3e4) { doWork(s, h, 'refresh'); say(s, `${h.name} is being refreshed.`); } });
   s.led = { op, int, am, hq, fee, note: due, inv, wait, compare: weekComparison(s, expected), net: Math.round(op - int + wait - am - hq + fee - due + inv) }; s.qtr.net += s.led.net; s.qtr.rev += hs.reduce((a, h) => a + h.rev, 0);
-  fundPay(s); securitiesCompanyPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); compensationWeek(s, salary); taxWeek(s); s.opsHistory.push(operatingNet(s)); if (s.opsHistory.length > 4) s.opsHistory.shift(); rivals(s); rivalDealsWeek(s); s.week++;
+  fundPay(s); securitiesCompanyPay(s); if (homes) { s.led.rent = (s.led.rent || 0) + homes; s.led.net += homes; s.qtr.net += homes; } bondPay(s); firmsPay(s); raidPay(s); marksWeek(s); destsWeek(s); compensationWeek(s, salary); taxWeek(s); s.opsHistory.push(operatingNet(s)); if (s.opsHistory.length > 4) s.opsHistory.shift(); rivals(s); rivalDealsWeek(s); entrantsWeek(s); s.week++;
   // Keep the result used by goals and lending separate from the actual cash
   // movement. Record the extra cash flows at the point they occur.
   const moves = { notes: -s.notePaid, executives: 0, fines: 0, credit: 0, rewards: 0 };
@@ -640,7 +665,7 @@ function step(s) {
 }
 function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'classic', at = 0, funds = 'usual') {
   priceNow = 1;
-  const L = LEVEL[level], s = { v: 2, unlock: 0, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, pik: noRival(), mar: noRival() }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: calmStart(seed), v: 1, n: 0 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
+  const L = LEVEL[level], s = { v: 2, unlock: 0, level, seed: seed | 0, nid: 1, week: 1, hotels: [], towns: BASE, cities: [0], co: { you: { cash: L.cash, debt: L.debt }, mer: { cash: 12e5, debt: 0, want: 1.18 + .15 * ((seed >>> 3) % 10) / 10, cool: 0 }, cro: { cash: 8e5, debt: 0, want: 1.12 + .15 * ((seed >>> 5) % 10) / 10, cool: 0 }, ...Object.fromEntries(RIV.slice(2).map(o => [o, noRival()])) }, base: .06, boost: Array(BASE * 3).fill(1), bw: Array(BASE * 3).fill(0), feed: [], fresh: [], nw: [], me: { cash: 0, pay: 0, things: {}, port: {}, art: [], glow: 0, fame: 0, divs: 0, rec: [0, 0] }, done: [], team: { ops: null, fin: null, mkt: null, dev: null }, pool: [], pub: { on: false, own: 1, sent: 1 }, x3: 1, walt: [], econ: { k: 0, left: calmStart(seed), v: 1, n: 0 }, bids: [], notes: [], cal: [], qtr: { net: 0, rev: 0 }, ch: 0, late: 0, over: null, ev: null, wage: 1, auto: false, led: null, opsHistory: [] };
   for (const o of RIV) s.co[o].overdrawn = 0;
   const y = mk(s, 'Starlite', 'you', 0, 1, 1, 40, 44, 42);
   mk(s, 'Meridian Air', 'mer', 0, 3, 2, 64, 72, 64, ['bfast']); const ced = mk(s, 'Cedar Court', 'ind', 0, 0, 1, 36, 58, 50); mk(s, 'Runway Inn', 'cro', 0, 4, 1, 56, 62, 52);
@@ -659,7 +684,7 @@ function newGame(seed, level = 'normal', scen = 'starlite', n = 2, mode = 'class
   s.hotels.forEach(h => { h.val = target(h); });
   s.co.mer.debt = Math.round(port(s, 'mer') * .52); s.co.cro.debt = Math.round(port(s, 'cro') * .6); for (const [o, x] of [['pik', .4], ['mar', .35]]) if (!s.co[o].gone) s.co[o].debt = Math.round(port(s, o) * x); lifeStart(s);
   ced.ask = 1.02; ced.listed = 6; newPool(s); s.fresh = []; s.feed = [];
-  setup(s, scen, more); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s); bigStart(s); dividendStart(s); personalTaxStart(s); compensationStart(s); pricesStart(s); rivalDealsStart(s); securitiesStart(s); startupStart(s);
+  setup(s, scen, more); allCities(s); modeStart(s, mode, at, funds); hallStart(s); if (s.mode === 'tycoon') hallOpen(s); capitalStart(s); moneyStart(s); regsStart(s); deskStart(s); moodStart(s); hoodStart(s); yoursStart(s); brandsStart(s); marksStart(s); destsStart(s); museumStart(s); codeStart(s); estateStart(s); famStart(s); taxStart(s); bigStart(s); dividendStart(s); personalTaxStart(s); compensationStart(s); pricesStart(s); rivalDealsStart(s); entrantsStart(s); securitiesStart(s); startupStart(s);
   for (const h of mine(s)) { h.occ = forecast(s, h, h.rate); h.nights = h.occ * full(h); h.rev = h.nights * (h.rate + extra(h)); h.last = Math.round(profitAt(s, h, h.rate)); delete h.bill; delete h.bill0; } // so the first ledger adds up, and nobody is shown a bill from before they owned the place
   s.evSeen = {}; s.evDue = {}; s.birthdayCount = 0; track(s); return s;
 }

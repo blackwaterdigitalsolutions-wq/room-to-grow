@@ -29,3 +29,8 @@ test('the rate hints agree with the estimate', () => {
   h.work = null; h.occ = 1; h.rate = Math.round(f * .5); assert.match(says(s), /Full\. Try a higher rate/); h.rate = Math.round(f * 1.6); assert.doesNotMatch(says(s), /Full/, 'last week was full, but the next one will not be');
   h.occ = .3; h.rate = Math.round(f * 1.8); assert.match(says(s), /Half empty/); h.rate = Math.round(f * .5); assert.doesNotMatch(says(s), /Half empty/);
 });
+test('rate hint never recommends going beyond the slider maximum', () => {
+  const s = G.newGame(18), h = G.mine(s)[0]; h.rate = Math.round(G.fair(h)*1.6); h.occ = 1;
+  // The current and next rate are identical at the slider ceiling.
+  assert.doesNotMatch(G.alerts(s,h).map(x=>x[1]).join(), /Try a higher rate/);
+});

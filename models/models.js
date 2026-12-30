@@ -2,7 +2,7 @@
 // Every model is a Group with up to five meshes: body, glass, lit, lamps, sign.
 // lit: one quad per window in shuffled order. Call setOccupancy(model, 0..1) to light that share.
 import * as T from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seed = 11;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
@@ -25,6 +25,10 @@ export const signMats = new Set();
 // The camera slides and zooms but never turns, so the backs of things are never on screen. front() puts the triangles that face
 // the camera first and draws only those. The rest stay for the shadow, so the picture is the same to the pixel
 export const EYE = new T.Vector3(.575, .581, .575).normalize(); // from the ground to the camera
+// Every city is seen from the same height, but one drawn square to the screen is seen from a little to the side, so its streets run at a slant the way they do in Port Avalon (#722).
+// turned: how many degrees to the right the camera stands. VIEW is where it stands for the city on screen
+export const eyeAt = (deg = 0, to = new T.Vector3()) => { const a = Math.PI / 4 - deg * Math.PI / 180, l = Math.hypot(EYE.x, EYE.z); return to.set(l * Math.cos(a), EYE.y, l * Math.sin(a)); };
+export const VIEW = eyeAt();
 const cuts = new WeakMap(), fronts = new WeakMap(), whole = { start: 0, count: Infinity };
 function cut(g, eyes, key) { // eyes: where the camera is, seen from the shape itself. null: the shape stands at any angle
   const from = g.index || g.attributes.position; if (!cuts.has(from)) cuts.set(from, new Map()); const known = cuts.get(from); if (known.has(key)) return known.get(key);
@@ -39,10 +43,10 @@ export function front(g, eyes) {
 }
 export function wholeShadow(m) { m.onBeforeShadow = (r, o, c, s, g) => { g.drawRange = whole; }; m.onAfterShadow = (r, o, c, s, g) => { g.drawRange = { start: 0, count: g.userData.faces ?? Infinity }; }; }
 const M4 = new T.Matrix4();
-export function faceCamera(m) { // for a mesh that will not move again
+export function faceCamera(m, eye = EYE) { // for a mesh that will not move again
   const g = m.geometry; if (g.userData.faces !== undefined && !fronts.has(g)) g.setDrawRange(0, Infinity); // a repainted copy
   if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.material.side !== T.FrontSide || m.material.transparent || g.morphAttributes.position || g.groups.length > 1 || g.drawRange.count !== Infinity && !fronts.has(g) || m.matrixWorld.determinant() <= 0) return;
-  m.geometry = front(g, [EYE.clone().transformDirection(M4.copy(m.matrixWorld).invert())]); if (m.castShadow) wholeShadow(m);
+  m.geometry = front(g, [eye.clone().transformDirection(M4.copy(m.matrixWorld).invert())]); if (m.castShadow) wholeShadow(m);
 }
 // lights the same windows as before, minus the ones on the far side
 export const lightUp = (g, share) => { const q = g.userData.quads, n = g.index.count / 6; g.setDrawRange(0, (q ? q[Math.round(n * share)] : Math.round(n * share)) * 6); };
@@ -63,13 +67,26 @@ const signMat = ({ text, w, h, bg, fg, logo }) => paint(w, h, (q, W, H) => {
   const left = logo && w > h * 3 ? H * .95 : 0; if (left) mark(q, logo, H * .58, H / 2, H * .062, fg); let fs = H * .62; const set = () => q.font = `800 ${fs}px ${FONT}`, room = W - left - edge * 5; set(); while (q.measureText(text).width > room && fs > 8) { fs *= .94; set(); } q.fillText(text, left + (W - left) / 2, H * .54);
 });
 
+// Joins corners that are the same to a thousandth, in position, color and normal. The same answer as mergeVertices(g, 1e-3) in three.js, corner for corner, without
+// building a line of text for each one. A big city has half a million of them, and that was a third of the time it took to open (#750)
+export function weld(g) {
+  const names = Object.keys(g.attributes), from = names.map(n => g.attributes[n]), size = from.map(a => a.itemSize), n = from[0].count, wide = size.reduce((a, b) => a + b, 0), keys = new Int32Array(n * wide);
+  let at = 0; for (const a of from) { const { array, itemSize: k } = a, whole = a.normalized; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) keys[i * wide + at + j] = whole ? array[i * k + j] : array[i * k + j] * 1000 + .5; at += k; }
+  let cap = 16; while (cap < n * 2) cap *= 2; const slots = new Int32Array(cap).fill(-1), first = new Uint32Array(n), index = new Array(n); let next = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * wide; let h = 17; for (let k = 0; k < wide; k++) h = Math.imul(h ^ keys[o + k], 0x9e3779b1) ^ h >>> 15; h = (h ^ h >>> 13) & cap - 1;
+    for (;; h = h + 1 & cap - 1) { const q = slots[h]; if (q < 0) { slots[h] = next; first[next] = i; index[i] = next++; break; } const p = first[q] * wide; let k = 0; while (k < wide && keys[p + k] === keys[o + k]) k++; if (k === wide) { index[i] = q; break; } }
+  }
+  const out = new T.BufferGeometry(); names.forEach((name, a) => { const k = size[a], src = from[a].array, to = new src.constructor(next * k); for (let i = 0; i < next; i++) for (let j = 0; j < k; j++) to[i * k + j] = src[first[i] * k + j]; out.setAttribute(name, new T.BufferAttribute(to, k, from[a].normalized)); });
+  out.setIndex(index); return out;
+}
 export class Kit {
   constructor() { this.m = new T.Matrix4(); this.b = []; this.l = []; this.w = []; this.s = []; this.r = []; }
   at(x, y, z, ry, f) { const old = this.m; this.m = old.clone().multiply(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); f(this); this.m = old; return this; }
   raw(g, c, lo = 1) { // lo darkens the foot of tall parts, a cheap baked shadow
     if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); g.computeBoundingBox();
-    const k = new T.Color(c), p = g.attributes.position, y0 = g.boundingBox.min.y, h = g.boundingBox.max.y - y0 || 1, a = new Uint8Array(p.count * 4);
-    for (let i = 0; i < p.count; i++) { const s = lo + (1 - lo) * (p.getY(i) - y0) / h; a.set([k.r * s * 255, k.g * s * 255, k.b * s * 255, 255], i * 4); }
+    const k = new T.Color(c), p = g.attributes.position, ys = p.array, y0 = g.boundingBox.min.y, h = g.boundingBox.max.y - y0 || 1, a = new Uint8Array(p.count * 4);
+    for (let i = 0, j = 0; i < p.count; i++, j += 4) { const s = lo + (1 - lo) * (ys[i * 3 + 1] - y0) / h; a[j] = k.r * s * 255; a[j + 1] = k.g * s * 255; a[j + 2] = k.b * s * 255; a[j + 3] = 255; }
     g.setAttribute('color', new T.BufferAttribute(a, 4, true)); g.applyMatrix4(this.m); this.b.push(g); return this;
   }
   add(g, x, y, z, c, lo) { g.translate(x, y, z); return this.raw(g, c, lo); }
@@ -137,7 +154,7 @@ export class Kit {
     for (const [inv, x0, x1, y0, y1, z0, z1, k] of this.r) for (const g of this.b) { const p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { P.fromBufferAttribute(p, i).applyMatrix4(inv); if (P.x < x0 - e || P.x > x1 + e || P.y < y0 - e || P.y > y1 + e || P.z < z0 - e || P.z > z1 + e) continue; N.fromBufferAttribute(n, i).transformDirection(inv); if ((P.x < x0 + e && N.x < -.5) || (P.x > x1 - e && N.x > .5) || (P.z < z0 + e && N.z < -.5) || (P.z > z1 - e && N.z > .5)) continue; c.setW(i, 1 - k); } }
     const G = new T.Group(); G.name = name;
     const mesh = (n, g, m) => { const o = new T.Mesh(g, m); o.name = n; o.castShadow = n !== 'lit' && n !== 'glass'; o.receiveShadow = n !== 'lit'; G.add(o); };
-    const shrink = g => { g.deleteAttribute('uv'); return mergeVertices(g, 1e-3); };
+    const shrink = g => { g.deleteAttribute('uv'); return weld(g); };
     mesh('body', shrink(mergeGeometries(this.b.map(g => (g.index ? g.toNonIndexed() : g)))), mats.body);
     if (this.w.length) { const s = this.w.map(g => [rnd(), g]).sort((a, b) => a[0] - b[0]).map(v => v[1]); const g = mergeGeometries(s); mesh('glass', g, mats.glass); const l = g.clone(), p = l.attributes.position, q = l.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + q.getX(i) * .03, p.getY(i), p.getZ(i) + q.getZ(i) * .03); mesh('lit', l, mats.lit); }
     if (this.l.length) mesh('lamps', shrink(mergeGeometries(this.l)), mats.lamps);
