@@ -317,9 +317,23 @@ function freeName(s) {
 const headPay = k => (250 + k * 330) * priceNow; // a department head
 function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], pay: Math.round(headPay(k) * (.85 + rnd(s) * .35) / 10) * 10, face: rnd(s) * 1e6 | 0 }; }
 // nobody looking for work shares a name with anyone else you might meet. Uses no luck, so a seed still replays the same
+// Recruiters have a larger given-name pool, separate from sellers and the
+// named guests in events. The original dice and the original FIRST array stay
+// unchanged (including birthdays), so this does not reroll anyone's skills.
+const RECRUIT_FIRST = ['Amina', 'Basil', 'Celia', 'Dario', 'Elin', 'Farah', 'Hugo', 'Idris', 'Jana', 'Kiran', 'Leona', 'Mateo', 'Nahla', 'Omar', 'Pia', 'Quinn', 'Rafi', 'Sana', 'Tariq', 'Uma', 'Vera', 'Will', 'Xenia', 'Yusuf', 'Zara', 'Alba', 'Benoit', 'Carys', 'Dina', 'Elias', 'Flora', 'Greta', 'Hana', 'Ivo', 'Jules', 'Keira', 'Lina', 'Marek', 'Niko', 'Orla', 'Petra', 'Rosa', 'Soren', 'Talia', 'Uri', 'Vik', 'Willa', 'Yuki', 'Zain', 'Anika', 'Bruno', 'Chiara', 'Davin', 'Esther', 'Finn', 'Gita', 'Henrik', 'Isla', 'Jonas', 'Klara', 'Lars', 'Mina', 'Noel', 'Oona'];
 function rename(s, list) {
-  const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : [])].filter(p => p && !list.includes(p)).map(p => p.name));
-  for (const p of list) { const [a, b] = p.name.split(' '), i = LAST.indexOf(b), j = FIRST.indexOf(a); for (let n = 1; used.has(p.name) && n < FIRST.length * LAST.length; n++) p.name = `${FIRST[(j + Math.floor(n / LAST.length)) % FIRST.length]} ${LAST[(i + n) % LAST.length]}`; used.add(p.name); }
+  const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...s.hotels.map(h => h.seller), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : []), { name: s.ev?.x?.who }].filter(p => p && p.name && !list.includes(p)).map(p => p.name));
+  const first = new Set([...used].map(n => n.split(' ')[0]));
+  for (const p of list) {
+    const [a, b] = p.name.split(' '), j = FIRST.indexOf(a), i = Math.max(0, LAST.indexOf(b)), start = ((p.face >>> 0) + Math.max(0, j)) % RECRUIT_FIRST.length;
+    // Avoid another first name until all choices are in use, then fall back
+    // to a unique full name. Never change somebody who already has a job.
+    for (let n = 0; n < RECRUIT_FIRST.length * LAST.length; n++) {
+      const given = RECRUIT_FIRST[(start + n) % RECRUIT_FIRST.length], name = given + ' ' + LAST[(i + Math.floor(n / RECRUIT_FIRST.length)) % LAST.length];
+      if (!used.has(name) && (n >= RECRUIT_FIRST.length || !first.has(given))) { p.name = name; break; }
+    }
+    used.add(p.name); first.add(p.name.split(' ')[0]);
+  }
   return list;
 }
 const newPool = s => { s.pool = ['ops', 'fin', 'mkt', 'dev', ['ops', 'fin', 'mkt', 'dev'][rnd(s) * 4 | 0]].map(r => person(s, r)); rename(s, s.pool); };
