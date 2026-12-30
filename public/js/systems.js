@@ -8,8 +8,8 @@ const WHY = {
   fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'I am here to sell the hotel. Send a number.', tip: 'Only cares about the number.' },
   rival: { mod: 0, v: { staff: 0, name: 0, cash: .04, carry: -.12 }, hi: '', tip: 'A competitor. They will sell if the price makes sense.' } };
 // what a seller lets you pay later: the part of the price, for how long, and at what rate
-const NOTE = { part: .2, weeks: 104, rate: .09 };
-const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Due to the seller in 2 years. 9% interest, paid weekly' } };
+const NOTE = { part: .2, weeks: 104, rate: .09, call: 44 }; // call: when a recession starts, a seller can ask for the money within this many weeks. Only notes marked call, so one signed before #746 keeps its date
+const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: `Due to the seller in 2 years, or ${NOTE.call} weeks after a recession starts if that is sooner. 9% interest, paid weekly` } };
 const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
 function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
 const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
@@ -46,12 +46,18 @@ function talkLeave(s) { const h = s.talk && s.hotels.find(x => x.id === s.talk.i
 const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
 function closeDeal(s, h, p, terms) {
   const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag, repair = terms.repair && inspectionDeal(h), seller = h.o; give(s, h, 'you', p.price); if (repair) { if (s.co[seller]) s.co[seller].cash -= repair.cost; h.flaw = null; say(s, 'The seller completed the agreed repair before you took the keys.', 'good'); } h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
-  if (p.carry) { const r = s.co[seller]; if (r) r.cash -= p.carry; s.notes.push({ to: r ? CO[seller] : sellerNote(h), h: h.name, amt: p.carry, due: s.week + NOTE.weeks, ...r ? { o: seller } : {} }); } s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
+  if (p.carry) { const r = s.co[seller]; if (r) r.cash -= p.carry; s.notes.push({ to: r ? CO[seller] : sellerNote(h), h: h.name, amt: p.carry, due: s.week + NOTE.weeks, call: 1, ...r ? { o: seller } : {} }); } s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
 // a rival that sold to you on a note gets its interest and its money like any seller
 const noteTo = (s, n, x) => { const r = n.o && s.co[n.o]; if (r && !r.gone) r.cash += x; };
 // On the day it falls due the whole note leaves the account, whatever is in it. That is said when you sign, eight weeks before, and when it happens. An overdraft then runs its usual six weeks
+// a recession has started: sellers want their money sooner, and the bank watches your cash. Says what each one means for this company
+function callNotes(s) {
+  const by = s.week + NOTE.call, q = s.notes.filter(n => n.call && n.due > by); q.forEach(n => { n.due = by; });
+  if (q.length) say(s, `Sellers want their money sooner because of the recession. ${usd(q.reduce((a, n) => a + n.amt, 0))} is now due in ${NOTE.call} weeks.`, 'bad', 3);
+  if (thinRate(s) > 0) say(s, `The bank is charging you more because company cash is low. Keep ${usd(thinCash(s))} or more to stop it.`, 'bad', 3);
+}
 function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { const i = n.amt * (n.r || NOTE.rate) / 52; x += i; noteTo(s, n, i); if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks. It leaves the company account then, even if there is not enough in it.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; noteTo(s, n, n.amt); n.done = s.noteDue = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s) + termWeek(s); }
 function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); noteTo(s, n, n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
@@ -289,7 +295,7 @@ const econ = s => { const v = s.econ ? s.econ.v : 1; mood = v < 1 ? 1 + (v - 1) 
 function economy(s) {
   const e = s.econ, P = ECON[e.k]; e.v += ((e.k === 3 ? LEVEL[s.level].slump + (e.n > 1 ? 0 : LEVEL[s.level].first) : P.v) - e.v) * .12; e.left--; econ(s);
   if (e.left === 7) { const nx = (e.k + 1) % 4, right = rnd(s) < .8, say2 = { 1: 'Airlines are adding flights. Some expect a travel boom.', 2: 'Business bookings are slipping. Some expect the boom to end.', 3: 'Factories are cutting hours. Some expect a recession.', 0: 'Hiring is picking up. Some think the worst is over.' }; if (right) say(s, say2[nx], nx === 2 || nx === 3 ? 'bad' : 'good', 3); }
-  if (e.left <= 0) { e.k = (e.k + 1) % 4; if (e.k === 3) e.n++; const L = ECON[e.k].len; e.left = L[0] + (rnd(s) * (L[1] - L[0]) | 0); say(s, { 0: 'The economy has settled down.', 1: 'It is a boom. Hotels are filling up everywhere.', 2: 'The boom is over. Bookings are cooling.', 3: 'A recession has started. Travel is falling fast.' }[e.k], e.k > 1 ? 'bad' : 'good', 3); }
+  if (e.left <= 0) { e.k = (e.k + 1) % 4; if (e.k === 3) e.n++; const L = ECON[e.k].len; e.left = L[0] + (rnd(s) * (L[1] - L[0]) | 0); say(s, { 0: 'The economy has settled down.', 1: 'It is a boom. Hotels are filling up everywhere.', 2: 'The boom is over. Bookings are cooling.', 3: 'A recession has started. Travel is falling fast.' }[e.k], e.k > 1 ? 'bad' : 'good', 3); if (e.k === 3) callNotes(s); }
 }
 // ---------- corporate contracts ----------
 const FIRM = [['Northgate Airlines', 'crew rooms'], ['Halden Rail', 'track crews'], ['Bright Dental', 'training weeks'], ['State University', 'visiting staff'], ['Marlin Pictures', 'a film crew'], ['Oakline Insurance', 'claims teams'], ['City Opera', 'touring singers'], ['Tern Shipping', 'dock engineers'], ['Everlight Power', 'line crews'], ['Summit Tours', 'coach groups']];

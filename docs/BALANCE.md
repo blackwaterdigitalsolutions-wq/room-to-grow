@@ -2598,3 +2598,37 @@ Tight cash, the weekly challenge: 45 weeks from Jan 4, 2027, every city three ti
 | Person ends with no gain | 13 of 45 | 1 of 45 |
 | Steady ends with no gain | 8 of 45 | 0 of 45 |
 | Idle ends with no gain | 20 of 45 | 20 of 45 |
+
+## Debt in a recession (#746, Dec 30, 2026)
+
+Players who borrow all they can were as safe as careful ones. Loan to value does not tell them apart: at week 104 both owe about the same share. Cash does. So a recession now tests cash, with three changes:
+
+- `THIN` in engine.js. In a recession, a company with two hotels or more pays up to 20 points extra on its loan when company cash is under 8% of that loan. Full extra at no cash, none at 8%, nothing in the first year, and it fades out from $30M to $60M of hotels.
+- `NOTE.call` in systems.js. When a recession starts, a seller you promised to pay later can ask for the money within 44 weeks. Only notes signed from now on, so a deal in an old save keeps its date.
+- `LEVEL.normal.first` is .09, was .12, so the first recession on Standard is a little deeper.
+
+60 games each, seeds 18401 to 18460, Story. Wins by year 4 / bust in 5 years:
+
+| Level, start | Player | Before | After | Target |
+|---|---|---|---|---|
+| Standard, Starlite | person | 76% / 3% | 70% / 5% | none |
+| Standard, Starlite | reader | 80% / 5% | 73% / 10% | none |
+| Standard, Starlite | steady | 93% / 1% | 85% / 1% | 60 to 90 / under 15 |
+| Standard, Starlite | full | 81% / 0% | 75% / 1% | 60 to 90 / under 15 |
+| Standard, Starlite | credit | 98% / 10% | 96% / 31% | 75 to 95 / 25 to 50 |
+| Standard, Starlite | everything | 98% / 10% | 96% / 38% | 75 to 95 / 35 to 65 |
+| Standard, Starlite | reckless | 78% / 28% | 63% / 58% | 20 to 60 / over 55 |
+| Standard, The mess | steady | 98% / 1% | 91% / 5% | 60 to 90 |
+| Standard, The mess | reckless | 85% / 38% | 68% / 50% | none |
+| Standard, First snow | person | 53% / 1% | 45% / 6% | none |
+| Standard, First snow | steady | 91% / 0% | 90% / 3% | none |
+| Relaxed, Starlite | steady | 98% / 0% | 98% / 0% | none |
+| Relaxed, Starlite | reckless | 85% / 21% | 73% / 40% | none |
+| Tough, Starlite | person | 36% / 15% | 35% / 11% | none |
+| Tough, Starlite | reader | 55% / 8% | 55% / 13% | none |
+| Tough, Starlite | steady | 58% / 18% | 55% / 23% | none |
+| Tough, Starlite | reckless | 16% / 61% | 18% / 66% | none |
+
+Every bust target is met. Wins for credit, everything and reckless are 1 to 3 points over, and The mess is 1 point over. Not met: credit and everything still win at a median of week 135, and the target is 90 to 120. On other seeds the reckless bust rate moves: 100 games (seeds 18401 to 18500) of a close version (same cash rule) gave 47%.
+
+Tried and left out: counting seller debt in the cash rule (credit still bust only 12%), and calling seller debt in 32 weeks (credit bust 57% over 100 games, past its target) or 52 (28%, at the bottom of it). This replaces the 10% bust rate for heavy borrowers that was accepted for #348.
