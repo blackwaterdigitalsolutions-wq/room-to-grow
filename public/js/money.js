@@ -58,7 +58,8 @@ const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${
 EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}. What will you do?"`,
   c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o, s), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
 function rescueWeek(s) {
-  if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.', 'bad'); }
+  if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.' + (s.co.you.cash < 0 ? ' The account is still overdrawn by ' + usd(-s.co.you.cash) + '.' : ''), 'bad'); }
+  else if (s.hold && s.co.you.cash < 0) say(s, `The bank is waiting: ${usd(-s.co.you.cash)} overdrawn. Payments restart in ${s.hold - s.week} weeks. If still overdrawn, the six-week takeover countdown resumes.`, 'bad');
   if (!s.late) s.called = 0;
   if (s.late && mine(s).length) {
     if (s.late === 5 && s.called < 2) { s.called = 2; s.ev = { i: EVI('The account is empty'), x: {} }; }

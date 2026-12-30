@@ -11,7 +11,7 @@ const WHY = {
 const NOTE = { part: .2, weeks: 104, rate: .09 };
 const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Due to the seller in 2 years. 9% interest, paid weekly' } };
 const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
-function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
+function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + RECRUIT_LAST[rnd(s) * RECRUIT_LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
 const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
 const flawCost = h => Math.round(Math.max(value(h), h.rooms * 15e3 * priceNow) * FLAW[h.flaw.k].c);
 const inspectCost = h => Math.round((6000 + h.rooms * 90) * priceNow);
@@ -107,7 +107,7 @@ function reviews(s, h) {
 // last week and the next must agree before a rate hint shows, because an event that starts or ends makes last week the wrong guide
 function alerts(s, h) {
   const a = []; if (h.work) a.push([0, h.work.k === 'shut' ? 'Shut by the inspector' : `${h.work.w} week${h.work.w === 1 ? '' : 's'} of work left`]); if (h.flaw && h.flaw.known) a.push([2, 'Needs a repair']); if (h.cond < 45 && !h.work) a.push([2, 'Rooms are worn out']); if (!h.work && h.last < 0) a.push([2, 'Losing money']);
-  if (!h.mgr && !h.work && (h.occ > .93 || h.occ < .5)) { const next = forecast(s, h, rt(s, h)); if (h.occ > .93 && next > .93) a.push([1, profitAt(s, h, askAt(s, h, h.rate + 5)) > profitAt(s, h, rt(s, h)) ? 'Full. Try a higher rate' : 'Full most nights']); if (h.occ < .5 && next < .5) a.push([1, 'Half empty. Try a lower rate']); } const e = s.cal.find(e => e.d === h.d && e.up > 1 && e.w > s.week && e.w - s.week < 5); if (e && !h.surge && !h.work) a.push([1, `${e.n} in ${e.w - s.week} week${e.w - s.week === 1 ? '' : 's'}`]); return a.sort((x, y) => y[0] - x[0]);
+  if (!h.mgr && !h.work && (h.occ > .93 || h.occ < .5)) { const next = forecast(s, h, rt(s, h)); if (h.occ > .93 && next > .93) a.push([1, Math.round(profitAt(s, h, askAt(s, h, Math.min(h.rate + 5, Math.round(fair(h) * 1.6)))) / 100) > Math.round(profitAt(s, h, rt(s, h)) / 100) ? 'Full. Try a higher rate' : 'Full most nights']); if (h.occ < .5 && next < .5) a.push([1, 'Half empty. Try a lower rate']); } const e = s.cal.find(e => e.d === h.d && e.up > 1 && e.w > s.week && e.w - s.week < 5); if (e && !h.surge && !h.work) a.push([1, `${e.n} in ${e.w - s.week} week${e.w - s.week === 1 ? '' : 's'}`]); return a.sort((x, y) => y[0] - x[0]);
 }
 // ---------- more calls and letters ----------
 EV.push(
