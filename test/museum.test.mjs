@@ -26,7 +26,7 @@ test('only the first deal and then much bigger ones hang, and a year has one cup
 test('four hundred years fill no more than the hallway holds, and every stretch of them is still on the wall', () => {
   const s = ready(); s.mus = { a: s.mus.a.slice(0, 1), out: 0 }; let all = 1; for (let c = 0; c < G.CITY.length; c++) { s.week += 40; G.hang(s, 'mark', { c }); all++; } for (const o of G.RIV) { G.hang(s, 'rival', { o }); all++; } const start = s.week;
   for (let y = 0; y < 400; y++) { s.week += 52; G.hang(s, 'award', { n: 'A hotel with a very long name indeed yes', c: 3, h: 9, t: 3, m: 1 }); all++; if (y % 7 === 0) { G.hang(s, 'cover', { q: y % 2 }); all++; } }
-  assert.equal(s.mus.a.length, G.MUSMAX); assert.equal(s.mus.out, all - G.MUSMAX); assert.equal(of(s, 'mark').length, G.CITY.length); assert.equal(of(s, 'rival').length, 4); assert.equal(kinds(s)[0], 'sign'); assert.ok(sorted(s));
+  assert.equal(s.mus.a.length, G.MUSMAX); assert.equal(s.mus.out, all - G.MUSMAX); assert.equal(of(s, 'mark').length, G.CITY.length); assert.equal(of(s, 'rival').length, G.RIV.length); assert.equal(kinds(s)[0], 'sign'); assert.ok(sorted(s));
   const w = of(s, 'award').map(p => p.w); assert.equal(w[0], start + 52); assert.equal(w[w.length - 1], s.week); const loose = s.mus.a.filter(p => p.w > start).map(p => p.w), gap = Math.max(...loose.slice(1).map((x, i) => x - loose[i])); assert.ok(gap < 52 * 80, `widest gap ${gap / 52} years`);
   assert.ok(JSON.stringify(s.mus).length < 6000, `${JSON.stringify(s.mus).length} letters`); assert.deepEqual(G.migrate(copy(s)).mus, s.mus, 'and it loads as it was saved'); assert.ok(G.musRoom(s).has.length <= 6 && G.musRoom(s).cups === 3);
 });
