@@ -286,7 +286,15 @@ const look = async (n, width, height, colorScheme) => {
   assert.equal(await q.locator('.famwall li').count(), 7);
   assert.match(await q.locator('#body').innerText(), /2 portraits are in storage/);
   await fits(q, `${n} wall`);
-  await q.locator('.famwall').scrollIntoViewIfNeeded();
+  // A redraw can replace the portraits between Playwright's lookup and scroll.
+  // Resolve and scroll the live wall in the same browser task instead.
+  await q.waitForFunction(() => {
+    const wall = document.querySelector('.famwall');
+    if (!wall || !wall.isConnected) return false;
+    wall.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const box = wall.getBoundingClientRect();
+    return box.top < innerHeight && box.bottom > 0;
+  });
   await shot(q, `${n}-wall`);
   await q.close();
 };
