@@ -2447,3 +2447,32 @@ Paired `npm run balance -- 3 normal,starlite` on both versions, same seeds.
 Three seeds are a smoke sample, not calibration. Active hiring strategies
 can diverge because they hire different people at different times. No balance
 bands, targets, prices, or pay formulas were adjusted.
+
+## Dec 30 playthrough forecasts (#679, #682, #685)
+
+The wing forecast searches individual dollar rates instead of the coarser
+10-point fair-rate grid. High-condition refreshes are no longer presented as
+needed just because another job started; their forecast discounts the brief
+reputation bump. These are forecast changes, not new construction prices.
+
+In the four reported Standard starts, the old wing forecasts for +10, +20,
++40 rooms were -695/+551/-836, -621/+554/-653, +203/+558/-683 and
+-647/+531/-705 dollars a week. The individual-dollar search gave
++346/-838/-798, +243/-646/-896, +310/-724/-660 and +230/-645/-914.
+The choices no longer alternate loss/gain/loss. More rooms can still lose
+money when additional costs and competition outweigh demand.
+
+The empty-lot forecast now states the comparison year's existing-hotel
+profit without and with the build, rather than implying the loss is from
+last week's profit. Using the reported seeds, the existing hotel earns
+$4,420 to $4,803 a week without the new motel and loses $76 to $223 with it.
+A 92-week deterministic market replay with and without the new motel, taking
+the last 52 weeks, found $4,151 to $4,420 without and losses of $589 to $712
+with it. Other streets offered motel builds with net weekly gains in every
+seed. The loss is possible; do not cap it at current earnings or force a
+positive payback.
+
+The three-seed `npm run balance -- 3 normal,starlite` run matches all 15
+strategy rows of the monthly recruitment baseline above, including median
+win week and rounded worth. Existing misses of the debt-heavy bust targets
+remain. This is a smoke comparison, not a new balance target.
