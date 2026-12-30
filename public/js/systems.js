@@ -189,6 +189,7 @@ function goalHint(s, i) {
   if (busy) return `Work is under way at ${busy.name}, with ${busy.work.w} week${busy.work.w === 1 ? '' : 's'} left. Keep going.`;
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve. Condition is ${Math.round(h.cond)}, goal 85, and slips a little each week.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
+  if (GO[i].step && GO[i].at === 'ads') { const a = adPick(s); return a ? `${PROMO[a.k].n} at ${a.h.name} should bring in about ${usd(a.net)} a week more than it costs. Open the hotel, go to Run, then Marketing. No cash reward.` : 'No campaign would pay for itself yet. Wait until more rooms stand empty.'; }
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
   if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);
   if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favouring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
@@ -218,6 +219,8 @@ function mendSave(s) {
   const fix = (o, k, d, lo, hi) => { if (o[k] !== undefined && !ok(o[k], lo, hi)) o[k] = d; }, need = (o, k, d) => { if (!ok(o[k])) o[k] = d; }, list = (o, k, f) => { if (o[k] !== undefined && !(Array.isArray(o[k]) && o[k].every(f))) o[k] = Array.isArray(o[k]) ? o[k].filter(f) : []; };
   for (const [k, d, lo, hi] of [['base', .06, .005, .5], ['wage', 1, .1, 1e4], ['late', 0, 0, 1e4], ['ch', 99, 0, 1e3]]) fix(s, k, d, lo, hi); if (s.ch !== undefined && !Number.isInteger(s.ch)) s.ch = 99;
   for (const [k, d] of [['boost', 1], ['bw', 0], ['pull', 1]]) if (s[k] !== undefined) { if (!Array.isArray(s[k])) s[k] = Array(CITY.length * 3).fill(d); else s[k].forEach((x, i, a) => { if (!ok(x, 0, 1e4)) a[i] = d; }); }
+  // the offer you were putting together (#733). Saves from before it have none, and one that makes no sense is dropped so the table opens as new
+  if (obj(s.talk) && s.talk.deal !== undefined) { const d = s.talk.deal; if (obj(d) && Number.isInteger(d.pct) && ok(d.pct, 70, 1e3) && ok(d.fin, 0, 1) && obj(d.terms)) s.talk.deal = { pct: d.pct, fin: d.fin, terms: Object.fromEntries([...Object.keys(TERM), 'repair'].filter(k => d.terms[k] === true).map(k => [k, true])) }; else delete s.talk.deal; }
   if (s.nw === undefined) s.nw = []; list(s, 'nw', a => Array.isArray(a) && a.every(x => ok(x))); list(s, 'walt', Number.isInteger); list(s, 'bids', obj); list(s, 'notes', obj); list(s, 'cal', obj); list(s, 'pool', p => obj(p) && ok(p.k) && ok(p.pay));
   const top = Math.max(0, ...s.hotels.map(h => h.id)); if (!(Number.isSafeInteger(s.nid) && s.nid > top)) s.nid = top + 1;
   if (s.econ !== undefined && !(obj(s.econ) && int(s.econ.k, ECON.length) && ok(s.econ.v, .2, 5))) delete s.econ; else if (s.econ) fix(s.econ, 'left', 40, -1e4, 1e4);
