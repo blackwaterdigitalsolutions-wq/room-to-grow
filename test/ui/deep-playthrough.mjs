@@ -52,7 +52,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   const prior = (await saved()).co.you.cash;
   await p.click('#next');
   const after = await saved(); assert.equal(await cash(), G.usd(after.co.you.cash));
-  if (width === 390 && Math.abs(after.co.you.cash - prior) >= 1) assert.equal(await p.locator('#stats .delta').textContent(), (after.co.you.cash > prior ? '+' : '') + G.usd(after.co.you.cash - prior));
+  if (width === 390 && Math.abs(after.co.you.cash - prior) >= 1) assert.equal(await p.locator('#stats .delta').textContent(), 'Cash ' + (after.co.you.cash > prior ? '+' : '') + G.usd(after.co.you.cash - prior));
   await shot('week-header');
   // A week may open a story event; dismiss to reach the bank.
   if (await p.locator('#dlg[open]').count()) { await p.keyboard.press('Escape'); }

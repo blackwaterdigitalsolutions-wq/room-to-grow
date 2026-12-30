@@ -30,7 +30,7 @@ TABS.crew = U => {
   const line = (n, who, say, l, to) => `<div class="post"><p><b>${n}</b><span>${who}</span>${say ? `<span class="soft">${say}</span>` : ''}</p><button data-a="staffto" data-v="${to}" aria-label="${l}: ${n.toLowerCase()}">${l}</button></div>`;
   const roster = h => {
     const g = h.gm, all = postsOf(h).length, n = leads(h).length, posts = OPEN.people(U.S) && !(h.work && h.work.k === 'build');
-    return `${sec('people', 'Hire for this hotel')}<div class="posts">${line('Regular staff', `${STAFF[h.staff].n}, ${usd(staffView(U.S, h)[h.staff].pay)} a week`, 'Front desk, cleaning and everyone else', 'Hire', 'staffing')}
+    return `${sec('people', 'Hire for this hotel')}<div class="posts">${line('Regular staff', `${STAFF[h.staff].n}, ${usd(staffView(U.S, h)[h.staff].pay)} a week`, 'Front desk, cleaning and everyone else', 'Change level', 'staffing')}
       ${line('General manager', g ? g.name : 'Nobody yet', g ? 'The seat is full. Let them go to hire somebody else' : '', g ? 'Manage' : 'Hire', 'staffgm')}
       ${posts ? line('Team leads', `${n} of ${all} hired`, n === all ? 'Every post is full. Let one go to hire somebody else' : '', n === all ? 'Manage' : 'Hire', 'staffleads') : ''}</div>`;
   };

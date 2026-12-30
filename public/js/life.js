@@ -237,8 +237,9 @@ function lotForecast(s, d, slot, type) {
   const cost = buildCost(s, type, d, slot), h = { id: s.nid, o: 'you', d, slot, t: type, rooms: 60, am: [], cond: 92, rep: 58, staff: 1, ads: 0, mgr: true, rate: 0 };
   h.rate = Math.round(fair(h) * .82);
   const was = streetRun(s, d), now = streetRun(s, d, h), weekly = Math.round(now[h.id]);
-  const displaced = Math.max(0, Math.round(Object.keys(was).reduce((a, id) => a + was[id] - now[id], 0)));
-  return { cost, weekly, displaced, net: weekly - displaced, payback: weekly > displaced ? cost / (weekly - displaced) / 52 : null };
+  const before = Math.round(Object.values(was).reduce((a, v) => a + v, 0)), after = Math.round(Object.keys(was).reduce((a, id) => a + now[id], 0));
+  const displaced = before - after;
+  return { cost, weekly, before, after, displaced, net: weekly - displaced, payback: weekly > displaced ? cost / (weekly - displaced) / 52 : null };
 }
 const capRate = (s, h) => { const y = yearProfit(s, h); return y === null ? null : y / Math.max(1, value(h)); };
 // what a department head of skill k is worth each week against an empty chair, before their pay
@@ -248,7 +249,10 @@ function roleSaves(s, r, k) {
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
 // Same rate search as bestRate, but return the winning rate, or the running cost at it.
-const bestAsk = (s, h) => { const f = fair(h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } } return rate; };
+const bestAsk = (s, h, fine = false) => { const f = fair(h); let b = -Infinity, rate = h.rate;
+  // The coarse rate grid can miss a narrow profitable rate after a wing opens.
+  const rates = []; if (fine) { for (let x = Math.round(f * .5); x <= Math.round(f * 1.4); x++) rates.push(x); } else { for (let r = .65; r < 1.16; r += .1) rates.push(Math.round(f * r)); }
+  for (const x of rates) { const p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } } return rate; };
 const bestRateCost = (s, h) => sum(costs(s, h, forecast(s, h, bestAsk(s, h)) * full(h)));
 // What your hotels on one street make a week over the coming year, with every job there finished. Each hotel of yours asks the rate that pays it best, and the other
 // managers move theirs, four weeks at a time. New rooms take guests from your own hotels as well, and the street cuts its rates to win them back. Played on copies, so nothing is changed
@@ -257,7 +261,8 @@ function streetYear(s, d) {
   const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h) }, hs = t.hotels.filter(h => h.d === d), own = hs.filter(h => h.o === 'you'); let x = 0, n = 0;
   for (const h of hs) if (h.work) finish(t, h);
   for (let w = 0; w < 52; w += STREETSTEP) {
-    t.week = s.week + w; for (const h of own) h.rate = bestAsk(t, h); for (const h of own) x += profitAt(t, h, h.rate); n++;
+    t.week = s.week + w;
+    for (const h of own) h.rate = bestAsk(t, h, true); for (const h of own) x += profitAt(t, h, h.rate); n++;
     for (const [h, free] of alloc(t, d, 1)) h.occ = full(h) ? (free + conN(h)) / full(h) : 0;
     for (const h of hs) if (h.o !== 'you') for (let i = 0; i < STREETSTEP; i++) if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
   }
@@ -267,7 +272,7 @@ function streetYear(s, d) {
 function workGain(s, h, k, a, detail = false) {
   if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return detail ? { gross: 0, cost: 0, net: 0 } : 0;
   const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const at = k === 'wing' ? () => streetYear(s, h.d) : () => yearly(s, () => bestRate(s, h)), was = at(), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
-  if (k === 'refresh') { h.rep = Math.min(100, h.rep + 6 + Math.max(0, 94 - h.cond) * .2); h.cond = 94; } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
+  if (k === 'refresh') { h.rep = Math.min(100, h.rep + (h.cond >= 88 ? Math.max(0, 94 - h.cond) * .2 : 6 + Math.max(0, 94 - h.cond) * .2)); h.cond = Math.max(h.cond, 94); } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
   const now = at(), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
 }
 // an upgrade opens up more amenities, and that is where most of its money comes from. So: the hotel now with the amenities it could already have,

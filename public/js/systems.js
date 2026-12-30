@@ -5,7 +5,7 @@ const WHY = {
   retire: { mod: 0, v: { staff: .06, name: .02, cash: .02, carry: .04 }, hi: 'My knees are done with these stairs. I want to know the staff will be all right.', tip: 'Cares about the staff. Open to being paid over time.' },
   cash: { mod: -.02, v: { staff: 0, name: 0, cash: .09, carry: -.12 }, hi: 'I need this closed quickly. Please don\'t bring me a bank and a stack of paper.', tip: 'Wants cash fast. A deal with no loan is worth a lot.' },
   proud: { mod: .05, v: { staff: .03, name: .08, cash: 0, carry: 0 }, hi: 'My father hung that sign himself. I won\'t see it in a dumpster.', tip: 'Cares about the name on the sign.' },
-  fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'We hold forty of these. Send a number.', tip: 'Only cares about the number.' },
+  fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'I am here to sell the hotel. Send a number.', tip: 'Only cares about the number.' },
   rival: { mod: 0, v: { staff: 0, name: 0, cash: .04, carry: -.12 }, hi: '', tip: 'A competitor. They will sell if the price makes sense.' } };
 const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Owed to the seller in 2 years, at 9%' } };
 const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
@@ -95,13 +95,13 @@ const RV = {
   meh: ['It was fine.', 'Did the job for one night.', 'Clean enough, quiet enough.'] };
 function reviews(s, h) {
   const p = fair(h) / rt(s, h), a = []; const add = (k, n, w) => a.push({ k, n, w });
-  if (h.cond < 50) add('worn', 2, 60 - h.cond); if (h.cond > 82) add('fresh', 5, 14); if (p < .92) add('dear', 2, (1 - p) * 90); if (p > 1.32) add('cheap', 5, 9); if (!h.staff) add('thin', 2, 16); if (h.staff === 2) add('warm', 5, 12); if (h.work) add('work', 2, 13); h.am.forEach(k => add(k, 5, 7)); if (h.o === 'you') for (const p of leads(h)) if (p.k >= 4 && p.mood >= 50) add(p.r, 5, 5 + p.k); add('meh', 3, 5);
+  if (h.cond < 50) add('worn', 2, 60 - h.cond); if (h.cond > 82) add('fresh', 5, 14); if (p < .92) add('dear', 2, (1 - p) * 90); if (p > 1.32) add('cheap', 5, 9); if (!h.staff) add('thin', 2, 16); if (h.staff === 2) add('warm', 5, 12); if (h.work) add('work', 2, 13); h.am.forEach(k => add(k, 5, 7)); if (h.o === 'you') for (const p of leads(h)) if (p.k >= 4 && p.mood >= 50 && p.since < s.week) add(p.r, 5, 5 + p.k); add('meh', 3, 5);
   a.sort((x, y) => y.w - x.w); const q = Math.floor(s.week / 3); const p_ = petReview(s, h), out = a.slice(0, 3).map((x, i) => ({ stars: x.n, t: RV[x.k][(q + h.id + i) % RV[x.k].length].replace('@', () => leadOf(h, x.k).name.split(' ')[0]), by: FIRST[(q * 5 + h.id * 3 + i * 7) % FIRST.length] })); return p_ ? [...out, p_] : out;
 }
 // last week and the next must agree before a rate hint shows, because an event that starts or ends makes last week the wrong guide
 function alerts(s, h) {
   const a = []; if (h.work) a.push([0, h.work.k === 'shut' ? 'Shut by the inspector' : `${h.work.w} week${h.work.w === 1 ? '' : 's'} of work left`]); if (h.flaw && h.flaw.known) a.push([2, 'Needs a repair']); if (h.cond < 45 && !h.work) a.push([2, 'Rooms are worn out']); if (!h.work && h.last < 0) a.push([2, 'Losing money']);
-  if (!h.mgr && !h.work && (h.occ > .93 || h.occ < .5)) { const next = forecast(s, h, rt(s, h)); if (h.occ > .93 && next > .93) a.push([1, 'Full. Try a higher rate']); if (h.occ < .5 && next < .5) a.push([1, 'Half empty. Try a lower rate']); } const e = s.cal.find(e => e.d === h.d && e.up > 1 && e.w > s.week && e.w - s.week < 5); if (e && !h.surge && !h.work) a.push([1, `${e.n} in ${e.w - s.week} week${e.w - s.week === 1 ? '' : 's'}`]); return a.sort((x, y) => y[0] - x[0]);
+  if (!h.mgr && !h.work && (h.occ > .93 || h.occ < .5)) { const next = forecast(s, h, rt(s, h)); if (h.occ > .93 && next > .93) a.push([1, profitAt(s, h, askAt(s, h, h.rate + 5)) > profitAt(s, h, rt(s, h)) ? 'Full. Try a higher rate' : 'Full most nights']); if (h.occ < .5 && next < .5) a.push([1, 'Half empty. Try a lower rate']); } const e = s.cal.find(e => e.d === h.d && e.up > 1 && e.w > s.week && e.w - s.week < 5); if (e && !h.surge && !h.work) a.push([1, `${e.n} in ${e.w - s.week} week${e.w - s.week === 1 ? '' : 's'}`]); return a.sort((x, y) => y[0] - x[0]);
 }
 // ---------- more calls and letters ----------
 EV.push(
@@ -181,7 +181,7 @@ const START = { starlite: 'one tired motel', mess: 'three tired hotels and a pil
 function goalHint(s, i) {
   const h = mine(s)[0], busy = (i === 0 || i === 2 || GO[i].step && GO[i].at === 'amens') && mine(s).find(x => x.work && x.work.k === (i ? 'amen' : 'refresh'));
   if (busy) return `Work is under way at ${busy.name}, with ${busy.work.w} week${busy.work.w === 1 ? '' : 's'} left. Keep going.`;
-  if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve. Condition is ${Math.round(h.cond)} of 85, and slips a little each week.`;
+  if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve. Condition is ${Math.round(h.cond)}, goal 85, and slips a little each week.`;
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
   if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);

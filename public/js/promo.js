@@ -121,6 +121,7 @@ function setPromo(s, h, k, l) {
   const sold = Math.round((PROMO[k] ? [h] : mine(s)).reduce((a, x) => a + (x.nights || 0), 0));
   if (l && promoRests(k, e)) return false;
   if (!l) { if (e.r) e.l = 0; else delete box[k]; } else if (e && e.l) e.l = l; else box[k] = { l, r: e ? e.r : 0, w: s.week, n: sold };
+  if (l) s.promo.ever = true;
   return true;
 }
 const stopAds = h => { if (!h.ads) return false; h.ads = 0; return true; }; // ends the old ad deal for good
@@ -139,6 +140,6 @@ function promoWeek(s) {
 }
 function promoStart(s) { // defaults, and only what makes sense from a save
   const tidyP = (box, defs) => { const o = {}; if (box && typeof box === 'object') for (const k of Object.keys(box)) { const e = Object.hasOwn(defs, k) && box[k]; /* in the order they were, so a loaded game adds up to the last digit */ if (e && [0, 1, 2, 3].includes(e.l) && Number.isFinite(e.r)) o[k] = { l: e.l, r: clamp(e.r, k === 'writer' ? -1 : 0, 1), w: Number.isFinite(e.w) ? e.w : s.week, n: Number.isFinite(e.n) ? e.n : 0 }; } return o; };
-  const p = s.promo; s.promo = { seed: p && Number.isInteger(p.seed) ? p.seed : s.seed ^ 0x3c6ef35f, on: tidyP(p && p.on, REACHOUT) };
+  const p = s.promo; s.promo = { seed: p && Number.isInteger(p.seed) ? p.seed : s.seed ^ 0x3c6ef35f, on: tidyP(p && p.on, REACHOUT), ever: !!(p?.ever || p?.on && Object.values(p.on).some(e => e?.l) || mine(s).some(h => h.ads || h.promo && Object.values(h.promo).some(e => e?.l))) };
   for (const h of s.hotels || []) { if (![0, 1, 2].includes(h.ads)) h.ads = 0; if (h.promo !== undefined) { h.promo = tidyP(h.promo, PROMO); if (h.o !== 'you') delete h.promo; } }
 }

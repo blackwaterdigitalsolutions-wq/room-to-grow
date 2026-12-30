@@ -13,7 +13,7 @@ ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);
 // ---------- small steps between the first amenity and the second hotel (#345) ----------
 // They only count in that stretch of a Story game, never finish or hold up a chapter, and pay nothing. Buy the second hotel early and the rest fall away.
 // w: what Walt says when it is done. till: the week the card moves on from one you would rather not do. It can still be done, from the Goals page. They are not in ORDER, so older games never show them
-const bestStars = s => best(s, h => h.plaque ? h.plaque.n : 0), advertised = s => mine(s).some(h => h.ads || h.promo && Object.values(h.promo).some(e => e.l)) || !!s.promo && Object.values(s.promo.on).some(e => e.l);
+const bestStars = s => best(s, h => h.plaque ? h.plaque.n : 0), advertised = s => !!s.promo?.ever || mine(s).some(h => h.ads || h.promo && Object.values(h.promo).some(e => e.l)) || !!s.promo && Object.values(s.promo.on).some(e => e.l);
 GO.push(
   { step: 1, till: 26, t: 'Run your first marketing campaign', h: 'Open your hotel, go to Run, then scroll to Marketing. It shows what each one costs and what it should bring in. No cash reward.', r: 0, go: 'run', at: 'ads', p: s => advertised(s) ? 1 : 0, w: () => '"I once put up a billboard. It said ROOMS. Yours is better."' },
   { step: 1, till: 36, t: 'Add a second amenity', h: 'Even a motel has space for two. Match this one to your guests as well.', r: 0, go: 'fix', at: 'amens', p: s => best(s, h => h.am.length) / 2, w: () => '"Two amenities! We had an ice machine, and it was mostly a noise."' },
@@ -60,6 +60,7 @@ const purchaseHint = (s, cash, cashAt) => {
   const p = purchaseWait(s, cash, cashAt), falls = p.then !== null && cash - p.then > cash * .1;
   if (!p.short) return 'You have the cash at this price.';
   const why = falls ? ` The bank lends more as your hotel${mine(s).length > 1 ? 's gain' : ' gains'} value, so the cash needed should fall to about ${usd(Math.round(p.then / 1e4) * 1e4)} by then.` : '';
+  if (s.week <= 1 && !s.led) return `${usd(p.short)} short. Play a week to see how much the company earns, or try different terms.`;
   if (p.weeks === null) return `${usd(p.short)} short. ${p.far ? 'It is too early to put a date on it. More weekly profit helps twice: it adds cash, and the bank lends more against it.' : 'Get weekly company cash flow positive before saving for this deal.'}`;
   return `${usd(p.short)} short, about ${waitWeeks(p)} week${p.weeks === 1 ? '' : 's'} away if profit stays like the last month.${why}`;
 };
