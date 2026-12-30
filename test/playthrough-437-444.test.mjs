@@ -5,7 +5,7 @@ import { game as G } from './load.mjs';
 import { ready } from './tools/ready.mjs';
 
 test('#437 settled lot forecasts include nearby loss and match the first open year', () => {
-  for (const [d, slot, type] of [[0,2,1],[1,2,2],[4,2,1],[5,1,1]]) {
+  for (const [d, slot, type] of [[0,2,1],[1,5,2],[4,2,1],[5,1,1]]) {
     const s = ready({week:416,hotels:8,cash:50e6}), before = JSON.stringify(s);
     const p = G.lotForecast(s,d,slot,type);
     assert.equal(JSON.stringify(s),before);

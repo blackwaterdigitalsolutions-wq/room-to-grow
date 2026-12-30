@@ -3,7 +3,7 @@
 const TREND = 26;
 // h.past: revenue and profit for the last weeks, closed ones too. Older saves only know profit
 // It starts with a hotel's first weekly bill, never when a game is loaded, so saving and loading changes nothing. pastNow is for looking before then
-const newPast = h => ({ r: (h.hist || []).map(() => null), p: [...h.hist || []] });
+const newPast = h => ({ r: (h.hist || []).slice(-TREND).map(() => null), p: (h.hist || []).slice(-TREND) });
 const pastNow = h => h.past || newPast(h);
 const voiceStart = s => { };
 // h.bill: where last week's money came from and went, line by line. h.bill0 is the week before. The lines add up to h.last exactly: building takes the cents

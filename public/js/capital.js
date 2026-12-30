@@ -56,7 +56,7 @@ function takeTerm(s, amount, years, k = s.bank.k) {
   say(s, `${BANKS[k].n} lent ${usd(p.amt)} for ${years} years, at ${usd(p.pay)} each week.`); return true;
 }
 // ---------- borrowing part of a price ----------
-// For a rental building or something you build (#654). fin = { part: how much of the price, years, bank }, or nothing to pay in cash.
+// For a rental building, something you build (#654), a side business or a company (#702). fin = { part: how much of the price, years, bank }, or nothing to pay in cash.
 // It is an ordinary term loan with every one of its limits, backed by the hotels you own and by what they earn. What you buy with it adds nothing to the limit, so this never lends more than the bank does.
 // As with a hotel, the lender wants part of the price in cash. most: termMax for this lender and term, when the caller has it already
 const FINPART = [0, .25, .5, 1];

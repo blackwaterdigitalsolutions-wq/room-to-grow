@@ -18,7 +18,7 @@ test('half the shares always wins, but overruling costs trust', () => {
   s.pub.faith = 0; G.boardOut(s); assert.equal(s.over, null);
 });
 test('a meeting motion does what it says, and distrust passes it over your no', () => {
-  for (const v of Object.keys(G.VIEW)) { const s = pub(); s.co.you.debt = 5e6; const i = s.board.seats.indexOf(seat(s, v)), x = G.bringCost(s, v), c = s.co.you.cash; assert.ok(G.canBring(s, v), v); trust(s, 100); G.boardVote(s, i, true); near(s.co.you.cash, c - x); assert.ok(!bad(s)); }
+  for (const v of Object.keys(G.VIEW)) { const s = pub(); s.co.you.debt = 4e6; const i = s.board.seats.indexOf(seat(s, v)), x = G.bringCost(s, v), c = s.co.you.cash; assert.ok(G.canBring(s, v), v); trust(s, 100); G.boardVote(s, i, true); near(s.co.you.cash, c - x); assert.ok(!bad(s)); }
   const s = pub(), i = s.board.seats.indexOf(seat(s, 'crew')), q = copy(s), c = s.co.you.cash; trust(s, 90); G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); trust(q, 5); G.boardVote(q, i, false); assert.ok(q.co.you.cash < c);
 });
 test('big purchases pass while debt is low, and need trust once it is high', () => { const s = pub(); assert.ok(G.boardAsk(s, 'buy')); s.board.ok = {}; s.co.you.debt = 1e8; trust(s, 40); assert.equal(G.boardAsk(s, 'buy'), false); s.board.no = {}; trust(s, 60); assert.ok(G.boardAsk(s, 'buy')); });

@@ -7,7 +7,9 @@ const WHY = {
   proud: { mod: .05, v: { staff: .03, name: .08, cash: 0, carry: 0 }, hi: 'My father hung that sign himself. I won\'t see it in a dumpster.', tip: 'Cares about the name on the sign.' },
   fund: { mod: 0, v: { staff: 0, name: 0, cash: .03, carry: .02 }, hi: 'I am here to sell the hotel. Send a number.', tip: 'Only cares about the number.' },
   rival: { mod: 0, v: { staff: 0, name: 0, cash: .04, carry: -.12 }, hi: '', tip: 'A competitor. They will sell if the price makes sense.' } };
-const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Owed to the seller in 2 years, at 9%' } };
+// what a seller lets you pay later: the part of the price, for how long, and at what rate
+const NOTE = { part: .2, weeks: 104, rate: .09 };
+const TERM = { staff: { n: 'Keep the staff', d: 'No lean staffing for half a year' }, name: { n: 'Keep the name', d: 'You can never rename it' }, cash: { n: 'All cash', d: 'No bank loan in the deal' }, carry: { n: 'Pay 20% later', d: 'Due to the seller in 2 years. 9% interest, paid weekly' } };
 const FLAW = { roof: { fix: 'fixed the roof', n: 'The roof leaks', c: .05 }, wire: { fix: 'fixed the wiring', n: 'The wiring is unsafe', c: .06 }, boiler: { fix: 'replaced the boiler', n: 'The boiler is failing', c: .035 }, base: { fix: 'fixed the foundation', n: 'The foundation is moving', c: .1 }, damp: { fix: 'cleared the mold', n: 'There is mold in the walls', c: .045 } };
 function meet(s, h) { const k = ['retire', 'cash', 'proud', 'fund'][rnd(s) * 4 | 0]; h.seller = { why: k, name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0 }; h.want += WHY[k].mod; if (rnd(s) < (h.cond < 60 ? .5 : .28)) { const f = Object.keys(FLAW)[rnd(s) * 5 | 0]; h.flaw = { k: f, known: false }; } }
 const sellerOf = (s, h) => h.o === 'ind' ? h.seller : { why: 'rival', ...CEO[h.o] };
@@ -24,10 +26,11 @@ function talkOpen(s, h) { if (h.cool || h.work || !s.cities.includes(cityOf(h)))
 const inspectionDeal = h => h.o !== 'you' && h.seen && h.flaw && h.flaw.known ? { cost: flawCost(h), name: FLAW[h.flaw.k].n } : null;
 const repairPremium = (h, terms) => terms.repair && inspectionDeal(h) ? inspectionDeal(h).cost / Math.max(1, value(h)) : 0;
 const talkWorth = (s, h, terms) => { const v = WHY[sellerOf(s, h).why].v; return Object.keys(terms).reduce((a, k) => a + (terms[k] && Object.hasOwn(v, k) ? v[k] : 0), 0) - repairPremium(h, terms); };
-function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * .2) : 0, loan = terms.cash ? 0 : Math.max(0, Math.min(Math.round((price - carry) * fin), Math.round(price * (1 - downOf(s, h))) - carry, room(s, [h], carry))); return { price, carry, loan, cash: price - carry - loan }; }
+const dealBank = (s, h, price, carry) => loanTerms(s, [h], price, carry, 0, downOf(s, h));
+function plan(s, h, pct, terms, fin) { const price = Math.round(value(h) * pct), carry = terms.carry ? Math.round(price * NOTE.part) : 0, loan = terms.cash ? 0 : Math.min(Math.round((price - carry) * fin), dealBank(s, h, price, carry).most); return { price, carry, loan, cash: price - carry - loan }; }
 function talkOffer(s, pct, terms, fin) {
   const t = s.talk, h = t && s.hotels.find(x => x.id === t.id); if (!h) return { ok: 0 }; const p = plan(s, h, pct, terms, fin);
-  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of company cash, and the company is ${usd(p.cash - s.co.you.cash)} short. At least ${Math.round(downOf(s, h) * 100)}% of any price has to be cash.` };
+  if (p.cash > s.co.you.cash) return { ok: 0, short: 1, msg: `This deal takes ${usd(p.cash)} of company cash, and the company is ${usd(p.cash - s.co.you.cash)} short. ${terms.cash ? 'You offered to pay it all in cash.' : `On these terms at least ${Math.round(dealBank(s, h, p.price, p.carry).least / p.price * 100)}% of the price has to be cash.`}` };
   if (!buyOk(s, p.price)) return { ok: 0, short: 1, msg: boardNo(s) };
   const eff = pct + talkWorth(s, h, terms);
   if (eff >= t.need - .004 || eff >= t.ask - .004) { closeDeal(s, h, p, terms); return { ok: 1 }; }
@@ -43,11 +46,14 @@ function talkLeave(s) { const h = s.talk && s.hotels.find(x => x.id === s.talk.i
 const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
 function closeDeal(s, h, p, terms) {
   const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag, repair = terms.repair && inspectionDeal(h), seller = h.o; give(s, h, 'you', p.price); if (repair) { if (s.co[seller]) s.co[seller].cash -= repair.cost; h.flaw = null; say(s, 'The seller completed the agreed repair before you took the keys.', 'good'); } h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
-  if (p.carry) s.notes.push({ to: sellerNote(h), h: h.name, amt: p.carry, due: s.week + 104 }); s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
+  if (p.carry) { const r = s.co[seller]; if (r) r.cash -= p.carry; s.notes.push({ to: r ? CO[seller] : sellerNote(h), h: h.name, amt: p.carry, due: s.week + NOTE.weeks, ...r ? { o: seller } : {} }); } s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
 }
 const sellerNote = h => h.seller ? h.seller.name : 'the seller';
-function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { x += n.amt * (n.r || .09) / 52; if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; n.done = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s) + termWeek(s); }
-function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); s.notes.splice(i, 1); return true; }
+// a rival that sold to you on a note gets its interest and its money like any seller
+const noteTo = (s, n, x) => { const r = n.o && s.co[n.o]; if (r && !r.gone) r.cash += x; };
+// On the day it falls due the whole note leaves the account, whatever is in it. That is said when you sign, eight weeks before, and when it happens. An overdraft then runs its usual six weeks
+function notesWeek(s) { let x = 0; s.notePaid = 0; for (const n of s.notes) { const i = n.amt * (n.r || NOTE.rate) / 52; x += i; noteTo(s, n, i); if (s.week === n.due - 8) say(s, `You owe ${n.to} ${usd(n.amt)} for ${n.h} in 8 weeks. It leaves the company account then, even if there is not enough in it.`, 'bad'); if (s.week >= n.due) { x += n.amt; s.notePaid += n.amt; noteTo(s, n, n.amt); n.done = s.noteDue = 1; say(s, `You paid ${n.to} the last ${usd(n.amt)} for ${n.h}.`); } } s.notes = s.notes.filter(n => !n.done); return x + creditCost(s) + bondCost(s) + termWeek(s); }
+function payNote(s, i) { const n = s.notes[i]; if (!n || s.co.you.cash < n.amt) return false; s.co.you.cash -= n.amt; book(s, 'notes', -n.amt); noteTo(s, n, n.amt); s.notes.splice(i, 1); return true; }
 function lockRate(s) { if (s.lock || s.co.you.debt < 1) return false; s.lock = { rate: s.base + .005, until: s.week + 104 }; return true; }
 // ---------- brand and franchise ----------
 const flags = s => s.hotels.filter(h => h.flag);
@@ -197,9 +203,9 @@ function goalHint(s, i) {
 }
 // real starting cash and loan for a story and level, for the new game screen
 function startOf(scen = 'starlite', level = 'normal', mode, at, funds) { const m = mood, p = priceNow, s = newGame(1, level, scen, 2, mode, at, funds), h = mine(s)[0]; mood = m; priceNow = p; return { cash: s.co.you.cash, debt: Math.round(s.co.you.debt), hotels: mine(s).length, name: h.name, rooms: h.rooms, street: D[h.d].name }; }
-function setup(s, scen) {
+function setup(s, scen, more) {
   s.scen = scen; const y = s.hotels[0], c = s.co.you;
-  for (const h of s.hotels) if (h.o === 'ind') { h.rooms = Math.round(h.rooms * (.88 + rnd(s) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(s) - .5) * 22, 30, 88); meet(s, h); }
+  for (const h of s.hotels) if (h.o === 'ind') { const q = more && h.id >= more.from ? more.dice : s; h.rooms = Math.round(h.rooms * (.88 + rnd(q) * .28) / 2) * 2; h.cond = clamp(h.cond + (rnd(q) - .5) * 22, 30, 88); meet(q, h); }
   if (scen === 'mess') { for (const n of ['Cedar Court', 'Corner Rooms']) { const h = s.hotels.find(x => x.name === n); h.o = 'you'; h.mgr = false; h.ask = 0; h.cond = 40; h.rep = 44; h.flaw = null; h.rooms = Math.round(h.rooms * .6 / 2) * 2; h.rate = Math.round(fair(h) * .8); h.val *= .5; } c.debt = Math.round(port(s) * 1.25); say(s, 'You took over three tired hotels, and you owe more than they are worth.'); }
   else if (scen === 'snow') { const t = s.hotels.find(h => h.name === 'Snowdrop'), a = { ...t }; s.hotels = s.hotels.filter(h => h !== y); Object.assign(t, { o: 'you', mgr: false, cond: 46, rep: 50, rooms: 40, flaw: null, ask: 0 }); c.cash += 2e5; t.val = Math.max(a.val, 7e5); t.rate = Math.round(fair(t) * .85); c.debt = Math.round(t.val * .55); s.cities = [1]; const e = s.hotels.find(h => h.name === 'Trailhead'); e.ask = 1.03; e.listed = 6; say(s, 'You bought the Snowdrop on a whim. The snow is already falling.'); }
   else say(s, 'You inherited the Starlite, a tired motel with a bank loan.');
