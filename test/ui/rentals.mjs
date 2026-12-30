@@ -20,5 +20,5 @@ for (const z of SIZES) {
   await p.close();
 }
 { // a loan that is late says so first, and a tap on it opens the building
-  const z = SIZES[1], p = await open(make(s => { const x = lot(s, 'desks', 21, 0, 90); x.paid = x.v; x.u = x.u.map(() => null); x.loan = { amt: 2.7e6, r: .06, pay: 4000, late: 12000, n: 3 }; s.me.lets.own.push(x); s.me.cash = 0; }), z); await p.click('#goto'); assert.match(await text(p), /The bank has not been paid/); await p.click('[data-a=letopen]'); assert.match(await text(p), /It takes the building in 5 weeks/); await shot(p, 'late', z); await p.close(); }
+  const z = SIZES[1], p = await open(make(s => { const x = lot(s, 'desks', 21, 0, 90); x.paid = x.v; x.u = x.u.map(() => null); x.loan = { amt: 2.7e6, r: .06, pay: 4000, late: 12000, n: 3 }; s.me.lets.own.push(x); s.me.cash = 0; }), z); await p.click('#goto'); assert.match(await text(p), /The bank has not been paid/); await p.click('#body [data-a=letopen]'); assert.match(await text(p), /It takes the building in 5 weeks/); await shot(p, 'late', z); await p.close(); }
 await b.close(); assert.deepEqual(errs, []); console.log('Rental buildings can be bought, fixed, insured and sold, by the company or by you.');
