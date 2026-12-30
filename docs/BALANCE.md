@@ -2499,8 +2499,9 @@ that an old save has never had. A save keeps the hotels it has.
 | Halden Junction | 5 | 10 | 21 | | | | |
 
 More independents means more for sale, and rivals bought too many of them. They
-now answer a listing at .04 a week, from .07. Their best worth after year 3 is
+now answer a listing at .02 a week, from .07. Their best worth after year 3 is
 2.71 times where they began, the same as before (tidy, 48 games each).
+Meridian shares held for four years pay 3.3 times, from 3.1 (72 games each).
 
 **Paying 20% later.** It was recorded, earned its 9% and came due, but the bank cut
 its own loan by the whole note, so it never lowered the cash you needed. The
@@ -2534,28 +2535,27 @@ bust, middle worth. 24 games each for The Starlite, 16 for the others:
 
 | Strategy | Before | After |
 |---|---|---|
-| steady | 79%, 172, 4%, $15.3M | 88%, 168, 0%, $18.8M |
-| full | 67%, 185, 0%, $10.8M | 71%, 158, 0%, $16.5M |
-| credit | 92%, 152, 4%, $21.7M | 100%, 153, 0%, $30.0M |
-| everything | 92%, 152, 4%, $36.1M | 100%, 157, 0%, $48.2M |
-| reckless | 54%, 182, 21%, $10.1M | 67%, 176, 29%, $13.8M |
+| steady | 79%, 172, 4%, $15.3M | 88%, 175, 0%, $16.7M |
+| full | 67%, 185, 0%, $10.8M | 71%, 158, 0%, $15.1M |
+| credit | 92%, 152, 4%, $21.7M | 96%, 153, 4%, $31.0M |
+| everything | 92%, 152, 4%, $36.1M | 96%, 157, 0%, $46.8M |
+| reckless | 54%, 182, 21%, $10.1M | 58%, 179, 33%, $12.8M |
 | builder | 92%, 185, 0%, $14.5M | 88%, 178, 0%, $15.3M |
-| person | 58%, 185, 8%, $12.3M | 63%, 186, 4%, $12.5M |
-| reader | 71%, 200, 0%, $11.1M | 79%, 184, 0%, $13.6M |
-| The mess, steady | 81%, 166, 0%, $15.0M | 100%, 158, 0%, $20.1M |
-| The mess, credit | 94%, 159, 6%, $19.6M | 100%, 141, 0%, $41.5M |
-| The mess, person | 69%, 175, 6%, $13.7M | 75%, 172, 0%, $18.5M |
-| The mess, reckless | 44%, 188, 13%, $9.8M | 75%, 177, 19%, $16.3M |
-| First snow, steady | 81%, 166, 0%, $13.3M | 88%, 177, 0%, $14.0M |
-| First snow, credit | 75%, 156, 19%, $17.3M | 75%, 167, 19%, $16.7M |
-| First snow, person | 19%, 201, 13%, $5.5M | 31%, 177, 13%, $4.1M |
-| First snow, reckless | 0%, none, 56%, $1.9M | 19%, 181, 31%, $2.0M |
+| person | 58%, 185, 8%, $12.3M | 63%, 186, 0%, $11.1M |
+| reader | 71%, 200, 0%, $11.1M | 71%, 182, 0%, $13.2M |
+| The mess, steady | 81%, 166, 0%, $15.0M | 100%, 158, 0%, $23.9M |
+| The mess, credit | 94%, 159, 6%, $19.6M | 100%, 144, 0%, $42.3M |
+| The mess, person | 69%, 175, 6%, $13.7M | 94%, 173, 0%, $17.4M |
+| The mess, reckless | 44%, 188, 13%, $9.8M | 75%, 172, 25%, $16.5M |
+| First snow, steady | 81%, 166, 0%, $13.3M | 81%, 172, 6%, $10.9M |
+| First snow, credit | 75%, 156, 19%, $17.3M | 75%, 166, 19%, $22.7M |
+| First snow, person | 19%, 201, 13%, $5.5M | 25%, 179, 13%, $6.0M |
+| First snow, reckless | 0%, none, 56%, $1.9M | 13%, 208, 50%, $2.0M |
 
 Small samples: one game is 4 to 6 points. Over 120 games reckless went from 33%
-bust to 23%. With only the new hotels it is 26%, with only the new loans 29%, so
-most of it is having more hotels to choose from.
+bust to 25%, mostly from having more hotels to choose from.
 
-The targets at the top were not changed. **For the owner to decide:** credit and
-everything now win 100%, over the 75 to 95% target, and steady in The mess wins
-100%, over its 60 to 90%. Reckless in The mess and on The Starlite also wins more
-than its 20 to 60%. Bust targets for heavy debt were missed before and still are.
+The targets at the top were not changed. **For the owner to decide:** The mess got
+easier. Steady there wins 100%, over its 60 to 90%, and reckless 75%, over its 20
+to 60%. Credit and everything on The Starlite win 96%, a point over 75 to 95%.
+Bust targets for heavy debt were missed before and still are.

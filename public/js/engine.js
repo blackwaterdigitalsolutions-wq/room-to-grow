@@ -431,7 +431,7 @@ const NEAR = 8; // rivals care this much more about a city you are in
 function think(s, o, hs, dare) { // look for the next big move
   const c = s.co[o], v = WAYS[o], r = ltv(s, o), any = a => a[rnd(s) * a.length | 0], idle = hs.filter(h => !h.work && !h.war);
   const l = s.hotels.find(h => h.o === 'ind' && h.ask && !h.work && !h.flag && s.week - h.listed > 3 && h !== starter(s));
-  if (l && r < v.max - .1 && c.cash > planPrice(l) * .2 && rnd(s) < .04 * dare) return { k: 'buy', h: l.id }; // was .07 with 29 hotels here. There are 37 now, so more get listed, and this keeps rivals growing as fast as before (#699)
+  if (l && r < v.max - .1 && c.cash > planPrice(l) * .2 && rnd(s) < .02 * dare) return { k: 'buy', h: l.id }; // was .07 with 29 hotels here. There are 37 now, so more get listed, and this keeps rivals growing as fast as before (#699)
   if (o === 'cro' && s.week > 10 && heldPct(s, o) < .25 && !moodFriendly(s, o)) { const near = idle.filter(h => mine(s).some(y => y.d === h.d && y.occ > .75)); if (near.length && rnd(s) < .025 * dare) return { k: 'war', h: any(near).id }; }
   if (o === 'pik' && s.week > 16) {
     const fix = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.ask && h.cond < 58 && c.cash > planPrice(h) * .2); if (fix.length && hs.length < 7 && r < v.max - .08 && rnd(s) < .025 * dare) return { k: 'buy', h: any(fix.flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h))).id };
