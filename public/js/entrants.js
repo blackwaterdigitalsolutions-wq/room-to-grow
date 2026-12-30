@@ -2,8 +2,9 @@
 // a while later, and a player who spreads to more cities meets more of them. Rules only, no drawing.
 // Every group keeps its own place in RIV for good, so what you bought out stays on record. Draws come from
 // this file's own seed, so a game that never needs a new rival plays out exactly as it did before.
-// cities: offices the player needs before the 2nd, 3rd and 4th rival. wait: weeks before one arrives, plus up to vary more
-const ENTRY = { cities: [2, 4, 6], from: 52, wait: 26, vary: 26, retry: 8, hotels: 3, least: 2, spare: 2, cash: 9e5, debt: .45 };
+// cities: offices the player needs before the 2nd, 3rd and 4th rival. wait: weeks before one arrives, plus up to vary more.
+// settle: weeks before a newcomer will talk about selling the whole group, so it is a rival first and not a quick purchase
+const ENTRY = { cities: [2, 4, 6], from: 52, wait: 26, vary: 26, retry: 8, hotels: 3, least: 2, spare: 2, cash: 9e5, debt: .45, settle: 52 };
 const rivalsNow = s => RIV.filter(o => rivalIndependent(s, o)).length;
 // a town never settles for fewer rivals than it has already had, so every one that leaves is replaced
 const rivalsWanted = s => Math.max(s.entry.most, 1 + ENTRY.cities.filter(n => s.cities.length >= n).length);
@@ -37,7 +38,7 @@ function entryLots(s, d, n) {
 function rivalEnters(s) {
   const d = s.entry, o = nextRival(s); if (!o) return false;
   const hs = entryHotels(s, d), lots = entryLots(s, d, Math.max(0, ENTRY.least - hs.length)); if (hs.length + lots.length < ENTRY.least) return false;
-  const was = s.co[o], back = was.gone !== 'none', y = symOf(o), c = s.co[o] = { cash: ENTRY.cash * priceNow, debt: 0, want: 1.12 + .15 * rnd(d), cool: 13, overdrawn: 0, ...boughtOut(s, o) ? { sold: 1 } : {} };
+  const was = s.co[o], back = was.gone !== 'none', y = symOf(o), c = s.co[o] = { cash: ENTRY.cash * priceNow, debt: 0, want: 1.12 + .15 * rnd(d), cool: ENTRY.settle, overdrawn: 0, ...boughtOut(s, o) ? { sold: 1 } : {} };
   for (const h of hs) { h.o = o; h.ask = 0; h.war = 0; h.mgr = true; h.had = s.week; }
   c.debt = Math.round(port(s, o) * ENTRY.debt);
   for (const [k, i] of lots) { const n = buildCost(s, 2, k, i, false); c.cash += n; c.debt += Math.round(n * .7); build(s, o, k, i, 2, newHotelName(s, o)); }
