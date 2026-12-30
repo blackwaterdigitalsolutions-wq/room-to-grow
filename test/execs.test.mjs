@@ -72,3 +72,10 @@ test('new executive candidates and hired staff do not share surnames', () => {
   const names = [...G.execs(s), ...s.hq.pool].map(x => x.name.split(' ').at(-1));
   assert.equal(new Set(names).size, names.length);
 });
+test('a stale or unavailable poaching call has a safe no-cost choice', () => {
+  const s = firm(), call = G.CALL.find(x => x.t === 'Someone wants your best executive');
+  assert.equal(call.w(s), 0);
+  assert.deepEqual(call.x(s), {});
+  const choices = call.c(s, call.x(s)); assert.equal(choices.length, 1);
+  const cash = s.co.you.cash; choices[0][1](s); assert.equal(s.co.you.cash, cash);
+});
