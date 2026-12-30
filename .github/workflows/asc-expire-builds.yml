@@ -1,0 +1,35 @@
+name: Expire old TestFlight builds
+# Trevor, Dec 30, 2026: expire every build except the newest valid
+# one (or KEEP_BUILD if set), including accidental build 15.
+# Manual only. Does not message testers or submit for review.
+on:
+  workflow_dispatch:
+    inputs:
+      keep_build:
+        description: Build number to keep (blank = newest valid)
+        required: false
+        default: ''
+  push:
+    branches: [muse/expire-old-builds]
+permissions:
+  contents: read
+concurrency:
+  group: asc-expire-builds
+  cancel-in-progress: false
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the App Store Connect key to a temp file
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: python3 scripts/asc_write_key.py
+      - name: Expire old builds, keep latest
+        env:
+          KEEP_BUILD: ${{ inputs.keep_build }}
+        run: python3 scripts/asc_expire_old_builds.py
