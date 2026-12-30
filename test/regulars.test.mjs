@@ -186,3 +186,21 @@ test('regulars replenish beyond the first draw and lost regulars can return afte
   assert.equal(s.regs.met.filter(m => m.st === 'here').length, 1, 'one lost regular should return');
   assert.equal(s.regs.met.filter(m => m.st === 'lost').length, 3);
 });
+
+test('auto-accept is opt-in, cash-safe, persisted and reports each free perk once', () => {
+  const s = newGame(101, 'normal', 'starlite');
+  const c = REG_CAST.find(c => c.perk.k === 'rep');
+  s.regs.met = [{ id: c.id, st: 'won', l: REG_MAX, at: 100, visits: 5, perkOn: 0 }];
+  s.regs.pool = []; delete s.regs.auto; regsStart(s);
+  assert.equal(s.regs.auto, 0);
+  game.autoRegPerks(s); assert.equal(s.regs.met[0].perkOn, 0);
+  s.co.you.cash = -1; game.toggleRegAuto(s);
+  assert.equal(s.regs.met[0].perkOn, 0);
+  regsStart(s); assert.equal(s.regs.auto, 1);
+  s.co.you.cash = 0; game.autoRegPerks(s);
+  assert.equal(s.co.you.cash, 0);
+  assert.equal(s.regs.met[0].perkOn, 1);
+  game.autoRegPerks(s);
+  assert.equal(s.feed.filter(x => x.t.includes('Auto-accepted')).length, 1);
+  game.toggleRegAuto(s); assert.equal(s.regs.auto, 0);
+});

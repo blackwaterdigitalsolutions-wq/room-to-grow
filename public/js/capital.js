@@ -55,6 +55,18 @@ function takeTerm(s, amount, years, k = s.bank.k) {
   s.termLoans ||= []; s.termLoans.push({ amt: p.amt, r: p.r, pay: p.pay, w: p.w, bank: k }); s.co.you.cash += p.amt; book(s, 'notes', p.amt);
   say(s, `${BANKS[k].n} lent ${usd(p.amt)} for ${years} years, at ${usd(p.pay)} each week.`); return true;
 }
+// ---------- borrowing part of a price ----------
+// For a rental building or something you build (#654). fin = { part: how much of the price, years, bank }, or nothing to pay in cash.
+// It is an ordinary term loan with every one of its limits, backed by the hotels you own and by what they earn. What you buy with it adds nothing to the limit, so this never lends more than the bank does.
+// As with a hotel, the lender wants part of the price in cash. most: termMax for this lender and term, when the caller has it already
+const FINPART = [0, .25, .5, 1];
+function finPlan(s, price, fin, most) {
+  const none = { price, amt: 0, r: 0, pay: 0, cash: price, years: 0, bank: '' }; if (!fin || !(fin.part > 0) || !bankKey(fin.bank) || !TERM_YEARS.includes(fin.years)) return none;
+  const amt = Math.floor(Math.min(price * fin.part, price * (1 - BANKS[fin.bank].down), most ?? termMax(s, fin.years, fin.bank))), q = amt < 1 ? null : termQuote(s, amt, fin.years, fin.bank);
+  return !q || q.why ? none : { price, amt: q.amt, r: q.r, pay: Math.round(q.pay), cash: price - q.amt, years: fin.years, bank: fin.bank };
+}
+// the loan itself. Only called once nothing else can stop the purchase
+const finTake = (s, p) => p.amt < 1 || takeTerm(s, p.amt, p.years, p.bank);
 function payTerm(s, i, amount) {
   if (!Number.isFinite(amount) || amount <= 0) return false; const l = termList(s)[i], x = Math.min(l?.amt || 0, Math.floor(amount));
   if (!l || !Number.isFinite(x) || x <= 0 || x > s.co.you.cash) return false;
