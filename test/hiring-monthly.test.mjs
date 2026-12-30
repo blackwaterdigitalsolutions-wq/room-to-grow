@@ -52,3 +52,22 @@ test('an existing save keeps its candidates and refreshes at the next calendar b
   assert.equal(loaded.week, 10);
   assert.deepEqual(pools(loaded).map(p => p.length), [5,4,6]);
 });
+
+test('monthly recruitment keeps the legacy random draw budget for the economy and staff rules', () => {
+  const s = ready({ seed: 661, hotels: 1 });
+  for (let w = 2; w <= 53; w++) {
+    s.week = w;
+    const pools = [
+      [s, w % 10 === 0, G.drawPool, 26],
+      [s, w % 6 === 0, G.drawGms, 28],
+      [s.crew, w % 6 === 3, dice => G.drawLeads(s, dice), 30],
+    ];
+    for (const [dice, legacyDue, draw, count] of pools) {
+      const expected = { seed: dice.seed };
+      if (legacyDue) for (let i = 0; i < count; i++) G.rnd(expected);
+      const next = G.monthlyCandidates(s, dice, legacyDue, 0x21d36a9b, draw);
+      assert.equal(dice.seed, expected.seed, 'seed at week ' + w);
+      assert.equal(!!next, G.hiringRefreshDue(s));
+    }
+  }
+});

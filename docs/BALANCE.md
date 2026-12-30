@@ -2410,22 +2410,40 @@ refresh on the same 12 monthly boundaries per 52-week year (4 or 5 weeks
 apart). Executive candidates retain the existing cadence. Hiring fees, pay
 formulas, role eligibility and staffing delegation are unchanged.
 
-Paired preliminary `npm run balance -- 3 normal,starlite` on base f764316
-and the monthly change, same three seeds (3, 7922, 15841). The candidate uses
-the existing seeded recruiters, so changing the weeks on which they draw
-changes the shared random stream and can change outcomes even without hiring.
+The initial monthly implementation changed the shared dice stream and failed
+the existing side-business payback test (4.4 years, above its 3.5-year limit).
+The corrected version retains the legacy draw budget on the legacy dates,
+reuses those draws on coincident monthly boundaries, and draws the extra
+monthly pools from isolated seeded dice. No save keys or economy values changed.
+
+Paired whole-game comparison on main 7886429 and the corrected version:
+three seeds (3, 7922, 15841) each for idle and tidy, no candidate hiring.
+All six pairs ended with identical exact net worth and main RNG seed.
+The rounded median worth is $1.5M for idle and $3.6M for tidy on both.
+The unchanged side-business payback test passes after the correction; its
+one-to-three-year target and 3.5-year upper assertion were not moved.
+Candidates and their timing can still change active hiring outcomes.
+
+Paired `npm run balance -- 3 normal,starlite` on both versions, same seeds.
 
 | Strategy | Main win / bust / median win week / worth | Monthly win / bust / median win week / worth |
 |---|---|---|
-| idle | 0% / 0% / - / $1.5M | 0% / 0% / - / $1.3M |
-| steady | 100% / 0% / 146 / $25.9M | 67% / 0% / 174 / $11.7M |
-| full | 67% / 33% / 146 / $14.9M | 33% / 0% / 176 / $8.0M |
-| credit | 100% / 0% / 149 / $28.2M | 100% / 0% / 178 / $17.9M |
-| everything | 100% / 33% / 150 / $37.7M | 100% / 33% / 177 / $20.1M |
-| reckless | 100% / 33% / 196 / $12.2M | 33% / 67% / 184 / $9.0M |
+| idle | 0% / 0% / - / $1.5M | 0% / 0% / - / $1.5M |
+| tidy | 0% / 0% / - / $3.6M | 0% / 0% / - / $3.6M |
+| steady | 100% / 0% / 146 / $25.9M | 100% / 0% / 169 / $17.5M |
+| full | 67% / 33% / 146 / $14.9M | 67% / 0% / 173 / $15.8M |
+| roam | 100% / 0% / 195 / $12.9M | 67% / 33% / 175 / $16.1M |
+| chief | 67% / 33% / 148 / $14.2M | 67% / 0% / 200 / $10.2M |
+| person | 67% / 33% / 190 / $12.4M | 67% / 33% / 190 / $12.4M |
+| reader | 67% / 0% / 200 / $11.8M | 67% / 0% / 200 / $11.8M |
+| keeper | 67% / 33% / 146 / $14.5M | 67% / 0% / 155 / $16.1M |
+| settler | 67% / 33% / 146 / $14.9M | 67% / 0% / 173 / $15.8M |
+| reckless | 100% / 33% / 196 / $12.2M | 100% / 33% / 196 / $12.2M |
+| maxed | 0% / 67% / - / $0.9M | 0% / 67% / - / $0.9M |
+| credit | 100% / 0% / 149 / $28.2M | 100% / 0% / 135 / $21.7M |
+| builder | 67% / 0% / 156 / $13.6M | 100% / 0% / 172 / $15.3M |
+| everything | 100% / 33% / 150 / $37.7M | 100% / 0% / 135 / $33.9M |
 
-Three seeds are a smoke sample, not a statistically useful calibration run.
-Both sides are outside several existing bands; the lower full win rate and
-slower debt-strategy wins need Trevor's review. No target, price, profit,
-loan, or staffing band has been changed. #645 subsequently merged with its
-default-off behavior proven neutral in its own ten-seed sample above.
+Three seeds are a smoke sample, not calibration. Active hiring strategies
+can diverge because they hire different people at different times. No balance
+bands, targets, prices, or pay formulas were adjusted.

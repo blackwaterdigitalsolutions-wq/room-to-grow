@@ -20,8 +20,9 @@ const crewRep = h => doing(h, 'desk') * .6 + doing(h, 'chef') * .25, crewWear = 
 const crewFood = h => doing(h, 'chef') * .04 * h.am.reduce((a, k) => a + (KITCHEN.includes(k) ? (AM[k].inc || (k === 'bfast' ? .25 : 0)) * amUp(h, k) : 0), 0) * T[h.t].m; // more for each night sold
 const crewPay = h => leads(h).reduce((a, p) => a + payAt(h, p), 0);
 // ---------- finding people ----------
-function leadPerson(s, r, k) { const c = s.crew; k = +clamp(k, 1, 10).toFixed(1); return { r, name: FIRST[rnd(c) * FIRST.length | 0] + ' ' + LAST[rnd(c) * LAST.length | 0], face: rnd(c) * 1e6 | 0, k, pay: Math.round(leadPay(k) * (.9 + rnd(c) * .25) / 10) * 10, mood: 68 }; }
-const newLeads = s => { s.crew.pool = rename(s, ['desk', 'desk', 'house', 'house', 'chef', 'chef'].map(r => leadPerson(s, r, 2 + rnd(s.crew) * 5))); };
+function leadPerson(s, r, k, c = s.crew) { k = +clamp(k, 1, 10).toFixed(1); return { r, name: FIRST[rnd(c) * FIRST.length | 0] + ' ' + LAST[rnd(c) * LAST.length | 0], face: rnd(c) * 1e6 | 0, k, pay: Math.round(leadPay(k) * (.9 + rnd(c) * .25) / 10) * 10, mood: 68 }; }
+const drawLeads = (s, dice) => ['desk', 'desk', 'house', 'house', 'chef', 'chef'].map(r => leadPerson(s, r, 2 + rnd(dice) * 5, dice));
+const newLeads = s => { s.crew.pool = rename(s, drawLeads(s, s.crew)); };
 const leadFee = (h, p) => payAt(h, p) * 3, canPost = (h, r) => h.o === 'you' && !!POST[r] && !leadOf(h, r) && postsOf(h).includes(r) && !(h.work && h.work.k === 'build');
 const seat = (s, h, p) => { h.crew = { ...h.crew, [p.r]: { ...p, since: s.week, weeks: 0 } }; };
 function hireLead(s, h, i) { const p = s.crew.pool[i]; if (!p || !canPost(h, p.r) || s.co.you.cash < leadFee(h, p)) return false; s.co.you.cash -= leadFee(h, p); seat(s, h, p); s.crew.pool.splice(i, 1); say(s, `${p.name} joined ${h.name} as ${POST[p.r].n.toLowerCase()}.`, 'good'); return true; }
@@ -54,7 +55,8 @@ function leadGain(s, h, r, k) {
 const setLeads = (s, on) => { s.crew.run = on ? 1 : 0; };
 const handled = (s, h) => !!(s.crew.run && h.gm); // this hotel's manager looks after the leads
 function crewWeek(s) {
-  const c = s.crew; if (hiringRefreshDue(s)) newLeads(s); const got = []; levelsWeek(s);
+  const c = s.crew, applicants = monthlyCandidates(s, c, s.week % 6 === 3, 0x62a5c719, dice => drawLeads(s, dice));
+  if (applicants) c.pool = rename(s, applicants); const got = []; levelsWeek(s);
   for (const h of mine(s)) {
     if (handled(s, h) && !(h.work && h.work.k === 'build')) managerCares(s, h, got);
     for (const r in POST) {

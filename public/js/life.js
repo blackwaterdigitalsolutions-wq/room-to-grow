@@ -5,7 +5,8 @@ const TRAIT = {
   sharp: { n: 'Sharp', d: 'Sets rates better.' }, social: { n: 'Connected', d: '4% more guests look at the hotel.' }, loyal: { n: 'Loyal', d: 'Rivals cannot poach them.' } };
 const fairPay = k => (260 + k * 115) * priceNow;
 function gmPerson(s) { const lift = Math.min(2, (s.me ? s.me.fame : 0) / 40 + (s.brand ? s.brand.str / 80 : 0)), k = clamp(1 + rnd(s) * 5 + rnd(s) * lift, 1, 8), keys = Object.keys(TRAIT); return { name: FIRST[rnd(s) * FIRST.length | 0] + ' ' + LAST[rnd(s) * LAST.length | 0], face: rnd(s) * 1e6 | 0, r: 'ops', k: +k.toFixed(1), t: keys[rnd(s) * keys.length | 0], pay: Math.round(fairPay(k) * (.88 + rnd(s) * .28) / 10) * 10, mood: 65 }; }
-const newGms = s => { s.gms = rename(s, Array.from({ length: 4 }, () => gmPerson(s))); };
+const drawGms = s => Array.from({ length: 4 }, () => gmPerson(s));
+const newGms = s => { s.gms = rename(s, drawGms(s)); };
 const has = (h, t) => !!h.gm && h.gm.t === t;
 function hireGm(s, h, i) { const p = s.gms[i]; if (!p || h.gm || h.o !== 'you' || s.co.you.cash < p.pay * 3) return false; s.co.you.cash -= p.pay * 3; h.gm = { ...p, since: s.week, weeks: 0 }; s.gms.splice(i, 1); h.mgr = true; say(s, `${p.name} now runs ${h.name}.`, 'good'); return true; }
 const trainCost = g => Math.round((3000 + g.k * 1600) * priceNow);
@@ -16,7 +17,8 @@ function letGo(s, h) { if (!h.gm) return false; say(s, `${h.gm.name} left ${h.na
 const TENURE = 13, canPromote = h => !!h.gm && h.gm.k >= 5 && (h.gm.weeks || 0) >= TENURE; // a quarter in the job first, or people would be hired just to skip the queue
 function promote(s, h, r) { const g = h.gm; if (!canPromote(h) || !ROLE[r]) return false; const k = clamp(Math.round(g.k / 2), 1, 5); s.team[r] = { r, k, name: g.name, face: g.face, pay: Math.round(headPay(k) * .9 / 10) * 10, rose: h.name }; h.gm = null; say(s, `${g.name} went from running ${h.name} to head of ${ROLE[r].n.toLowerCase()}.`, 'good'); return true; }
 function gmWeek(s) {
-  if (hiringRefreshDue(s)) newGms(s);
+  const applicants = monthlyCandidates(s, s, s.week % 6 === 0, 0x4bc7a239, drawGms);
+  if (applicants) s.gms = rename(s, applicants);
   for (const h of mine(s)) {
     const g = h.gm; if (!g) continue; g.weeks = (g.weeks || 0) + 1; g.k = Math.min(10, g.k + .014 * (1 - g.k / 11));
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
