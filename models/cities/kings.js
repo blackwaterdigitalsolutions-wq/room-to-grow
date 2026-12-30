@@ -42,7 +42,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G;
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G;
 const MARK = M(-286, -330); P.box(MARK[0], MARK[1], 86, 62, 0);
 const EXPO = [...(p => N.roads.quays.at(N.near(N.roads.quays, ...p)[1], 0))(M(690, -21))]; { const [x, z, t] = EXPO, e = Math.cos(t) < 0 ? t + PI : t; EXPO[0] = x - 52 * Math.sin(e); EXPO[1] = z - 52 * Math.cos(e); EXPO[2] = e; } G.take(EXPO[0], EXPO[1], 102, 84, EXPO[2]); // the convention hotel, on the quay past the towers
 const lots = P.lots([
@@ -101,7 +101,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 3, { bank: tag(at.bank, 21), hall: tag(at.hall, 33), deals: tag(at.deals, 13) }),
   dest: { k: 'hall', at: EXPO, down: 2.95, size: 1, lit: [[-28, 16, 16, '#ffd9a0'], [2, 22, 16, '#ffd9a0'], [28, 22, 16, '#ffd9a0']], draw: (v, F) => raise(HALL, 'hall', v, F) },
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- houses, one kind to each part of town ----------

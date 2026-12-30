@@ -25,6 +25,10 @@ export const signMats = new Set();
 // The camera slides and zooms but never turns, so the backs of things are never on screen. front() puts the triangles that face
 // the camera first and draws only those. The rest stay for the shadow, so the picture is the same to the pixel
 export const EYE = new T.Vector3(.575, .581, .575).normalize(); // from the ground to the camera
+// Every city is seen from the same height, but one drawn square to the screen is seen from a little to the side, so its streets run at a slant the way they do in Port Avalon (#722).
+// turned: how many degrees to the right the camera stands. VIEW is where it stands for the city on screen
+export const eyeAt = (deg = 0, to = new T.Vector3()) => { const a = Math.PI / 4 - deg * Math.PI / 180, l = Math.hypot(EYE.x, EYE.z); return to.set(l * Math.cos(a), EYE.y, l * Math.sin(a)); };
+export const VIEW = eyeAt();
 const cuts = new WeakMap(), fronts = new WeakMap(), whole = { start: 0, count: Infinity };
 function cut(g, eyes, key) { // eyes: where the camera is, seen from the shape itself. null: the shape stands at any angle
   const from = g.index || g.attributes.position; if (!cuts.has(from)) cuts.set(from, new Map()); const known = cuts.get(from); if (known.has(key)) return known.get(key);
@@ -39,10 +43,10 @@ export function front(g, eyes) {
 }
 export function wholeShadow(m) { m.onBeforeShadow = (r, o, c, s, g) => { g.drawRange = whole; }; m.onAfterShadow = (r, o, c, s, g) => { g.drawRange = { start: 0, count: g.userData.faces ?? Infinity }; }; }
 const M4 = new T.Matrix4();
-export function faceCamera(m) { // for a mesh that will not move again
+export function faceCamera(m, eye = EYE) { // for a mesh that will not move again
   const g = m.geometry; if (g.userData.faces !== undefined && !fronts.has(g)) g.setDrawRange(0, Infinity); // a repainted copy
   if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.material.side !== T.FrontSide || m.material.transparent || g.morphAttributes.position || g.groups.length > 1 || g.drawRange.count !== Infinity && !fronts.has(g) || m.matrixWorld.determinant() <= 0) return;
-  m.geometry = front(g, [EYE.clone().transformDirection(M4.copy(m.matrixWorld).invert())]); if (m.castShadow) wholeShadow(m);
+  m.geometry = front(g, [eye.clone().transformDirection(M4.copy(m.matrixWorld).invert())]); if (m.castShadow) wholeShadow(m);
 }
 // lights the same windows as before, minus the ones on the far side
 export const lightUp = (g, share) => { const q = g.userData.quads, n = g.index.count / 6; g.setDrawRange(0, (q ? q[Math.round(n * share)] : Math.round(n * share)) * 6); };
