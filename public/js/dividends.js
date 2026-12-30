@@ -70,6 +70,8 @@ function dividendQuarter(s, profit) {
 }
 DUTY.cfo.dividend = ['Dividend proposal', 'Prepares a sustainable quarterly payout for you to put to the board.'];
 EXEC.cfo.jobs.dividend = DUTY.cfo.dividend;
+// a payout the finance chief suggests that you have not acted on. Null when there is nothing to say
+function dividendHint(s) { const x = s.pub.on && s.hq && s.hq.exec.cfo, d = s.divPolicy; return x && x.on.dividend && d.advice > 0 && d.advice !== d.regular && !cashVoteWait(s, 'regular') ? { x, amt: d.advice, now: d.regular } : null; }
 DO.cfo.dividend = (s, x) => {
   if (!s.pub.on) return;
   const a = dividendAdvice(s);

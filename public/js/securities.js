@@ -123,7 +123,7 @@ function securitiesLiquidate(s,who) {
 EXEC.cio.jobs.securities=['Government and corporate debt','Invests spare cash in short notes and investment-grade bonds; keeps up to 3% of company worth in this account.'];
 DO.cio.securities=(s,x)=>{
   if(s.week%13!==5||!calm_(s))return;
-  const c=idle(s),room=worth(s)*.03-securityValue(s,'co');if(c<1e6||room<1e4)return;
+  const c=loose(s),room=worth(s)*.03-securityValue(s,'co');if(c<investFloor(s)||room<1e4)return;
   const amount=Math.floor(Math.min(c*.05,room,soloMax(s,x),execLeft(s,x))/1e4)*1e4;
   const k=s.econ.k===3?'n13':s.week%2?'g2':'ca';
   if(amount>=1e4&&may(s,x,amount)&&securityBuy(s,'co',k,amount)){spend(s,x,amount);note_(s,x,`bought ${securityName(k)} debt`,amount);}
