@@ -34,7 +34,7 @@ function newPlots(s) {
 }
 // ---------- buildings ----------
 // a full or half empty building says what it earns today. The board has a say in big ones, as with hotels
-function buyPlot(s, id) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b); if (s.co.you.cash < p || !buyOk(s, p)) return false; s.co.you.cash -= p; book(s, 'prop', -p); f.list.splice(i, 1); f.own.push(b); b.paid = p; fullUp(s); say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
+function buyPlot(s, id, fin) { const f = s.fund, i = f.list.findIndex(b => b.id === id), b = f.list[i]; if (!b) return false; const p = plotPrice(s, b), l = finPlan(s, p, fin); if (s.co.you.cash < l.cash || !buyOk(s, p) || !finTake(s, l)) return false; s.co.you.cash -= p; book(s, 'prop', -p); f.list.splice(i, 1); f.own.push(b); b.paid = p; fullUp(s); say(s, `The company paid ${usd(p)} for a building: ${plotName(b)}.`, 'good'); return true; }
 const plotSale = (s, b) => Math.round(plotVal(s, b) * CUT);
 function sellPlot(s, id) { const f = s.fund, i = f.own.findIndex(b => b.id === id); if (i < 0) return false; const p = plotSale(s, f.own[i]), b = f.own.splice(i, 1)[0]; s.co.you.cash += p; book(s, 'prop', p); backToTown(s, b); say(s, `The company sold a building for ${usd(p)}: ${plotName(b)}.`); return true; }
 function setPlotAsk(s, id, i) { const b = s.fund.own.find(b => b.id === id); if (!b || !ASK[i]) return false; b.ask = i; return true; }

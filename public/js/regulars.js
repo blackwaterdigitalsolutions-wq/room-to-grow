@@ -42,7 +42,7 @@ function regsNew(seed) {
   const o = { seed: (seed ^ 0x4b1d5e3) | 0 };
   const deck = REG_CAST.map(x => x.id);
   for (let i = deck.length - 1; i > 0; i--) { const j = (rnd(o) * (i + 1)) | 0; [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  return { seed: o.seed, pool: deck.slice(0, REG_DRAW), met: [], next: 4 + ((rnd(o) * 4) | 0) };
+  return { seed: o.seed, pool: deck.slice(0, REG_DRAW), met: [], auto: 0, next: 4 + ((rnd(o) * 4) | 0) };
 }
 function regsStart(s) {
   const okId = id => !!regById(id), r = s.regs;
@@ -63,7 +63,7 @@ function regsStart(s) {
     last: typeof m.last === 'string' ? m.last.slice(0, 120) : '',
   }));
   const next = Number.isInteger(r.next) && r.next >= 0 ? r.next : s.week + 8;
-  s.regs = { seed, pool, met, next };
+  s.regs = { seed, pool, met, auto: r.auto === 1 ? 1 : 0, next }; // same key order as regsNew, so a loaded game matches one that never stopped
 }
 // checks whether hotel h satisfies regular c right now
 function regHappy(h, c) {
@@ -90,6 +90,7 @@ function regsWeek(s) {
   if (!s.regs) regsStart(s);
   const r = s.regs, hs = mine(s);
   if (!hs.length) return;
+  autoRegPerks(s);
   // weekly referral perk from won regulars whose perk is active
   const tip = r.met.reduce((a, m) => {
     if (m.st !== 'won' || !m.perkOn) return a;
@@ -162,6 +163,7 @@ function regsWeek(s) {
       }
     }
   }
+  autoRegPerks(s);
 }
 function compRegular(s, id) {
   if (!s.regs) regsStart(s);
@@ -174,14 +176,24 @@ function compRegular(s, id) {
   say(s, `Left an upgrade note for ${c.n}'s next visit.`);
   return true;
 }
-function acceptRegPerk(s, id) {
+function acceptRegPerk(s, id, auto = false) {
   if (!s.regs) regsStart(s);
   const m = s.regs.met.find(x => x.id === id && x.st === 'won');
   if (!m || m.perkOn) return false;
   const c = regById(id);
   m.perkOn = 1; m.used = 1;
-  say(s, `Accepted ${c.n}'s perk: ${regPerkText(s, c)}.`, 'good');
+  say(s, `${auto ? 'Auto-accepted' : 'Accepted'} ${c.n}'s perk: ${regPerkText(s, c)}.`, 'good');
   return true;
+}
+// Free loyalty rewards only. Never buy a stay upgrade on the player's behalf.
+function autoRegPerks(s) {
+  if (!s.regs.auto || s.co.you.cash < 0) return;
+  for (const m of s.regs.met) if (m.st === 'won' && !m.perkOn) acceptRegPerk(s, m.id, true);
+}
+function toggleRegAuto(s) {
+  if (!s.regs) regsStart(s);
+  s.regs.auto = s.regs.auto ? 0 : 1;
+  autoRegPerks(s);
 }
 // ---------- small lasting perks from won regulars ----------
 function regPull(s, h) {

@@ -28,13 +28,14 @@ const lotFits = (k, at) => FORBIG.includes(k) === (at === BIGLOT), lotReal = (d,
 const kindsFor = (s, at) => plotsOpen(s).filter(k => lotFits(k, at)); // the big kinds wait until you could carry one, as they do on the list
 // what stops anybody from building a rental here: the lot, or the city. The same for you, the company and the people of the town
 function siteWhy(s, k, d, at) { const c = Math.floor(d / 3); return !Object.hasOwn(PLOT, k) || !lotReal(d, at) || !lotFits(k, at) ? 'no' : at >= HOTLOT ? lotTaken(s, d, at - HOTLOT) ? 'taken' : letRoom(s, c) < 1 ? 'third' : '' : onLot(s, d, at) ? 'taken' : letRoom(s, c) < 1 ? 'third' : ''; }
-function raiseWhy(s, who, k, d, at) {
+// fin: how it is paid for. For the company see finPlan. For you it is the part a bank lends on the building, as when you buy one: the payments start at once, and the rent only when the builders are done
+function raiseWhy(s, who, k, d, at, fin) {
   const q = siteWhy(s, k, d, at); if (q) return q; if (!s.cities.includes(Math.floor(d / 3))) return 'office'; if (!kindsFor(s, at).includes(k)) return 'later'; const p = raiseCost(s, k, d);
-  return who === 'me' ? s.me.cash < p ? 'cash' : '' : !buyOk(s, p) ? 'board' : s.co.you.cash < p ? 'cash' : '';
+  return who === 'me' ? myWhy(s, { k, d }, fin || 0, p) : !buyOk(s, p) ? 'board' : s.co.you.cash < finPlan(s, p, fin).cash ? 'cash' : '';
 }
-function raiseLet(s, who, k, d, at) {
-  if (raiseWhy(s, who, k, d, at)) return null; const p = raiseCost(s, k, d), b = newLet(s, k, d, at); b.work = LETWORK[k]; b.paid = p;
-  if (who === 'me') { s.me.cash -= p; s.me.lets.own.push(b); } else { s.co.you.cash -= p; book(s, 'prop', -p); s.fund.own.push(b); } fullUp(s);
+function raiseLet(s, who, k, d, at, fin) {
+  if (raiseWhy(s, who, k, d, at, fin)) return null; const p = raiseCost(s, k, d); if (who !== 'me' && !finTake(s, finPlan(s, p, fin))) return null; const b = newLet(s, k, d, at); b.work = LETWORK[k]; b.paid = p;
+  if (who === 'me') takeMine(s, b, fin || 0, p); else { s.co.you.cash -= p; book(s, 'prop', -p); s.fund.own.push(b); } fullUp(s);
   say(s, `${who === 'me' ? 'You are' : 'The company is'} putting up a building for ${usd(p)}: ${plotName(b)}. It takes ${wks_(b.work)}.`, 'good'); return b;
 }
 // what it should leave in a year once it is let, against the price: nine tenths full, after upkeep and what it takes from others like it
