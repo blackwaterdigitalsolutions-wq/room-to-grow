@@ -106,3 +106,11 @@ test('handing hotels to bondholders lowers the credit rating rather than raising
   assert.equal(s.bond.g, 3, 'handing over collateral must lower rating from A (2) to BBB (3), never raise it');
 });
 
+test('a same-edition first rating and missed payment publish only the final rating', () => {
+  const s = firm({g:-1}); s.fresh=[]; s.feed=[]; G.review(s); const was=s.bond.g;
+  s.hold=s.week+13; s.bond.was.hold=0; G.bondWeek(s);
+  assert.equal(s.bond.g,Math.min(6,was+1));
+  assert.equal(s.feed.filter(f=>/first credit rating/.test(f.t)).length,1);
+  assert.match(s.feed.find(f=>/first credit rating/.test(f.t)).t,new RegExp(G.GRADES[s.bond.g]));
+  assert.equal(s.fresh.some(t=>/lowered your credit rating/.test(t)),false);
+});

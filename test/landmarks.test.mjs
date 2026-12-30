@@ -47,3 +47,7 @@ test('old saves load, and a broken one is put right', () => {
     assert.ok(Object.values(g.marks).filter(m => m.w).length < 2, 'one crew'); weeks(g, 2); assert.ok(!bad(g));
   }
 });
+test('a landmark step can use an ordinary term loan, booked once', () => {
+  const s = owner(); s.co.you.debt = 0; const cost = G.markCost(s,0,0), fin = {part:.5,years:10,bank:'vale'}, q = G.finPlan(s,cost,fin);
+  assert.ok(q.amt > 0); const before = s.co.you.cash; assert.ok(G.markStart(s,0,fin)); assert.equal(s.co.you.cash,before-q.cash); assert.equal(s.termLoans.at(-1).amt,q.amt); assert.equal(G.markStart(s,0,fin),false);
+});

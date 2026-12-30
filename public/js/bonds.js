@@ -105,7 +105,7 @@ function bondWeek(s) {
 }
 function missDrop(s, why) {
   const b = s.bond; if (b.g < 0) return; const was = b.g;
-  if (b.g < 6) { b.g++; b.at = s.week; say(s, `Missed ${why} lowered your credit rating from ${GRADES[was]} to ${GRADES[b.g]}.`, 'bad'); }
+  if (b.g < 6) { b.g++; b.at = s.week; const first = s.feed.find(f => (f.e ?? f.w) === s.ed && f.t.startsWith("Your company has its first credit rating:")); if (first) { const old = first.t; first.t = `Your company has its first credit rating: ${GRADES[b.g]} (after a missed ${why}).`; first.k = "bad"; const i = s.fresh.indexOf(old); if (i >= 0) s.fresh[i] = first.t; return; } say(s, `Missed ${why} lowered your credit rating from ${GRADES[was]} to ${GRADES[b.g]}.`, 'bad'); }
   else say(s, `Missed ${why} kept your credit rating at ${GRADES[b.g]}.`, 'bad');
 }
 const nextBond = s => s.bond && s.bond.list.length ? [...s.bond.list].sort((a, b) => a.due - b.due)[0] : null;

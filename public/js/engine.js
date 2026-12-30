@@ -343,18 +343,19 @@ function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, nam
 // named guests in events. The original dice and the original FIRST array stay
 // unchanged (including birthdays), so this does not reroll anyone's skills.
 const RECRUIT_FIRST = ['Amina', 'Basil', 'Celia', 'Dario', 'Elin', 'Farah', 'Hugo', 'Idris', 'Jana', 'Kiran', 'Leona', 'Mateo', 'Nahla', 'Omar', 'Pia', 'Quinn', 'Rafi', 'Sana', 'Tariq', 'Uma', 'Vera', 'Will', 'Xenia', 'Yusuf', 'Zara', 'Alba', 'Benoit', 'Carys', 'Dina', 'Elias', 'Flora', 'Greta', 'Hana', 'Ivo', 'Jules', 'Keira', 'Lina', 'Marek', 'Niko', 'Orla', 'Petra', 'Rosa', 'Soren', 'Talia', 'Uri', 'Vik', 'Willa', 'Yuki', 'Zain', 'Anika', 'Bruno', 'Chiara', 'Davin', 'Esther', 'Finn', 'Gita', 'Henrik', 'Isla', 'Jonas', 'Klara', 'Lars', 'Mina', 'Noel', 'Oona'];
-function rename(s, list) {
+const RECRUIT_LAST = [...LAST, "Aldren", "Bramwell", "Cairn", "Dunmere", "Elwood", "Fallow", "Grove", "Hollis", "Ingram", "Jansen", "Kestrel", "Lark", "Marden", "Neris", "Oakes", "Pember", "Quill", "Renwick", "Sable", "Tern", "Underhill", "Venn", "Wren", "Yarrow", "Zeller", "Avery", "Bexley", "Corwin", "Dallow", "Evers", "Fenwick", "Granger", "Hale", "Ivers", "Kerr", "Linden", "Merritt", "Noble", "Ormond", "Pell", "Rook", "Sayer", "Tallis", "Vale", "Wolfe", "Arden", "Briar", "Cresswell", "Denton", "Firth", "Gable", "Hart", "Kane", "Lowry", "Moss", "North", "Pike", "Reed", "Shaw", "Thorne", "Vail", "West", "York"];
+function rename(s, list, executive = false) {
   const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...s.hotels.map(h => h.seller), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : []), { name: s.ev?.x?.who }].filter(p => p && p.name && !list.includes(p)).map(p => p.name));
-  const first = new Set([...used].map(n => n.split(' ')[0]));
+  const first = new Set([...used].map(n => n.split(' ')[0])), last = new Set((executive ? Object.values(s.hq.exec).filter(Boolean).map(p => p.name) : [...used]).map(n => n.split(' ').at(-1)));
   for (const p of list) {
     const [a, b] = p.name.split(' '), j = FIRST.indexOf(a), i = Math.max(0, LAST.indexOf(b)), start = ((p.face >>> 0) + Math.max(0, j)) % RECRUIT_FIRST.length;
     // Avoid another first name until all choices are in use, then fall back
     // to a unique full name. Never change somebody who already has a job.
-    for (let n = 0; n < RECRUIT_FIRST.length * LAST.length; n++) {
-      const given = RECRUIT_FIRST[(start + n) % RECRUIT_FIRST.length], name = given + ' ' + LAST[(i + Math.floor(n / RECRUIT_FIRST.length)) % LAST.length];
-      if (!used.has(name) && (n >= RECRUIT_FIRST.length || !first.has(given))) { p.name = name; break; }
+    for (let n = 0; n < RECRUIT_FIRST.length * RECRUIT_LAST.length * 2; n++) {
+      const given = RECRUIT_FIRST[(start + n) % RECRUIT_FIRST.length], surname = RECRUIT_LAST[(i + (p.face >>> 0) + n + Math.floor(n / RECRUIT_FIRST.length)) % RECRUIT_LAST.length], name = given + ' ' + surname;
+      if (!used.has(name) && (n >= RECRUIT_FIRST.length || !first.has(given)) && (n >= RECRUIT_FIRST.length * RECRUIT_LAST.length || !last.has(surname))) { p.name = name; break; }
     }
-    used.add(p.name); first.add(p.name.split(' ')[0]);
+    used.add(p.name); first.add(p.name.split(' ')[0]); last.add(p.name.split(' ').at(-1));
   }
   return list;
 }

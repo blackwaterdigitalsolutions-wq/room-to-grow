@@ -1,6 +1,6 @@
 // Room to Grow: the weekly paper. It only prints what happened in this game, so every story starts from a line in s.feed.
 const PAPER = 'The Harbor Herald';
-const pressMe = s => s.founder.co || s.founder.n || `${(mine(s)[0] || { name: 'Starlite' }).name} owner`;
+const pressMe = s => s.founder.co || s.founder.n || (mine(s)[0] ? `The owner of ${mine(s)[0].name.replace(/^The /, "the ")}` : 'The hotel company');
 const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name) => { const h = at_(s, name); return h ? `${h.rooms} rooms ${onSt(h.d)}` : ''; };
 const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2]}.` : `The price was ${m[2]}.`; };
 // pattern in the feed, how big the news is, the headline, the line under it, and the hotel in the picture.
@@ -54,9 +54,9 @@ const STORY = [
   [/^Prices stood still last year/, 60, () => 'Prices stood still last year', () => 'Nothing costs more than it did.'],
   [/^Prices have started to move/, 84, () => 'Prices are on the move', () => 'After two still years, everything costs a little more or less each week.'],
   [/^Fuel and food are running short/, 79, () => 'Fuel and food run short', () => 'Prices are climbing faster.'],
-  [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => f.k === 'bad' ? 'Hotels there expect fewer guests.' : 'Hotels there expect a rush.', 'street'],
+  [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => { const e = s.cal.find(e => e.n === m[1] && onSt(e.d) === m[2] && e.w <= s.week && e.w + e.len > s.week); return e ? `Hotel demand is expected to ${e.up < 1 ? "fall" : "rise"} ${Math.round(Math.abs(e.up - 1) * 100)}%.` : `${m[1]} is under way; local bookings may ${f.k === "bad" ? "fall" : "rise"}.`; }, 'street'],
   [/^Quarterly profit was (.+)\. Investors expected (.+)\.$/, 57, (m, me, s, f) => `${me} ${f.k === 'good' ? 'beats' : 'misses'} its target`, m => `Profit was ${m[1]}. Investors expected ${m[2]}.`],
-  [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, m => `Sources say about ${m[3]} weeks.`],
+  [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, (m, me, s) => `Sources put ${m[1]}'s plans around week ${s.week + Number(m[3])}.`],
   [/^(.+) dropped the (.+) flag/, 52, m => `${m[1]} drops the ${m[2]} name`, () => 'The owner wants out.', 1],
   [/^(.+) now flies the (.+) flag/, 50, m => `${m[1]} joins ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is short of cash and will sell (.+) below value/, 58, m => `${m[1]} needs cash`, m => `${m[2]} is for sale below its value.`, 2],
@@ -70,12 +70,12 @@ function story(s, f) {
 function quietStory(s) {
   const c = cityOf(mine(s)[0] || s.hotels[0]), hs = s.hotels.filter(h => cityOf(h) === c && !shut(h)), top = f => [...hs].sort((a, b) => f(b) - f(a))[0], n = CITY[c].n; if (!hs.length) return { size: 0, head: `Quiet week in ${n}`, sub: 'Nothing to report.', id: 0, pic: '', on: -1, gift: '' };
   const fest = s.cal.filter(e => e.up > 1 && e.w > s.week && Math.floor(e.d / 3) === c).sort((a, b) => a.w - b.w)[0], pick = [
-    () => { const h = top(h => h.rep); return [`Guests like ${h.name} best`, `No hotel in ${n} has a better reputation.`, h]; },
-    () => { const m = tape(s)[1]; return Math.abs(m.c) < .03 ? null : [`${m.n} shares ${m.c > 0 ? 'jump' : 'fall'} ${Math.round(Math.abs(m.c) * 100)}%`, 'Nothing on the market moved more this week.', top(h => h.occ)]; },
-    () => { const h = top(h => rt(s, h)); return [`A night at ${h.name} costs $${Math.round(rt(s, h))}`, `That is the highest rate in ${n}.`, h]; },
+    () => { const h = top(h => h.rep); return [`Guests like ${h.name} best`, `Its reputation is ${Math.round(h.rep)} out of 100, highest among ${hs.length} open hotels.`, h]; },
+    () => { const m = tape(s)[1]; return Math.abs(m.c) < .03 ? null : [`${m.n} shares ${m.c > 0 ? 'jump' : 'fall'} ${Math.round(Math.abs(m.c) * 100)}%`, `Shares now trade at ${usd(m.p)}.`, top(h => h.occ)]; },
+    () => { const h = top(h => rt(s, h)); return [`A night at ${h.name} costs $${Math.round(rt(s, h))}`, `Rates across town range from $${Math.round(rt(s, top(h => -rt(s, h))))} to $${Math.round(rt(s, h))}.`, h]; },
     () => { const h = top(h => h.occ), full = hs.reduce((a, h) => a + h.occ * h.rooms, 0) / hs.reduce((a, h) => a + h.rooms, 0); return [`${n} hotels are ${Math.round(full * 100)}% full`, `${h.name} is the busiest, at ${Math.round(h.occ * 100)}%.`, h]; },
     () => fest ? [`${D[fest.d].name} gets ready for the ${fest.n}`, `It starts in ${fest.w - s.week} week${fest.w - s.week === 1 ? '' : 's'}.`, hs.find(h => h.d === fest.d) || hs[0]] : null,
-    () => { const h = top(h => -rt(s, h)); return [`Beds from $${Math.round(rt(s, h))} at ${h.name}`, `Nobody in ${n} charges less.`, h]; }];
+    () => { const h = top(h => -rt(s, h)); return [`Beds from $${Math.round(rt(s, h))} at ${h.name}`, `The city has ${hs.length} open hotels; this one has ${h.rooms} rooms.`, h]; }];
   const [head, sub, h] = pick[s.week % pick.length]() || pick[0]();
   return { size: 0, head, sub, id: h.id, pic: '', on: -1, gift: '' };
 }

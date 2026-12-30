@@ -42,12 +42,12 @@ const markTix = (s, c, ad = markAt(s, c).ad) => Math.round(markSize(c) * MARKTAK
 // how many of each kind of guest look at one of your hotels, with a restored landmark in town. Untouched without one
 function markSegs(s, h, a) { if (h.o !== 'you' || !markOpen(s, cityOf(h))) return a; const ad = markAt(s, cityOf(h)).ad; return a.map((x, i) => x * (1 + MARKPULL) * (ad ? MARKAD.who[i] : 1)); }
 // why the next step cannot start. Empty when it can. The two hotels only count for the first step, so nobody is left with half a landmark
-function markWhy(s, c) {
+function markWhy(s, c, fin = null) {
   const m = markAt(s, c), at = markBusy(s); if (m.st > 2) return 'open'; if (m.w) return 'busy';
-  return !m.st && markHotels(s, c) < MARKOWN ? 'own' : at !== undefined ? 'crew' : s.co.you.cash < markCost(s, c, m.st) ? 'cash' : '';
+  return !m.st && markHotels(s, c) < MARKOWN ? 'own' : at !== undefined ? 'crew' : s.co.you.cash < finPlan(s, markCost(s, c, m.st), fin).cash ? 'cash' : '';
 }
-function markStart(s, c) {
-  if (!Number.isInteger(c) || c < 0 || c >= s.towns || markWhy(s, c)) return false; const k = markX(s, c), x = markCost(s, c, markAt(s, c).st), m = s.marks[c] = { ...markAt(s, c), ...k > 1 ? { x: k } : {} };
+function markStart(s, c, fin = null) {
+  if (!Number.isInteger(c) || c < 0 || c >= s.towns || markWhy(s, c, fin)) return false; const k = markX(s, c), x = markCost(s, c, markAt(s, c).st), q = finPlan(s, x, fin); if (q.amt && (!buyOk(s, x) || !finTake(s, q))) return false; const m = s.marks[c] = { ...markAt(s, c), ...k > 1 ? { x: k } : {} };
   s.co.you.cash -= x; bookFar(s, -x); m.w = MARKSTEP[m.st].w; say(s, m.st ? `The crew is back at ${LEGENDS[c].n}.` : `Work has started on ${LEGENDS[c].n}. ${CITY[c].n} has waited a long time for this.`, 'good'); return true;
 }
 function markAd(s, c, on) { if (!markFound(s, c)) return false; s.marks[c].ad = on ? 1 : 0; return true; }

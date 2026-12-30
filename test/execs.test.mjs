@@ -58,3 +58,17 @@ test('poach event skips executives already paid far above market so pay cannot c
   assert.ok(poach.w(s) > 0);
   assert.equal(poach.x(s).r, 'cfo');
 });
+test('poach offers expire and cannot increase pay beyond the market ceiling', () => {
+  const s = firm(), e = seat(s, 'cfo'), call = G.CALL.find(x => x.t === 'Someone wants your best executive');
+  e.pay = Math.round(G.execPay(e.k, s)); const first = call.x(s);
+  for (let i = 0; i < 6; i++) call.c(s, first)[0][1](s);
+  assert.ok(e.pay <= G.execPay(e.k, s) * 1.6);
+  e.pay = Math.ceil(G.execPay(e.k, s) * 2); const was = e.pay;
+  assert.equal(call.c(s, first)[0][0], 'Carry on'); call.c(s, first)[0][1](s); assert.equal(e.pay, was);
+  assert.equal(call.c(s, {...first, face: first.face+1})[0][0], 'Carry on');
+});
+test('new executive candidates and hired staff do not share surnames', () => {
+  const s = firm(); for (const r of Object.keys(G.EXEC)) seat(s,r); G.newExecs(s);
+  const names = [...G.execs(s), ...s.hq.pool].map(x => x.name.split(' ').at(-1));
+  assert.equal(new Set(names).size, names.length);
+});
