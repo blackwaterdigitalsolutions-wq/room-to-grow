@@ -47,7 +47,7 @@ test('#392: buyout list and offer show the actual equity plus overdraft, with fi
   assert.equal(p.overdraft, 5e7); assert.equal(p.total, p.price + p.overdraft);
   assert.equal(p.cash, p.total - p.loan); assert.equal(row.full, p.total); assert.equal(row.pay, p.total);
   const src = read('tab-house'), code = src.slice(src.indexOf('  const rivSum'), src.indexOf('  const offerLabel'));
-  const sum = new Function('group','takePlan','pctOf','heldPct','line','usd','pct1',code+';return rivSum;')(G.group,G.takePlan,()=>115,G.heldPct,(a,b)=>a+': '+b+'\n',G.usd,String)(s,o);
+  const sum = new Function('group','offerOf','pctOf','heldPct','line','usd','pct1',code+';return rivSum;')(G.group,(s,o)=>G.takePlan(s,o,1.15),()=>115,G.heldPct,(a,b)=>a+': '+b+'\n',G.usd,String)(s,o);
   assert.match(sum,/Overdraft to clear: \$50\.0M/); assert.ok(sum.includes('Total price: '+G.usd(p.total)));
 });
 test('#393: controlled rivals never initiate rival events during 100 weeks', () => {

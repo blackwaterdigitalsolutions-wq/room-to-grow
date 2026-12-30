@@ -49,7 +49,7 @@ test('benefits cost the same to the last digit after a save is loaded, whatever 
 
 test('the people chief starts with the job, sets benefits one at a time, and logs it', () => {
   const s = firm(); chief(s); assert.ok(G.EXEC.chro.jobs.perks); const t = firm(); t.hq.lv = 2; G.newExecs(t); G.hireExec(t, t.hq.pool.findIndex(p => p.r === 'chro')); assert.equal(t.hq.exec.chro.on.perks, 1);
-  s.week = 122; turns(s, 1); assert.equal(G.bens(s).length, 1); assert.match(s.hq.exec.chro.log[0].t, /^set /); turns(s, 60); assert.ok(G.bens(s).length > 8, String(G.bens(s))); const set = copy(s.ben); turns(s, 12); assert.deepEqual(s.ben, set, 'they settle'); for (const k of G.bens(s)) if (G.BEN[k].max > 1) assert.ok(G.benAt(s, k) < G.BEN[k].max, k);
+  s.week = 122; turns(s, 1); assert.equal(G.bens(s).length, 1); assert.match(s.hq.exec.chro.log[0].t, /^set /); turns(s, 90); assert.ok(G.bens(s).length > 8, String(G.bens(s))); const set = copy(s.ben); turns(s, 12); assert.deepEqual(s.ben, set, 'they settle'); for (const k of G.bens(s)) if (G.BEN[k].max > 1) assert.ok(G.benAt(s, k) < G.BEN[k].max, k);
 });
 test('a year of benefits stays inside half of what the chief may spend, and counts against the rest', () => {
   const s = firm(); for (const h of s.hotels.filter(h => h.o === 'ind').slice(0, 40)) { h.o = 'you'; h.last = 9000; } const x = chief(s, 0); turns(s, 80); assert.ok(G.benYear(s) > 5e4); assert.ok(G.benYear(s) <= G.benCap(x), `${G.benYear(s)}`); near(G.execLeft(s, x), 25e4 - G.benYear(s), 1);

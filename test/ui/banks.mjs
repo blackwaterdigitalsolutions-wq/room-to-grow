@@ -13,7 +13,7 @@ for (const [width, colorScheme] of [[360, 'light'], [820, 'dark']]) {
 }
 // the figure under a loan is what the week's interest really does, on the whole loan and not only the new part (#389)
 {
-  const s = ready({ seed: 3, hotels: 4, debt: 3e6 }); Object.assign(s, { ev: null, report: null, fresh: [] }); s.founder.set = 1;
+  const s = ready({ seed: 3, hotels: 5, debt: 3.6e6 }); Object.assign(s, { ev: null, report: null, fresh: [] }); s.founder.set = 1;
   const num = t => { const m = t.match(/\$([\d,.]+)([kMB]?)/); return +m[1].replace(/,/g, '') * ({ k: 1e3, M: 1e6 }[m[2]] || 1); }, week = x => G.rateOf(x) * x.co.you.debt / 52, rate = x => (G.rateOf(x) * 100).toFixed(2) + '%';
   const p = await (await b.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.goto(process.env.URL || 'http://localhost:8787/');
   await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=bank]'); await p.click('#subs [data-v=credit]');

@@ -31,11 +31,11 @@ test('Millbrook guest share waits for actual nights; room share is correct from 
   for(const seed of [1,2,3,4,5,42,101]){
     const s=G.newGame(seed,'normal','starlite',2,'tycoon',c);
     const a=G.cityPart(s,c), you=a.find(x=>x.o==='you');
-    assert.equal(you.guests,0); assert.equal(G.wholePcts(a.map(x=>x.rooms))[a.indexOf(you)],17);
+    assert.equal(you.guests,0); assert.equal(G.wholePcts(a.map(x=>x.rooms))[a.indexOf(you)],11);
     assert.ok(a.every(x=>x.guests===0));
     G.step(s); const b=G.cityPart(s,c), player=b.find(x=>x.o==='you');
     const hotels=s.hotels.filter(h=>G.cityOf(h)===c), all=hotels.reduce((n,h)=>n+h.nights,0);
-    assert.ok(player.guests>0.1&&player.guests<0.2);
+    assert.ok(player.guests>0.08&&player.guests<0.12);
     assert.equal(player.guests,hotels.filter(h=>h.o==='you').reduce((n,h)=>n+h.nights,0)/all);
     assert.equal(G.wholePcts(b.map(x=>x.guests)).reduce((n,v)=>n+v,0),100);
   }

@@ -20,7 +20,7 @@ test('far-city goal hint explains coverage cap and least-cash selection', () => 
 });
 
 test('ui copy explains pay-later debt offset, first-deal cap, and borrow impact', () => {
-  assert.match(ui, /Pay later counts as debt, so the bank cut your loan by the same amount\./);
+  assert.match(ui, /The bank counts half of it against its own loan\./);
   assert.match(ui, /capped by what your profit and property value can cover/);
   assert.match(ui, /Borrowing uses up your loan limit, which raises the cash needed for your next hotel\./);
 });

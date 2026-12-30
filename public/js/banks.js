@@ -16,6 +16,20 @@ const pts_ = x => ({ .005: 'half a point', .01: 'a point', .015: 'a point and a 
 // what borrowing x, or paying back when x is below zero, does to a week of interest. More debt lifts the rate on the whole loan, and on a credit line in use, so the new part alone says too little.
 // h is a hotel bought with it, which counts as value from the first week, and carry is what its seller lets you pay later. Tried on and put back, so nothing changes
 function loanMove(s, x, h = null, carry = 0) { const c = s.co.you, was = c.debt, notes = s.notes, o = h && h.o, at = () => [rateOf(s), c.debt * (rateOf(s) + (s.hold ? .02 : 0)) / 52 + creditCost(s)], a = at(); c.debt = Math.max(0, was + x); if (h) h.o = 'you'; if (carry) s.notes = [...notes, { amt: carry }]; const b = at(); b[1] += carry * .09 / 52; c.debt = was; if (h) h.o = o; s.notes = notes; return { r0: a[0], r1: b[0], was: Math.round(a[1]), now: Math.round(b[1]) }; }
+// ---------- what one purchase can borrow (#700, #701, #703) ----------
+// The bank looks at what the hotel itself brings in, not only at what you own already.
+// weeks: how much of its trading history counts. A year holds every season once, so a slow month or a festival cannot decide. strong: covering the payments this many times over what the bank wants earns a bigger loan. more: how much bigger, as a part of the price. floor: a hotel that earns too little still gets this part of the usual loan, because your other hotels stand behind it
+// note: the part of a seller's note, and of its interest, the bank counts against its own loan. The seller is paid after the bank, so it is not all of it. cash: what you always have to put in yourself
+const UNDER = { weeks: 52, strong: 1.5, more: .1, floor: .7, note: .5, cash: .1 };
+// an average week after staff and upkeep, before any loan. Weeks without a record count as usual for a hotel of its kind
+const cashAvg = h => { const a = (h.hist || []).filter(Number.isFinite).slice(-UNDER.weeks), usual = h.val * T[h.t].cap * .8 / 52; return (a.reduce((x, y) => x + y, 0) + (UNDER.weeks - a.length) * usual) / UNDER.weeks - trustRent(h); };
+// hs: what you buy. carry: what the seller lets you pay later. taken: debt that comes with a group. by: what set the limit
+function loanTerms(s, hs, price, carry = 0, taken = 0, down = bankOf(s).down) {
+  const b = bankOf(s), r = rateOf(s) + .026, week = hs.reduce((a, h) => a + cashAvg(h), 0), half = carry * UNDER.note, others = taken * r + half * NOTE.rate, pays = x => (week * 52 / x - others) / r;
+  const usual = Math.max(0, price * (1 - down) - half), more = clamp(pays(b.cover * UNDER.strong) - usual, 0, price * UNDER.more), bears = Math.max(pays(b.cover), usual * UNDER.floor), own = price * (1 - UNDER.cash) - carry, back = room(s, hs, taken + half, more);
+  const share = Math.max(0, Math.min(usual + more, own)), most = Math.max(0, Math.round(Math.min(share, bears, back)));
+  return { most, week, more: Math.max(0, Math.round(Math.min(usual + more, own, bears, back) - usual)), least: Math.round(price - carry - share), cover: b.cover, by: s.hold ? 'hold' : back < Math.min(share, bears) ? 'back' : bears < share ? 'hotel' : own < usual + more ? 'cash' : more > 0 ? 'strong' : 'share', pay: x => (x * r + others) / 52, times: x => { const p = (x * r + others) / 52; return p < 1 ? null : week / p; } };
+}
 // ---------- comparing and moving ----------
 // what your company looks like to another bank. Tried on and put back, so nothing changes
 function atBank(s, k, f) { const was = { bank: s.bank, sur: s.sur, lock: s.lock }; if (k !== s.bank.k) { s.bank = { ...s.bank, k }; s.sur = 0; s.lock = null; } const x = f(); Object.assign(s, was); return x; }

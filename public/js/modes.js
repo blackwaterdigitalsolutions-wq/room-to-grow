@@ -108,7 +108,7 @@ for (const b of BADGE) if (WEALTH.includes(b[0])) { const f = b[3]; b[3] = s => 
 
 // ---------- starting in a city of your choice ----------
 const EARNS = 900, TIMES = 6, EASE = { 3: 26e4, 4: 49e4, 5: 25e4, 7: 51e4, 14: 5e5 }; // what a tired motel makes in a lean week, and the extra loan a better one takes on, in years of what more it makes. EASE: how much smaller the loan is in Millbrook, Fort Calder, Lake Merrin, Halden Junction and Aurelia, where a full one sank most games on Tough
-// the motel you would run there: the cheapest one an owner still holds
+// the motel you would run there: the cheapest one an owner still holds. You never start in one that joined the city later (#699), so every start is the one its loan was measured for
 const inns = (s, c) => s.hotels.filter(h => h.o === 'ind' && cityOf(h) === c).sort((a, b) => a.t - b.t || value(a) - value(b));
 // how hard each city is to start in, by city: 0 hard, 1 fair, 2 kind. Measured with the person player, see "Starting cities" in docs/BALANCE.md
 const STARTIS = [1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 2, 1, 1, 2, 1], startWord = c => ['Hard start', 'Fair start', 'Kind start'][STARTIS[c]];
@@ -117,7 +117,7 @@ function modeStart(s, mode, at, funds) {
   s.told = 1; s.ch = 99; const more = Math.round(LEVEL[s.level].cash * (FUNDS[s.funds].x - 1)); s.co.you.cash += more; s.qtr.nw += more; if (s.scen !== 'starlite') return;
   const y = s.hotels[0], c = s.co.you; s.feed = []; s.fresh = [];
   if (at > 0 && at < s.towns) {
-    const was = target(y), h = inns(s, at)[0]; s.hotels = s.hotels.filter(x => x !== y); s.scen = 'town'; s.cities = [at];
+    const was = target(y), h = inns(s, at).find(x => !cameLater(x)); s.hotels = s.hotels.filter(x => x !== y); s.scen = 'town'; s.cities = [at];
     Object.assign(h, { o: 'you', t: 1, mgr: false, cond: 44, rep: 46, am: [], flaw: null, ask: 0, want: 1.1 });
     // forty rooms, or fewer where the street cannot fill them. Judged by its worst season, because that is the one that breaks people
     const lean = n => { h.rooms = n; h.rate = Math.round(fair(h) * .85); return Math.min(...[0, 13, 26, 39].map(w => { s.week = 1 + w; const p = profitAt(s, h, h.rate); s.week = 1; return p; })); };

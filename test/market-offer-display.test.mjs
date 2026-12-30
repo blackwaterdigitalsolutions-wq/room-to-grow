@@ -6,8 +6,8 @@ import { ready } from './tools/ready.mjs';
 const read = f=>readFileSync(new URL('../public/js/'+f+'.js',import.meta.url),'utf8');
 test('buyout offer is disabled for exact required cash, including rival overdraft',()=>{
   const s=ready({week:160,hotels:4}), o='cro', pct=()=>130;
-  const src=read('tab-house'), code=src.slice(src.indexOf('  const offerLabel'),src.indexOf('  const sheet'));
-  const {offerLabel,offerBlocked}=new Function('takePlan','pctOf','usd','wks',code+'; return {offerLabel,offerBlocked};')(G.takePlan,pct,G.usd,String);
+  const src=read('tab-house'), code=src.slice(src.indexOf('  const termsOf'),src.indexOf('  const rivSum'))+src.slice(src.indexOf('  const offerLabel'),src.indexOf('  const sheet'));
+  const {offerLabel,offerBlocked}=new Function('takePlan','pctOf','usd','wks','let later={};'+code+'; return {offerLabel,offerBlocked};')(G.takePlan,pct,G.usd,String);
   s.co[o].cool=0;s.co[o].cash=-1000;
   const needed=G.takePlan(s,o,1.3).cash; assert.ok(needed>0);
   s.co.you.cash=needed-1000;assert.equal(offerBlocked(s,o),true);assert.match(offerLabel(s,o),/Short .* in company cash/);

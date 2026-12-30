@@ -223,7 +223,7 @@ The builder plays like steady, and also adds rooms and improves amenities that p
 
 ## Debt
 
-- Every hotel and every takeover takes at least 25% of the price in cash (DOWN). The first purchase takes 12% (FIRST_DOWN), once per game. In Story so does the first hotel out of town. A bank loan and seller credit share the rest.
+- Every hotel and every takeover usually takes at least 25% of the price in cash (DOWN). The first purchase takes 12% (FIRST_DOWN), once per game. In Story so does the first hotel out of town. What the hotel earns can move that, and so can a seller who waits: see the last section (#700, #703). Never less than 10%.
 - Money owed to sellers counts in loan to value, in coverage and in how much more the bank will lend.
 - Loans cost more as loan to value passes 40%.
 - The banker's extra point cannot come in the first 26 weeks (GRACE).
@@ -2479,3 +2479,83 @@ remain. This is a smoke comparison, not a new balance target.
 
 ### Executive access smoke check (Dec 30, 2026)
 One identical seed per strategy, normal/starlite (npm run balance -- 1 normal,starlite), before and after opening all eight seats at the first office. All strategies kept their same win/bust result; only chief changed: win week 200 -> 205, ending worth $10.2M -> $10.3M. This is a smoke check, not a replacement for the multi-seed target table. Training is opt-in, costs four weeks of salary, raises expertise 0.6/10 after four weeks, and has a 13-week cooldown.
+
+## Starting hotels, paying later and loans on what a hotel earns (#699 to #703, 2026-12-30)
+
+**More hotels on the first day.** 148 in the fifteen cities, from 88. 139 lots stay
+empty. The new ones are all independent, and use their own dice, so the hotels
+that were always there are dealt as before. Only new games get them, and cities
+that an old save has never had. A save keeps the hotels it has.
+
+| City | Before | After | Lots | City | Before | After | Lots |
+|---|---|---|---|---|---|---|---|
+| Port Avalon | 12 | 14 | 18 | Frosthaven | 4 | 7 | 15 |
+| Pine Summit | 9 | 11 | 18 | Vinehurst | 5 | 8 | 17 |
+| Kingsbridge | 8 | 12 | 24 | Santa Brisa | 5 | 11 | 22 |
+| Millbrook | 5 | 8 | 16 | Old Carrow | 5 | 9 | 18 |
+| Fort Calder | 5 | 9 | 19 | Silver Bay | 5 | 11 | 22 |
+| Lake Merrin | 5 | 8 | 16 | Coral Key | 4 | 8 | 16 |
+| Red Mesa | 5 | 8 | 17 | Aurelia | 6 | 14 | 28 |
+| Halden Junction | 5 | 10 | 21 | | | | |
+
+More independents means more for sale, and rivals bought too many of them. They
+now answer a listing at .02 a week, from .07. Their best worth after year 3 is
+2.71 times where they began, the same as before (tidy, 48 games each).
+Meridian shares held for four years pay 3.3 times, from 3.1 (72 games each).
+
+**Paying 20% later.** It was recorded, earned its 9% and came due, but the bank cut
+its own loan by the whole note, so it never lowered the cash you needed. The
+bank now counts half of the note (UNDER.note), because the seller is paid after
+it. The full note still counts in what you owe. A rival group offers the same
+for 12 points more. When a note comes due the money leaves the account even if
+it is not there, and the usual six overdrawn weeks begin.
+
+**What the hotel earns.** The bank averages the last 52 weeks (UNDER.weeks), one of
+every season. Weeks with no record count as usual for that kind of hotel. If it
+earns less than the bank's cover the loan is smaller, down to 70% of the usual
+one (floor). If it covers 1.5 times what the bank asks (strong), the loan can
+grow by up to 10% of the price (more). The limit on everything you own is
+unchanged in kind, and uses the same average for the hotel you buy.
+
+Cash needed and largest loan, middle of 168 offers at a full loan, as a part of
+the price. The two columns are separate middles, so they need not add to 100%:
+
+| Company | Before | After | Before, 20% later | After, 20% later |
+|---|---|---|---|---|
+| First deal, week 20 | 59%, 41% | 58%, 44% | 59%, 21% | 48%, 34% |
+| Three hotels, no debt | 25%, 75% | 29%, 75% | 25%, 55% | 19%, 65% |
+| Three hotels, $2M debt | 25%, 75% | 39%, 70% | 25%, 55% | 28%, 62% |
+| Six hotels, $2M debt | 25%, 75% | 33%, 67% | 25%, 55% | 23%, 57% |
+
+**Side businesses, second sites and companies** use the term loans rentals already
+had. What you buy adds nothing to the borrowing limit.
+
+**Balance.** Same seeds, main before #716 against this branch. Win, week of the middle win,
+bust, middle worth. 24 games each for The Starlite, 16 for the others:
+
+| Strategy | Before | After |
+|---|---|---|
+| steady | 79%, 172, 4%, $15.3M | 88%, 175, 0%, $16.7M |
+| full | 67%, 185, 0%, $10.8M | 71%, 158, 0%, $15.1M |
+| credit | 92%, 152, 4%, $21.7M | 96%, 153, 4%, $31.0M |
+| everything | 92%, 152, 4%, $36.1M | 96%, 157, 0%, $46.8M |
+| reckless | 54%, 182, 21%, $10.1M | 58%, 179, 33%, $12.8M |
+| builder | 92%, 185, 0%, $14.5M | 88%, 178, 0%, $15.3M |
+| person | 58%, 185, 8%, $12.3M | 63%, 186, 0%, $11.1M |
+| reader | 71%, 200, 0%, $11.1M | 71%, 182, 0%, $13.2M |
+| The mess, steady | 81%, 166, 0%, $15.0M | 100%, 158, 0%, $23.9M |
+| The mess, credit | 94%, 159, 6%, $19.6M | 100%, 144, 0%, $42.3M |
+| The mess, person | 69%, 175, 6%, $13.7M | 94%, 173, 0%, $17.4M |
+| The mess, reckless | 44%, 188, 13%, $9.8M | 75%, 172, 25%, $16.5M |
+| First snow, steady | 81%, 166, 0%, $13.3M | 81%, 172, 6%, $10.9M |
+| First snow, credit | 75%, 156, 19%, $17.3M | 75%, 166, 19%, $22.7M |
+| First snow, person | 19%, 201, 13%, $5.5M | 25%, 179, 13%, $6.0M |
+| First snow, reckless | 0%, none, 56%, $1.9M | 13%, 208, 50%, $2.0M |
+
+Small samples: one game is 4 to 6 points. Over 120 games reckless went from 33%
+bust to 25%, mostly from having more hotels to choose from.
+
+The targets at the top were not changed. **For the owner to decide:** The mess got
+easier. Steady there wins 100%, over its 60 to 90%, and reckless 75%, over its 20
+to 60%. Credit and everything on The Starlite win 96%, a point over 75 to 95%.
+Bust targets for heavy debt were missed before and still are.

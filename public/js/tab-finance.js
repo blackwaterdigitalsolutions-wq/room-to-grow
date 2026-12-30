@@ -1,4 +1,4 @@
-// Room to Grow: borrowing part of the price where you buy a rental, put one up or build a hotel (#654). One choice of loan for all three, kept while you look around. Drawing only: the rules are finPlan and finTake in capital.js
+// Room to Grow: borrowing part of the price where you buy a rental, put one up, build a hotel (#654), or start or buy a business (#702). One choice of loan for all of them, kept while you look around. Drawing only: the rules are finPlan and finTake in capital.js
 TABS.finance = U => {
   const { usd, wks, btn, hint, seg } = U; let part = 0, years = 10, bank = '';
   const NAMES = ['No loan', 'A quarter', 'Half', 'The most'], S = () => U.S, open = k => termBankOpen(S(), k), lender = () => open(bank) ? bank : S().bank.k, on = () => part > 0 && U.OPEN.bank(S());
@@ -9,9 +9,10 @@ TABS.finance = U => {
     pick, plan,
     // what the loan is for one price, under that price
     line: price => { const p = plan(price); return !on() ? '' : p.amt ? ` ${BANKS[p.bank].n} lends ${usd(p.amt)}, and you pay back ${usd(p.pay)} a week.` : ' No loan for this one.'; },
-    html: () => {
+    // adds: false when what you buy adds nothing to what the bank will lend you
+    html: (adds = true) => {
       const s = S(); if (!U.OPEN.bank(s)) return ''; const k = lender(), m = on() ? most() : 0, why = !on() || m >= 1 ? '' : s.hold ? 'The bank is waiting for payments, so nobody lends you more.' : `${BANKS[k].n} will not lend you more now. Your hotels have to earn more, or you have to owe less.`;
-      return `<h4>Borrow part of it?</h4>${seg('finpart', NAMES, part, [0, 1, 2, 3])}${!on() ? '' : `<h4>From whom?</h4><div class="terms bank-choices">${Object.keys(BANKS).filter(open).map(b => `<button data-a="finbank" data-v="${b}" aria-pressed="${b === k}"><b>${BANKS[b].n}</b><span>${Math.round(BANKS[b].down * 100)}% of the price must be your cash</span></button>`).join('')}</div><h4>For how long?</h4>${seg('finyears', TERM_YEARS.map(y => `${y} years`), years, TERM_YEARS)}${why ? `<p class="bad">${why}</p>` : hint(`${BANKS[k].n} lends you up to ${usd(m)} over ${years} years at a fixed rate. The hotels you own back the loan, and the payments start next week.`)}`}`;
+      return `<h4>Borrow part of it?</h4>${seg('finpart', NAMES, part, [0, 1, 2, 3])}${!on() ? '' : `<h4>From whom?</h4><div class="terms bank-choices">${Object.keys(BANKS).filter(open).map(b => `<button data-a="finbank" data-v="${b}" aria-pressed="${b === k}"><b>${BANKS[b].n}</b><span>${Math.round(BANKS[b].down * 100)}% of the price must be your cash</span></button>`).join('')}</div><h4>For how long?</h4>${seg('finyears', TERM_YEARS.map(y => `${y} years`), years, TERM_YEARS)}${why ? `<p class="bad">${why}</p>` : hint(`${BANKS[k].n} lends you up to ${usd(m)} over ${years} years at a fixed rate. The hotels you own back the loan, and the payments start next week.${adds ? '' : ' What you buy here adds nothing to your borrowing limit.'}`)}`}`;
     },
     act: { finpart: i => { part = +i; U.sfx.tap(); }, finbank: k => { bank = k; U.sfx.tap(); }, finyears: y => { years = +y; U.sfx.tap(); } } };
 };

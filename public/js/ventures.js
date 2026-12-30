@@ -31,7 +31,7 @@ const OPT = { farm: { grade: 3 }, laundry: { grade: 3, out: 2 }, app: { fee: 3, 
 function setVenture(s, k, o, i) { const b = cfg(s, k); if (!b || !Object.hasOwn(OPT, k) || !Object.hasOwn(OPT[k], o) || !(Number.isInteger(i) && i >= 0 && i < OPT[k][o])) return false; b[o] = i; return true; }
 function plant(s, c) { const b = cfg(s, 'farm'); if (!b || !Object.hasOwn(CROP, c)) return false; b.next = c; return true; }
 const siteCost = (s, k) => Math.round(SITE.c[k] * (1 - skill(s, 'dev') * .03)), siteHome = s => s.cities[0];
-function openSite(s, k, c) { const b = cfg(s, k), x = SITE.c[k] ? siteCost(s, k) : 0; if (!b || !x || !s.cities.includes(c) || c === siteHome(s) || b.at.some(a => a.c === c) || s.co.you.cash < x) return false; s.co.you.cash -= x; book(s, 'biz', -x); b.paid += x; b.at.push({ c, w: SITE.w }); return true; }
+function openSite(s, k, c, fin) { const b = cfg(s, k), x = SITE.c[k] ? siteCost(s, k) : 0; if (!b || !x || !s.cities.includes(c) || c === siteHome(s) || b.at.some(a => a.c === c)) return false; const l = finPlan(s, x, fin); if (s.co.you.cash < l.cash || !finTake(s, l)) return false; s.co.you.cash -= x; book(s, 'biz', -x); b.paid += x; b.at.push({ c, w: SITE.w }); return true; }
 // weekly profit over a year if f changed the side businesses, against today, with the app working. Reputation comes on top, slowly
 function ventureGain(s, f, asIs) {
   const was = s.biz, run = () => yearly(s, () => mine(s).filter(h => !shut(h)).reduce((a, h) => a + profitAt(s, h, h.rate), 0)) - bizRun(s), copy = () => { const z = JSON.parse(JSON.stringify(was)); if (!asIs && z.app) z.app.down = 0; return z; };

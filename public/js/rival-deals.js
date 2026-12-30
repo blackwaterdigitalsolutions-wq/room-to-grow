@@ -49,6 +49,7 @@ function rivalDealClose(s, p) {
   if (co) { const x = price * co.n / shares; s.co.you.cash += x; book(s, 'prop', x); realizedShares(s, x, co.cost); delete s.fund.port[y]; say(s, `The company's ${CO[target]} shares paid ${usd(x)}.`, 'good'); }
   const h = s.bond.held[target];
   if (h) { const a = s.bond.held[buyer] || { f: 0, c: 0 }; s.bond.held[buyer] = { f: a.f + h.f, c: a.c + h.c }; delete s.bond.held[target]; }
+  for (const n of s.notes || []) if (n.o === target) { n.o = buyer; n.to = CO[buyer]; }
   delete s.bond.riv[target]; delete s.raid.t[y];
   if (s.ev && s.ev.x && s.ev.x.y === y) s.ev = null;
   // A company that no longer exists cannot complete a hostile vote against us.

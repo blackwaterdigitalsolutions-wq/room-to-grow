@@ -54,7 +54,7 @@ const BIZ = {
 const BIZWK = 700; // what a level costs a week to run
 const lvl = (s, k) => s.biz && s.biz[k] ? s.biz[k].lv : 0;
 const bizCost = (s, k) => Math.round(BIZ[k].c * (1 + lvl(s, k) * .8) * (1 - skill(s, 'dev') * .03));
-function startBiz(s, k) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3 || s.co.you.cash < c) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
+function startBiz(s, k, fin) { if (!BIZ[k]) return false; const c = bizCost(s, k), b = s.biz[k] || tidyBiz(k, fresh_()); if (b.w || b.lv >= 3) return false; const l = finPlan(s, c, fin); if (s.co.you.cash < l.cash || !finTake(s, l)) return false; s.biz[k] = b; s.co.you.cash -= c; book(s, 'biz', -c); b.paid += c; b.w = 10; return true; }
 const bizValue = s => Object.values(s.biz || {}).reduce((a, b) => a + b.paid * .6, 0) | 0;
 const bizRun = s => Object.keys(BIZ).reduce((a, k) => a + lvl(s, k) * BIZWK * priceNow, 0) + ventureRun(s);
 // ---------- interiors ----------
