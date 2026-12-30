@@ -2559,3 +2559,23 @@ The targets at the top were not changed. **For the owner to decide:** The mess g
 easier. Steady there wins 100%, over its 60 to 90%, and reckless 75%, over its 20
 to 60%. Credit and everything on The Starlite win 96%, a point over 75 to 95%.
 Bust targets for heavy debt were missed before and still are.
+
+## The investment chief starts sooner (#724)
+
+They used to wait for $1M left over after a reserve of 3% of the hotels, so a
+company with under $1M in cash never saw them act. Now the least is half a percent
+of the hotels, from $100k to $1M. Shares, bonds and notes, which can be sold again,
+keep a reserve of 1%. Startups, companies and rivals keep the 3%.
+
+Everything handed over (`test/tools/delegate.mjs all`), main / with the change:
+
+| Start | Seeds | Company worth | First move by the chief | Bust |
+|---|---|---|---|---|
+| 12 hotels, $900k cash, $1M a year each, after 5 years | 6 | $152M / $145M | week 29 / week 8 | 0 / 0 |
+| 12 hotels, $12M cash, no limit, after 10 years | 3 | $1,274M / $1,232M | not measured | 0 / 0 |
+
+Averages. By seed the change won 3 of 6 and lost 3 of 6, then won 1 of 3. The gaps
+between seeds are far wider than the gap between versions, so this shows no large
+harm and does not rule out a small cost of 3% to 5%. The full win and bust table
+was not run again; `test/engine.test.mjs` checks the main targets. **For the owner
+to decide:** the 1% and the half percent.
