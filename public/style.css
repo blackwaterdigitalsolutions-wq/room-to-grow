@@ -395,3 +395,15 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:14px;color:var(--s
 #app[data-world=run] .ratehead+.nudger{margin:10px 0 16px}
 #app[data-world=run] .board .pic{margin:0}
 #app[data-world=run] .board .pic :is(img,svg){display:block;width:100%;max-height:360px;object-fit:contain}
+
+/* Keep the title readable when the phone header has extra navigation actions. */
+@media(max-width:599px){
+  #sheet header:has(#hub-back:not([hidden])),#sheet header:has(#report-page:not([hidden])){flex-wrap:wrap;gap:6px}
+  #sheet header:has(#hub-back:not([hidden]))>div,#sheet header:has(#report-page:not([hidden]))>div{order:1;flex:0 0 100%;min-width:0}
+  #sheet header #next2{margin-left:auto}
+  #head{overflow-wrap:break-word}
+}
+#where .price:disabled{background:var(--board);border:1.5px dashed var(--line);color:var(--ink)}
+#city-build{z-index:3}
+
+#stage:has(#city-build:not([hidden])) #where{visibility:hidden}

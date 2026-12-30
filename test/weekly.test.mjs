@@ -21,7 +21,7 @@ test('one complete challenge stops at 52 weeks and freezes its actual score', ()
   }
   assert.equal(s.week, 53); assert.equal(s.over, 'challenge'); assert.equal(s.ev, null); assert.equal(s.report, null); assert.equal(G.weeklyScore(s), Math.max(0, Math.round(G.stake(s) - s.weeklyBase)));
   const before = copy(s); G.weeklyTurn(s); G.step(s); assert.deepEqual(copy(s),before);
-  assert.match(G.weeklyScoreText(spec,s), /2026-12-21 UTC.*Score: \$\d+.*52 weeks completed/);
+  assert.ok(G.weeklyScoreText(spec,s).includes('Score: $' + G.weeklyScore(s).toLocaleString('en-US') + ' | 52 weeks completed'));
   const lost = G.weeklyGame(spec); lost.over = 'bust'; assert.equal(G.weeklyScore(lost), 0); assert.match(G.weeklyScoreText(spec,lost), /Ended early/);
 });
 test('the challenge envelope only accepts its own week and a valid game, and never changes other games', () => {
