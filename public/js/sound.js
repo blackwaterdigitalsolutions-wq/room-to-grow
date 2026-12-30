@@ -53,6 +53,8 @@ const SND = (() => {
     tap() { noise(0, .035, .07, 700, 'lowpass'); tone(180, 0, .07, 'sine', .2, null, 110); },
     // Next week: gentle two-note chime.
     week() { tone(659.25, 0, .35, 'sine', .2); tone(880, .14, .5, 'sine', .18); },
+    // Hired, trained, upgraded: two quick wooden knocks and a step up, nothing like the week chime.
+    up() { noise(0, .03, .1, 1800, 'bandpass'); tone(392, 0, .12, 'triangle', .16); noise(.09, .03, .08, 2200, 'bandpass'); tone(587.33, .09, .24, 'triangle', .16); },
     // Deal closed, "Sold": two auction-gavel taps into a warm major swell.
     deal() {
       [0, .28].forEach((at, i) => {
