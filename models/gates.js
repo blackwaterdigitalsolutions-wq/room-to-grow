@@ -28,7 +28,7 @@ export const LAMPS = [-7, 15, 37], FRONT = 19.7; // along the lot, and out from 
 // the feet of an arch, [x, z] each
 export const turnOf = up => up === 1 ? 0 : up || Q;
 export const feet = ([x, z, up, span]) => [-span / 2, span / 2].map(o => up === 1 ? [x + o, z] : up ? [x + o * Math.cos(up), z - o * Math.sin(up)] : [x, z + o]);
-export const lampsOf = (city, lots, d, slot) => { const [x, z, ry = 0] = lots[d][slot]; return ((GATES[city].lamps || {})[d + ',' + slot] || LAMPS).map(u => ry === Q ? [x + FRONT, z - u, ry] : ry ? [x + u * Math.cos(ry) + FRONT * Math.sin(ry), z - u * Math.sin(ry) + FRONT * Math.cos(ry), ry] : [x + u, z + FRONT, ry]); };
+export const lampsOf = (city, lots, d, slot, own = GATES[city].lamps) => { const [x, z, ry = 0] = lots[d][slot]; return ((own || {})[d + ',' + slot] || LAMPS).map(u => ry === Q ? [x + FRONT, z - u, ry] : ry ? [x + u * Math.cos(ry) + FRONT * Math.sin(ry), z - u * Math.sin(ry) + FRONT * Math.cos(ry), ry] : [x + u, z + FRONT, ry]); };
 
 function arch(k, span, name, color, marks) {
   const w = span / 2, long = Math.min(span - 2.4, 17); // the name board stays in proportion over a wide road

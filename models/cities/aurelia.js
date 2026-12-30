@@ -6,6 +6,7 @@ import { T, mats, matte, clamp, ease, mix, rough, random, solid, spread, crowd, 
 import { PI, Q, pick, survey, works, tags, tag, nearLine, blob as pebble, board, disc, face, win, panes as glazed, pitch, awning, shopfront, turned, bench, beam, person, LEAF as LEAVES } from '../parts.js';
 import { TOWER } from '../places-resorts.js';
 import { raise } from '../place-parts.js';
+import { feet, lampsOf } from '../gates.js';
 const E = PI / 4, H = Math.SQRT1_2, M = (e, f) => [(e + f) * H, (f - e) * H], EF = (x, z) => [(x - z) * H, (x + z) * H], S = Math.sin, C = Math.cos;
 const TILT = -.05, O = [0, 92], AV = (u, v = 0) => M(O[0] + u * C(TILT) - v * S(TILT), O[1] + u * S(TILT) + v * C(TILT)); // u meters along the avenue, v meters below it
 export const RINGS = [[250, 172], [470, 300]], RP = (i, t, d = 0) => AV((RINGS[i][0] + d) * S(t), -(RINGS[i][1] + d) * C(t)); // t is 0 at the top of a ring and grows to the right
@@ -295,9 +296,11 @@ function build(place) {
   PARTERRE.forEach(([w, d, f], i) => { for (let j = 0; j < 300; j++) { const [x, z] = AV(-560 + r() * 600, 14 + r() * 300), t = E - TILT; if (!G.free(x, z, w, d, t, { road: 7, gap: 2 })) continue; const [e, g] = EF(x, z); if (g > 330) continue; G.take(x, z, w, d, t); B.kit(f, x, z, t, 0); } });
 
   // ---------- trees ----------
+  // no street tree where an arch puts its feet or a hotel has its lamps
+  const posts = [...city.gates.arch.flatMap(feet), ...lots.flatMap((l, d) => l.flatMap((_, i) => lampsOf('aurelia', lots, d, i, city.gates.lamps)))], openPave = (x, z) => posts.every(([a, b]) => Math.hypot(a - x, b - z) > 4);
   const crown = (a, b, n = 1) => solid(k => k.cyl(.18, .34, 2.4, 0, 0, 0, '#74543a', 4).ball(1.9 * n, 0, 3.8, 0, a, 1).ball(1.2 * n, .9, 4.7, .5, b, 0)), clipped = c => solid(k => k.cyl(.16, .26, 2.6, 0, 0, 0, '#74543a', 4).box(2.6, 2.4, 2.6, 0, 2.5, 0, c)), cone_ = c => solid(k => k.cone(1.1, 5.4, 0, .2, 0, c, 7)), tallish = c => solid(k => k.cyl(.16, .3, 2, 0, 0, 0, '#74543a', 4).add(new T.SphereGeometry(1.5, 6, 4).scale(1, 2.9, 1), 0, 5.2, 0, c)), bare = solid(k => { k.cyl(.18, .32, 2.8, 0, 0, 0, '#6d5a4c', 4); for (let i = 0; i < 6; i++) k.at(0, 2.2, 0, i * 1.05, q => q.add(new T.ConeGeometry(.2, 3.2, 3, 1, true).translate(0, 1.5, 0).rotateZ(-.4 - i % 3 * .2), 0, 0, 0, '#6d5a4c')); });
   W_.kind('plane', [bare, crown('#a6c46a', '#b7cf74'), crown('#5d9448', '#6fa84f'), crown('#e0a234', '#ecbb4d')], ['#ffffff']); W_.kind('elm', [bare, crown('#8fbd5c', '#a5cd70'), crown('#5f9a4a', '#76b356'), crown('#c8452e', '#dd7a34')], ['#ffffff']); W_.kind('cherry', [bare, crown('#f2a9bf', '#f7c4d2'), crown('#6fae5a', '#84bd6a'), crown('#c9803a', '#dd9a45')], ['#ffffff']); W_.kind('box', [clipped('#5f8a62'), clipped('#6fae5a'), clipped('#4f9150'), clipped('#7f9a4a')], ['#ffffff']); W_.kind('poplar', [bare, tallish('#9cc05a'), tallish('#578f46'), tallish('#e3b23e')], ['#ffffff']); W_.kind('cypress', [cone_('#456f52'), cone_('#4b8455'), cone_('#3f7a49'), cone_('#477a48')], ['#ffffff']);
-  W_.avenue((x, z, s) => { const n = s.name; return n === 'avenue' ? 'plane' : n.startsWith('ring') ? 'box' : n === 'broad' ? null : n[0] === 'g' && n !== 'garden' || n[0] === 'h' ? r() < .7 ? 'plane' : null : r() < .5 ? 'elm' : 'cherry'; }, { step: 11, s: .84, off: 2 });
+  W_.avenue((x, z, s) => { const n = s.name; return !openPave(x, z) ? null : n === 'avenue' ? 'plane' : n.startsWith('ring') ? 'box' : n === 'broad' ? null : n[0] === 'g' && n !== 'garden' || n[0] === 'h' ? r() < .7 ? 'plane' : null : r() < .5 ? 'elm' : 'cherry'; }, { step: 11, s: .84, off: 2 });
   // a double ring of trees and beds around the palace square, so it does not lie there bare
   for (const [d, n] of [[.98, 44], [.86, 36]]) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, [x, z] = AV(HUB[0] + C(a) * 60 * d, HUB[1] + S(a) * 52 * d); if (S(a) > .72 || !G.free(x, z, 2.6, 2.6, 0, { road: 5, gap: .1 })) continue; W_.tree(i % 3 ? 'box' : 'cherry', x, z, .9); G.take(x, z, 2.6, 2.6, 0); }
   // clipped cones along the rays of the park, and woods at its edges
