@@ -32,7 +32,7 @@ function musOld(s, out) {
     else if (/^The cover story called you/.test(f.t)) add('cover', f.w, { q: 1 }); else if (/^The story was mostly about your parking/.test(f.t)) add('cover', f.w, { q: 0 });
   }
   if ((s.awards || 0) > cups) by('award', { m: s.awards - cups }); if (s.pub && s.pub.on) if (s.pub.since) add('ipo', s.pub.since); else by('ipo');
-  if (s.brand) by('brand', { n: String(s.brand.n).slice(0, MUSNAME) }); if (s.hq && s.hq.lv) by('office', { lv: s.hq.lv }); for (const o of RIV) if (s.co[o].gone === 'bought') by('rival', { o }); for (const c in s.marks) if (s.marks[c].st > 2) by('mark', { c: +c });
+  if (s.brand) by('brand', { n: String(s.brand.n).slice(0, MUSNAME) }); if (s.hq && s.hq.lv) by('office', { lv: s.hq.lv }); for (const o of RIV) if (boughtOut(s, o)) by('rival', { o }); for (const c in s.marks) if (s.marks[c].st > 2) by('mark', { c: +c });
 }
 function musFirst(s) { // the motel it all started with
   const h = s.scen === 'snow' ? s.hotels.find(h => h.name === 'Snowdrop') : s.scen === 'town' ? null : s.hotels.find(h => h.id === 1), f = h || (s.week < 2 || s.scen === 'town') && mine(s)[0] || null;
