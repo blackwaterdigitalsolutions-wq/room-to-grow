@@ -13,14 +13,14 @@ const LISTED = {
   BLDR: { sh: 14e5, boss: 'Amos Barrow', face: 163, bg: '#a5503c', own: .28, debt: .35, pe: 11, k: 'build', x: .1, d: 'Building work costs 10% less' },
   PILL: { sh: 17e5, boss: 'Dr. Leona Sable', face: 229, bg: '#6b5a8a', own: .1, debt: .15, pe: 21, k: 'ill', x: 1, d: 'Its doctors look after your kitchens, so guests do not fall ill' },
   BANK: { sh: 4e6, boss: 'Edmund Vale', face: 366, bg: '#17695c', own: .08, debt: .3, pe: 10, k: 'rate', x: .005, d: 'Your loan costs half a point less' } };
-const FOUNDER = { mer: .2, cro: .1, pik: .36, mar: .4 }, BACKERS = [['Ferrow Pensions', .12], ['Gantry Street Partners', .08], ['Old Mill Savings', .06]], BACKED = .26, RIVALD = .012;
+const FOUNDER = { mer: .2, cro: .1, pik: .36, mar: .4, van: .15, ost: .35, dun: .3, tal: .22 }, BACKERS = [['Ferrow Pensions', .12], ['Gantry Street Partners', .08], ['Old Mill Savings', .06]], BACKED = .26, RIVALD = .012;
 const RAID = { free: .05, slope: 1.4, fund: .2, boss: .4, half: .5, all: .995, merge: 1.08, runs: .04, resale: .95, stag: 26, wait: 5, luck: .11, most: 3, block: .15, talk: 13 };
 const canOwn = y => !!RSYM[y] || Object.hasOwn(LISTED, y), raidOf = (s, y) => s.raid && s.raid.t[y] || null, nameOf = y => RSYM[y] ? CO[RSYM[y]] : STOCK[y].n;
 const raidT = (s, y) => s.raid.t[y] || (s.raid.t[y] = { seen: 0, mood: '', sh: 1, def: {}, block: 0, next: 0, run: 0, quiet: 0, cool: 0, asked: 0 });
 const sharesOf = (s, y) => (RSYM[y] ? SHARES : (LISTED[y] || stockOf(s,y)).sh) * ((s.raid && s.raid.own[y] || raidOf(s, y) || {}).sh || 1), capOf = (s, y) => priceOf(s, y) * sharesOf(s, y);
 const heldBy = (s, y, who) => { const p = who === 'co' ? s.fund && s.fund.port[y] : s.me && s.me.port[y]; return p && marketStock(y,s) ? p.n / sharesOf(s, y) : 0; };
 const stakeOf = (s, y) => marketStock(y,s) ? Math.min(1, heldBy(s, y, 'me') + heldBy(s, y, 'co')) : 0, runs_ = (s, y) => !!(raidOf(s, y) && raidOf(s, y).run) || !!(s.raid && s.raid.own[y]);
-const bossOwn = y => RSYM[y] ? FOUNDER[RSYM[y]] : LISTED[y].own, floatOf = (s, y) => 1 - bossOwn(y) - BACKED, bossOf = y => RSYM[y] ? { ...CEO[RSYM[y]], bg: { mer: '#2a55a5', cro: '#a8322a', pik: '#6d7b2f', mar: '#5a3b6e' }[RSYM[y]] } : { name: LISTED[y].boss, face: LISTED[y].face, bg: LISTED[y].bg };
+const bossOwn = y => RSYM[y] ? FOUNDER[RSYM[y]] : LISTED[y].own, floatOf = (s, y) => 1 - bossOwn(y) - BACKED, bossOf = y => RSYM[y] ? { ...CEO[RSYM[y]], bg: { mer: '#2a55a5', cro: '#a8322a', pik: '#6d7b2f', mar: '#5a3b6e', van: '#0f6b73', ost: '#a04a1a', dun: '#8c2f62', tal: '#55681a' }[RSYM[y]] } : { name: LISTED[y].boss, face: LISTED[y].face, bg: LISTED[y].bg };
 // the most you could hold today. The boss and a rescuer sell only once the company is yours to run
 const stakeCap = (s, y) => runs_(s, y) ? 1 : 1 - bossOwn(y) - (raidOf(s, y) ? raidOf(s, y).block : 0);
 // ---------- buying a block ----------

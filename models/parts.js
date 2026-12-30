@@ -1,7 +1,7 @@
 // What the cities of #464 share: the plumbing of a city, not its look. Each city file says where its land, streets and lots are and draws its own buildings;
 // this file lays water, land and streets, finds room for every building, keeps the view of every hotel clear, plants trees that change with the seasons,
 // and puts up lamps. It is packed into each city that uses it, so a change here never touches street3d.js.
-import { T, Kit, make, mix, ease, clamp, rough, random, solid, crowd, neon, pools, network, drawRoads, strip, ground as grounds, inside, flat, matte, bridge, winding, house, EYE } from './tools.js';
+import { T, Kit, make, mix, ease, clamp, rough, random, solid, crowd, neon, pools, network, drawRoads, strip, ground as grounds, inside, flat, matte, bridge, winding, house, EYE, eyeAt } from './tools.js';
 
 export const PI = Math.PI, Q = PI / 2, pick = (r, a) => a[Math.floor(r() * a.length)];
 const LOOK = EYE.y / Math.hypot(EYE.x, EYE.z); // how steep the camera looks: something h high hides h / LOOK of ground behind it
@@ -44,7 +44,8 @@ export const grid = (name, d, xs, zs, w = 9, { turn = 0, at = [xs[0], zs[0]], sk
   return [...zs.map((z, i) => [name + 'z' + i, d, W(0), line(P(xs[0], z), P(xs.at(-1), z))]), ...xs.map((x, i) => [name + 'x' + i, d, W(1), line(P(x, zs[0]), P(x, zs.at(-1)))])].filter(s => !skip.includes(s[0].slice(name.length))); };
 
 // ---------- the plan: lots, places and what may be how high ----------
-export function survey(N, LAND) {
+export function survey(N, LAND, turn = 0) { // turn: the same as in the city, see eyeAt in models.js
+  const ex = eyeAt(turn).x / Math.hypot(EYE.x, EYE.z), ez = eyeAt(turn).z / Math.hypot(EYE.x, EYE.z);
   const G = grounds(N, LAND), P = { G }; let homes = [];
   P.box = (x, z, w, d, ry = 0) => { if (globalThis.LOOSE && !G.free(x, z, w, d, ry)) console.log('NOT FREE', [x, z, w, d].map(Math.round).join()); return G.take(x, z, w, d, ry); };
   P.lots = list => { const l = list.map(s => s.map(a => G.lot(...a))); homes = l.flat().map(([x, z, ry = 0]) => [x - 14.8 * Math.cos(ry), z + 14.8 * Math.sin(ry), ry]); return l; };
@@ -52,7 +53,7 @@ export function survey(N, LAND) {
   P.on = (n, p, w, d, o = {}) => G.on(n, p, w, d, { reach: 120, ...o });
   P.wet = (x, z) => !LAND.some(l => inside(l, x, z));
   // how high something may be here before it hides more than the first floors of a hotel
-  P.sight = (x, z, at = homes, low = 16.4) => { for (let s = 0; s <= 150; s += 5) { const X = x - s * Math.SQRT1_2, Z = z - s * Math.SQRT1_2; for (const [a, b, ry] of at) { const u = X - a, v = Z - b, c = Math.cos(ry), t = Math.sin(ry); if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return low + Math.max(0, s - 5) * LOOK; } } return 200; };
+  P.sight = (x, z, at = homes, low = 16.4) => { for (let s = 0; s <= 150; s += 5) { const X = x - s * ex, Z = z - s * ez; for (const [a, b, ry] of at) { const u = X - a, v = Z - b, c = Math.cos(ry), t = Math.sin(ry); if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return low + Math.max(0, s - 5) * LOOK; } } return 200; };
   // the same for rental lots, P.high(x, z, w, d, ry, RENT, 4): they lie flat until something is built, so little may stand before them
   P.high = (x, z, w, d, ry = 0, at, low) => { let m = 200; const C = Math.cos(ry), S = Math.sin(ry); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) m = Math.min(m, P.sight(x + i * w / 2 * C + j * d / 2 * S, z - i * w / 2 * S + j * d / 2 * C, at, low)); return m; };
   // what the street view asks of a plan. far: roads that run on out of the city, whose traffic turns back at these x or z

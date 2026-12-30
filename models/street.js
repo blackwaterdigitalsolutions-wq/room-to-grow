@@ -1,6 +1,6 @@
 // The cities in 3D. Draws what ui.js tells it, and holds no rules. Each city is one file in models/cities, loaded the first time it is visited. "npm run street" packs it all.
 import * as T from 'three';
-import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE as DIR, Kit, PLOT, COMPANY } from './models.js';
+import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE, VIEW as DIR, eyeAt, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, pools, mergeGeometries } from './tools.js';
 import { gate, GATES } from './gates.js';
 import { landmark, clearSite, SITES } from './landmarks.js';
@@ -29,8 +29,8 @@ export const lookOf = (h, c = def) => { const p = c.styles[h.d % 3]; return has(
 export const lookIn = async (h, c) => lookOf(h, defs[c] || (await import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href)).city); // for a city that may not be on screen
 export const modelOf = (h, c = def) => { const k = lookOf(h, c), own = c.hotels && c.hotels[k], id = own ? own[h.t - 1].id || own[h.t - 1] : STYLE[k][h.t - 1]; return id === 'motelWorn' && h.cond >= 50 ? 'motelNew' : id === 'grand' && (c.chateau || h.id % 2) ? 'chateau' : id; };
 
-const SIN = DIR.y, HALF = Math.SQRT1_2;
-const quiet = o => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m); }); return o; };
+const SIN = EYE.y, FLAT = Math.hypot(EYE.x, EYE.z);
+const quiet = (o, eye = DIR) => { o.updateMatrixWorld(true); o.traverse(m => { m.matrixAutoUpdate = false; if (m.isMesh) faceCamera(m, eye); }); return o; };
 
 export async function create({ calm, onReady, onMiss = () => { } }) {
   setFont('Figtree, sans-serif'); await document.fonts.load('800 40px Figtree').catch(() => { });
@@ -58,7 +58,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   const load = c => loading[c] = loading[c] || import(new URL(`./city-${FILES[c]}.js`, import.meta.url).href).then(m => { defs[c] = m.city; own(FILES[c], m.city); for (const k in m.city.hotels) addHotels(m.city.hotels[k]); onReady(); }).catch(() => { delete loading[c]; onMiss(c); });
   const free = o => { scene.remove(o); drop(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isInstancedMesh) m.dispose(); }); };
   function enter(c, lets) {
-    if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c];
+    if (cities[at]) cities[at].town.visible = cities[at].group.visible = false; at = c; def = defs[c]; eyeAt(def.turn, DIR);
     if (!cities[c]) { town = new T.Group(); scene.add(town); const x = def.build({ town, scene, slab, streets, put, again, bag: cell => bag(town, cell), seeded: c > 1 ? random(9 + c) : seeded, block, calm }); cities[c] = { ...x, town }; clearSite(FILES[c] || 'avalon', town); if (lets && def.plan && def.plan.rentals && lets.some(l => l.at === 'big')) clearLots(town, [...def.plan.rentals.map(p => [...p, 23.4, 17.4]), ...def.plan.big ? [[...def.plan.big, SITE[0] / 2 + .4, SITE[1] / 2 + .4]] : []]); quiet(town); }
     sunAt = null;
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
@@ -162,22 +162,22 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   // ---------- camera: slides and zooms, never turns ----------
   let W = 0, Hh = 0, s = 2.4, tx = 0, tz = 0, fly = null, vel = [0, 0], home = 0, pad = 0; // pad: how much of the top the goal card covers
   const FAR = 1.2; // how much further out a player can zoom than the city plans were drawn for, and than the game goes by itself. rim() keeps the extra from showing past the edges
-  const lim = (far = FAR) => [Math.max(W / 360 / far, Hh / 330 / far, .9), Math.max(W, 380) / 42], across = (dx, dy) => { const a = dx / s, b = dy / s / SIN; return [(a + b) * HALF, (b - a) * HALF]; };
+  const lim = (far = FAR) => [Math.max(W / 360 / far, Hh / 330 / far, .9), Math.max(W, 380) / 42], across = (dx, dy) => { const a = dx / s, b = dy / s / SIN; return [(a * DIR.z + b * DIR.x) / FLAT, (b * DIR.z - a * DIR.x) / FLAT]; };
   // Zoomed out past what the plans were drawn for, the view stops sooner at the sides, by as much as it got wider. So it never shows ground that the old widest view could not
-  const rim = () => { const more = Math.max(0, 1 / s - 1 / lim(1)[0]) / 2; return (W + (Hh + pad) / SIN) * more * HALF; };
+  const rim = () => { const more = Math.max(0, 1 / s - 1 / lim(1)[0]) / 2; return (W + (Hh + pad) / SIN) * more * Math.max(DIR.x, DIR.z) / FLAT; };
   // the sun follows the view in steps, so shadows are as sharp in a big town as in a small one
-  let sunAt = null; const chase = () => { const q = def.plan ? s < lim(1)[0] * .99 ? 400 : 262 : 230, x = def.plan ? Math.round(tx / 50) * 50 : -40, z = def.plan ? Math.round(tz / 50) * 50 : 0, k = [x, z, q].join(); if (k === sunAt) return; sunAt = k; sun.position.set(x - 120, 240, z + 176); sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld(); Object.assign(sun.shadow.camera, { left: -q, right: q, top: q, bottom: -q }); sun.shadow.camera.updateProjectionMatrix(); shade = true; };
+  let sunAt = null; const chase = () => { const q = def.plan ? s < lim(1)[0] * .99 ? 400 : 262 : 230, x = def.plan ? Math.round(tx / 50) * 50 : -40, z = def.plan ? Math.round(tz / 50) * 50 : 0, k = [x, z, q].join(); if (k === sunAt) return; sunAt = k; const a = (def.turn || 0) * Math.PI / 180; sun.position.set(x - 120 * Math.cos(a) + 176 * Math.sin(a), 240, z + 176 * Math.cos(a) + 120 * Math.sin(a)); /* the light comes from the same side of the picture everywhere */ sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld(); Object.assign(sun.shadow.camera, { left: -q, right: q, top: q, bottom: -q }); sun.shadow.camera.updateProjectionMatrix(); shade = true; };
   function aim() { const [lo, hi] = lim(), lims = { x: [-200, 118], z: [-138, 190], ...def.lim }; s = clamp(s, lo, hi); const m = rim(); tx = clamp(tx, lims.x[0] + m, lims.x[1] - m); tz = clamp(tz, lims.z[0] + m, lims.z[1] - m); Object.assign(cam, { left: -W / 2 / s, right: W / 2 / s, top: (Hh + pad) / 2 / s, bottom: -(Hh - pad) / 2 / s }); cam.position.set(tx, 0, tz).addScaledVector(DIR, 700); cam.lookAt(tx, 0, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); chase(); dirty = true; }
   const slide = (dx, dy) => { const [x, z] = across(dx, dy); tx -= x; tz -= z; aim(); };
   function zoom(k, px = W / 2, py = (Hh + pad) / 2) { fly = null; const [lo, hi] = lim(), n = clamp(s * k, lo, hi), [x, z] = across(px - W / 2, py - (Hh + pad) / 2), f = 1 - s / n; tx += x * f; tz += z * f; s = n; home = s; aim(); wake(); }
   function go(x, z, n = s) { const [lo, hi] = lim(); n = clamp(n, lo, hi); if (calm || !mounted) { tx = x; tz = z; s = n; aim(); return wake(); } fly = { x, z, n, x0: tx, z0: tz, n0: s, k: 0 }; wake(); }
   function look(id, fit) { const t = [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); if (t) seen(t, fit); }
-  function seen(t, fit) { const h = (t.top || 14) * .82, lift = h / 2 / SIN * HALF, need = Math.min(W / 88, (Hh - pad) / (h + 52)); const [mx, mz] = aside(t.cx, t.cz, t.ry, PLOT.x * .3); go(mx - lift, mz - lift, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
+  function seen(t, fit) { const h = (t.top || 14) * .82, lift = h / 2 / SIN / FLAT, need = Math.min(W / 88, (Hh - pad) / (h + 52)); const [mx, mz] = aside(t.cx, t.cz, t.ry, PLOT.x * .3); go(mx - lift * DIR.x, mz - lift * DIR.z, fit ? Math.min(home || s, need) : Math.max(home || s, Math.min(need, 3))); }
   const calmly = f => { const was = mounted; mounted = false; f(); mounted = was; }; // jump, do not slide
   const dist = i => { const n = Math.max(Math.min(W / 270, (Hh - pad) / 150), lim(1)[0]); if (def.plan) return go(...def.plan.view[i], Math.max(n, 1.2)); go(COL[1], ROW(back(i) * 2) + (def.dist && def.dist[i] !== undefined ? def.dist[i] : 18), Math.max(n, 1.2)); };
   // where to start when you own nothing here: a street, or a spot and how many meters wide the view is
-  const open = () => { const o = def.open || 0; if (!Array.isArray(o)) return dist(o); const [lo, hi] = lim(1), n = clamp(Math.min(W / o[2], Math.max((Hh - pad) / o[2] / 1.25, 2)), lo, hi), k = pad && W < 700 ? (def.rise || 0) / n / SIN * HALF : 0; go(o[0] - k, o[1] - k, n); }; // rise: on a phone, how many pixels to lower the picture so the landmark clears the cards. A short screen never opens so far out that the names are hidden (see arrange)
-  function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(lean ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W / 190, 2); aim(); if (mounted) paint(0); wake(); }
+  const open = () => { const o = def.open || 0; if (!Array.isArray(o)) return dist(o); const [lo, hi] = lim(1), n = clamp(Math.min(W / o[2], Math.max((Hh - pad) / o[2] / 1.25, 2)), lo, hi), k = pad && W < 700 ? (def.rise || 0) / n / SIN / FLAT : 0; go(o[0] - k * DIR.x, o[1] - k * DIR.z, n); }; // rise: on a phone, how many pixels to lower the picture so the landmark clears the cards. A short screen never opens so far out that the names are hidden (see arrange)
+  function size() { const p = el.parentElement; if (!p) return; const w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; const first = !W; W = w; Hh = h; R.setPixelRatio(lean ? 1 : Math.min(devicePixelRatio, 2)); R.setSize(W, Hh, false); if (first) s = home = Math.max(W > 700 ? Math.min(W / 270, Hh / 230) : W / 190, 2); /* a tablet starts as far out over a hotel of yours as over a city that is new to you (#722) */ aim(); if (mounted) paint(0); wake(); }
 
   const fingers = new Map(); let moved = 0, gap = 0, last2 = 0;
   const mid = () => { const a = [...fingers.values()]; return [a.reduce((n, p) => n + p[0], 0) / a.length, a.reduce((n, p) => n + p[1], 0) / a.length]; }, spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
@@ -197,8 +197,8 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   { const a = new T.HemisphereLight('#d8efff', '#b9a98c', 2.3), b = new T.DirectionalLight('#fff1d6', 3.2); b.position.set(-80, 120, 88); b.castShadow = true; b.shadow.mapSize.setScalar(1024); b.shadow.bias = -.0005; b.shadow.normalBias = .3; Object.assign(b.shadow.camera, { left: -60, right: 60, top: 90, bottom: -60, near: 10, far: 330 }); booth.add(a, b, b.target); }
   const view = (h, k) => { const w = { ...h, look: k, cond: 80 }; return { id: modelOf(w), who: { ...h.who, name: h.name }, paint: h.paint }; }, keyOf = x => JSON.stringify([x.id, x.paint, x.who.name, x.who.color, x.who.mark.d]);
   function shoot(x) { // drawn in a corner of the street's own canvas and copied out before the street is painted again
-    const G = make(x.id); dress(G, x.who); if (x.paint) repaint(G, x.id, x.paint); quiet(G); lamps(G, false); booth.add(G); const b = new T.Box3().setFromObject(G), mid = b.getCenter(new T.Vector3()), p = new T.Vector3();
-    eye.position.copy(mid).addScaledVector(DIR, 400); eye.lookAt(mid); eye.updateMatrixWorld(true); let l = 1e9, r = -1e9, u = -1e9, d = 1e9; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(eye.matrixWorldInverse); l = Math.min(l, p.x); r = Math.max(r, p.x); d = Math.min(d, p.y); u = Math.max(u, p.y); }
+    const G = make(x.id); dress(G, x.who); if (x.paint) repaint(G, x.id, x.paint); quiet(G, EYE); lamps(G, false); booth.add(G); const b = new T.Box3().setFromObject(G), mid = b.getCenter(new T.Vector3()), p = new T.Vector3();
+    eye.position.copy(mid).addScaledVector(EYE, 400); eye.lookAt(mid); eye.updateMatrixWorld(true); let l = 1e9, r = -1e9, u = -1e9, d = 1e9; for (let i = 0; i < 8; i++) { p.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(eye.matrixWorldInverse); l = Math.min(l, p.x); r = Math.max(r, p.x); d = Math.min(d, p.y); u = Math.max(u, p.y); }
     const n = Math.max((r - l) / PW, (u - d) / PH) * 1.03 / 2, cx = (l + r) / 2, cy = (u + d) / 2; Object.assign(eye, { left: cx - PW * n, right: cx + PW * n, top: cy + PH * n, bottom: cy - PH * n }); eye.updateProjectionMatrix();
     const px = R.getPixelRatio(), old = R.shadowMap.needsUpdate; setNight(0); setSnow(0); R.shadowMap.needsUpdate = true; R.setViewport(0, 0, PW / px, PH / px); R.setScissor(0, 0, PW / px, PH / px); R.setScissorTest(true); booth.background = scene.background.clone().set('#dfe9ec'); R.render(booth, eye); R.setScissorTest(false); R.setViewport(0, 0, W, Hh); R.shadowMap.needsUpdate = old;
     const c = document.createElement('canvas'); c.width = PW; c.height = PH; c.getContext('2d').drawImage(canvas, 0, canvas.height - PH, PW, PH, 0, 0, PW, PH); setNight(night ? 1 : 0); setSnow(cover); booth.remove(G); drop(G); G.traverse(m => { if (m.geometry) m.geometry.dispose(); }); dirty = true; return c.toDataURL('image/jpeg', .85);

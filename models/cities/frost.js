@@ -42,7 +42,7 @@ export const N = network([
 ]);
 
 // ---------- the lots, measured against the streets so none can overlap ----------
-const P = survey(N, LAND), G = P.G;
+const CAM = 30; const P = survey(N, LAND, CAM), G = P.G;
 const MARK = M(14, 300); P.box(MARK[0], MARK[1] + 2, 86, 62, 0);
 const lots = P.lots([
   [['quay', A(-54, R1)], ['quay', A(-17, R1)], ['quay', A(19, R1)], ['quay', GR(56, 172)], ['g1', GR(168, 86)]],
@@ -72,7 +72,7 @@ export const city = {
   spots: () => tags(RENT, BIG, 2, { bank: tag(at.bank, 17), hall: tag(at.hall, 30), deals: tag(at.deals, 15) }),
   dest: { k: 'frost', at: [...CAMP, E], down: 2.3, size: 1, land: ['#dbe5ee', '#a7ae8c', '#8a9268', '#b59a6a'], draw: (v, F) => raise(FROST, 'frost', v, F) }, // the lights in the sky are the city's own
   gifts: () => ({ school: at.school, library: at.library, wing: at.wing }),
-  build
+  turn: CAM, build
 };
 
 // ---------- timber ----------

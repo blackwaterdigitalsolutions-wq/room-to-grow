@@ -2559,3 +2559,44 @@ The targets at the top were not changed. **For the owner to decide:** The mess g
 easier. Steady there wins 100%, over its 60 to 90%, and reckless 75%, over its 20
 to 60%. Credit and everything on The Starlite win 96%, a point over 75 to 95%.
 Bust targets for heavy debt were missed before and still are.
+
+## New rivals arrive (#723)
+
+A rival that is bought out, closes or is merged away is replaced 26 to 52 weeks later (`ENTRY` in entrants.js).
+A company with offices in 2, 4 and 6 cities also draws a 2nd, 3rd and 4th rival, but never before week 52.
+There are never more than four. Eight groups have a name. When all have been here, the one gone longest returns
+under new owners, and a buyout of it stays on record.
+
+A newcomer has 3 hotels, $900K in cash and debt of 45% of its hotels. It only takes hotels that are not for sale,
+the first where the player is, and leaves at least 2 independent hotels in a city. When too few are left it builds on empty
+lots, and when there are none of those nobody comes. It will not sell the whole group for its first 52 weeks.
+
+**The four-year race.** Newcomers draw from their own seed, so a game that never meets one is the same as before,
+week for week. The Starlite on Standard to week 208. Of 15 bots,
+12 were tried in 17 to 30 games each and met nobody. The two that did, 100 games each, same seeds:
+
+| Strategy | Games that met a newcomer | Win | Middle win | Bust | Middle worth |
+|---|---|---|---|---|---|
+| roam, before | | 95% | week 172 | 0% | $17.6M |
+| roam, after | 40 | 95% | week 173 | 0% | $17.6M |
+| everything, before | | 99% | week 149 | 0% | $50.4M |
+| everything, after | 11 | 99% | week 149 | 0% | $50.4M |
+
+Every game that met nobody ended on the same worth to the dollar. The other stories and levels were not run.
+
+**Ten years.** The `everything` bot buys any rival it can afford. 8 games to week 420, same seeds:
+
+| Game | Rivals before | Rivals after | Worth before | Worth after |
+|---|---|---|---|---|
+| 1 | 2 | 2 | $265M | $265M |
+| 2 | 1 | 2 | $316M | $300M |
+| 3 | 0 | 4 | $447M | $603M |
+| 4 | 1 | 2 | $258M | $293M |
+| 5 | 1 | 2 | $293M | $336M |
+| 6 | 1 | 2 | $202M | $210M |
+| 7 | 1 | 2 | $355M | $859M |
+| 8 | 1 | 1 | $194M | $247M |
+
+**For the owner to decide:** a player who keeps buying rivals now has more of them to buy, and ends up richer in most
+of these games. Before the 52 weeks without talks was added, game 3 reached $923M. A longer wait (`settle`) or a
+slower return (`wait`) would hold that back.
