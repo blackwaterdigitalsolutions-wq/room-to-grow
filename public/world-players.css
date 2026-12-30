@@ -1,13 +1,13 @@
 /* The ball club's lineup card: cream card stock with ruled lines, the same in light and dark because it is paper. See docs/DESIGN.md */
 #app .board .seg:has([data-a=plgm]){margin-bottom:12px}
 .lineup{color-scheme:light;background:#f8f0dc;color:#14323a;border:1px solid #d9c9a0;border-radius:3px;padding:14px 14px 6px;margin:0 0 14px;box-shadow:0 2px 0 #00000026}
-#body .lineup>h4{font:700 28px/1 "Oleo Script",cursive;color:#a92f1d;margin:0 0 10px}
+#body .lineup>h4{font:700 1.75rem/1 "Oleo Script",cursive;color:#a92f1d;margin:0 0 10px}
 .lineup ol,.plswaps{list-style:none;margin:0;padding:0}.lineup ol>li{border-top:1.5px solid #9fc0c4}
-.lineup .plrow{display:grid;grid-template-columns:92px 44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:60px;padding:8px 0;text-align:left;font-size:15px;font-weight:400;background:none;color:inherit;border:0;border-radius:0}
-.lineup .plrow i{font-style:normal;font-weight:800;font-size:15px}.lineup .plrow svg{display:block}
-.plwho b{display:block;font-size:16.5px;line-height:1.2}.plwho>span,.plhow>span:last-child{color:#4a6166;font-size:14px}.plhow{display:grid;gap:2px;justify-items:end}.plhow>span.bad:last-child{color:#b02a17}
+.lineup .plrow{display:grid;grid-template-columns:92px 44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;min-height:60px;padding:8px 0;text-align:left;font-size:.9375rem;font-weight:400;background:none;color:inherit;border:0;border-radius:0}
+.lineup .plrow i{font-style:normal;font-weight:800;font-size:.9375rem}.lineup .plrow svg{display:block}
+.plwho b{display:block;font-size:1.03125rem;line-height:1.2}.plwho>span,.plhow>span:last-child{color:#4a6166;font-size:.875rem}.plhow{display:grid;gap:2px;justify-items:end}.plhow>span.bad:last-child{color:#b02a17}
 .lineup button.plrow[aria-expanded=true]{background:#efe2bd;margin:0 -14px;padding:8px 14px;width:calc(100% + 28px)}
-.plmore{padding:12px 0 14px}.plmore p{margin:0 0 10px;font-size:15px}#body .plmore h4{margin:14px 0 2px;font-size:16px}
+.plmore{padding:12px 0 14px}.plmore p{margin:0 0 10px;font-size:.9375rem}#body .plmore h4{margin:14px 0 2px;font-size:1rem}
 .plswaps li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px dashed #b9a878;padding:10px 0}.plswaps p{margin:0}.plswaps .skill{display:block;margin:3px 0}.plswaps .soft{display:block}
-.plnews{border-top:1.5px solid #9fc0c4;margin:0;padding:9px 0 6px;font-size:14px;color:#4a6166}
-@media(max-width:480px){.lineup .plrow{grid-template-columns:44px minmax(0,1fr) auto}.lineup .plrow i{grid-column:1/-1;font-size:13px;color:#4a6166}.plswaps li{grid-template-columns:48px minmax(0,1fr)}.plswaps li>button{grid-column:1/-1}}
+.plnews{border-top:1.5px solid #9fc0c4;margin:0;padding:9px 0 6px;font-size:.875rem;color:#4a6166}
+@media(max-width:480px){.lineup .plrow{grid-template-columns:44px minmax(0,1fr) auto}.lineup .plrow i{grid-column:1/-1;font-size:.8125rem;color:#4a6166}.plswaps li{grid-template-columns:48px minmax(0,1fr)}.plswaps li>button{grid-column:1/-1}}

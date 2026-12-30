@@ -4,12 +4,12 @@
 .reg-card.won{border-left-color:var(--good,#2c8a57)}
 .reg-card.lost{border-left-color:var(--soft);opacity:.85}
 .reg-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.reg-top b{font-size:16px}
-.reg-tag{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.reg-top b{font-size:1rem}
+.reg-tag{font-size:.8125rem;font-weight:600;color:var(--soft);white-space:nowrap}
 .reg-mid{display:flex;align-items:center;gap:10px;margin:6px 0}
 .reg-stars{display:inline-flex;gap:2px}
-.reg-last{margin:4px 0;font-size:14px;line-height:1.35}
-.reg-fit,.reg-perk{margin:4px 0 0;font-size:13.5px;line-height:1.35}
-.reg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}
+.reg-last{margin:4px 0;font-size:.875rem;line-height:1.35}
+.reg-fit,.reg-perk{margin:4px 0 0;font-size:.84375rem;line-height:1.35}
+.reg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.8125rem}
 .reg-comp{font-weight:700}
 @media(max-width:400px){.reg-card{padding:10px}.reg-foot button{width:100%}}

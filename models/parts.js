@@ -38,7 +38,7 @@ export const loop = (pts, step = 7) => { const c = new T.CatmullRomCurve3(pts.ma
 export const blob = (x, z, a, b, seed = 3, rag = .2, n = 16) => { const r = random(seed * 77 + 5); return loop(Array.from({ length: n }, (_, i) => { const t = i / n * PI * 2, w = 1 - rag / 2 + r() * rag; return [x + Math.cos(t) * a * w, z + Math.sin(t) * b * w]; }), 5); };
 // a line moved sideways by d, for the banks of a river. d may be a number or a function of the meters along the line
 export const beside = (lane, d, from = 0, to = lane.len, step = 7) => { const n = Math.max(2, Math.round((to - from) / step)); return Array.from({ length: n + 1 }, (_, i) => { const u = from + (to - from) * i / n; return lane.at(u, typeof d === 'function' ? d(u) : d).slice(0, 2); }); };
-export const nearLine = (P, x, z) => { let d = 1e9; for (const [a, b] of P) { const q = (a - x) ** 2 + (b - z) ** 2; if (q < d) d = q; } return Math.sqrt(d); };
+export const nearLine = (P, x, z) => { let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i][0] - x, b = P[i][1] - z, q = a * a + b * b; if (q < d) d = q; } return Math.sqrt(d); };
 // streets on two lines, for the part of a town that a surveyor laid out. xs and zs: where they run. turn: the angle of the whole part around its first corner
 export const grid = (name, d, xs, zs, w = 9, { turn = 0, at = [xs[0], zs[0]], skip = [] } = {}) => { const C = Math.cos(turn), S = Math.sin(turn), P = (x, z) => [at[0] + (x - at[0]) * C + (z - at[1]) * S, at[1] - (x - at[0]) * S + (z - at[1]) * C], W = i => Array.isArray(w) ? w[i] : w, line = (a, b) => [a, [(a[0] * 2 + b[0]) / 3, (a[1] * 2 + b[1]) / 3], [(a[0] + b[0] * 2) / 3, (a[1] + b[1] * 2) / 3], b];
   return [...zs.map((z, i) => [name + 'z' + i, d, W(0), line(P(xs[0], z), P(xs.at(-1), z))]), ...xs.map((x, i) => [name + 'x' + i, d, W(1), line(P(x, zs[0]), P(x, zs.at(-1)))])].filter(s => !skip.includes(s[0].slice(name.length))); };
@@ -46,14 +46,14 @@ export const grid = (name, d, xs, zs, w = 9, { turn = 0, at = [xs[0], zs[0]], sk
 // ---------- the plan: lots, places and what may be how high ----------
 export function survey(N, LAND, turn = 0) { // turn: the same as in the city, see eyeAt in models.js
   const ex = eyeAt(turn).x / Math.hypot(EYE.x, EYE.z), ez = eyeAt(turn).z / Math.hypot(EYE.x, EYE.z);
-  const G = grounds(N, LAND), P = { G }; let homes = [];
+  const G = grounds(N, LAND), P = { G }; let homes = [], turned = new Map();
   P.box = (x, z, w, d, ry = 0) => { if (globalThis.LOOSE && !G.free(x, z, w, d, ry)) console.log('NOT FREE', [x, z, w, d].map(Math.round).join()); return G.take(x, z, w, d, ry); };
   P.lots = list => { const l = list.map(s => s.map(a => G.lot(...a))); homes = l.flat().map(([x, z, ry = 0]) => [x - 14.8 * Math.cos(ry), z + 14.8 * Math.sin(ry), ry]); return l; };
   P.rent = (list, o = {}) => list.map(([n, p, q]) => G.on(n, p, 46, 34, { reach: 120, ...o, ...q }));
   P.on = (n, p, w, d, o = {}) => G.on(n, p, w, d, { reach: 120, ...o });
   P.wet = (x, z) => !LAND.some(l => inside(l, x, z));
   // how high something may be here before it hides more than the first floors of a hotel
-  P.sight = (x, z, at = homes, low = 16.4) => { for (let s = 0; s <= 150; s += 5) { const X = x - s * ex, Z = z - s * ez; for (const [a, b, ry] of at) { const u = X - a, v = Z - b, c = Math.cos(ry), t = Math.sin(ry); if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return low + Math.max(0, s - 5) * LOOK; } } return 200; };
+  P.sight = (x, z, at = homes, low = 16.4) => { let l = turned.get(at); if (!l || l.length !== at.length) turned.set(at, l = at.map(([a, b, ry]) => [a, b, Math.cos(ry), Math.sin(ry)])); for (let s = 0; s <= 150; s += 5) { const X = x - s * ex, Z = z - s * ez; for (const [a, b, c, t] of l) { const u = X - a, v = Z - b; if (Math.abs(u * c - v * t) < 22.5 && Math.abs(u * t + v * c) < 17.5) return low + Math.max(0, s - 5) * LOOK; } } return 200; };
   // the same for rental lots, P.high(x, z, w, d, ry, RENT, 4): they lie flat until something is built, so little may stand before them
   P.high = (x, z, w, d, ry = 0, at, low) => { let m = 200; const C = Math.cos(ry), S = Math.sin(ry); for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) m = Math.min(m, P.sight(x + i * w / 2 * C + j * d / 2 * S, z - i * w / 2 * S + j * d / 2 * C, at, low)); return m; };
   // what the street view asks of a plan. far: roads that run on out of the city, whose traffic turns back at these x or z

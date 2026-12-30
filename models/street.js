@@ -217,10 +217,10 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   }
 
   // ---------- drawing ----------
-  let then = 0, slow = 0, frames = 0, still = false, guard = true, lean = false; // lean: a device that cannot keep up gets a softer picture, not a slower one
+  let then = 0, shown = 0, slow = 0, frames = 0, still = false, guard = true, lean = false; // lean: a device that cannot keep up gets a softer picture, not a slower one
   function paint(dt) { if (fly) { fly.k = Math.min(1, fly.k + dt / .6); const u = 1 - (1 - fly.k) ** 3; tx = fly.x0 + (fly.x - fly.x0) * u; tz = fly.z0 + (fly.z - fly.z0) * u; s = fly.n0 * (fly.n / fly.n0) ** u; aim(); if (fly.k === 1) fly = null; } for (const t of things.values()) if ((t.kind === 'hotel' || t.kind === 'let') && t.G && t.occ !== t.want.occ) { t.occ = t.want.occ; fill(t.G, t.occ); } if (shade) { R.shadowMap.needsUpdate = true; shade = false; } R.render(scene, cam); pins(); dirty = false; }
   function tick(now) {
-    if (!running) return; if (queue.length) { build(queue.shift()); if (ready && mounted) { shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted && film.length) { film.shift()(); paint(0); then = now; } else if (mounted) {
+    if (!running) return; if (queue.length) { const t0 = performance.now(); do build(queue.shift()); while (queue.length && performance.now() - t0 < 12); /* a few at a time, and a look at them four times a second: painting the whole city after every hotel was most of the wait on a slow phone (#750) */ if (ready && mounted && (!queue.length || now - shown > 250)) { shown = now; shade = !queue.length; paint(Math.min(.1, (now - then) / 1000)); shade = !!queue.length; } if (!queue.length && !ready) { ready = true; onReady(); } then = now; } else if (mounted && film.length) { film.shift()(); paint(0); then = now; } else if (mounted) {
       const dt = Math.min(.1, (now - then) / 1000), live = !calm && !still; if (live && !fly && !fingers.size && now - then < 30) return requestAnimationFrame(tick);
       if (live) { move(dt); if (guard && ++frames > 20) { slow += now - then > 90 ? 1 : 0; if (slow > 40 && slow > (frames - 20) * .6) { guard = false; lean = true; size(); } } }
       if (!fingers.size && (Math.abs(vel[0]) > .3 || Math.abs(vel[1]) > .3)) { slide(...vel); vel = vel.map(x => x * .92); } if (live || dirty || fly) paint(dt); then = now;

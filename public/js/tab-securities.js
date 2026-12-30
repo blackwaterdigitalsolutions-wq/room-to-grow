@@ -7,12 +7,12 @@ TABS.securities = U => {
   const amount=s=>Math.floor(Math.max(0,securityPurse(s,who).cash)*size/100);
   const holding=(s,h)=>{
     const c=SECURITY[h.k], q=securitySaleQuote(s,who,h.id);
-    return '<article class="cert"><div class="lab"><b>'+title(h.k)+'</b><b>'+U.usd(h.face*securityPrice(s,h))+'</b></div>'+
+    return '<article class="cert" id="security-lot-'+h.id+'" tabindex="-1"><div class="lab"><b>'+title(h.k)+'</b><b>'+U.usd(h.face*securityPrice(s,h))+'</b></div>'+
       U.figs([['Principal',U.usd(h.face)],['Fixed rate',rate(h.coupon)],['Matures in',U.wks(Math.max(0,h.due-s.week))],['Cash at sale',U.usd(q.net)]])+
       '<p>'+ (c.short?'At maturity: '+U.usd(h.face*h.coupon*c.term/52)+' interest before tax.':'Weekly coupon: '+U.usd(h.face*h.coupon/52)+' before tax.'+(h.missed?' Missed coupons: '+h.missed+'.':''))+'</p>'+
       '<div class="row">'+(c.short?U.btn(h.roll?'Auto-renew: on':'Auto-renew: off','secroll',h.id):'')+U.btn('Sell for '+U.usd(q.net),'secsell',h.id)+'</div></article>';
   };
-  return {html:()=>{
+  return {show:(w,i)=>{ if(['me','co'].includes(w))who=w; const h=securityLots(U.S,who).find(h=>h.id===i); if(h)key=h.k; },html:()=>{
     const s=U.S,c=SECURITY[key];
     return U.seg('secowner',['Your money','Company money'],who,['me','co'])+
       U.figs([['Available cash',U.usd(securityPurse(s,who).cash)],['Bonds and notes held',U.usd(securityValue(s,who))]])+

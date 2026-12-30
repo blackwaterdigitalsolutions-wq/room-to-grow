@@ -1,5 +1,5 @@
 /* Pages for the big moments: a billion, a rival bought whole, and the bet you won. The pictures are the same by day and by night. See docs/DESIGN.md */
-.mom svg,.mom-pic{display:block;width:100%;height:auto}dialog:has(#moment) .in h2{font-size:26px}
+.mom svg,.mom-pic{display:block;width:100%;height:auto}dialog:has(#moment) .in h2{font-size:1.625rem}
 dialog:has(#moment) .figs{margin:14px 0 0}dialog:has(#moment) .figs+p{margin:10px 0 0}
 .bil-n tspan{fill:#d23b22;paint-order:stroke;stroke:#ffce3d;stroke-width:5px;stroke-linejoin:round;filter:drop-shadow(0 0 5px #ffb703)}
 .mom-boss{display:flex;gap:14px;align-items:center}.mom-boss svg{flex:none;width:64px;height:64px}.mom-boss p{margin:0}
@@ -8,4 +8,4 @@ dialog:has(#moment) .figs{margin:14px 0 0}dialog:has(#moment) .figs+p{margin:10p
 /* the button to start the game is in sight from the first moment, whatever the height of the phone */
 #fsign~.in .col{position:sticky;bottom:0;z-index:1;margin:14px -20px -20px;padding:12px 20px 16px;background:var(--bg);border-top:2px solid var(--line)}dialog:has(#fsign){scroll-padding-bottom:88px}
 /* what is behind the three lines of the weekly message */
-.weeknews{list-style:none;margin:0;padding:0}.weeknews li{padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.35}.weeknews .bad{font-weight:600}
+.weeknews{list-style:none;margin:0;padding:0}.weeknews li{padding:8px 0;border-top:1px solid var(--line);font-size:.9375rem;line-height:1.35}.weeknews .bad{font-weight:600}

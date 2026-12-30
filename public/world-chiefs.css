@@ -1,11 +1,11 @@
 /* Your desk: a decision comes to you as a sheet of company paper with a line to sign. See docs/DESIGN.md */
 .memos{display:grid;margin:0 calc(var(--in)*-1) 20px}
 .memo{padding:18px var(--in) 20px;border-bottom:1px solid var(--line)}.memo:last-child{border-bottom:6px double var(--line)}
-.memo .from{display:flex;gap:12px;align-items:center}.memo .from svg{flex:none;border-radius:4px}.memo .from p{margin:0;font-size:15px;line-height:1.35;color:var(--soft)}.memo .from b{color:var(--ink);font-size:16px}
-#body .memo .ask{margin:14px 0 6px;font-size:22px;line-height:1.2;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}.memo>p{margin:0;font-size:16px;line-height:1.45}.memo>.soft{margin-top:10px;font-size:15px}
+.memo .from{display:flex;gap:12px;align-items:center}.memo .from svg{flex:none;border-radius:4px}.memo .from p{margin:0;font-size:.9375rem;line-height:1.35;color:var(--soft)}.memo .from b{color:var(--ink);font-size:1rem}
+#body .memo .ask{margin:14px 0 6px;font-size:1.375rem;line-height:1.2;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}.memo>p{margin:0;font-size:1rem;line-height:1.45}.memo>.soft{margin-top:10px;font-size:.9375rem}
 .memo .sum{margin-top:14px;padding-bottom:8px;border-bottom:2px solid var(--ink);font-variant-numeric:tabular-nums}.memo .sign{display:flex;gap:10px;margin-top:12px}.memo .sign button{min-height:48px;flex:1}.memo .sign button:first-child{flex:2}
 @media(min-width:760px){.memo{display:grid;grid-template-columns:180px minmax(0,1fr) 160px;gap:0 18px}.memo .from{grid-row:1/4;align-items:flex-start}#body .memo .ask{margin-top:0}.memo>p{grid-column:2}.memo .sum{border-bottom:0;padding-bottom:0}.memo .sign{grid-column:3;grid-row:1/4;flex-direction:column;margin-top:0;align-self:start}.memo .sign button,.memo .sign button:first-child{flex:none}}
-.advice{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:16px;line-height:1.35}.advice svg{flex:none;border-radius:4px}
+.advice{display:flex;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font-size:1rem;line-height:1.35}.advice svg{flex:none;border-radius:4px}
 .seg.lims{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}.seg.lims.six{grid-template-columns:repeat(3,minmax(0,1fr))}.seg.lims button{padding:0 4px}
 @media(min-width:600px){.seg.lims{grid-template-columns:repeat(7,minmax(0,1fr))}.seg.lims.six{grid-template-columns:repeat(6,minmax(0,1fr))}}
 .memo{outline:0;scroll-margin-top:84px}#desk{display:block;height:0;outline:0}.memos+.item{margin-top:-6px}

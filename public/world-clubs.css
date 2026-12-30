@@ -1,9 +1,9 @@
 /* The sports pages: a scoreboard with the season's table on it, as it hangs over the field. See docs/DESIGN.md */
 .table9[data-sp=hoop]{background:#5b2c14}.table9[data-sp=foot]{background:#173a66}
-.table9 .gulls:not(:has(svg)){display:block}.table9 .gulls:not(:has(svg))>*{display:block}.table9 .cols{display:flex;justify-content:flex-end;gap:8px;margin:10px 8px 2px;font-size:13px;font-weight:600;color:#ffe28a}.table9 .cols span{width:46px;text-align:center}
+.table9 .gulls:not(:has(svg)){display:block}.table9 .gulls:not(:has(svg))>*{display:block}.table9 .cols{display:flex;justify-content:flex-end;gap:8px;margin:10px 8px 2px;font-size:.8125rem;font-weight:600;color:#ffe28a}.table9 .cols span{width:46px;text-align:center}
 .table9 ol{list-style:none;margin:0;padding:0}.table9 li>*{display:grid;grid-template-columns:16px 34px minmax(0,1fr) 46px 46px;gap:8px;align-items:center;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:3px;background:none;color:inherit;text-align:left;font:inherit}
-.table9 li+li{border-top:1px solid #fff6e02e}.table9 i{font-style:normal;font-weight:800;color:#ffe28a}.table9 li svg{display:block}.table9 li b{display:block;font-size:16.5px;line-height:1.2}.table9 small{font-size:14px;opacity:.88}
-.table9 em{font-style:normal;font-weight:800;font-size:22px;line-height:36px;text-align:center;background:#00000059;border-radius:3px;font-variant-numeric:tabular-nums}
+.table9 li+li{border-top:1px solid #fff6e02e}.table9 i{font-style:normal;font-weight:800;color:#ffe28a}.table9 li svg{display:block}.table9 li b{display:block;font-size:1.03125rem;line-height:1.2}.table9 small{font-size:.875rem;opacity:.88}
+.table9 em{font-style:normal;font-weight:800;font-size:1.375rem;line-height:36px;text-align:center;background:#00000059;border-radius:3px;font-variant-numeric:tabular-nums}
 .table9 li.me>*,.table9 button[aria-pressed=true]{background:#fff6e026;color:inherit;box-shadow:inset 4px 0 0 #ffe28a}.table9 button{cursor:pointer}
-.table9>p{margin:10px 8px 0;font-size:15px}
-.clubbuy{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center;margin:2px 0 14px}.clubbuy p{margin:0}.clubbuy b,.clubbuy .soft{display:block}.clubbuy b{font-size:20px}.clubsell{margin-top:14px}
+.table9>p{margin:10px 8px 0;font-size:.9375rem}
+.clubbuy{display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:center;margin:2px 0 14px}.clubbuy p{margin:0}.clubbuy b,.clubbuy .soft{display:block}.clubbuy b{font-size:1.25rem}.clubsell{margin-top:14px}

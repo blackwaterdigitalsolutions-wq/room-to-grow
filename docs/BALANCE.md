@@ -2620,3 +2620,42 @@ between seeds are far wider than the gap between versions, so this shows no larg
 harm and does not rule out a small cost of 3% to 5%. The full win and bust table
 was not run again; `test/engine.test.mjs` checks the main targets. **For the owner
 to decide:** the 1% and the half percent.
+
+## Practice games play Story, and the Tight cash week (#745, #744, Dec 30, 2026)
+
+`run()` in test/tools/bots.mjs used to start a game with no mode, which is `classic`: every city open from week 1. Nobody can pick that, so every table above this line describes a game players do not get. The default is now `story`, the first button on the title screen. Pass `'classic'` to repeat an older table.
+
+The person and reader players also refresh the first motel as long as $10,000 is left after it. They used to want $50,000 left, which Tough never gives, so on Tough they never did the first goal.
+
+60 games each, seeds 18401 to 18460, Story, no other rule changed:
+
+| Level, start | Player | Wins by year 4 | Median week | Bust in 5 years |
+|---|---|---|---|---|
+| Standard, Starlite | person | 76% | 183 | 3% |
+| Standard, Starlite | reader | 80% | 181 | 5% |
+| Standard, Starlite | steady | 93% | 173 | 1% |
+| Standard, Starlite | full | 81% | 178 | 0% |
+| Standard, Starlite | credit | 98% | 132 | 10% |
+| Standard, Starlite | everything | 98% | 132 | 10% |
+| Standard, Starlite | reckless | 78% | 173 | 28% |
+| Standard, The mess | steady | 98% | 168 | 1% |
+| Standard, The mess | reckless | 85% | 180 | 38% |
+| Standard, First snow | person | 53% | 177 | 1% |
+| Standard, First snow | steady | 91% | 160 | 0% |
+| Relaxed, Starlite | steady | 98% | 141 | 0% |
+| Relaxed, Starlite | reckless | 85% | 158 | 21% |
+| Tough, Starlite | person | 36% | 187 | 15% |
+| Tough, Starlite | reader | 55% | 190 | 8% |
+| Tough, Starlite | steady | 58% | 179 | 18% |
+| Tough, Starlite | reckless | 16% | 174 | 61% |
+
+No target moved. Several rows sit above theirs, which is #746.
+
+Tight cash, the weekly challenge: 45 weeks from Jan 4, 2027, every city three times. The start was $120,000 where the first refresh costs $160,000. It is now topped up to that job plus $40,000, so $200,000 in most cities against the usual $240,000. Pine Summit already had enough.
+
+| | Before | After |
+|---|---|---|
+| Weeks where waiting beats every active player | 7 of 45 | 0 of 45 |
+| Person ends with no gain | 13 of 45 | 1 of 45 |
+| Steady ends with no gain | 8 of 45 | 0 of 45 |
+| Idle ends with no gain | 20 of 45 | 20 of 45 |

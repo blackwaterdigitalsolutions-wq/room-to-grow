@@ -47,6 +47,8 @@ TABS.house = U => {
       }).join('') || empty('No buildings left to add.'));
   };
   return {
+    // the question before shares change hands: the same figures as under the slider
+    sure: s => { if (whyNow(s)) return null; const buy = side === 'buy'; return [buy ? `Buy back ${pct1(cut(s))} of the company?` : side === 'kept' ? `Sell ${pct1(cut(s))} from treasury stock?` : `Sell ${pct1(cut(s))} in new shares?`, `<dl class="paysum">${sums(s)}</dl>${buy ? '' : says(s)}`, label(s)]; },
     trust, shares, buyouts: () => pick ? sheet(U.S) : list(U.S), open: k => { pick = k; }, at: () => pick,
     // the sliders write only the lines that change, so your finger keeps its place
     input: (i, v) => { const s = U.S; if (i === 'hpart') { part[side] = +v; $('hpartlab').textContent = pct1(cut(s)); $('hsum').innerHTML = sums(s); $('hsay').textContent = says(s); const b = document.querySelector('[data-a=hgo]'); if (b) { b.textContent = label(s); b.disabled = !!whyNow(s); } } if (i === 'hbid') { const o = pick.split(',')[1]; bid[o] = +v; $('hbidlab').textContent = `${v}% of net worth`; $('hbidsum').innerHTML = rivSum(s, o); { const p = offerOf(s, o); $('hbidbank').innerHTML = U.underHtml(p.bank, p.loan); } const b = document.querySelector('[data-a=hbidgo]'); if (b) { b.textContent = offerLabel(s, o); b.disabled = offerBlocked(s, o); } } },
