@@ -27,7 +27,7 @@ function compensationStart(s) {
   d.result = ['approved', 'counter', 'refused'].includes(d.result) ? d.result : '';
   d.offer = d.offer && Number.isSafeInteger(d.offer.amount) && d.offer.amount > d.salary && d.offer.amount <= 100000 && Number.isInteger(d.offer.until) && d.offer.until > s.week && d.offer.until <= s.week + 13 ? d.offer : null;
   const g = d.grant;
-  if (!(g && Number.isSafeInteger(g.n) && g.n >= 0 && g.n <= 1e12 && Number.isInteger(g.w) && g.w >= 1 && g.w <= s.week && Number.isSafeInteger(g.earned) && g.earned >= 0 && g.earned <= g.n)) d.grant = { n: 0, w: s.week, earned: 0 };
+  if (!(g && Number.isFinite(g.n) && g.n >= 0 && g.n <= 1e12 && Number.isInteger(g.w) && g.w >= 1 && g.w <= s.week && Number.isFinite(g.earned) && g.earned >= 0 && g.earned <= g.n)) d.grant = { n: 0, w: s.week, earned: 0 };
   const last = d.last;
   d.last = last && Number.isInteger(last.w) && last.w <= s.week && Number.isFinite(last.profit) && Number.isFinite(last.price) ? { w: last.w, profit: last.profit, price: compMoney(last.price), hit: !!last.hit, bonus: compMoney(last.bonus), exec: compMoney(last.exec), reviewed: !!last.reviewed } : null;
 }
@@ -41,7 +41,7 @@ function compLeave(s, gross = 0) {
 // The founder gets those shares, rather than diluting their own holding as an executive award does.
 function compVest(s, at = s.week) {
   if (!s.pub.on || !s.comp) return 0;
-  const g = s.comp.grant, age = at - g.w, n = Math.floor(g.n * (age < 52 ? 0 : Math.min(1, .25 + Math.floor((age - 52) / 13) / 16))) - g.earned;
+  const g = s.comp.grant, age = at - g.w, n = (age >= COMP.vest ? g.n : Math.floor(g.n * (age < 52 ? 0 : Math.min(1, .25 + Math.floor((age - 52) / 13) / 16)))) - g.earned;
   if (!(n > 0)) return 0;
   const was = shares(s), founder = was * s.pub.own;
   useKept(s, Math.min(n, keptFree(s))); reshare(s, (was + n) / was); s.pub.own = Math.min(1, (founder + n) / (was + n)); g.earned += n;
@@ -70,7 +70,7 @@ function requestRaise(s) {
 function acceptRaise(s) { const d = s.comp, o = d?.offer; if (!s.pub.on || !o || o.until <= s.week || o.amount <= d.salary || s.hold) return false; d.salary = o.amount; d.offer = null; say(s, `You accepted the board's ${usd(d.salary)} weekly salary.`, 'good'); return true; }
 const execBonusTarget = (x, weeks = COMP.year) => Math.round(x.pay * weeks * COMP.execBonus);
 // Fixed contractual bonuses are a payroll cost, not discretionary executive spending.
-// The people chief reviews the year's bonus run if the job is delegated; otherwise payroll reports it.
+// The CHRO reviews the year's bonus run if the job is delegated; otherwise payroll reports it.
 function compChiefReview(s, x) {
   const last = s.comp?.last;
   if (!last || last.reviewed) return;

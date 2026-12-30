@@ -107,7 +107,7 @@ const tied = (s, x) => !!x && (!!x.home || !!x.gift) || waiting(s, x) && sharePr
 function optWeek(s) {
   if (!s.pub.on) return;
   for (const x of execs(s)) {
-    const o = x.opt; if (!o) continue; const n = Math.floor(o.n * vestedOf(s, o)) - o.used;
+    const o = x.opt; if (!o) continue; const n = (vestedOf(s, o) >= 1 ? o.n : Math.floor(o.n * vestedOf(s, o))) - o.used;
     if (n > 0 && sharePrice(s) > o.strike * 1.02) { const was = s.pub.own, c = n * o.strike; s.pub.own = ownAfter(s, n); s.pub.sh = shares(s) + n; useKept(s, Math.min(n, keptFree(s))); s.co.you.cash += c; book(s, 'own', c); o.used += n; if (o.used === n || was >= .5 && s.pub.own < .5) say(s, `${x.name} used some options. You now own ${(s.pub.own * 100).toFixed(1)}%.${was >= .5 && s.pub.own < .5 ? ' That is under half, so the board has the last word.' : ''}`, s.pub.own < .5 && was >= .5 ? 'bad' : ''); }
     if (o.used >= o.n || vestedOf(s, o) >= 1 && s.week - o.w > OPTW + 104) x.opt = null; // all used, or two more years without paying off
   }
@@ -136,9 +136,38 @@ function awardWeek(s) {
 // new shares sold, or bought back, change how many there are
 const reshare = (s, m) => { if (!s.pub.on) return; s.pub.sh = shares(s) * m; const f = s.raid && s.raid.foe; if (f) { f.pct /= m; f.friend /= m; } };
 function capitalStart(s) {
+  if (s.pub.sh !== undefined && !(Number.isFinite(s.pub.sh) && s.pub.sh > 0 && s.pub.sh <= 1e13)) delete s.pub.sh;
   termStart(s);
   const t = s.tre; if (!s.pub.on || !t || !(t.n > 0 && Number.isFinite(t.n) && t.cost >= 0 && Number.isFinite(t.cost))) s.tre = noKept();
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], a = x && x.gift; if (a && !(AWARD[a.g] && a.n > 0 && Number.isFinite(a.n) && a.w > 0)) x.gift = null; }
   if (s.cl === undefined) s.cl = null; const l = s.cl; if (l && !(l.lim > 0 && l.used >= 0)) s.cl = null;
   if (s.hq) for (const r in s.hq.exec) { const x = s.hq.exec[r], o = x && x.opt; if (o && !(GRANT[o.g] && o.n > 0 && o.used >= 0 && o.strike >= 0 && o.w > 0)) x.opt = null; }
 }
+
+// Splits change the unit, not the capital structure. In particular do not
+// call reshare(): that dilutes rival holders when actual shares are issued.
+const SPLITS = [2, 3, 10, .2, .1];
+function splitPlan(s, ratio) {
+  const count = shares(s), after = count * ratio, price = sharePrice(s);
+  const votes = 1 + (s.board?.seats || []).filter(x => x.t >= 50).length;
+  const why = !s.pub.on ? 'private' : !SPLITS.includes(ratio) || !Number.isFinite(after) || after < 1e4 || after > 1e12 ? 'size' : !holdsVote(s) && votes < 3 ? 'board' : '';
+  return { count, after, price, priceAfter: price / ratio, votes, why };
+}
+function splitCompany(s, ratio) {
+  const q = splitPlan(s, ratio); if (q.why) return false;
+  s.pub.sh = q.after;
+  if (s.tre) s.tre.n *= ratio;
+  for (const x of execs(s)) {
+    if (x.opt) { x.opt.n *= ratio; x.opt.used *= ratio; x.opt.strike /= ratio; }
+    if (x.gift) x.gift.n *= ratio;
+  }
+  if (s.comp) {
+    s.comp.grant.n *= ratio; s.comp.grant.earned *= ratio;
+    s.comp.priceGoal /= ratio; if (s.comp.last) s.comp.last.price /= ratio;
+  }
+  // No cash, cap, ownership, trust or sentiment change; simply a new unit.
+  if (!holdsVote(s)) boardLog(s, q.votes, 'Stock split approved.');
+  say(s, 'Shares split. Ownership and company value are unchanged.', 'good'); return true;
+}
+const shareNumber = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const shareMoney = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

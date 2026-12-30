@@ -123,3 +123,11 @@ function taxWeek(s) {
   t.shareGain = 0;
   t.acc = 0;
 }
+
+// A live estimate rather than a persisted notice: old saves loaded in the
+// warning window see it immediately. Warn again in the final week only if short.
+function quarterWarning(s) {
+  const tax = taxPosition(s), dividend = s.pub.on ? (s.divPolicy?.regular || 0) : 0, total = tax.estimate + dividend;
+  const weeks = tax.nextBill, projected = s.co.you.cash + Math.min(0, (s.led?.net || 0) * weeks), short = Math.max(0, total - projected);
+  return total && (weeks === 2 || weeks === 1 && short > 0) ? { weeks, tax: tax.estimate, dividend, total, short } : null;
+}

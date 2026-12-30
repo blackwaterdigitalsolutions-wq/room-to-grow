@@ -2476,3 +2476,6 @@ The three-seed `npm run balance -- 3 normal,starlite` run matches all 15
 strategy rows of the monthly recruitment baseline above, including median
 win week and rounded worth. Existing misses of the debt-heavy bust targets
 remain. This is a smoke comparison, not a new balance target.
+
+### Executive access smoke check (Dec 30, 2026)
+One identical seed per strategy, normal/starlite (npm run balance -- 1 normal,starlite), before and after opening all eight seats at the first office. All strategies kept their same win/bust result; only chief changed: win week 200 -> 205, ending worth $10.2M -> $10.3M. This is a smoke check, not a replacement for the multi-seed target table. Training is opt-in, costs four weeks of salary, raises expertise 0.6/10 after four weeks, and has a 13-week cooldown.

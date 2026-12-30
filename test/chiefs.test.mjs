@@ -7,9 +7,9 @@ const work = (s, r, j, n) => { const x = s.hq.exec[r]; for (let i = 0; i < n && 
 const ALL = Object.keys(G.EXEC);
 
 test('all eight can be hired, paid, handed their jobs and given a limit, and the tower seats them all', () => {
-  assert.equal(ALL.length, 8); assert.deepEqual(G.HQ.map(h => h.seats), [0, 4, 6, 8]); const s = firm(...ALL); assert.equal(G.execs(s).length, 8); assert.equal(G.execs(s).length, G.seats(s));
+  assert.equal(ALL.length, 8); assert.deepEqual(G.HQ.map(h => h.seats), [0, 8, 8, 8]); const s = firm(...ALL); assert.equal(G.execs(s).length, 8); assert.equal(G.execs(s).length, G.seats(s));
   for (const r of ALL) { const x = s.hq.exec[r]; assert.ok(x.pay > 0); assert.ok(G.setLim(s, r, 4)); assert.equal(G.LIM[x.lim].y, 25e6); assert.ok(G.payStep(s, r, 1)); for (const j in G.EXEC[r].jobs) assert.ok(G.EXEC[r].jobs[j].length === 2 && G.EXEC[r].jobs[j].every(t => /^[ -~]+$/.test(t)), `${r} ${j}`); }
-  const small = copy(base); small.hq.lv = 1; G.newExecs(small); for (let i=0;i<4;i++) assert.ok(G.hireExec(small,0)); assert.equal(G.hireExec(small, 0), false, 'a small office has no fifth seat');
+  const small = copy(base); small.hq.lv = 1; G.newExecs(small); for (const r of ALL) assert.ok(G.hireExec(small, small.hq.pool.findIndex(p=>p.r===r))); assert.equal(G.execs(small).length, 8, 'a small office has all eight seats');
 });
 test('old limits keep their place, and the new ones reach half a billion', () => { assert.deepEqual(G.LIM.map(l => l.y), [25e4, 1e6, 5e6, Infinity, 25e6, 1e8, 5e8]); const y = G.LIMSHOW.map(i => G.LIM[i].y); assert.deepEqual(y, [...y].sort((a, b) => a - b)); assert.equal(new Set(G.LIMSHOW).size, G.LIM.length); for (const b of G.BIGS) assert.ok(G.LIM.some(l => l.y === b)); });
 test('looking for the new three changes nobody else and no other dice', () => {

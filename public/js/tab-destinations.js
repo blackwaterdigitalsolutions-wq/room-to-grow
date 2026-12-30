@@ -24,8 +24,8 @@ TABS.destinations = U => {
       ${sec('street', 'Where to build', `${up} of ${n} under way`)}<div class="destmap">${map('destmap', '', 'destsee', near)}</div>${near ? '' : `<p class="soft hint">Tap one to see what it takes. ${n < 3 ? `You can build ${NUM[n]} at a time, and ${NUM[n + 1]} once the company is worth ${usd(destCrewAt(n))}.` : 'You can build three at a time.'}</p>`}`];
   };
   const choice = (v, i) => {
-    const g = v.stages[i], c = g.o[opt], stop = v.why === 'other' ? `Your builders are at ${and(v.at)}. ${v.crews < 3 ? `You can have ${NUM[v.crews + 1]} under way once the company is worth ${usd(destCrewAt(v.crews))}.` : 'Three at a time is the most you can have.'}` : v.why === 'city' ? `${CITY[v.city].n} opens after chapter ${partFor(v.city) + 1}. You can build here after that.` : '';
-    return `${sec('build', `Stage ${i + 1}: ${g.n.replace(/^The /, 'the ')}`, `${v.st} of 3 built`)}<div class="plans" role="group" aria-label="Choose one">${g.o.map((o, j) => `<button data-a="destopt" data-v="${j}" aria-pressed="${opt === j}"><b>${o.n}</b><span>${o.d}</span><span class="cost">${usd(o.cost)}, ${o.wks === 52 ? 'a year' : wks(o.wks)} of work</span><em>Once open: about ${usd(o.year)} a year</em></button>`).join('')}</div>${stop ? `<p class="farwhy">${stop}</p>` : `<div class="row farpay">${priceBtn(c.cost, 'destgo', v.k, U.S.co.you.cash, false, 'Start for')}</div>`}<p class="soft hint">You pay for one stage at a time, and it can wait between stages for as long as you like. The choice stays.</p>`;
+    const g = v.stages[i], c = g.o[opt], q = U.finance.plan(c.cost), stop = v.why === 'other' ? `Your builders are at ${and(v.at)}. ${v.crews < 3 ? `You can have ${NUM[v.crews + 1]} under way once the company is worth ${usd(destCrewAt(v.crews))}.` : 'Three at a time is the most you can have.'}` : v.why === 'city' ? `${CITY[v.city].n} opens after chapter ${partFor(v.city) + 1}. You can build here after that.` : '';
+    return `${sec('build', `Stage ${i + 1}: ${g.n.replace(/^The /, 'the ')}`, `${v.st} of 3 built`)}<div class="plans" role="group" aria-label="Choose one">${g.o.map((o, j) => `<button data-a="destopt" data-v="${j}" aria-pressed="${opt === j}"><b>${o.n}</b><span>${o.d}</span><span class="cost">${usd(o.cost)}, ${o.wks === 52 ? 'a year' : wks(o.wks)} of work</span><em>Once open: about ${usd(o.year)} a year</em></button>`).join('')}</div>${stop ? `<p class="farwhy">${stop}</p>` : `${U.finance.html()}<p class="soft">Total stage cost: ${usd(c.cost)}.${U.finance.line(c.cost)} ${q.amt ? "Cash at start: " + usd(q.cash) + ". Loan shares the borrowing limit." : ""}</p><div class="row farpay">${priceBtn(q.cash, 'destgo', v.k, U.S.co.you.cash, !!q.amt && !buyOk(U.S,c.cost), 'Start for')}</div>`}<p class="soft hint">You pay for one stage at a time, and it can wait between stages for as long as you like. The choice stays.</p>`;
   };
   const one = v => {
     const key = v.k + v.st; if (key !== was) { was = key; opt = 0; } const built = v.stages.filter(g => g.done || g.on), i = v.st;
@@ -44,7 +44,7 @@ TABS.destinations = U => {
     act: {
       destmap: k => { near = k; sfx.tap(); },
       destsee: k => { on = k; was = ''; document.getElementById('body').scrollTop = 0; }, destopt: v => { opt = +v; sfx.tap(); },
-      destgo: k => { if (destStart_(U.S, k, opt)) { sfx.deal(); U.toast(`The builders are on their way to ${DEST[k].n}.`); } }, destfix: k => { if (destMend(U.S, k)) sfx.up(); },
+      destgo: k => { if (destStart_(U.S, k, opt, U.finance.pick())) { sfx.deal(); U.toast(`The builders are on their way to ${DEST[k].n}.`); } }, destfix: k => { if (destMend(U.S, k)) sfx.up(); },
       destsell: k => { const v = destView(U.S, k); U.ask(`Sell ${v.n}?`, `You get ${usd(v.held)}. You put in ${usd(v.paid)}. It cannot be undone.`, [['Sell it', 'destgone', k], ['Keep it', 'x', '']]); },
       destgone: k => { U.free(); if (destSell(U.S, k)) { on = ''; sfx.deal(); } },
     },
