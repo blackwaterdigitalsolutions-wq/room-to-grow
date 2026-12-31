@@ -26,6 +26,11 @@ function folio(s, who) {
   }
   return out.sort((a, b) => b.value - a.value);
 }
+// the categories, in the order they are listed (#778)
+const FOLIOK = [['stock', 'Stocks'], ['bond', 'Bonds and notes'], ['startup', 'Startups'], ['biz', 'Businesses'], ['land', 'Property'], ['club', 'Sports clubs'], ['home', 'Homes and possessions'], ['art', 'Art and collectibles']];
+const FOLIOAT = { stocks: 'stock', securities: 'bond', bonds: 'bond', vc: 'startup', firms: 'biz', labs: 'biz', lets: 'land', dest: 'land', reit: 'land', club: 'club', hoop: 'club', foot: 'club', you: 'home', auction: 'art' };
+const folioKind = x => x.all ? 'biz' : x.sym === 'BOND' ? 'bond' : FOLIOAT[x.at] || 'biz'; // a company you own all of is a business, not shares, and the City Bonds fund goes with the bonds
+const folioGroups = a => FOLIOK.map(([k, n]) => ({ k, n, list: a.filter(x => folioKind(x) === k) })).filter(g => g.list.length).map(g => ({ ...g, value: g.list.reduce((t, x) => t + x.value, 0) }));
 // gain: only from holdings with a price to compare, so homes and cars never read as a loss
 const gainOf = x => x.cost === null ? null : { x: x.value - x.cost, f: x.cost > 0 ? (x.value - x.cost) / x.cost : 0 };
 function folioSum(a) { const c = a.filter(x => x.cost !== null), cost = c.reduce((t, x) => t + x.cost, 0), value = a.reduce((t, x) => t + x.value, 0); return { value, cost, gain: c.length ? gainOf({ cost, value: c.reduce((t, x) => t + x.value, 0) }) : null, week: a.reduce((t, x) => t + x.week, 0), rest: a.length - c.length }; }
