@@ -32,7 +32,7 @@ test('holdings fall under the category they belong to, each once, and the groups
   const s = ready({ seed: 9, week: 200, hotels: 3, cash: 5e7 }); s.me.cash = 5e7; assert.ok(G.buyThing(s, 'loft')); const y = Object.keys(G.STOCK)[0]; s.me.port[y] = { n: 1000, cost: 1000 * G.priceOf(s, y) };
   const kinds = G.FOLIOK.map(k => k[0]), a = G.folio(s, 'me'), g = G.folioGroups(a); assert.ok(g.length >= 2); assert.equal(g.flatMap(x => x.list).length, a.length); assert.ok(Math.abs(g.reduce((t, x) => t + x.value, 0) - a.reduce((t, x) => t + x.value, 0)) < 1);
   assert.equal(g.find(x => x.k === 'home').list[0].id, 'loft'); assert.equal(g[0].k, 'stock'); assert.deepEqual(g.map(x => kinds.indexOf(x.k)), g.map(x => kinds.indexOf(x.k)).sort((a, b) => a - b));
-  for (const [at, k] of Object.entries({ stocks: 'stock', securities: 'bond', bonds: 'bond', vc: 'startup', firms: 'biz', labs: 'biz', lets: 'land', dest: 'land', reit: 'land', hoop: 'club', you: 'home', auction: 'art' })) assert.equal(G.folioKind({ at }), k); assert.equal(G.folioKind({ at: 'stocks', all: 1 }), 'biz');
+  for (const [at, k] of Object.entries({ stocks: 'stock', securities: 'bond', bonds: 'bond', vc: 'startup', firms: 'biz', labs: 'biz', lets: 'land', dest: 'land', reit: 'land', hoop: 'club', you: 'home', auction: 'art' })) assert.equal(G.folioKind({ at }), k); assert.equal(G.folioKind({ at: 'stocks', all: 1 }), 'biz'); assert.equal(G.folioKind({ at: 'stocks', sym: 'BOND' }), 'bond'); assert.equal(G.folioKind({ at: 'stocks', sym: 'TOWN' }), 'stock');
   assert.deepEqual([...readFileSync(new URL('../public/js/holdings.js', import.meta.url), 'utf8').matchAll(/add\([^;]*?, '(\w+)', /g)].map(m => m[1]).filter(k => !G.FOLIOAT[k]), []);
 });
 

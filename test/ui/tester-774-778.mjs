@@ -28,7 +28,7 @@ const one = async (width, colorScheme) => {
   // an event is a choice, so it has no X
   await load(popup); await p.click('#next'); await p.waitForSelector('#dlg[open] .evc'); assert.equal(await p.locator('#dlgx').count(), 0);
   // 778
-  await load(rich); await p.click('#goto'); await p.click('#body [data-a=go][data-v=portfolio]'); const heads = await p.locator('.holdk').allInnerTexts(); assert.deepEqual(heads.map(h => h.split('\n')[0]), ['Stocks', 'Bonds and notes', 'Stocks', 'Bonds and notes', 'Homes and possessions']); assert.match(heads[0], /\$/); assert.doesNotMatch(heads[2], /\$/, 'one line needs no total'); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1)); if (width !== 820) await p.locator('.holdk').first().evaluate(e => e.scrollIntoView({ block: 'start' })); await shot('778-portfolio');
+  await load(rich); await p.click('#goto'); await p.click('#body [data-a=go][data-v=portfolio]'); const heads = await p.locator('.holdk').allInnerTexts(); assert.deepEqual(heads.map(h => h.split('\n')[0]), ['Stocks', 'Bonds and notes', 'Stocks', 'Bonds and notes', 'Homes and possessions']); assert.match(heads[1], /\$/); assert.doesNotMatch(heads[0], /\$/, 'one line needs no total'); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1)); if (width !== 820) await p.locator('.holdk').first().evaluate(e => e.scrollIntoView({ block: 'start' })); await shot('778-portfolio');
   await ctx.close();
 };
 try { await Promise.all([[360, 'light'], [390, 'light'], [390, 'dark'], [820, 'light'], [820, 'dark']].map(a => one(...a)));
