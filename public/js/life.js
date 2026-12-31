@@ -35,7 +35,7 @@ const careSpent = (s, h) => h.kept && s.week - h.kept.w < 52 ? h.kept.x : 0;
 const careLeft = (s, h) => Math.max(0, careMax(s, h) - careSpent(s, h));
 function setCare(s, i, h) { if (h ? i !== null && !CARE[i] : !CARE[i]) return false; if (h) h.care = i; else s.care = i; return true; }
 // the next job a manager would do here: a known repair first, then worn rooms, which can wait for a quieter season unless they are bad
-function careJob(s, h) { if (h.work) return null; if (h.flaw && h.flaw.known) return { k: 'fix', c: flawCost(h) }; return h.cond < 55 && (h.cond < 42 || season(h.d, s.week) < 1.1) ? { k: 'refresh', c: workCost(s, h, 'refresh') } : null; }
+function careJob(s, h, up = 0) { if (h.work) return null; if (h.flaw && h.flaw.known) return { k: 'fix', c: flawCost(h) }; return h.cond < 55 + up && (h.cond < 42 + up || season(h.d, s.week) < 1.1) ? { k: 'refresh', c: workCost(s, h, 'refresh') } : null; }
 // why a job is waiting, for the screens: 'budget', 'cash' or nothing
 function careWait(s, h) { const j = careMax(s, h) ? careJob(s, h) : null; return !j ? '' : j.c > careLeft(s, h) ? 'budget' : s.co.you.cash - j.c < SAFE ? 'cash' : ''; }
 function careWeek(s) {
@@ -182,7 +182,7 @@ GO.push(
 const ORDER = [0, 1, 14, 2, 3, 15, 4, 5, 6, 8, 7, 9, 16, 10, 11, 18, 12, 13, 19, 17]; // growing the company comes first, side goals wait at the end
 BADGE.push(['gm', 'Good people', 'Have five general managers at once', s => mine(s).filter(h => h.gm).length >= 5], ['rose', 'From the front desk', 'Promote a general manager to department head', s => Object.values(s.team).some(p => p && p.rose)], ['home', 'Somewhere to sleep', 'Buy a home', s => s.done.includes(16) || homesOf(s).length > 0], ['gulls', 'Take me out', 'Buy into the Avalon Gulls', s => owns(s, 'team')], ['art', 'An eye for it', 'Own five auction pieces', s => s.me.art.length >= 5], ['rich', 'Three commas', 'Be worth a billion dollars', s => stake(s) >= 1e9], ['sig', 'Five out of five', 'Create a perfect signature', s => s.sig.list.some(x => x.q === 5)]);
 // ---------- each week, and older saves ----------
-function lifeWeek(s, salary, record = (k, fn) => fn(s)) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); startupWeek(s); auctionWeek(s); meWeek(s, salary); record('executives', hqWeek); record('fines', lawWeek); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); record('executives', crewWeek); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); coverWeek(s); fundWeek_(s); }
+function lifeWeek(s, salary, record = (k, fn) => fn(s)) { gmWeek(s); careWeek(s); labsWeek(s); marketWeek(s); vcWeek(s); startupWeek(s); auctionWeek(s); meWeek(s, salary); record('executives', hqWeek); record('fines', lawWeek); boardWeek(s); empireWeek(s); fundWeek(s); lotsWeek(s); firmsWeek(s); hallWeek(s); record('executives', crewWeek); starsWeek(s); acaWeek(s); benWeek(s); stdWeek(s); bankWeek(s); bondWeek(s); houseWeek(s); raidWeek(s); subsWeek(s); coverWeek(s); fundWeek_(s); }
 function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart(s);
   starsStart(s); coverStart(s);
   acaStart(s);

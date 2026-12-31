@@ -10,7 +10,7 @@ function folio(s, who) {
   for (const c of startupList(s)) if (c[who].n) add(startupName(c), 'vc', c.id, c[who].n * startupRoundPrice(c), c[who].cost, 0, { n_: c[who].n, px: startupRoundPrice(c), part: c[who].n / c.total, mkt: 1 });
   if (co) {
     for (const o of Object.keys(s.bond.held)) { const h = s.bond.held[o]; add(CO[o] + ' bonds', 'bonds', o, h.f * (s.bond.riv[o]?.px || 0) * (1 - RIVB.sell), h.c, h.f * RIVB.r / 52, { mkt: 1 }); }
-    for (const y of Object.keys(s.raid.own)) add(symName(s, y), 'stocks', y, ownWorth(s, y), null, ownEarn(s, y), { mkt: 1, sym: y, all: 1 });
+    for (const y of Object.keys(s.raid.own)) add(symName(s, y), 'stocks', y, ownWorth(s, y), s.raid.own[y].cost ?? null, ownEarn(s, y), { mkt: 1, sym: y, all: 1 });
     for (const b of s.fund.own) add(plotName(b), 'lets', b.id, plotSale(s, b), b.paid, plotNet(s, b));
     for (const k of DESTKEYS) if (destAt(s, k)) add(DEST[k].n, 'dest', k, destHeld(s, k), destAt(s, k).st > 2 ? destAt(s, k).paid : null, destWeekly(s, k));
     for (const k of firmsOwned(s)) add(OUTFIT[k].n, 'firms', k, firmSale(s, k), firmOf(s, k).paid, firmEarn(s, k));

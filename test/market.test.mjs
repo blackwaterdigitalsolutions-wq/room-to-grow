@@ -20,13 +20,13 @@ test('an old save keeps the original quotes, history and cost basis while new na
   assert.deepEqual(migrated.mkt.q.WING,old);assert.deepEqual(migrated.me.port,personal);assert.deepEqual(migrated.fund.port,company);
   assert.ok(G.priceOf(migrated,'TIDL')>0);assert.equal(migrated.mkt.mult,1);
 });
-test('new portfolio companies have real ownership, a combined 100% cap and cannot trigger a takeover', () => {
+test('new portfolio companies have real ownership, a combined 100% cap and are run from past half (#817)', () => {
   const s=ready({cash:1e9});s.me.cash=1e9;
   const y='GULL', p=G.priceOf(s,y), cap=G.capOf(s,y);assert.ok(G.trade(s,y,cap*.10/.996));
   assert.ok(G.fundTrade(s,y,cap*.60/.996));assert.ok(Math.abs(G.stakeOf(s,y)-.70)<1e-9);
   assert.ok(Math.abs(G.holders(s,y).reduce((n,x)=>n+x[2],0)-1)<1e-9);
   assert.ok(G.fundTrade(s,y,cap*.40/.996));assert.ok(Math.abs(G.stakeOf(s,y)-1)<1e-9);
-  assert.equal(G.trade(s,y,10000),false);assert.equal(G.canOwn(y),false);assert.equal(G.mayRun(s,y),false);
+  assert.equal(G.trade(s,y,10000),false);assert.equal(G.canOwn(y),false);assert.equal(G.mayRun(s,y),true);
   assert.ok(Math.abs(G.holders(s,y).reduce((n,x)=>n+x[2],0)-1)<1e-9);
   assert.ok(G.trade(s,y,-1e12));assert.ok(G.trade(s,y,10000));assert.equal(G.priceOf(s,y),p);
 });
