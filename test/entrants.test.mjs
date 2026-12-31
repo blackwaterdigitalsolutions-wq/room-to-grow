@@ -74,3 +74,8 @@ test('after year four the groups spend their cash on hotels nobody listed, up to
   const own = s => G.RIV.reduce((a, o) => a + G.mine(s, o).length, 0), a = play(0), b = play(1); assert.ok(own(b) > own(a) + 3, `${own(a)} without, ${own(b)} with`);
   assert.ok(G.mine(b, 'ind').length > 60, 'and plenty is left to buy');
 });
+test('#789 the giant leaves a hotel alone while your talks for it wait', () => {
+  const s = rich(), d = s.entry; for (let i = 0; i < 40 && !d.big.pick.length; i++) wait(s, 1);
+  const h = G.giantComing(s).hs[0]; assert.ok(h, 'it wants one in your cities'); s.talk = null; s.talks = [{ id: h.id, o: 'ind', need: 1, ask: 1, pat: 4, line: '', log: [] }];
+  assert.ok(!G.giantComing(s).hs.includes(h)); s.talks = []; assert.ok(G.giantComing(s).hs.includes(h));
+});
