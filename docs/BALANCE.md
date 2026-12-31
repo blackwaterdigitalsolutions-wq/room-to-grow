@@ -2787,3 +2787,16 @@ One 20-year game (settler, seed 71077), independents below condition 25:
 | 1039 | 36 of 103 | 15 of 86 |
 
 Tried and left out: repairs at 24 to 34 back to 54 to 66, with a one in ten chance a week. Reckless players went bust 40% of the time instead of 63%, and steady ones won 95% (40 games). Repairs at 16 to 26 back to 48 to 60: money kept in the first rival's shares for four years grew 3.5 times, over the line in test/life.test.mjs. It is 3.4 now and was 3.2.
+
+**Measured again on top of the four rivals and the giant (#780).** Same method, 60 paired games on Standard, The Starlite,
+five years. Before is main with #780 in it, after is main with this change too:
+
+| Player | Win | Bust in 5 years | Middle worth, year 4 |
+|---|---|---|---|
+| person | 57% to 57% | 12% to 7% | $8.3M to $9.1M |
+| steady | 77% to 82% | 5% to 5% | $13.4M to $13.9M |
+| full | 85% to 82% | 2% to 3% | $12.0M to $12.0M |
+| credit | 93% to 90% | 45% to 50% | $22.1M to $21.4M |
+| reckless | 48% to 47% | 48% to 57% | $7.4M to $6.8M |
+
+Every step is small enough to be chance over 60 games.

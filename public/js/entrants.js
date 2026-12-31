@@ -70,7 +70,7 @@ function settleIn(s, o, hs, lots, x, cash) {
 // ---------- the giant ----------
 const giantDue = s => s.co[GIANT.o].gone && s.week >= GIANT.from && stake(s) >= GIANT.worth * priceNow && canEnter(s, GIANT.o) && (s.co[GIANT.o].gone === 'none' || s.week >= (s.co[GIANT.o].left || 0) + GIANT.back);
 // what it still means to buy. A hotel you got to first is off the list, and it looks for another
-const giantPicks = s => s.entry.big.pick.map(id => s.hotels.find(h => h.id === id)).filter(h => h && h.o === 'ind' && !h.work && !h.flag && !(s.talk && s.talk.id === h.id));
+const giantPicks = s => s.entry.big.pick.map(id => s.hotels.find(h => h.id === id)).filter(h => h && h.o === 'ind' && !h.work && !h.flag && !talking(s, h.id));
 const giantComing = s => s.entry && s.entry.big.pick.length && s.co[GIANT.o].gone ? { weeks: Math.max(1, s.entry.big.at - s.week), hs: giantPicks(s).filter(h => s.cities.includes(cityOf(h))) } : null;
 function giantWeek(s) {
   const d = s.entry, b = d.big, o = GIANT.o;
@@ -100,7 +100,7 @@ function pressOn(s, o, hs, dare, idle) {
   const big = o === GIANT.o, c = s.co[o]; if (!big && s.week <= END) return null;
   if (hs.length < pressTo(s, o) && ltv(s, o) < WAYS[o].max - .08 && rnd(s) < (big ? PRESS.giant.luck : PRESS.luck) * dare) {
     const left = {}; for (const h of s.hotels) if (h.o === 'ind') left[cityOf(h)] = (left[cityOf(h)] || 0) + 1;
-    const can = s.hotels.filter(h => h.o === 'ind' && !h.ask && !h.work && !h.flag && left[cityOf(h)] > PRESS.spare && !(s.talk && s.talk.id === h.id) && !RIV.some(q => s.co[q].plan && s.co[q].plan.h === h.id) && c.cash > planPrice(h) * PRESS.cash).flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h));
+    const can = s.hotels.filter(h => h.o === 'ind' && !h.ask && !h.work && !h.flag && left[cityOf(h)] > PRESS.spare && !talking(s, h.id) && !RIV.some(q => s.co[q].plan && s.co[q].plan.h === h.id) && c.cash > planPrice(h) * PRESS.cash).flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h));
     if (can.length) return { k: 'buy', h: can[rnd(s) * can.length | 0].id };
   }
   if (!big || heldPct(s, o) >= .25 || moodFriendly(s, o)) return null;
