@@ -3,7 +3,7 @@ TABS.dividends = U => {
   const { usd, wks, btn, sec, sfx, esc } = U;
   const html = () => {
     const s = U.S, d = s.divPolicy, max = divMax(s), rate = Math.round(own1(s) * 85), advice = dividendAdvice(s);
-    const choose=(id,cap,act,word,dis=false)=>U.moneySlider(id,cap,x=>U.figs([['Your share after tax',usd(Math.round(x*own1(s)*.85))]])+btn(`${word} ${usd(x)}`,act==='div'?'divamount':'divregularamount',x,dis||(!x&&act==='div'),'go full'),{initial:Math.min(cap,Math.max(10000,advice)),compact:true});
+    const choose=(id,cap,act,word,dis=false)=>U.moneySlider(id,cap,x=>U.figs([['Your share after tax',usd(Math.round(x*own1(s)*.85))]])+U.moneyBtn(`${word} ${usd(x)}`,act==='div'?'divamount':'divregularamount',x,dis||(!x&&act==='div'),'go full',act==='div'?x:0),{initial:Math.min(cap,Math.max(10000,advice)),compact:true});
     const wait = k => cashVoteWait(s, k), retry = k => wait(k) ? `<p class="soft">Ask again in ${wks(wait(k))}.</p>` : '';
     if (!s.pub.on) return `${sec('money', 'Take money out')}<p class="soft">${max ? `Quarterly allowance remaining: ${usd(privateLeft(s))}.` : ""} Up to 25% of company cash when you first withdraw this quarter. You keep ${rate}% after tax.</p>${choose('private-withdraw',max,'div','Take out')}${max > 0 ? '' : `<p class="soft">Blocked: ${payoutWhy(s) || "The quarterly allowance has been used."}</p>`}`;
     const next = 13 - (s.week - s.pub.since) % 13, chief = s.hq.exec?.cfo;

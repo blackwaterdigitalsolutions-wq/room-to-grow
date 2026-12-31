@@ -78,3 +78,16 @@ test('property chief leaves rental buildings bought within the last 52 weeks alo
   G.DO.cre.lets(s, x);
   assert.ok(!s.fund.own.some(b => b.id === recent.id), 'older losing rental should be sold');
 });
+
+test('automatic decision line scales with liquid company size and honors fixed and annual limits', () => {
+  const s = firm('cre'), x = s.hq.exec.cre;
+  s.hq.big = 1e6; s.co.you.cash = 1e9;
+  assert.equal(G.bigLine(s), 1e6);
+  assert.ok(G.setBig(s, G.BIGS.length));
+  const big = G.bigLine(s); assert.ok(big > 1e7); assert.equal(G.soloMax(s, x), big);
+  const restored = G.migrate(copy(s)); assert.equal(G.bigLine(restored), big);
+  x.lim = 1; assert.equal(G.soloMax(s, x), 1e6);
+  s.co.you.cash = 1e5; assert.equal(G.bigLine(s), 1e6);
+  assert.ok(G.setBig(s, 0)); assert.equal(G.bigLine(s), 25e4);
+  delete s.hq.bigAuto; assert.equal(G.bigLine(G.migrate(copy(s))), 25e4);
+});
