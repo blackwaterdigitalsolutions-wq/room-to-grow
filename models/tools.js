@@ -1,10 +1,10 @@
 // What every city file in models/cities is built with. Packed into street3d.js, which the city files load it from, so three.js ships once.
 import { Group, Mesh, InstancedMesh, Points, PointsMaterial, LineSegments, LineBasicMaterial, Object3D, Color, Vector2, Vector3, Matrix4, BufferGeometry, BufferAttribute, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, Shape, Path, ShapeGeometry, ExtrudeGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, IcosahedronGeometry, PlaneGeometry, CircleGeometry, RingGeometry, TorusGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3, DoubleSide, AdditiveBlending, WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, NeutralToneMapping, PCFSoftShadowMap } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Kit, make, mats, front, wholeShadow, faceCamera, dress, drop, setNight, nightNow, setFont, EYE, VIEW, eyeAt } from './models.js';
+import { Kit, make, mats, front, wholeShadow, faceCamera, dress, drop, setNight, nightNow, setFont, EYE, VIEW, eyeAt, markOf } from './models.js';
 
 export const T = { Group, Mesh, InstancedMesh, Points, PointsMaterial, LineSegments, LineBasicMaterial, Object3D, Color, Vector2, Vector3, Matrix4, BufferGeometry, BufferAttribute, Float32BufferAttribute, MeshStandardMaterial, MeshBasicMaterial, Shape, Path, ShapeGeometry, ExtrudeGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry, IcosahedronGeometry, PlaneGeometry, CircleGeometry, RingGeometry, TorusGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3, DoubleSide, AdditiveBlending, WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, NeutralToneMapping, PCFSoftShadowMap };
-export { Kit, make, mats, mergeGeometries, faceCamera, dress, drop, setNight, nightNow, setFont, EYE, VIEW, eyeAt };
+export { Kit, make, mats, mergeGeometries, faceCamera, dress, drop, setNight, nightNow, setFont, EYE, VIEW, eyeAt, markOf };
 
 // ---------- the ground plan every city shares ----------
 export const COL = [-86, 0, 86], ROW = r => -128 + 51 * r, WEST = -184, CITY_COL = [2, 0, 1];
@@ -33,7 +33,7 @@ export function bag(town, cell = 190) {
   return {
     add(model, x = 0, z = 0, ry = 0, y = .2, s = 1) { if (typeof model === 'string') model = make(model); O.position.set(x, y, z); O.rotation.set(0, ry, 0); O.scale.setScalar(s); O.updateMatrix();
       for (const m of model.children) { if (m.name === 'sign') { const c = new T.Mesh(m.geometry, m.material); c.name = 'sign'; c.applyMatrix4(O.matrix); c.receiveShadow = true; town.add(c); continue; } const g = m.geometry.clone().applyMatrix4(O.matrix); g.computeBoundingSphere(); mid.copy(g.boundingSphere.center); const k = [m.name, Math.floor(mid.x / cell), Math.floor(mid.z / cell)].join(); if (!lots.has(k)) lots.set(k, []); lots.get(k).push(g); } return this; },
-    kit(f, x, z, ry, y, s) { return this.add(draw(f), x, z, ry, y, s); },
+    kit(f, x, z, ry, y, s) { return this.add(draw(k => { k.auto = 1; f(k); }), x, z, ry, y, s); },
     done() { for (const [k, list] of lots) { const name = k.split(',')[0], g = list.length > 1 ? mergeGeometries(list) : list[0]; if (name === 'lit') { const old = g.index.array.slice(), n = old.length / 6, r = random(n + 3), order = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } order.forEach((j, i) => g.index.array.set(old.subarray(j * 6, j * 6 + 6), i * 6)); } /* windows light up here and there, not house by house */ const m = new T.Mesh(g, mats[name]); m.name = name; m.castShadow = name === 'body' || name === 'lamps'; m.receiveShadow = name !== 'lit'; town.add(m); if (list.length > 1) for (const o of list) o.dispose(); } lots.clear(); }
   };
 }

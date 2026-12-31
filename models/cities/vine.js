@@ -262,7 +262,8 @@ function palace(k) { // flagship: a wine palace, long and low between two square
   ruin(k, 8.4, [[0, 4.2, 1.7]], [[4.2, H], [-4.2, H]], 3.6, 0, Y, 6.3, HONEY); k.box(4.2, 3.8, .1, 0, Y, 4.9, '#4f8f96').box(9, .4, 4, 0, Y + H, 6.3, PALE); rail2(k, 8.6, 0, F, 8); k.cyl(3.2, 3.4, .7, 0, Y, 11, PALE, 14); disc(k, 2.8, 0, .9, 11, '#4f8f96', 14); k.cyl(.3, .6, 1.8, 0, .2, 11, PALE, 6).cyl(1.2, .4, .35, 0, 1.9, 11, PALE, 8);
   for (const s of [-1, 1]) { lawn(k, 13.4, 5, s * 13.6, 12.4); for (let i = 0; i < 4; i++) k.box(2, .7, 2.6, s * (8.6 + i * 3.3), .25, 12, i % 2 ? '#7fa04a' : LAV); for (const x of [8, 19.4]) spire(k, s * x, 9.6, .62, Y); for (const x of [7, 14, 19]) k.box(1, .7, 1, s * x, F, 1.6, TILE).ball(.8, s * x, F + 1.4, 1.6, '#5f8436', 0); k.box(1.4, 3, 1.4, s * 5, Y, 15, HONEY).box(1.8, .3, 1.8, s * 5, 3.1, 15, PALE).lamp(.42, s * 5, 3.8, 15); }
   k.at(20.5, Y, -6, Math.PI / 2, q => { for (const x of [-6, 0, 6]) q.arch(x, .6, .04, 2.2, 2, PALE); }); k.room(0, Y, 3.9, 41, 4.6, 1.8, .35); }
-const villa = [{ id: 'villaFarm', name: 'Stone farmhouse', wall: HONEY, draw: farmhouse }, { id: 'villaManor', name: 'Three-wing manor', wall: HONEY, draw: manorCourt }, { id: 'villaPalace', name: 'Wine palace', wall: HONEY, draw: palace }];
+const WINE = { [HONEY]: 'stone', [TILE]: 'tile', [DEEP]: 'stone', [PALE]: 'plaster', [GRAVEL]: 'gravel', '#e2d2a8': 'gravel', '#e6d4ab': 'slab' };
+const villa = [{ id: 'villaFarm', name: 'Stone farmhouse', wall: HONEY, draw: farmhouse, made: WINE }, { id: 'villaManor', name: 'Three-wing manor', wall: HONEY, draw: manorCourt, made: WINE }, { id: 'villaPalace', name: 'Wine palace', wall: HONEY, draw: palace, made: WINE }];
 
 // ---------- the city ----------
 function build(place) {

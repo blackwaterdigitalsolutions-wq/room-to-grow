@@ -2,7 +2,7 @@
 // a cow path first. The river takes over from the wall in the southwest. The only straight corner is the oldest: nine small blocks the Romans laid out, a little bent by now.
 // Places are written the way the camera sees them: M(e, f) is e meters to the right and f meters down the screen, A(a, r) is r meters from the middle of town at a degrees
 // clockwise from straight up. Both give [x, z]. See parts.js and roads.js.
-import { T, mats, clamp, ease, rough, random, draw, solid, spread, crowd, drift, pools, network, winding, tree, mix, inside as within } from '../tools.js';
+import { T, mats, clamp, ease, rough, random, draw, solid, spread, crowd, drift, pools, network, winding, tree, mix, inside as within, markOf } from '../tools.js';
 import { PI, Q, pick, survey, works, tags, tag, beside, disc, turned } from '../parts.js';
 import { RIVER_BOAT } from '../places-travel.js'; import { raise } from '../place-parts.js';
 
@@ -112,7 +112,7 @@ vPos = (modelMatrix * wp).xyz; vNor = normalize(mat3(modelMatrix) * wn);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <color_fragment>', '#include <color_fragment>\nvec3 shine = vec3(0.);\n' + body).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += shine;'); }; m.customProgramCacheKey = () => body; return m; // three.js would share one program between them all
 }
 const old = aged({ vertexColors: true }, `
-float tag = floor(vColor.a * 255. + .5), edge = 0.; vec2 on = vec2(abs(vNor.x) > abs(vNor.z) ? vPos.z : vPos.x, vPos.y);
+float tag = floor(vColor.a * 255. + .5), edge = 0.; if (tag > 235. && abs(tag - 240.) > .5) tag = 255.; vec2 on = vec2(abs(vNor.x) > abs(vNor.z) ? vPos.z : vPos.x, vPos.y);
 if (tag > 228. && tag < 232.) { vec2 c = brick(on / vec2(1.9, .95), edge); float p = hash(floor(on / vec2(6.3, 4.1)) + 5.); diffuseColor.rgb *= (.9 + .2 * hash(c)) * (1. - .22 * edge) * (p > .86 ? 1.13 : p < .13 ? .86 : 1.) * (.88 + .2 * soft(on * vec2(.5, .09))); }
 if (tag > 220. && tag < 224.) { vec2 c = brick(vec2(on.x / .8, vPos.y / .42), edge); diffuseColor.rgb *= (.84 + .26 * hash(c)) * (1. - .3 * edge); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .17, .06), .5 * smoothstep(.6, .82, soft(vPos.xz * .23 + 7.))); }
 if (tag > 20.) { diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .79, .86), frost * smoothstep(.3, .62, vNor.y) * (tag > 250. && vNor.y > .98 && vPos.y < 1. ? .4 : 1.) * (.34 + .3 * soft(vPos.xz * 1.9) + .12 * soft(vPos.xz * .3))); if (tag > 226. && tag < 242.) shine = vColor.rgb * vec3(1., .52, .2) * night * (.07 + .6 * exp(-max(vPos.y, 0.) * .3)) * step(-.5, vPos.y); else if (tag < 215.) shine = vColor.rgb * vec3(1., .62, .28) * (1. - vColor.a) * night; }
@@ -126,10 +126,10 @@ float edge = 0.; vec2 c = brick(vPos.xz / vec2(1.25, .95), edge); float flat1 = 
 diffuseColor.rgb *= mix(1., (.86 + .26 * hash(c)) * (1. - .3 * edge), flat1) * (.86 + .24 * soft(vPos.xz * .055)) * (.93 + .14 * soft(vPos.xz * .35)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .67, .74), frost * .22 * soft(vPos.xz * .2)); diffuseColor.rgb = mix(diffuseColor.rgb * (1. - .22 * wet), vec3(.23, .25, .27), puddle * .7);`, 'roughnessFactor = mix(roughnessFactor, .3, puddle);');
 // Only the faces the camera can see: south, east and top
 function faces(k, f) {
-  const pos = [], col = [], c = new T.Color(), put = (v, a, s) => { pos.push(...v); col.push(c.r * s * 255, c.g * s * 255, c.b * s * 255, a); };
+  const pos = [], col = [], c = new T.Color(), made = k.made || {}, set = (hex, tag) => { c.set(hex); return tag === PLAIN && made[hex] ? markOf(made[hex]) : tag; }, put = (v, a, s) => { pos.push(...v); col.push(c.r * s * 255, c.g * s * 255, c.b * s * 255, a); };
   const m = {
-    tri(a, b, d, hex, tag = PLAIN) { c.set(hex); for (const v of [a, b, d]) put(v, tag, 1); return m; },
-    quad(a, b, d, e, hex, tag = PLAIN, lo = 1) { c.set(hex); put(a, tag, lo); put(b, tag, lo); put(d, tag, 1); put(a, tag, lo); put(d, tag, 1); put(e, tag, 1); return m; },
+    tri(a, b, d, hex, tag = PLAIN) { tag = set(hex, tag); for (const v of [a, b, d]) put(v, tag, 1); return m; },
+    quad(a, b, d, e, hex, tag = PLAIN, lo = 1) { tag = set(hex, tag); put(a, tag, lo); put(b, tag, lo); put(d, tag, 1); put(a, tag, lo); put(d, tag, 1); put(e, tag, 1); return m; },
     fan(pts, hex, tag) { for (let i = 1; i < pts.length - 1; i++) m.tri(pts[0], pts[i], pts[i + 1], hex, tag); return m; },
     box(w, h, d, x, y, z, hex, tag = PLAIN, top = hex, topTag = tag) { const X = x + w / 2, Z = z + d / 2, a = x - w / 2, b = z - d / 2, Y = y + h, lo = h > 3 ? .82 : 1; m.quad([a, y, Z], [X, y, Z], [X, Y, Z], [a, Y, Z], hex, tag, lo).quad([X, y, Z], [X, y, b], [X, Y, b], [X, Y, Z], hex, tag, lo); if (top) m.quad([a, Y, Z], [X, Y, Z], [X, Y, b], [a, Y, b], top, topTag); return m; },
     taper(w, d, h, w2, d2, x, y, z, hex, tag = PLAIN) { const p = (s, t, u) => u ? [x + s * w2 / 2, y + h, z + t * d2 / 2] : [x + s * w / 2, y, z + t * d / 2]; m.quad(p(-1, 1), p(1, 1), p(1, 1, 1), p(-1, 1, 1), hex, tag).quad(p(1, 1), p(1, -1), p(1, -1, 1), p(1, 1, 1), hex, tag); if (w2 > .3 && d2 > .3) m.quad(p(-1, 1, 1), p(1, 1, 1), p(1, -1, 1), p(-1, -1, 1), hex, tag); return m; },
@@ -249,7 +249,8 @@ function lodging(k) { // flagship: a royal lodging with a stone foot, three timb
   for (const [x, z, h, n] of [[-3, -8, 15, 4], [5.6, -8, 16, 4], [12, -9, 13.4, 3], [18, -3, 13, 2], [-12, -10, 13, 3], [-18.4, -4, 12, 2]]) stack(k, x, 40.2 - h, z, h, n);
   for (const x of [9.6, 14, 18.4]) k.box(2.6, 4, .2, x, 1.5, 6.5, P).pane(x, 3.5, 6.68, 1.9, 3.2); for (const x of [-8, 9]) gaslamp(k, x, 13.4); for (const x of [-15, 16.4]) { k.box(9, .3, 5.4, x, .15, 12.2, '#80965a').box(9.3, .7, .5, x, .15, 15, '#4c6d45'); for (const a of [-3, 0, 3]) k.cone(.9, 2.9, x + a, .4, 12, '#3f6242', 7); }
 }
-const timber = [{ id: 'timberInn', name: 'Coaching inn', wall: HWALL, draw: coachInn }, { id: 'timberYard', name: 'Galleried inn', wall: HWALL, draw: galleried }, { id: 'timberLodging', name: 'Royal lodging', wall: HWALL, draw: lodging }];
+const OLD_ = { ...Object.fromEntries(HTILE.map(c => [c, 'slate'])), [HWALL]: 'plaster', [BRICK]: 'brick', '#a15c46': 'brick', '#a99f8f': 'stone', '#a1978a': 'slab', '#b2a898': 'slab', '#b5ab9a': 'stone', '#bdb3a2': 'stone', '#80965a': 'lawn' };
+const timber = [{ id: 'timberInn', name: 'Coaching inn', wall: HWALL, draw: coachInn, made: OLD_ }, { id: 'timberYard', name: 'Galleried inn', wall: HWALL, draw: galleried, made: OLD_ }, { id: 'timberLodging', name: 'Royal lodging', wall: HWALL, draw: lodging, made: OLD_ }];
 // ---------- boats and the cart ----------
 function rowboat(k, c) { lay(k, [[-2.6, -.8], [1.4, -.9], [3, 0], [1.4, .9], [-2.6, .8]], .35, '#a98a62'); k.add(new T.ExtrudeGeometry(new T.Shape([[-2.6, -.9], [1.4, -1], [3.1, 0], [1.4, 1], [-2.6, .9]].map(p => new T.Vector2(...p))), { depth: .75, bevelEnabled: false }).rotateX(-PI / 2), 0, -.2, 0, c).box(.5, .12, 1.7, -.4, .6, 0, OAK).box(.5, .12, 1.5, 1, .6, 0, OAK); return k; }
 function barge(k, a, b, c) { // low enough for the bridge
