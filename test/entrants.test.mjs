@@ -52,7 +52,7 @@ test('a game already in progress comes up to four rivals, one at a time, even wh
   const v1 = G.migrate({ v: 1, seed: 5, week: 30, base: .06, hotels: [], co: { you: { cash: 1e5, debt: 0 }, mer: {}, cro: {} } }); assert.equal(v1.entry.late, 1);
 });
 test('every start a player can pick has four rivals, and the crowded week has five', () => {
-  for (const r of G.WEEKLY_RULES) { let spec, at = Date.UTC(2027, 0, 4); while ((spec = G.weeklySpec(at)).n !== r.n) at += 7 * 864e5; const s = G.weeklyGame(spec); assert.equal(G.rivalsNow(s), r.n === 'Crowded market' ? 5 : 4, r.n); assert.ok(!bad(s)); }
+  for (const r of G.WEEKLY_RULES) { let spec, at = Date.UTC(2027, 0, 4); while ((spec = G.weeklySpec(at)).n !== r.n) at += 7 * 864e5; const s = G.weeklyGame(spec); assert.equal(G.rivalsNow(s), r.n === 'Crowded market' ? 5 : 4, r.n); assert.equal(s.feed.length, 1, 'only the line about your motel'); assert.ok(!bad(s)); }
 });
 const rich = (o = {}) => ready({ rivals: 4, openCities: [0, 1, 2, 3], week: 230, hotels: 12, cash: 4e7, ...o });
 test('the giant gives warning, buys in bulk, and a hotel you got to first is not taken', () => {

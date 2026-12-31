@@ -153,7 +153,7 @@ function weeklySpec(now) {
 // aid: false gives the start as it was before, for a saved attempt from then
 const WEEKLY_CUSHION = 4e4;
 const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite', aid = true) => { const s = newGame(spec.seed, spec.level, scen, Math.min(4, spec.rivals), 'tycoon', spec.city, spec.funds), c = s.co.you;
-  if (spec.rivals > 4) { s.entry.most = 5; rivalEnters(s); }
+  if (spec.rivals > 4) { s.entry.most = 5; if (rivalEnters(s)) { s.feed.shift(); s.fresh.pop(); } } // there from the start, so it is no news, and the title still says Start
   if (aid && spec.funds === 'tight') { const more = Math.max(0, workCost(s, mine(s)[0], 'refresh') + WEEKLY_CUSHION - c.cash); c.cash += more; s.qtr.nw += more; }
   taxStart(s); s.tax.off = 1; s.weeklyBase = stake(s); return s; };
 function weeklyTurn(s) {
