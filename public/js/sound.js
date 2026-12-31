@@ -12,7 +12,18 @@ const SND = (() => {
   let timer = 0, step = 0, nextAt = 0;
   const lastPlay = {};
 
+  // Leaving the app stops the audio, and an iPhone may hand it back dead: it will not start, or it says it runs while its clock stands still. So after coming back,
+  // and after every touch, look whether the clock moves. If it does not, start over with a new one, or do that on the next touch if the phone wants one first (#779)
+  let dead = false, watchT = 0;
+  const away = () => typeof document !== 'undefined' && document.hidden;
+  function scrap() { dead = false; stopMusic(); const old = ac; ac = fxGain = musicGain = null; try { const p = old.close(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+  function watch(back) {
+    if (!ac || away() || typeof setTimeout === 'undefined') return; clearTimeout(watchT); const c = ac, t = c.currentTime;
+    watchT = setTimeout(() => { if (c !== ac || away() || c.currentTime !== t) return; dead = true; if (back) { ensure(); startMusic(); watch(); } }, 700);
+  }
+
   function ensure() {
+    if (dead) scrap();
     if (ac) { if (ac.state !== 'running' && ac.state !== 'closed') { const p = ac.resume(); if (p && p.catch) p.catch(() => { }); } return ac; }
     const AC = typeof AudioContext !== 'undefined' ? AudioContext
       : typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null;
@@ -20,6 +31,7 @@ const SND = (() => {
     try { ac = new AC(); } catch (e) { return null; }
     fxGain = ac.createGain(); fxGain.gain.value = .75; fxGain.connect(ac.destination);
     musicGain = ac.createGain(); musicGain.gain.value = .5; musicGain.connect(ac.destination);
+    const c = ac; c.onstatechange = () => { if (c === ac && !away() && unlocked && c.state !== 'running' && c.state !== 'closed') { ensure(); watch(true); } }; // a call or Siri
     return ac;
   }
 
@@ -117,6 +129,7 @@ const SND = (() => {
     if (typeof document !== 'undefined' && document.hidden) return;
     step = 0; nextAt = ac.currentTime + .06;
     timer = setInterval(() => {
+      if (nextAt < ac.currentTime) nextAt = ac.currentTime + .06; // after a pause, go on from now instead of playing everything missed at once
       while (nextAt < ac.currentTime + .35) {
         scheduleStep(nextAt, Math.floor(step / 4), step % 4);
         nextAt += SPB; step++;
@@ -130,13 +143,14 @@ const SND = (() => {
     if (!ensure()) return;
     unlocked = true;
     if (musicOn) startMusic();
+    watch();
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     // an iPhone only counts the end of a touch, not its start, so the first tap needs these too
     for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, unlock, true);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopMusic();
-      else if (unlocked && musicOn) startMusic();
+      if (document.hidden) { stopMusic(); clearTimeout(watchT); if (ac && ac.suspend) { const p = ac.suspend(); if (p && p.catch) p.catch(() => { }); } }
+      else if (unlocked && ensure()) { startMusic(); watch(true); }
     });
   }
 

@@ -115,7 +115,7 @@ function lobby(k, f, v, p, r, worn, x) {
   if (v.pet && !shut) f.at(-.7 + L, 0, back + 1.4, .6, q => pet(q, v, p.cloth[1])); // by the desk, against the wall, out of the way
   queue(k, r, v, -5 + L, back + 4.5); if (shut) closed(f, -4.3 + L, 1.9, m, 2.3);
   const here = [...seats.map(s => ['sit', ...s]), ['stand', .6, 3.8, 1.1, {}], ['stand', 2.2, 5.6, -2.4, { cup: true }], ['stand', big ? 1.4 : 1, -2.2, .4, { bag: '#6a4596' }], ...big ? [['stand', -1.6, 6.4, 2.6, { book: false }], ['stand', 8, 5.8, -2, { bag: '#5a7a4c' }]] : []]; for (const [pose, a, b, ry, o] of here.slice(0, Math.round(v.occ * here.length))) man(k, r, a, pose === 'sit' ? .1 : 0, b, ry, { pose, ...o });
-  if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.4, 3.3], [m + 2, 4.1], [m - .9, 4], [m - 1.8, 2.5], [2.2, back + 1.2]], 1.3); if (v.occ > .55) x.walk({ bag: '#c9573f' }, [[4.6, back + 1.2], [5.6, -.6], [W / 2 - 3.6, 1.1], [W / 2 - 1.3, 1.6]], 1.1);
+  if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.4, 3.3], [m + 2, 4.1], [m - 1.3, 4.1], [m - 2.3, 2.4], [m - 1.2, -.4], [2.3, back + 1.2]], 1.3); if (v.occ > .55) x.walk({ bag: '#c9573f' }, [[4.6, back + 1.2], [5.6, -.6], [W / 2 - 3.6, 1.1], [W / 2 - 1.3, 1.6]], 1.1);
   if (worn > .1) { f.at(big ? 1.2 : 7.6, 2.9 + big, back, 0, q => patch(q, r, 1.2, .7)); f.at(-.6, SIZE.H - .2, back, 0, q => crack(q, 1.9)); f.at(-W / 2, SIZE.H - .3, 2.2, Q, q => crack(q, 1.6)); drip(f, .4, .4); spill(f, 5.6, 3.6, .5); spill(f, -3, -.2, .42); for (const [a, b] of [[2, 5], [8, 5], [-1, -1]]) f.box(.96, .02, .96, a + .5, 0, b + .5, '#5d5347'); }
   if (!v.staff) f.box(.8, .5, .6, (v.pet ? -3 : -1.2) + L, 0, back + (v.pet ? 1.3 : 2.8), '#b98a5c').box(.6, .4, .5, (v.pet ? -3.1 : -1.3) + L, .5, back + (v.pet ? 1.3 : 2.8), '#c99a62');
 }
@@ -130,7 +130,7 @@ function office(k, f, v, p, r, worn, x) {
   if (v.pet && v.work !== 'shut') f.at(.65, 0, back + 1.35, .6, q => pet(q, v, p.cloth[1]));
   const n = Math.min(4, lineOf(v)), C = ['#c9573f', '#31526e', '#e2a93b', '#5a7a4c']; for (let i = 0; i < n; i++) man(k, r, -2.4 + i * 1.2, 0, -1.5 + (i % 2) * .16, i ? -1.9 : Math.PI, { bag: C[i], arm: !i }); if (!n && v.occ > .3) man(k, r, -2.2, 0, -1.5, Math.PI, { bag: C[0], arm: true }); if (v.work === 'shut') closed(f, -2.8, 2, 3.1, 1.4);
   const here = [['sit', -3.2, 3.86, Math.PI, { book: true }], ['sit', -4.35, 2.62, 1.9, { cup: true }], ['sit', -1.9, 3.86, Math.PI, {}], ['stand', .8, 3.6, 1, { cup: true }]]; for (const [pose, a, b, ry, o] of here.slice(0, Math.round(v.occ * here.length))) man(k, r, a, pose === 'sit' ? .1 : 0, b, ry, { pose, ...o });
-  if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.3, 2.4], [2.6, 3.4], [.6, 1.2], [.2, -1.6]], 1.1);
+  if (v.occ > .15) x.walk({ bag: '#31526e' }, [[W / 2 - 1.3, 2.4], [2.9, 3.7], [.7, 2.2], [.1, .3]], 1.1);
   if (worn > .1) { f.at(.7, 3, back, 0, q => patch(q, r, 1, .7)); f.at(-W / 2, 3.3, 2.4, Q, q => crack(q, 1.6)); drip(f, 1, -2.6); spill(f, 1.4, 3.8, .42); spill(f, -1.2, .4, .36); }
 }
 

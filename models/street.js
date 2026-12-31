@@ -1,4 +1,5 @@
 // The cities in 3D. Draws what ui.js tells it, and holds no rules. Each city is one file in models/cities, loaded the first time it is visited. "npm run street" packs it all.
+import { driving } from './drive.js';
 import * as T from 'three';
 import { make, plot, neighbors, plate, dress, drop, repaint, weather, addHotels, setNight, setSnow, setFont, faceCamera, lightUp, EYE, VIEW as DIR, eyeAt, Kit, PLOT, COMPANY } from './models.js';
 import { COL, ROW, WEST, CITY_COL, clamp, random, bag, pools, mergeGeometries } from './tools.js';
@@ -64,6 +65,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     recent = [c, ...recent.filter(x => x !== c)]; for (const x of recent.splice(4)) if (x) { free(cities[x].town); free(cities[x].group); for (const t of sets[x].values()) if (t.G) free(t.G); delete cities[x]; delete sets[x]; } else recent.push(x);
     const now = cities[c]; town = now.town; town.visible = now.group.visible = true;
     if (def.plan) { const { roads, walks } = def.plan; rides.forEach((r, i) => { const q = r.road = roads[i % roads.length], w = q.len; r.lo = 0; r.hi = w; r.x = ((r.x % w) + w) % w; r.d = def.order.indexOf(q.d); }); walk.forEach((p, i) => { const q = p.road = walks[i % walks.length]; p.d = def.order.indexOf(q.d); p.x = ((p.x % q.len) + q.len) % q.len; }); } else { for (const r of rides) { r.road = null;[r.lo, r.hi] = def.main && def.main[r.r] || [r.r === 4 ? -138 : -244, 142]; /* the big block in the southwest has no road through it */ r.d = def.order.indexOf(clamp(Math.floor(r.r / 2), 0, 2)); } for (const p of walk) { p.road = null; p.d = def.order.indexOf(Math.floor(p.r / 2)); } }
+    for (const c of [...rides, ...walk]) { c.turn = null; if (c.road) [c.lo, c.hi] = waysOf().reach(c.road); if (c.road && (c.x < c.lo || c.x > c.hi)) c.x = c.lo + (c.x - c.lo) % (c.hi - c.lo + .001); if (c.x < c.lo) c.x += c.hi - c.lo; }
     cars.forEach((c, i) => { c.own = c.own || c.m.geometry; c.m.geometry = now.rides && now.rides[i] || c.own; }); folk.geometry = now.walker || (def.cold ? walkers.cold : walkers.warm); move(0);
   }
 
@@ -72,11 +74,15 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   { const c = cars[2].m, a = c.geometry.attributes.color.clone(), g = c.geometry.clone(); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i); if (x > .4 && y < .08) a.setXYZ(i, .05 * x, .24 * x, .42 * x); } g.setAttribute('color', a); c.geometry = g; }
   const folk = crew('guest', 34), walk = Array.from({ length: 34 }, (_, i) => { const r = i % 6; return { x: -220 + seeded() * 340, z: ROW(r) + 18.2 + seeded() * 1.6, r, v: (1 + seeded()) * (i % 2 ? 1 : -1), on: seeded() }; });
   walkers.warm = folk.geometry; { const k = new Kit(); k.box(.44, .8, .3, 0, 0, 0, '#24303a').cyl(.26, .34, .75, 0, .7, 0, '#c4452f', 8).ball(.24, 0, 1.66, 0, '#f0c9a4', 1).ball(.27, 0, 1.8, -.03, '#f3ead6', 1).ball(.1, 0, 2.08, 0, '#c4452f', 0); walkers.cold = k.done('x').getObjectByName('body').geometry; }
-  let busy = [1, 1, 1], clock = 0;
+  // Nothing on a street may appear or vanish while you look at it (#776). A car that comes to the end of a street turns into the one it meets there, or turns round where there is none,
+  // and people turn back at the end of a pavement. How many are out changes with the week, so the extra ones come and go only outside the picture.
+  let busy = [1, 1, 1], clock = 0; const spot = new T.Vector3(), ways = new Map(), waysOf = () => { if (!ways.has(def)) ways.set(def, driving(def.plan.roads, def.lim)); return ways.get(def); };
+  const away = (x, z) => { spot.set(x, 1, z).project(cam); return Math.abs(spot.x) > 1.08 || Math.abs(spot.y) > 1.08; };
+  const out = (c, want, x, z, dt) => { if (c.out !== want && (!dt || away(x, z))) c.out = want; return c.out; };
   function move(dt) {
     clock += dt;
-    for (const c of rides) { c.x += c.v * c.way * dt; const wide = c.hi - c.lo; if (c.x > c.hi) c.x -= wide; if (c.x < c.lo) c.x += wide; const s = c.on < .62 * busy[c.d] * (def.cars ?? 1) ? clamp(Math.min(c.hi - c.x, c.x - c.lo) / 6, .01, 1) : 0; if (c.road) { const [x, z, ry] = c.road.at(c.x, c.way * 2.6); O.position.set(x, .05, z); O.rotation.set(0, ry + (c.way > 0 ? 0 : Math.PI), 0); } else { O.position.set(c.x, .05, c.z); O.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0); } O.scale.setScalar(s * 1.15); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); }
-    walk.forEach((p, i) => { p.x += p.v * dt; const hi = p.road ? p.road.len : 122, lo = p.road ? 0 : p.r === 4 ? -138 : -222, wide = hi - lo; if (p.x > hi) p.x -= wide; if (p.x < lo) p.x += wide; const [px, pz, pr] = p.road ? p.road.at(p.x, i % 3 * .7 - .7) : [p.x, p.z, 0]; O.position.set(px, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, pz); O.rotation.set(0, pr + (p.v > 0 ? Math.PI / 2 : -Math.PI / 2), 0); O.scale.setScalar(p.on < .7 * busy[p.d] * (def.folk ?? 1) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
+    for (const c of rides) if (c.road) { const [x, z, a] = waysOf().drive(c, dt); c.at = [x, z]; c.d = def.order.indexOf(c.road.d); O.position.set(x, .05, z); O.rotation.set(0, a, 0); O.scale.setScalar(out(c, c.on < .62 * busy[c.d] * (def.cars ?? 1), x, z, dt) ? 1.15 : 0); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); } else { c.x += c.v * c.way * dt; const wide = c.hi - c.lo; if (c.x > c.hi) c.x -= wide; if (c.x < c.lo) c.x += wide; const s = c.on < .62 * busy[c.d] * (def.cars ?? 1) ? clamp(Math.min(c.hi - c.x, c.x - c.lo) / 6, .01, 1) : 0; O.position.set(c.x, .05, c.z); O.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0); O.scale.setScalar(s * 1.15); O.updateMatrix(); c.m.setMatrixAt(c.i, O.matrix); }
+    walk.forEach((p, i) => { p.x += p.v * dt; const hi = p.road ? p.hi : 122, lo = p.road ? p.lo : p.r === 4 ? -138 : -222; if (p.x > hi) { p.x = hi; p.v = -Math.abs(p.v); } if (p.x < lo) { p.x = lo; p.v = Math.abs(p.v); } const [px, pz, pr] = p.road ? p.road.at(p.x, i % 3 * .7 - .7) : [p.x, p.z, 0]; p.at = [px, pz]; O.position.set(px, .15 + Math.abs(Math.sin(clock * 6 + i)) * .1, pz); const face = pr + (p.v > 0 ? Math.PI / 2 : -Math.PI / 2), by = dt ? Math.atan2(Math.sin(face - p.face), Math.cos(face - p.face)) : 0; p.face = dt ? p.face + by * Math.min(1, dt * 5) : face; O.rotation.set(0, p.face, 0); O.scale.setScalar(out(p, p.on < .7 * busy[p.d] * (def.folk ?? 1), px, pz, dt) ? 1.25 : 0); O.updateMatrix(); folk.setMatrixAt(i, O.matrix); });
     for (const c of cars) c.m.instanceMatrix.needsUpdate = true; folk.instanceMatrix.needsUpdate = true;
     if (cities[at]) cities[at].move(clock, dt, tx, tz, busy);
   }
@@ -141,7 +147,7 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
     for (const t of things.values()) if (t.kind === 'hotel' && t.want.on) { ring.position.set(t.cx, 0, t.cz); ring.rotation.y = t.ry; } const letOn = (d.lets || []).find(l => l.tag && l.tag.on), lt = letOn && things.get('let' + letOn.at); ring.scale.set(1, 1, 1); if (lt) { ring.position.set(lt.cx, 0, lt.cz); ring.rotation.y = lt.ry; ring.scale.set(lt.size[0], 1, lt.size[1]); } ring.visible = d.hotels.some(h => h.on) || !!d.lotOn || !!lt; if (d.lotOn) { const [x, z, ry = 0] = cell(...d.lotOn.split(',').map(Number)); ring.position.set(x, 0, z); ring.rotation.y = ry; }
     if (pad !== d.pad) { pad = d.pad; if (W) aim(); }
     if ((letOn ? here + ',' + letOn.at : '') !== shownLet) { shownLet = letOn ? here + ',' + letOn.at : ''; if (lt && !moved && W) seen(lt); } // a rental building you open slides into view, from the map or from the list
-    busy = d.busy.map(b => clamp(b, .5, 1.7));
+    busy = d.busy.map(b => clamp(b, .5, 1.7)); if (moved) move(0);
     const look2 = [at, d.night, d.season].join(); if (mood !== look2) {
       mood = look2; night = d.night; const season = d.season; cover = def.snow ? +def.snow(season) : 0; const snow = cover > .5, c = cities[at]; setSnow(cover); setNight(night ? 1 : 0); c.mood({ season, snow, night, calm }); c.curb.material.color.set(snow ? '#d5dde2' : def.curb || '#d8d0c1');
       const sky = { bg: snow ? night ? '#5b7fa0' : '#dbe6ee' : night ? '#1f4d4a' : '#86b566', hemi: [night ? '#6d8fd0' : '#d8efff', night ? '#4a5378' : '#b9a98c', night ? snow ? 1.3 : 1.9 : snow ? 2 : 2.3], sun: [night ? '#8fb0ff' : '#fff1d6', night ? .8 : snow ? 2.9 : 3.2], ...def.sky && def.sky(season, night) };
@@ -229,6 +235,6 @@ export async function create({ calm, onReady, onMiss = () => { } }) {
   }
   function wake() { if (!running) { running = true; requestAnimationFrame(tick); } }
   document.addEventListener('visibilitychange', wake); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); });
-  el.info = () => ({ ...R.info.render, x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = things.get(id) || [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
+  el.info = () => ({ ...R.info.render, traffic: () => [...rides, ...walk].map(c => [...c.at, !!c.out, !away(...c.at)]), x: tx, z: tz, s, left: queue.length + (fly ? 1 : 0), at: id => { const t = things.get(id) || [...things.values()].find(t => t.kind === 'hotel' && t.want.id === id); v.set(t.x, 3, t.z + 10).project(cam); const r = el.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * W, r.top + (1 - v.y) / 2 * Hh]; } }); // for the browser test
   return { el, data, look, pics, shot, dist, open, at: (x, z, wide) => go(x, z, W / wide), size, key, ready: () => ready && here === at && !!cities[at], mount(on) { mounted = on; if (on) { size(); wake(); } }, still(on) { if (still !== on) { still = on; if (on) home = home || s; wake(); } }, patient() { guard = false; } };
 }
