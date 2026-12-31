@@ -35,7 +35,7 @@ function nextRival(s) {
 // n: how many. here: how many of them come from the player's cities while there are any
 const entrySize = (s, x) => clamp(Math.round(mine(s).length * x.part), ...x.hotels);
 function entryHotels(s, d, n, here = 1) {
-  const got = [], left = {}, open = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !(s.talk && s.talk.id === h.id)); for (const h of open) left[cityOf(h)] = (left[cityOf(h)] || 0) + 1;
+  const got = [], left = {}, open = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !talking(s, h.id)); for (const h of open) left[cityOf(h)] = (left[cityOf(h)] || 0) + 1;
   while (got.length < n) {
     const can = open.filter(h => !h.ask && !got.includes(h) && left[cityOf(h)] > ENTRY.spare), near = can.filter(h => s.cities.includes(cityOf(h))), a = got.length < here && near.length ? near : can;
     if (!a.length) break; const h = a[rnd(d) * a.length | 0]; got.push(h); left[cityOf(h)]--;

@@ -51,7 +51,7 @@ TABS.sigs = U => {
   const { usd, btn, priceBtn, about, wks, star, meter, sec, sfx, pc } = U, esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), low = t => t.replace(/^./, c => c.toLowerCase());
   const WHO = ['Business', 'Leisure', 'Groups'], KINDS = { bed: 'Bed', dish: 'Breakfast', drink: 'Drink', bath: 'Bath', hello: 'Welcome' }, cents = x => `$${x.toFixed(2)}`;
   let on = false, d = null; // d: the choices before the first tasting. Nothing is paid until then
-  const fresh_ = k => { const f = x => Object.keys(SIGPART[k][x][1])[0], e = { k, a: f('a'), b: f('b'), m: 0 }; return { ...e, n: sigNamed(e) }; };
+  const fresh_ = k => { const f = x => Object.keys(SIGPART[k][x][1])[0], e = { k, a: f('a'), b: f('b'), m: 0 }; return { ...e, n: sigFree(U.S, e) }; };
   const wants = p => { const l = WHO.filter((_, i) => p.like[i] >= 2.3); return (l.length ? l : ['Everyone, a little']).join(', ').toLowerCase().replace(/^./, c => c.toUpperCase()); };
   const words = v => v > .83 ? 'Loved it' : v > .66 ? 'Liked it' : v > .48 ? 'It was fine' : 'Not for them', mixText = s => { const m = sigMix(s); return `${pc(m[0])} business, ${pc(m[1])} leisure and ${pc(m[2])} groups`; };
   const pick = (x, cur) => { const [t, l] = SIGPART[cur.k][x]; return `<h4>${t}</h4><div class="spick" role="group" aria-label="${t}">${Object.keys(l).map(o => `<button data-a="sigset" data-v="${x},${o}" aria-pressed="${cur[x] === o}"><b>${l[o].n}</b><span>${wants(l[o])}</span></button>`).join('')}</div>`; };
@@ -90,7 +90,7 @@ TABS.sigs = U => {
       sigshow: v => { on = !!v; if (on && !U.S.sig.w) d = d || fresh_('bed'); U.jump('sigtop'); },
       sigopen: () => { U.go('labs'); on = true; },
       sigkind: k => { if (!sigHas(SIGPART, k) || !d) return; d = fresh_(k); sfx.tap(); },
-      sigset: v => { const i = v.indexOf(','), x = v.slice(0, i), o = x === 'm' ? +v.slice(i + 1) : v.slice(i + 1), w = U.S.sig.w; if (w) { if (swapSig(U.S, x, o)) sfx.tap(); return; } if (!d || !sigOk({ ...d, [x]: o })) return; const own = d.n && d.n !== sigNamed(d); d[x] = o; if (!own) d.n = sigNamed(d); sfx.tap(); },
+      sigset: v => { const i = v.indexOf(','), x = v.slice(0, i), o = x === 'm' ? +v.slice(i + 1) : v.slice(i + 1), w = U.S.sig.w; if (w) { if (swapSig(U.S, x, o)) sfx.tap(); return; } if (!d || !sigOk({ ...d, [x]: o })) return; const own = d.n && !sigAuto(d); d[x] = o; if (!own) d.n = sigFree(U.S, d); sfx.tap(); },
       signew: () => { if (startSig(U.S, d)) { d = null; sfx.up(); U.jump('sigtop'); } }, sigtaste: () => { if (tasteSig(U.S)) { sfx.up(); U.jump('sigtop'); } }, sigserve: () => { U.S.fresh = []; if (serveSig(U.S)) { on = false; sfx.win(); } },
       sigredo: i => { if (reworkSig(U.S, +i)) { on = true; sfx.tap(); U.jump('sigtop'); } }, sigmenu: i => { if (menuSig(U.S, +i)) sfx.tap(); }, siglab: () => { if (labSig(U.S, !U.S.sig.w.auto)) sfx.tap(); }, siggive: () => { if (giveSig(U.S)) { on = false; sfx.tap(); } },
       sigdrop: () => { const w = U.S.sig.w; U.ask(`Stop working on ${esc(w.n)}?`, w.of === undefined ? 'What you paid for tastings is gone.' : 'The one on the menu stays as it is.', [['Keep going', 'x', ''], ['Stop', 'sigdropok', '']]); }, sigdropok: () => { U.free(); if (dropSig(U.S)) on = false; },

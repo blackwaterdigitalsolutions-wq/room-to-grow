@@ -48,6 +48,8 @@ function termQuote(s, amount, years, k = s.bank.k) {
   const why = !termBankOpen(s,k) ? BANKS[k].need : s.hold ? 'The bank is waiting for payments.' : x > atBank(s, k, () => room(s)) ? 'Above this lender limit.' : income < BANKS[k].cover * service ? 'Profit does not cover the scheduled payments.' : (s.termLoans || []).length >= 32 ? 'Pay off a term loan first.' : '';
   return { amt: x, r, pay, w, why, bank: k };
 }
+// what a new term loan does to everything you owe already. It pushes the rate up on the main loan, and on a credit line in use, so its own payment alone says too little (#787)
+function termAdds(s, amount) { const m = loanMove(s, amount), more = m.now - m.was - amount * (m.r1 + (s.hold ? .02 : 0)) / 52; return { r0: m.r0, r1: m.r1, more: s.co.you.debt + (s.cl ? s.cl.used : 0) < 1 ? 0 : Math.max(0, Math.round(more)) }; }
 function termMax(s, years, k = s.bank.k) { if (!termBankOpen(s,k)) return 0; let lo=0,hi=Math.min(Number.MAX_SAFE_INTEGER,Math.floor(atBank(s,k,()=>room(s)))); while(lo<hi){const mid=Math.floor((lo+hi+1)/2),p=termQuote(s,mid,years,k);if(p&&!p.why)lo=mid;else hi=mid-1;}return lo; }
 const termLeft = (l, extra = 0) => { const a=Math.max(0,l.amt-extra); return a ? Math.max(1,Math.ceil(l.r>0?-Math.log1p(-a*l.r/52/l.pay)/Math.log1p(l.r/52):a/l.pay)) : 0; };
 function takeTerm(s, amount, years, k = s.bank.k) {

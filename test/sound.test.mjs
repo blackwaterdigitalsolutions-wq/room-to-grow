@@ -58,3 +58,11 @@ test('effects and the music loop schedule oscillators when audio exists', () => 
   snd.setMusic(false);
   assert.equal(tick, null, 'music stops when toggled off');
 });
+
+test('two volumes are kept outside the save, and the music follows the season, the city and the money (#795)', () => {
+  const data = {}, localStorage = { getItem: k => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); } }, snd = load({ localStorage });
+  assert.equal(snd.volume('music'), 70); assert.equal(snd.volume('fx'), 70);
+  for (const [v, is] of [[35, 35], [-5, 0], [400, 100], ['x', 0], ['55', 55]]) { snd.setVolume('music', v); assert.equal(snd.volume('music'), is, String(v)); }
+  snd.setVolume('fx', 20); const again = load({ localStorage }); assert.equal(again.volume('music'), 55); assert.equal(again.volume('fx'), 20);
+  assert.match(code, /const PIECES = \[/); snd.mood({ season: 3, city: 9, tense: true }); snd.mood({ season: 0, city: 0, tense: false }); assert.equal(snd.now().piece, 0);
+});

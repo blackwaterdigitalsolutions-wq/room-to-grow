@@ -33,7 +33,7 @@ await Promise.all(['light', 'dark'].map(async scheme => {
   await list(p); await look('go to'); let n = 0;
   for (const t of await p.evaluate(() => [...document.querySelectorAll('.tile:not(.locked)')].map(x => x.dataset.v))) {
     await tile(p, t); const subs = await p.evaluate(() => [...document.querySelectorAll('#subs button:not(.locked)')].map(x => x.dataset.v)); if (!subs.length) { await look(t); n++; }
-    for (const q of subs) { await sub(p, q); await look(`${t} ${q}`); n++; }
+    for (const q of subs) { if (!await p.locator(`#subs [data-v="${q}"]`).count()) await tile(p, t); /* Companies opens the investment house (#803) */ await sub(p, q); await look(`${t} ${q}`); n++; }
   }
   assert.ok(n > 18, `only ${n} screens were checked`);
   await list(p); await p.locator('.gorow[data-a=sel]').first().click(); for (const q of await p.evaluate(() => [...document.querySelectorAll('#subs button')].map(x => x.dataset.v))) { await sub(p, q); await look(`hotel ${q}`); }

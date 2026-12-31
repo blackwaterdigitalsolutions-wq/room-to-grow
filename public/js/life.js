@@ -24,7 +24,7 @@ function gmWeek(s) {
     if (g.tr && !--g.tr) { g.k = Math.min(10, g.k + .95 * (1 - g.k / 12)); g.mood = Math.min(100, g.mood + 6); say(s, `${g.name} finished training.`, 'good'); }
     const want = clamp(55 + (g.pay / fairPay(g.k) - 1) * 90 + (h.last > 0 ? 8 : -12) + STAFFMOOD[h.staff] + staffCare(s) - (h.work ? 4 : 0), 0, 100); g.mood += (want - g.mood) * .07;
     if (g.mood < 18) { say(s, `${g.name} quit at ${h.name}. They felt underpaid and overworked.`, 'bad'); h.gm = null; h.rep = Math.max(0, h.rep - 4); }
-    else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006 * benKeep(s)) { const o = RIV.find(o => !s.co[o].gone); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
+    else if (g.k > 6 && g.mood < 55 && g.t !== 'loyal' && rnd(s) < .006 * benKeep(s)) { const o = RIV.find(o => rivalHostile(s, o)); if (o) { say(s, `${CO[o]} hired ${g.name} away from ${h.name}.`, 'bad'); h.gm = null; } }
   }
 }
 // ---------- repairs and refreshes, handled by managers ----------
@@ -142,7 +142,7 @@ const BIDDER = { mer: 'Helena Voss', cro: 'Dex Crowley', gal: 'A quiet gallery' 
 const aucStep = a => Math.max(1000, Math.round(a.price * .08 / 1e3) * 1e3);
 const lookCost = a => Math.max(500, Math.round(a.est * .02));
 function look2(s) { const a = s.auc; if (!a || a.looked || s.me.cash < lookCost(a)) return false; s.me.cash -= lookCost(a); a.looked = true; return true; }
-function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && s.co[k].gone) && !(jump > 1 && a.caps[k] < my * 1.2 && rnd(s) < .5)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; if (a.k === 'car') s.me.things[a.car] = { w: s.week, p: priceNow }; else s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
+function bidUp(s, jump = 1) { const a = s.auc; if (!a || a.over) return { ok: 0 }; const my = a.price + aucStep(a) * jump; if (s.me.cash < my) return { ok: 0, msg: 'You do not have that much personal cash.' }; a.price = my; a.lead = 'you'; const r = Object.keys(a.caps).filter(k => a.caps[k] >= my + aucStep(a) && !(k !== 'gal' && !rivalHostile(s, k)) && !(jump > 1 && a.caps[k] < my * 1.2 && rnd(s) < .5)).sort((x, y) => a.caps[y] - a.caps[x]); if (r.length) { a.lead = r[rnd(s) * Math.min(2, r.length) | 0]; a.price = my + aucStep(a); return { ok: 1, by: a.lead }; } s.me.cash -= my; if (a.k === 'car') s.me.things[a.car] = { w: s.week, p: priceNow }; else s.me.art.push({ k: a.k, n: a.n, seed: a.seed, val: a.val, paid: my, w: s.week }); a.over = 1; s.me.glow += 3; s.wins = (s.wins || 0) + 1; say(s, `You won ${a.n} for ${usd(my)}.${a.val > my ? ' Experts say it was a good buy.' : ''}`, 'good'); return { ok: 1, won: 1 }; }
 function sellArt(s, i) { const x = s.me.art[i]; if (!x) return false; const proceeds = x.val * .92, net = personalSale(s, proceeds, Number.isFinite(x.paid) && x.paid >= 0 ? x.paid : proceeds); s.me.cash += net; s.me.art.splice(i, 1); say(s, `You sold ${x.n} for ${usd(net)} after tax.`); return true; }
 // ---------- the rich list ----------
 // real fortunes at the top, so nobody gets to number one. The smallest is a billion and stays there, even in a slump: with less than that you are not on the list yet, however well you are doing
@@ -204,7 +204,8 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
 function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(s.towns * 3).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
-const bestRate = (s, h) => { const f = fair(h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r))); return b; };
+const preFor = (s, h) => { const p = streetPre(s, h.d); p.idx = p.hs.indexOf(h); return p.idx < 0 ? undefined : p; };
+const bestRate = (s, h) => { const f = fair(h), pre = preFor(s, h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r), pre)); return b; };
 const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
 function buyerForecast(s, h) {
   if (shut(h)) return null;
@@ -249,29 +250,42 @@ function roleSaves(s, r, k) {
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
 // Same rate search as bestRate, but return the winning rate, or the running cost at it.
-const bestAsk = (s, h, fine = false) => { const f = fair(h); let b = -Infinity, rate = h.rate;
-  // The coarse rate grid can miss a narrow profitable rate after a wing opens.
-  const rates = []; if (fine) { for (let x = Math.round(f * .5); x <= Math.round(f * 1.4); x++) rates.push(x); } else { for (let r = .65; r < 1.16; r += .1) rates.push(Math.round(f * r)); }
-  for (const x of rates) { const p = profitAt(s, h, x); if (p > b) { b = p; rate = x; } } return rate; };
+const bestAsk = (s, h) => { const f = fair(h), pre = preFor(s, h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x, pre); if (p > b) { b = p; rate = x; } } return rate; };
 const bestRateCost = (s, h) => sum(costs(s, h, forecast(s, h, bestAsk(s, h)) * full(h)));
 // What your hotels on one street make a week over the coming year, with every job there finished. Each hotel of yours asks the rate that pays it best, and the other
 // managers move theirs, four weeks at a time. New rooms take guests from your own hotels as well, and the street cuts its rates to win them back. Played on copies, so nothing is changed
-const STREETSTEP = 4;
+// Rates settle first and nothing is rounded, so the answer moves smoothly from one size of job to the next and from week to week (#682). A manager's real steps (deskRate) wait for a line to be
+// crossed and then jump, which is right for a week but made a forecast flip between a loss and a gain. Here they take smaller steps the closer they are to the same two lines.
+const STREETSTEP = 4, STREETWARM = 6;
+const deskLean = h => { const hi = has(h, 'sharp') ? .81 : .86, f = fair(h), x = h.occ > hi ? Math.min(1, (h.occ - hi) / .06) : h.occ < EMPTYAT ? -Math.min(1, (EMPTYAT - h.occ) / .06) : 0; h.rate = clamp(h.rate * (1 + .035 * x), f * .6, f * 1.2); };
+// the rate that pays one hotel best while the others hold theirs: a wide look first, then closer twice
+function smoothAsk(s, h, pre) {
+  const i = pre.hs.indexOf(h); if (i < 0) return { rate: h.rate, p: profitAt(s, h, h.rate) };
+  const f = fair(h); pre.idx = i;
+  let rate = f, p = -Infinity, step = f * .09; const look = r => { const x = profitAt(s, h, r, pre); if (x > p) { p = x; rate = r; } };
+  for (let k = 0; k <= 10; k++) look(f * .5 + k * step);
+  for (let k = 0; k < 2; k++) { const c = rate; step /= 4; for (const j of [-3, -2, -1, 1, 2, 3]) look(c + j * step); }
+  pre.idx = -1; return { rate, p };
+}
 function streetYear(s, d) {
   const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => h.d === d ? { ...h, am: [...h.am] } : h) }, hs = t.hotels.filter(h => h.d === d), own = hs.filter(h => h.o === 'you'); let x = 0, n = 0;
-  for (const h of hs) if (h.work) finish(t, h);
-  for (let w = 0; w < 52; w += STREETSTEP) {
-    t.week = s.week + w;
-    for (const h of own) h.rate = bestAsk(t, h, true); for (const h of own) x += profitAt(t, h, h.rate); n++;
-    for (const [h, free] of alloc(t, d, 1)) h.occ = full(h) ? (free + conN(h)) / full(h) : 0;
-    for (const h of hs) if (h.o !== 'you') for (let i = 0; i < STREETSTEP; i++) if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); } else if (h.mgr) deskRate(h);
+  for (const h of hs) { if (h.work) finish(t, h); h.war = 0; if (h.o !== 'you' && h.mgr) h.rate = fair(h) * .85; }
+  for (let w = -STREETWARM; w < 52 / STREETSTEP; w++) {
+    t.week = s.week + (((w * STREETSTEP - s.week) % 52) + 52) % 52; // the same thirteen weeks of the year, whichever week you ask in
+    const pre = streetPre(t, d, hs, s.week + 26);
+    for (const h of own) { const b = smoothAsk(t, h, pre), i = pre.hs.indexOf(h); h.rate = b.rate; if (i >= 0) pre.w[i] = weight(t, h, rt(t, h)); }
+    for (const [h, free] of alloc(t, d, 1, null, pre)) { const q = conN(h), k = free + q; h.occ = full(h) ? k / full(h) : 0; if (w >= 0 && h.o === 'you') x += free * roomRate(t, h, h.rate, free) + (q ? q * h.con.rate : 0) + k * perNight(t, h) + sigLocal(t, h) - sum(costs(t, h, k)); }
+    if (w >= 0) { n++; for (const h of own) if (!pre.hs.includes(h)) x += profitAt(t, h, h.rate); }
+    for (const h of hs) if (h.o !== 'you' && h.mgr) for (let i = 0; i < STREETSTEP; i++) deskLean(h);
   }
   return x / n;
 }
 // extra dollars a week from a finished job, averaged over a year, with the rate set well before and after. New rooms are counted for all your hotels on the street
-function workGain(s, h, k, a, detail = false) {
+// seen: a Map a screen can pass in while it draws, so the street without the new rooms is played once and not once for each size (#796)
+function workGain(s, h, k, a, detail = false, seen = null) {
   if (!WEEKS[k] || k === 'build' || !fits(h, k, a)) return detail ? { gross: 0, cost: 0, net: 0 } : 0;
-  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const at = k === 'wing' ? () => streetYear(s, h.d) : () => yearly(s, () => bestRate(s, h)), was = at(), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
+  const keep = { plus: h.plus, more: h.more, t: h.t, rooms: h.rooms, cond: h.cond, rep: h.rep, am: h.am, work: h.work }; h.work = null; const wing = k === 'wing', at = wing ? () => streetYear(s, h.d) : () => yearly(s, () => bestRate(s, h)), key = wing ? 'street' + h.d : 'hotel' + h.id, was = seen && seen.has(key) ? seen.get(key) : at(), costWas = detail ? yearly(s, () => bestRateCost(s, h)) : 0;
+  if (seen) seen.set(key, was);
   if (k === 'refresh') { h.rep = Math.min(100, h.rep + (h.cond >= 88 ? Math.max(0, 94 - h.cond) * .2 : 6 + Math.max(0, 94 - h.cond) * .2)); h.cond = Math.max(h.cond, 94); } if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); } if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); } if (k === 'better') h.plus = [...(h.plus || []), a]; if (k === 'amen') h.am = [...h.am, a];
   const now = at(), cost = detail ? Math.round(yearly(s, () => bestRateCost(s, h)) - costWas) : 0; Object.assign(h, keep); const net = Math.round(now - was); return detail ? { gross: net + cost, cost, net } : net;
 }
@@ -348,7 +362,7 @@ EV.push({ t: 'The city opens an inquiry', skip: 1, p: () => ({ name: 'Ines Callo
     if (cash >= f + q) o.push([`Fight it for ${usd(q)}. ${Math.round(k * 100)}% to win five years, or pay the fine too`, s => { pay(s, q); if (rnd(s) < k) { r.calm = s.week + 260; say(s, `The court sided with you. ${CITY[c].n} will leave you alone for five years.`, 'good'); } else say(s, `The court sided with the city. You paid a ${finePaid(s, c)} fine.`, 'bad'); }]);
     o.push([`Sell down to half within ${SELLBY} weeks`, s => { r.till = s.week + SELLBY; say(s, `You have ${SELLBY} weeks to get down to half of the rooms in ${CITY[c].n}.`); }]); return o; } });
 EV.push({ t: 'The board meets', skip: 1, p: (h, s, x) => SEAT[s.board.seats[x.i].p], f: () => null,
-  b: (h, s, x) => { const v = s.board.seats[x.i].v; return BRING[v].t(bringCost(s, v)); },
+  b: (h, s, x) => { const v = s.board.seats[x.i].v, n = holdsVote(s) && v !== 'cash' ? 0 : s.board.seats.filter(q => q.t < 45).length; return BRING[v].t(bringCost(s, v)) + (n ? ` ${n === 4 ? 'None of the directors trusts you now, so they will vote' : n === 1 ? 'One director does not trust you and will vote' : `${['', '', 'Two', 'Three'][n]} directors do not trust you and will vote`} ${n === 1 ? 'the same' : 'their own minds'} whatever you say.` : ''); },
   c: (h, s, x) => [[`Vote yes, ${usd(bringCost(s, s.board.seats[x.i].v))}`, s => boardVote(s, x.i, true)], [holdsVote(s) && s.board.seats[x.i].v !== 'cash' ? 'Vote no. You hold half the votes, so it stops here' : 'Vote no', s => boardVote(s, x.i, false)]] });
 // ---------- which screens are open yet ----------
 Object.assign(OPEN, { people: s => s.done.length > 0 || s.week > 5, labs: s => mine(s).length > 1 || s.week > 20, firms: s => OPEN.labs(s), stocks: s => s.week > 13 || s.me.cash > 2000, vc: s => s.week > 25 || s.vc.held.length > 0 || startupList(s).length > 0, shop: OPEN.you, auction: s => s.week > 12, rich: OPEN.you });

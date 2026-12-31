@@ -3,10 +3,12 @@
 const divRound = x => Math.max(0, Math.floor(x / 1e4) * 1e4);
 const privateQuarter = s => Math.floor((s.week - 1) / 13);
 const payoutWhy = s => s.hold ? 'The bank is waiting for payments.' : broken(s) ? 'Bond promises prevent a payout.' : !(coverage(s) > 1.2 || s.co.you.debt + termDebt(s) < 1) ? `Profit covers loan payments ${coverage(s).toFixed(2)} times; more than 1.2 is required.` : !divRound(s.co.you.cash * .8) ? 'There is not enough company cash.' : '';
+// the same, as the news tells it when a dividend could not be paid: the reason that applied, and the way out (#808)
+const unpaidSay = (s, x) => { const why = payoutWhy(s), most = payoutRoom(s); return `The ${usd(x)} quarterly dividend was not paid. ` + (s.hold ? 'The bank is waiting for your payments. Dividends can start again when it stops.' : broken(s) ? 'The promises on your bonds do not allow it. See them at the investment house, under Bonds.' : why ? `${why} ${most || !/cash/.test(why) ? 'Pay down some debt, or raise what the hotels earn.' : 'Lower it, or wait for more cash.'}` : `The company can pay ${usd(most)} at most now. Lower it, or wait for more cash.`); };
 const payoutRoom = s => payoutWhy(s) ? 0 : divRound(s.co.you.cash * .8);
 function dividendStart(s) {
   const d = s.divPolicy || {}, amount = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
-  s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, specQ: Number.isInteger(d.specQ) && d.specQ <= privateQuarter(s) ? d.specQ : -1, specPaid: Number.isFinite(d.specPaid) && d.specPaid >= 0 ? d.specPaid : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), wait: {} };
+  s.divPolicy = { regular: amount(d.regular), q: Number.isInteger(d.q) && d.q <= privateQuarter(s) ? d.q : -1, limit: amount(d.limit), taken: Number.isFinite(d.taken) && d.taken >= 0 ? d.taken : 0, specQ: Number.isInteger(d.specQ) && d.specQ <= privateQuarter(s) ? d.specQ : -1, specPaid: Number.isFinite(d.specPaid) && d.specPaid >= 0 ? d.specPaid : 0, last: Number.isInteger(d.last) && d.last <= s.week ? d.last : -1, profit: Number.isFinite(d.profit) ? d.profit : 0, advice: amount(d.advice), told: Number.isInteger(d.told) && d.told >= 0 && d.told <= s.week ? d.told : 0, wait: {} };
   for (const k of ['regular', 'special', 'salary']) if (Number.isInteger(d.wait?.[k]) && d.wait[k] <= s.week + 13) s.divPolicy.wait[k] = d.wait[k];
 }
 const specThisQ = s => { const d = s.divPolicy; return d.specQ === privateQuarter(s) ? d.specPaid : 0; };
@@ -15,16 +17,16 @@ const divMax = s => Math.min(payoutRoom(s), s.pub.on ? Infinity : privateLeft(s)
 const dividendProfit = s => s.divPolicy.last >= 0 ? s.divPolicy.profit : operatingNet(s) * 13;
 const dividendAdvice = s => divRound(Math.min(payoutRoom(s), s.co.you.cash * .1, Math.max(0, dividendProfit(s)) * .4));
 const cashVoteWait = (s, k) => Math.max(0, (s.divPolicy.wait[k] || 0) - s.week);
-function cashLean(s, seat, k, x, side = 1) {
+function cashLean(s, seat, k, x, side = 1, pull = side * (seat.t - 50) / 20) {
   const prior = k === 'special' ? specThisQ(s) : 0, total = x + prior;
   const profit = dividendProfit(s), cash = Math.max(1, s.co.you.cash + prior), debt = ltv(s);
   if (k === 'salary') {
     const change = (PAYS[x] - PAYS[s.me.pay]) * 13;
-    return LEAN.pay[seat.v] + side * (seat.t - 50) / 20 + (change <= 0 ? 3 : change <= Math.max(0, profit) * .1 ? 1 : -1.5) - (debt > .5 ? 1 : 0) > 0;
+    return LEAN.pay[seat.v] + pull + (change <= 0 ? 3 : change <= Math.max(0, profit) * .1 ? 1 : -1.5) - (debt > .5 ? 1 : 0) > 0;
   }
   const cut = k === 'regular' && x < s.divPolicy.regular;
   const impact = total <= Math.max(0, profit) * .5 ? 1 : total > Math.max(0, profit) ? -2 : 0;
-  return LEAN.out[seat.v] + side * (seat.t - 50) / 20 + (cut ? (seat.v === 'cash' ? -2 : 3) : impact + (total <= cash * .1 ? 1 : -2) - (debt > .5 ? 2 : 0)) > 0;
+  return LEAN.out[seat.v] + pull + (cut ? (seat.v === 'cash' ? -2 : 3) : impact + (total <= cash * .1 ? 1 : -2) - (debt > .5 ? 2 : 0)) > 0;
 }
 function cashBallot(s, k, x, label) {
   if (!s.pub.on || s.board.seats.length !== 4 || cashVoteWait(s, k)) return false;
@@ -67,7 +69,7 @@ function setDividend(s, x) {
 function dividendQuarter(s, profit) {
   const d = s.divPolicy; if (!s.pub.on || d.last === s.week) return;
   d.last = s.week; d.profit = profit;
-  if (d.regular && !payDividend(s, d.regular)) say(s, 'The quarterly dividend was not paid. Cash, loan coverage or bond promises prevent it.', 'bad');
+  if (d.regular && !payDividend(s, d.regular)) say(s, unpaidSay(s, d.regular), 'bad');
 }
 DUTY.cfo.dividend = ['Dividend proposal', 'Prepares a sustainable quarterly payout for you to put to the board.'];
 EXEC.cfo.jobs.dividend = DUTY.cfo.dividend;
@@ -76,5 +78,7 @@ function dividendHint(s) { const x = s.pub.on && s.hq && s.hq.exec.cfo, d = s.di
 DO.cfo.dividend = (s, x) => {
   if (!s.pub.on) return;
   const a = dividendAdvice(s);
-  if (a !== s.divPolicy.advice) { s.divPolicy.advice = a; note_(s, x, `recommended a quarterly dividend of ${usd(a)}`); }
+  // The figure is kept up to date for the screens, but it is news once a quarter: in the three weeks before the next payment, and only when it is a real change from what you pay (#807)
+  const d = s.divPolicy, left = 13 - (s.week - s.pub.since) % 13; d.advice = a;
+  if (a > 0 && left <= 3 && s.week - (d.told || -99) > 3 && Math.abs(a - d.regular) >= Math.max(d.regular, a) * .2) { d.told = s.week; note_(s, x, `recommended a quarterly dividend of ${usd(a)}, due in ${left} week${left === 1 ? '' : 's'}`); }
 };

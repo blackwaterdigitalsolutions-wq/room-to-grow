@@ -33,7 +33,7 @@ test('pre-save guard does not overwrite the last good bytes if financial values 
   const src=readFileSync(new URL('../public/js/ui.js',import.meta.url),'utf8');
   const guard=src.slice(src.indexOf('  const finiteCompany ='),src.indexOf('  const loads ='));
   const save=src.slice(src.indexOf('  const save ='),src.indexOf('  // another tab'));
-  const run=new Function('S','put','damagedGame','num','stake','quiet','skipNormalSave','challenge','slotKey','slot','unsaved','warned',guard+save+'save();');
+  const keep='const BACK=[],keepBack=()=>{};'; const run=new Function('S','put','damagedGame','num','stake','quiet','skipNormalSave','challenge','slotKey','slot','unsaved','warned',keep+guard+save+'save();');
   const s=fixture();let raw='last good',warn=0;const put=(k,v)=>{raw=v;return true;};
   run(s,put,()=>warn++,(...a)=>a.every(Number.isFinite),G.stake,false,false,null,()=> 'roomtogrow1',1,false,-99);
   assert.notEqual(raw,'last good');const good=raw;s.co.you.cash=NaN;

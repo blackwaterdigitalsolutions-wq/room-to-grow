@@ -41,8 +41,8 @@ test('step pays only at the public reporting quarter, and the finance chief prep
 test('a director special dividend is also subject to majority votes rather than the founder share count', () => {
   const s = pub(.9), i = s.board.seats.findIndex(q => q.v === 'cash'); trust(s, 100); const cash = s.co.you.cash;
   G.boardVote(s, i, true); assert.ok(s.co.you.cash < cash); assert.match(s.board.log, /for, .*against/);
-  const t = pub(.9); trust(t, 0); const j = t.board.seats.findIndex(q => q.v === 'cash'), before = t.co.you.cash;
-  G.boardVote(t, j, true); assert.equal(t.co.you.cash, before);
+  // 90% of the shares does not carry it alone, and does not stop it alone: three votes do (#805)
+  for (const yours of [true, false]) { const t = pub(.9); trust(t, 0); const j = t.board.seats.findIndex(q => q.v === 'cash'), before = t.co.you.cash; G.boardVote(t, j, yours); const n = +/(\d) for,/.exec(t.board.log)[1]; assert.equal(t.co.you.cash < before, n > 2, t.board.log); }
 });
 test('sliced special dividends in the same quarter count cumulatively in the board vote (#575)', () => {
   const s = pub(.9); trust(s, 75); s.co.you.cash = 1e8; s.divPolicy.last = s.week; s.divPolicy.profit = 1e7;

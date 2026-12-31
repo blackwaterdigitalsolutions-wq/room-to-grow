@@ -37,6 +37,9 @@ const sigCost = s => (4e4 + 12e3 * mine(s).length) * priceNow, sigFee = (s, firs
 const bestThree = l => l.filter(x => !x.off).sort((a, b) => b.q - a.q).slice(0, 3), topSigs = s => bestThree(s.sig.list);
 const sigHas = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), sigOk = d => !!d && sigHas(SIG, d.k) && sigHas(SIGPART[d.k].a[1], d.a) && sigHas(SIGPART[d.k].b[1], d.b) && Number.isInteger(d.m) && d.m >= 0 && d.m < SIGMAT.length;
 const sigPart = (d, x) => SIGPART[d.k][x][1][d[x]], sigNamed = d => `The ${sigPart(d, 'b').w} ${sigPart(d, 'a').w}`, sigTidy = d => tidy(d.n, SIGNAME) || sigNamed(d);
+// a second one with the same two parts gets a word of its own in front, so no two on the list share a name (#806). Working on one again keeps its name
+const SIGFRONT = ['House', 'Little', 'Late', 'Grand', 'Old', 'Quiet', 'Other', 'New'], sigAuto = d => !!d.n && (d.n === sigNamed(d) || SIGFRONT.some(w => d.n === `The ${w} ${sigNamed(d).slice(4)}`) || d.n.startsWith(sigNamed(d) + ' No. '));
+function sigFree(s, d) { const n = sigNamed(d), used = s.sig.list.filter((x, i) => !(s.sig.w && s.sig.w.of === i)).map(x => x.n); if (!used.includes(n)) return n; const w = SIGFRONT.map(w => `The ${w} ${n.slice(4)}`).find(x => x.length <= SIGNAME && !used.includes(x)); if (w) return w; let i = 2; while (used.includes(`${n} No. ${i}`)) i++; return `${n} No. ${i}`; }
 // ---------- what makes one good ----------
 // who sleeps at your hotels: business, leisure and groups, by the rooms you have on each street
 function sigMix(s) { const hs = mine(s), r = hs.reduce((a, h) => a + h.rooms, 0); return r ? [0, 1, 2].map(i => hs.reduce((a, h) => a + D[h.d].mix[i] * h.rooms, 0) / r) : [1 / 3, 1 / 3, 1 / 3]; }
@@ -81,13 +84,13 @@ const sigTouch = (s, w) => { w.by = 'you'; w.seen = s.week; };
 function sigPay(s, c) { s.co.you.cash -= c; book(s, 'biz', -c); }
 function startSig(s, d, by = 'you') {
   const c = sigFee(s, 1); if (sigBusy(s) || !sigOk(d) || s.co.you.cash < c) return false; sigPay(s, c);
-  s.sig.w = { k: d.k, a: d.a, b: d.b, m: d.m, n: sigTidy(d), pol: SIGROUND.pol0, r: 0, left: SIGROUND.w1, t: 0, by, seen: s.week }; return true;
+  s.sig.w = { k: d.k, a: d.a, b: d.b, m: d.m, n: !tidy(d.n, SIGNAME) || sigAuto(d) ? sigFree(s, d) : sigTidy(d), pol: SIGROUND.pol0, r: 0, left: SIGROUND.w1, t: 0, by, seen: s.week }; return true;
 }
 function tasteSig(s, by = 'you') { const w = s.sig.w, c = sigFee(s); if (!sigReady(s) || s.co.you.cash < c) return false; sigPay(s, c); if (by === 'you') sigTouch(s, w); w.left = SIGROUND.w; return true; }
 // swap a part or the materials between rounds. A new part sets the recipe back a little, and guests have to try it before it goes on the menu
 function swapSig(s, x, v) {
   const w = s.sig.w; if (!sigReady(s) || !['a', 'b', 'm'].includes(x) || w[x] === v || !sigOk({ ...w, [x]: v })) return false;
-  const own = w.n !== sigNamed(w); w[x] = v; w.t = 0; if (x !== 'm') { w.pol = Math.max(SIGROUND.pol0, w.pol * SIGROUND.swap); if (!own) w.n = sigNamed(w); } sigTouch(s, w); return true;
+  const own = !sigAuto(w); w[x] = v; w.t = 0; if (x !== 'm') { w.pol = Math.max(SIGROUND.pol0, w.pol * SIGROUND.swap); if (!own) w.n = sigFree(s, w); } sigTouch(s, w); return true;
 }
 function nameSig(s, n) { const w = s.sig.w; if (!w || !w.a) return false; w.n = sigTidy({ ...w, n }); sigTouch(s, w); return true; }
 function serveSig(s) {
@@ -108,7 +111,10 @@ const sigDone = (s, w) => w.t && sigNext(s, w) < .2; // another round would hard
 // the best parts for your guests. A chief with little expertise sometimes takes the second best
 function sigPlan(s, k, sure = 1) {
   const take = x => { const l = Object.keys(SIGPART[k][x][1]).sort((p, q) => sigSuits(s, k, x, q) - sigSuits(s, k, x, p)); return l[sure < 1 && rnd(s.sig.die) > sure ? 1 : 0]; }, d = { k, a: take('a'), b: take('b'), m: 0 };
-  d.m = [0, 1, 2].map(m => ({ m, x: sigWorth(s, { ...d, m }, sigScore(s, { ...d, m }, .9)).net })).sort((p, q) => q.x - p.x)[0].m; return { ...d, n: sigNamed(d) };
+  // two parts that are on the list already give way to the best pair that is not, unless every other pair suits your guests a good deal less
+  const have = (a, b) => s.sig.list.some(x => x.k === k && x.a === a && x.b === b), fit = (a, b) => sigSuits(s, k, 'a', a) + sigSuits(s, k, 'b', b);
+  if (have(d.a, d.b)) { const p = Object.keys(SIGPART[k].a[1]).flatMap(a => Object.keys(SIGPART[k].b[1]).map(b => [a, b])).filter(([a, b]) => !have(a, b)).sort((p, q) => fit(...q) - fit(...p))[0]; if (p && fit(...p) >= fit(d.a, d.b) * .8) [d.a, d.b] = p; }
+  d.m = [0, 1, 2].map(m => ({ m, x: sigWorth(s, { ...d, m }, sigScore(s, { ...d, m }, .9)).net })).sort((p, q) => q.x - p.x)[0].m; return { ...d, n: sigFree(s, d) };
 }
 // the kind that would bring in the most at your hotels, beside the best two on the menu and never a second of either
 function sigIdea(s) { const on = topSigs(s).slice(0, 2).map(x => x.k); return sigKinds(s).filter(x => !on.includes(x.k)).sort((a, b) => b.up - a.up)[0].k; }

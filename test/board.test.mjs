@@ -17,9 +17,14 @@ test('half the shares always wins, but overruling costs trust', () => {
   const s = pub(.5); for (const k of Object.keys(G.BASK)) assert.ok(G.boardOk(s, k)); trust(s, 10); const i = s.board.seats.indexOf(seat(s, 'crew')), c = s.co.you.cash; G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); assert.ok(s.board.seats.every(x => x.t <= 10) && s.board.seats[i].t < 10);
   s.pub.faith = 0; G.boardOut(s); assert.equal(s.over, null);
 });
-test('a meeting motion does what it says, and distrust passes it over your no', () => {
+test('a meeting motion does what it says, and your no never helps it pass', () => {
   for (const v of Object.keys(G.VIEW)) { const s = pub(); s.co.you.debt = 4e6; const i = s.board.seats.indexOf(seat(s, v)), x = G.bringCost(s, v), c = s.co.you.cash; assert.ok(G.canBring(s, v), v); trust(s, 100); G.boardVote(s, i, true); near(s.co.you.cash, c - x); assert.ok(!bad(s)); }
-  const s = pub(), i = s.board.seats.indexOf(seat(s, 'crew')), q = copy(s), c = s.co.you.cash; trust(s, 90); G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); trust(q, 5); G.boardVote(q, i, false); assert.ok(q.co.you.cash < c);
+  const s = pub(), i = s.board.seats.indexOf(seat(s, 'crew')), q = copy(s), c = s.co.you.cash; trust(s, 90); G.boardVote(s, i, false); assert.equal(s.co.you.cash, c); trust(q, 5); G.boardVote(q, i, false); assert.equal(q.co.you.cash, c);
+  // #805: whatever they think of you, a motion that passes on your no would have passed on your yes, and the no side never gains from it
+  for (const v of Object.keys(G.VIEW)) for (const t of [0, 5, 30, 45, 50, 55, 70, 90]) for (const debt of [0, 4e6, 4e7]) {
+    const yes = pub(.3); yes.co.you.debt = debt; if (!G.canBring(yes, v)) continue; trust(yes, t); const no = copy(yes), j = yes.board.seats.indexOf(seat(yes, v)), n = s => +/(\d) for,/.exec(s.board.log)[1];
+    G.boardVote(yes, j, true); G.boardVote(no, j, false); assert.ok(n(yes) > n(no), `${v} at trust ${t}: ${n(yes)} for with a yes, ${n(no)} with a no`);
+  }
 });
 test('big purchases pass while debt is low, and need trust once it is high', () => { const s = pub(); assert.ok(G.boardAsk(s, 'buy')); s.board.ok = {}; s.co.you.debt = 1e8; trust(s, 40); assert.equal(G.boardAsk(s, 'buy'), false); s.board.no = {}; trust(s, 60); assert.ok(G.boardAsk(s, 'buy')); });
 test('they meet every 13 weeks, once each', () => { const s = pub(); let n = 0, last = 0; for (let i = 0; i < 60; i++) { s.week++; G.boardWeek(s); if (s.ev) { assert.equal(G.evView(s).t, 'The board meets'); assert.ok(G.evView(s).c.length === 2); if (last) assert.equal(s.week - last, 13); last = s.week; n++; G.resolve(s, 0); s.co.you.cash = 2e7; } } assert.ok(n >= 4, n + ' meetings'); });

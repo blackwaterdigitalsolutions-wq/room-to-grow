@@ -28,7 +28,7 @@ test('#438 the asking price and financed cash match the first negotiation, all p
     for(const [k,v] of [[0,1],[1,1.08],[2,.95],[3,.75]]) {
       s.econ.k=k;s.econ.v=v;
       for(const h of s.hotels.filter(h=>h.o!=='you'&&!h.work)) {
-        h.ask=.94;h.cool=0;
+        h.ask=.94;h.cool=0;s.talk=null;s.talks=null; // a first meeting, not one that was left off earlier
         const p=G.plan(s,h,G.openingAsk(s,h),{},1);
         assert.ok(G.talkOpen(s,h)); assert.deepEqual(G.plan(s,h,s.talk.ask,{},1),p);
         assert.ok(Math.abs(s.talk.ask*100-Math.round(s.talk.ask*100))<1e-8); count++;

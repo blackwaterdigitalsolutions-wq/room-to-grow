@@ -39,5 +39,5 @@ function firmsStart(s) {
   s.firms = { seed: Number.isInteger(o.seed) ? o.seed : s.seed ^ 0x2d7f19, own, got: num(o.got, -1e9, 1e9) ? o.got : 0 };
 }
 // ---------- a goal, added at the end because saves store goals by position ----------
-GO.push({ t: 'Buy a company that is not a hotel', h: 'Look at the property office, under Companies.', r: 0, go: 'firms', p: s => firmsOwned(s).length ? 1 : 0 });
+GO.push({ t: 'Buy a company that is not a hotel', h: 'The property office sells them, under Companies. Once the investment house is open, look there, under Buyouts.', r: 0, go: 'firms', p: s => firmsOwned(s).length ? 1 : 0 });
 ORDER.splice(ORDER.indexOf(13), 0, GO.length - 1);

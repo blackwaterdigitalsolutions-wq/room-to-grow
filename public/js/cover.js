@@ -33,7 +33,9 @@ function harmDone(s, t, was, suit) {
   const l = coverOf(s, e.k), ours = l && suit ? suit.won ? 0 : suit.lawyer + Math.min(loss - suit.lawyer, deductOf(s, e.k)) : l ? deductOf(s, e.k) : loss, own = Math.round(ours), paid = Math.max(0, loss - own); s.cov.hist.push({ w: s.week, k: e.k, t: e.n, loss, paid }); if (s.cov.hist.length > COVX.keep) s.cov.hist.shift();
   if (paid) { s.co.you.cash += paid; say(s, `${e.n} cost ${usd(loss)}. Your cover paid ${usd(paid)}, and ${usd(loss - paid)} was yours.`, 'good'); } else if (l) say(s, `${e.n} cost ${usd(loss)}. ${suit ? 'Your cover paid none of it, because the lawyer is yours when you lose' : `That is less than the ${usd(own)} you agreed to pay yourself`}.`); return { loss, paid };
 }
-const coverSays = (s, t) => { const e = HARM[t], l = e ? coverOf(s, e.k) : 0; return l ? ` Your cover pays what ${e.cash ? 'it costs you' : 'the damage costs'} over ${usd(deductOf(s, e.k))}.${e.k === 'suit' ? ' If you fight and win, it pays the lawyer in full. If you lose, you pay the lawyer yourself.' : ''}` : ''; };
+// the most each of these can cost, where the event itself says so. Under the part you pay yourself, the cover does nothing and the card does not bring it up (#794)
+const HARMTOP = { 'Burst pipe': h => Math.max(h.rooms * 160 * priceNow, 9 * wearCost(h)), 'The power is out': h => h.rooms * 60 * priceNow, 'Guests found bedbugs': h => h.rooms * 120 * priceNow, 'Somebody is suing you': h => Math.max(suitFor(h), suitLawyer(h) + suitLoss(h)) };
+const coverSays = (s, t, h) => { const e = HARM[t], l = e ? coverOf(s, e.k) : 0; return l && !(h && HARMTOP[t] && HARMTOP[t](h) <= deductOf(s, e.k)) ? ` Your cover pays what ${e.cash ? 'it costs you' : 'the damage costs'} over ${usd(deductOf(s, e.k))}.${e.k === 'suit' ? ' If you fight and win, it pays the lawyer in full. If you lose, you pay the lawyer yourself.' : ''}` : ''; };
 // ---------- lawsuits ----------
 const CASES = [
   { n: 'Marlon Teague', face: 118, bg: '#4a5a6a', t: h => `"I went down on the wet tiles at ${h.name}. My back has not been the same since. My lawyer says hello."` },
