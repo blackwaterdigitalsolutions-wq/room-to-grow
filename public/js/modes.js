@@ -141,9 +141,9 @@ for (const k of Object.keys(OPEN)) { const f = OPEN[k]; OPEN[k] = s => s.mode ==
 // enters the game seed. The weekly identifier stays fixed throughout a run.
 const WEEKLY_MS = 7 * 864e5, WEEKLY_END = 53, WEEKLY_EPOCH = Date.UTC(1970, 0, 5);
 const WEEKLY_RULES = [
-  { n: 'Tight cash', d: 'Enough cash to refresh your hotel, and little more.', level: 'normal', funds: 'tight', rivals: 2 },
-  { n: 'Hard times', d: 'Start on Tough difficulty.', level: 'hard', funds: 'usual', rivals: 2 },
-  { n: 'Crowded market', d: 'Face all four rival groups.', level: 'normal', funds: 'usual', rivals: 4 }
+  { n: 'Tight cash', d: 'Enough cash to refresh your hotel, and little more.', level: 'normal', funds: 'tight', rivals: 4 },
+  { n: 'Hard times', d: 'Start on Tough difficulty.', level: 'hard', funds: 'usual', rivals: 4 },
+  { n: 'Crowded market', d: 'Face five rival groups instead of four.', level: 'normal', funds: 'usual', rivals: 5 }
 ];
 function weeklySpec(now) {
   const id = Math.floor((now - WEEKLY_EPOCH) / WEEKLY_MS), mod = (a, b) => (a % b + b) % b, rule = WEEKLY_RULES[mod(Math.floor(id / CITY.length) + id, WEEKLY_RULES.length)];
@@ -152,7 +152,8 @@ function weeklySpec(now) {
 // Half the usual cash could not pay for the first refresh, so waiting beat playing in some cities (#744). The start is topped up to that job plus a small cushion.
 // aid: false gives the start as it was before, for a saved attempt from then
 const WEEKLY_CUSHION = 4e4;
-const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite', aid = true) => { const s = newGame(spec.seed, spec.level, scen, spec.rivals, 'tycoon', spec.city, spec.funds), c = s.co.you;
+const weeklyGame = (spec, scen = spec.city === 1 ? 'snow' : 'starlite', aid = true) => { const s = newGame(spec.seed, spec.level, scen, Math.min(4, spec.rivals), 'tycoon', spec.city, spec.funds), c = s.co.you;
+  if (spec.rivals > 4) { s.entry.most = 5; if (rivalEnters(s)) { s.feed.shift(); s.fresh.pop(); } } // there from the start, so it is no news, and the title still says Start
   if (aid && spec.funds === 'tight') { const more = Math.max(0, workCost(s, mine(s)[0], 'refresh') + WEEKLY_CUSHION - c.cash); c.cash += more; s.qtr.nw += more; }
   taxStart(s); s.tax.off = 1; s.weeklyBase = stake(s); return s; };
 function weeklyTurn(s) {

@@ -59,7 +59,7 @@ test('#393: controlled rivals never initiate rival events during 100 weeks', () 
     assert.ok(G.CALL.find(k => k.t === 'A fund backs your rival').w(s) === 0);
     s.emp.on = s.week; s.emp.next = s.week + 1;
     for (let w = 0; w < 100; w++) {
-      s.ev = null; s.report = null; s.over = null; s.entry.at = s.week + 40; G.step(s); // no newcomer (#723): this is about the two we run
+      s.ev = null; s.report = null; s.over = null; s.entry.at = s.week + 40; s.entry.big.at = s.week + 20; G.step(s); // no newcomer or giant (#723, #780): this is about the two we run
       if (s.ev) {
         const t = G.EV[s.ev.i].t;
         assert.notEqual(t, 'A fund backs your rival'); assert.notEqual(t, 'Someone is hiring your people'); assert.notEqual(t, 'Their boss is calling');

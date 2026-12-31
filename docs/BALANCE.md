@@ -2564,7 +2564,7 @@ Bust targets for heavy debt were missed before and still are.
 
 A rival that is bought out, closes or is merged away is replaced 26 to 52 weeks later (`ENTRY` in entrants.js).
 A company with offices in 2, 4 and 6 cities also draws a 2nd, 3rd and 4th rival, but never before week 52.
-There are never more than four. Eight groups have a name. When all have been here, the one gone longest returns
+There are never more than four (#780, at the end of this file, changed these numbers). Eight groups have a name. When all have been here, the one gone longest returns
 under new owners, and a buyout of it stays on record.
 
 A newcomer has 3 hotels, $900K in cash and debt of 45% of its hotels. It only takes hotels that are not for sale,
@@ -2693,3 +2693,66 @@ Players who borrow all they can were as safe as careful ones. Loan to value does
 Every bust target is met. Wins for credit, everything and reckless are 1 to 3 points over, and The mess is 1 point over. Not met: credit and everything still win at a median of week 135, and the target is 90 to 120. On other seeds the reckless bust rate moves: 100 games (seeds 18401 to 18500) of a close version (same cash rule) gave 47%.
 
 Tried and left out: counting seller debt in the cash rule (credit still bust only 12%), and calling seller debt in 32 weeks (credit bust 57% over 100 games, past its target) or 52 (28%, at the bottom of it). This replaces the 10% bust rate for heavy borrowers that was accepted for #348.
+
+## Four rivals from the first day, and a giant later (#780, Dec 30, 2026)
+
+The owner asked for real competition, late in the game too. Four changes:
+
+- **Every new game starts with all four rivals.** The choice of one to four is gone. A game already in progress
+  comes up to four, one every 4 to 9 weeks, bought-out groups included. After that a lost rival is replaced in 26 to 52
+  weeks as before. Eight offices bring a fifth. The Crowded market week starts with five.
+- **Colvane, the giant** (`GIANT` in entrants.js). Comes once the player is worth $20M in the money of year one, never
+  before week 104, on top of the others. The Herald warns 8 weeks ahead and the Rivals page names the hotels it wants
+  in the player's cities. It buys 70% as many hotels as the player has, never under 10 or over 20, and builds if it would
+  have fewer than 3 near the player. After that it keeps buying to match the player's count (`PRESS.giant`), cuts rates and goes after
+  regulars. Bought out, it returns about 2 years later.
+- **Groups spend their cash after week 208** (`PRESS`). They used to sit on it: $25M to $80M each by year 10. Now they
+  buy independents nobody listed, until they have 60% of the player's hotels or 8, and leave at least 2 in a city.
+- **Newcomers are sized to the player**: 30% of the player's hotels, from 3 to 6. They used to have 3.
+
+**The first five years.** Story, seeds 18401 up. Before is main with two rivals, the old default. 60 games on Standard, The
+Starlite, and 40 on the rest:
+
+| Level, start | Player | Win | Bust in 5 years | Middle worth, year 4 |
+|---|---|---|---|---|
+| Standard, Starlite | person | 73% to 57% | 5% to 12% | $10.5M to $8.3M |
+| Standard, Starlite | reader | 75% to 70% | 8% to 7% | $10.8M to $9.9M |
+| Standard, Starlite | steady | 82% to 77% | 2% to 5% | $15.9M to $13.4M |
+| Standard, Starlite | full | 75% to 85% | 2% to 2% | $10.5M to $12.0M |
+| Standard, Starlite | credit | 98% to 93% | 30% to 45% | $26.8M to $22.1M |
+| Standard, Starlite | reckless | 62% to 48% | 55% to 48% | $7.9M to $7.4M |
+| Tough, Starlite | person | 40% to 30% | 15% to 28% | $5.5M to $4.8M |
+| Tough, Starlite | steady | 55% to 33% | 28% to 30% | $10.1M to $5.5M |
+| Tough, Starlite | credit | 38% to 48% | 63% to 60% | $1.7M to $7.2M |
+| Relaxed, Starlite | person | 85% to 90% | 3% to 3% | $12.6M to $13.1M |
+| Relaxed, Starlite | steady | 98% to 98% | 3% to 0% | $18.6M to $19.6M |
+| Relaxed, Starlite | credit | 98% to 95% | 38% to 43% | $32.7M to $27.6M |
+| Standard, The mess | person | 63% to 78% | 5% to 18% | $11.7M to $11.0M |
+| Standard, The mess | steady | 95% to 88% | 5% to 0% | $16.5M to $19.5M |
+| Standard, The mess | credit | 88% to 78% | 50% to 43% | $23.3M to $16.9M |
+| Standard, First snow | person | 40% to 40% | 8% to 8% | $7.3M to $7.4M |
+| Standard, First snow | steady | 83% to 95% | 5% to 0% | $16.8M to $18.6M |
+| Standard, First snow | credit | 78% to 68% | 35% to 57% | $20.6M to $11.7M |
+
+With 40 games a row can move 10 points or more by chance. The levels other than Standard were run just before the giant was made to
+build near the player (`near`), which comes after nearly every win.
+
+On Standard, steady, full, credit and reckless all win inside their targets.
+Credit's busts are now on target (25 to 50%). Reckless still busts less than the 55% target.
+
+**Ten years.** Standard, The Starlite, 40 games. The middle column is main with four rivals, so the last step is the giant and the spending:
+
+| Player | Worth: 2 rivals | 4 rivals | Now | Bust: 2 rivals | 4 rivals | Now |
+|---|---|---|---|---|---|---|
+| person | $61.5M | $27.2M | $23.7M | 3% | 23% | 23% |
+| steady | $82.6M | $39.8M | $27.3M | 3% | 8% | 10% |
+| full | $184.4M | $153.3M | $131.4M | 3% | 3% | 3% |
+| credit | $110.8M | bust | bust | 45% | 68% | 80% |
+| everything | bust | bust | bust | 75% | 78% | 73% |
+
+Most of the change is the four rivals, not the giant. It reaches 93% of steady games, around week 320, with 18 hotels by
+year 10 against the player's 14, and 98% of full games, with 20 against 27. None of these players answers a rival's plan or buys
+a hotel ahead of the giant, so a person who does should do better. In 14 full games there were still 14 to 25
+independent hotels in the player's own cities at year 10.
+
+**For the owner to decide:** the $20M that brings the giant, its 10 to 20 hotels, and whether Tough is now too tough.
