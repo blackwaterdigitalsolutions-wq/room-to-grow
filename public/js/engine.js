@@ -46,7 +46,7 @@ const STYLE = { quiet: { n: 'Quiet and quick', s: 0 }, retro: { n: 'Roadside ret
 const STAFF = [{ n: 'Lean', c: .7, s: 8 }, { n: 'Standard', c: 1, s: 27 }, { n: 'Attentive', c: 1.35, s: 40 }];
 const STAFFMOOD = [-14, 0, 6]; // what each level does to the mood of the managers and leads
 const ADS = [{ n: 'None', c: 0, b: 0 }, { n: 'Local', c: 700, b: .14 }, { n: 'Citywide', c: 2200, b: .32 }];
-const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', pik: 'Pikestaff', mar: 'Marrowby', van: 'Vantry', ost: 'Ostrander', dun: 'Dunmorrow', tal: 'Tallgrove', ind: 'Independent' };
+const CO = { you: 'You', mer: 'Meridian', cro: 'Crownline', pik: 'Pikestaff', mar: 'Marrowby', van: 'Vantry', ost: 'Ostrander', dun: 'Dunmorrow', tal: 'Tallgrove', col: 'Colvane', ind: 'Independent' };
 const ROLE = {
   ops: { n: 'Operations', d: k => `Staff costs ${k * 2}% lower` },
   fin: { n: 'Finance', d: k => `Loan rate ${(k * .12).toFixed(2)} points lower` },
@@ -54,7 +54,7 @@ const ROLE = {
   dev: { n: 'Development', d: k => `Building work ${k * 3}% cheaper` } };
 // riv: how often rivals act, slump: how much travel is left in a recession, first: how much more is left in the first one
 const LEVEL = { easy: { n: 'Relaxed', cash: 380e3, debt: 7e5, riv: .5, slump: .8, first: .08 }, normal: { n: 'Standard', cash: 240e3, debt: 8e5, riv: 1, slump: .75, first: .09 }, hard: { n: 'Tough', cash: 190e3, debt: 85e4, riv: 1.7, slump: .72, first: .04 } };
-const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar', 'van', 'ost', 'dun', 'tal']; // the first four can be there on day one. The rest arrive later (entrants.js). Kept by place, so add new ones at the end
+const GOAL = 10e6, END = 208, RIV = ['mer', 'cro', 'pik', 'mar', 'van', 'ost', 'dun', 'tal', 'col']; // the first four are there on day one. The rest arrive later (entrants.js). Kept by place, so add new ones at the end
 const FIRST = ['Nora', 'Desmond', 'Priya', 'Luca', 'Ines', 'Tobias', 'Amara', 'Wen', 'Odette', 'Ruben', 'Salma', 'Gideon', 'Mei', 'Callum', 'Yara', 'Felix'];
 const LAST = ['Okafor', 'Lindqvist', 'Marsh', 'Delacroix', 'Tan', 'Whitlock', 'Romero', 'Haddad', 'Novak', 'Barrow', 'Ishii', 'Castellan', 'Pryce', 'Moreau'];
 const NAMES = ['Palm Court', 'Harbor Light', 'The Juniper', 'Bluebird', 'Sandpiper', 'The Marlow', 'Lantern House', 'Seabright', 'The Linden', 'Foxglove', 'Copper Gate', 'The Ellery', 'Swan House', 'Northlight', 'The Quill'];
@@ -402,7 +402,8 @@ const WAYS = {
   van: { pre: 'Vantry', dare: 1.2, max: .62, worn: 52, d: 'New money in a hurry. They buy first and fix things later.' },
   ost: { pre: 'Ostrander', dare: .9, max: .55, worn: 58, d: 'Three generations of innkeepers. Patient, tidy and hard to rattle.' },
   dun: { pre: 'Dunmorrow', dare: 1, max: .58, worn: 56, d: 'Watches every dollar. They grow a little each year and never show off.' },
-  tal: { pre: 'Tallgrove', dare: 1.1, max: .6, worn: 60, loan: 1, d: 'Likes empty lots and new buildings. Expect scaffolding.' } };
+  tal: { pre: 'Tallgrove', dare: 1.1, max: .6, worn: 60, loan: 1, d: 'Likes empty lots and new buildings. Expect scaffolding.' },
+  col: { pre: 'Colvane', dare: 1.2, max: .6, worn: 64, loan: 1, d: 'The biggest hotel company in the country. They buy in bulk, cut rates and court your regulars.' } };
 const CAST = [null, ['cro'], ['mer', 'cro'], ['mer', 'cro', 'pik'], RIV.slice(0, 4)], noRival = () => ({ cash: 0, debt: 0, want: 1.2, cool: 0, gone: 'none', overdrawn: 0 });
 const boughtOut = (s, o) => s.co[o].gone === 'bought' || !!s.co[o].sold; // sold: you bought them once and the name has since come back
 const foes = s => RIV.filter(o => s.co[o].gone !== 'none'), rivalHostile = (s, o) => !s.co[o].gone && !runs_(s, symOf(o)), recruiter = s => ['mer', 'mar', 'cro', 'pik', ...RIV.slice(4)].find(o => rivalHostile(s, o));
@@ -443,7 +444,7 @@ function stopPlan(s, o) {
 function carryOut(s, o, p) {
   const c = s.co[o], h = planH(s, p);
   if (p.k === 'war') { h.war = 6; say(s, `Price war: ${h.name} slashed its rates ${onSt(h.d)} for 6 weeks.`, 'bad'); }
-  if (p.k === 'buy') { const x = planPrice(h); c.debt += x * .8; c.cash -= x * .2; h.o = o; h.ask = 0; h.mgr = true; h.had = s.week; say(s, `${CO[o]} bought ${h.name}.`, 'rival'); }
+  if (p.k === 'buy') { const x = planPrice(h), down = pressDown(s, c, x); c.debt += x * (1 - down); c.cash -= x * down; h.o = o; h.ask = 0; h.mgr = true; h.had = s.week; say(s, `${CO[o]} bought ${h.name}.`, 'rival'); }
   if (p.k === 'build') { const n = buildCost(s, 2, p.d, p.i, false); c.debt += n; c.cash += n; const b = build(s, o, p.d, p.i, 2, newHotelName(s, o)); if (b) say(s, `${CO[o]} is building ${b.name} ${onSt(p.d)}.`, 'rival'); }
   if (p.k === 'woo') { if (h.rep > 84) say(s, `${CO[o]} went after the regulars at ${h.name}. They like it too much to leave.`, 'good'); else { h.rep -= 9; say(s, `${CO[o]} won over some of your regulars at ${h.name}.`, 'bad'); } }
   if (p.k === 'sell') { const x = value(h); c.cash += x; const pay = Math.min(c.debt, x * .7); c.debt -= pay; c.cash -= pay; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h); say(s, `${CO[o]} sold ${h.name} to a private buyer.`, 'rival'); }
@@ -454,6 +455,7 @@ function think(s, o, hs, dare) { // look for the next big move
   const c = s.co[o], v = WAYS[o], r = ltv(s, o), any = a => a[rnd(s) * a.length | 0], idle = hs.filter(h => !h.work && !h.war);
   const l = s.hotels.find(h => h.o === 'ind' && h.ask && !h.work && !h.flag && s.week - h.listed > 3 && h !== starter(s));
   if (l && r < v.max - .1 && c.cash > planPrice(l) * .2 && rnd(s) < .02 * dare) return { k: 'buy', h: l.id }; // was .07 with 29 hotels here. There are 37 now, so more get listed, and this keeps rivals growing as fast as before (#699)
+  const big = pressOn(s, o, hs, dare, idle); if (big) return big;
   if (o === 'cro' && s.week > 10 && heldPct(s, o) < .25 && !moodFriendly(s, o)) { const near = idle.filter(h => mine(s).some(y => y.d === h.d && y.occ > .75)); if (near.length && rnd(s) < .025 * dare) return { k: 'war', h: any(near).id }; }
   if (o === 'pik' && s.week > 16) {
     const fix = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !h.ask && h.cond < 58 && c.cash > planPrice(h) * .2); if (fix.length && hs.length < 7 && r < v.max - .08 && rnd(s) < .025 * dare) return { k: 'buy', h: any(fix.flatMap(h => Array(s.cities.includes(cityOf(h)) ? NEAR : 1).fill(h))).id };
@@ -696,7 +698,7 @@ function moreHotels(s) {
   for (const [name, ...x] of LATER) bringGuests(s, mk(dice, name, 'ind', ...x));
   s.nid = dice.nid; return { dice, from: had };
 }
-// who competes with you. Two is the classic game and must stay exactly as it was
+// who competes with you. Every game a player starts has all four (#780). Fewer is for tests
 function cast(s, n, seed) {
   const on = CAST[n] || CAST[2], had = s.nid, take = (name, o) => { const h = s.hotels.find(x => x.name === name); h.o = o; h.mgr = true; };
   if (!on.includes('mer')) { s.co.mer = noRival(); for (const h of mine(s, 'mer')) { h.o = 'ind'; h.name = h.name.replace('Meridian', 'Compass'); } }
@@ -709,5 +711,5 @@ function migrate(o) {
   if (!o) return null; if (o.v === 2) return hydrate(o); if (o.v !== 1) return null;
   const s = newGame(o.seed); s.week = o.week; s.base = o.base; s.wage = o.wage || 1; s.hotels = s.hotels.filter(h => h.d > 2);
   for (const h of o.hotels) { const n = { am: [], war: 0, rev: 0, ...h, id: s.nid++ }; if (n.work) n.work = { ...n.work }; n.val = 1; n.val = target(n); if (n.work && n.work.k === 'build') n.val = n.work.paid * .85; if (n.ask) n.listed = s.week; s.hotels.push(n); }
-  s.co.you = { cash: o.co.you.cash, debt: o.co.you.debt }; hydrate(s); s.over = o.over === 'bust' ? 'bust' : null; s.told = o.week > END || o.won ? 1 : 0; s.nw = []; s.feed = []; s.fresh = []; checkGoals(s); say(s, 'Your saved game moved to the new version.'); track(s); return s;
+  s.co.you = { cash: o.co.you.cash, debt: o.co.you.debt }; s.entry = null; hydrate(s); s.over = o.over === 'bust' ? 'bust' : null; s.told = o.week > END || o.won ? 1 : 0; s.nw = []; s.feed = []; s.fresh = []; checkGoals(s); say(s, 'Your saved game moved to the new version.'); track(s); return s;
 }

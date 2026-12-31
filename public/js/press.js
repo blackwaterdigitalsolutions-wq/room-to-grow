@@ -39,6 +39,8 @@ const STORY = [
   [/^You sold (.+?) for (\$[\d,.]*\d[kM]?)/, 76, (m, me) => `${me} sells ${m[1]}`, (m, me, s) => cost_(s, m), 1],
   [/^(.+) is a new rival with (\d+) hotels in (.+)\.$/, 86, m => `${m[1]} comes to town`, m => `The new group opens with ${m[2]} hotels in ${m[3]}.`],
   [/^(.+) is back under new owners with (\d+) hotels in (.+)\.$/, 86, m => `${m[1]} is back`, m => `New owners have ${m[2]} hotels in ${m[3]}.`],
+  [/^(.+), the biggest hotel company in the country, plans to buy (\d+) hotels in (\d+) weeks(?:, (\d+) of them in your cities)?\.$/, 90, m => `${m[1]} is coming`, m => `The biggest hotel company in the country wants ${m[2]} hotels within ${m[3]} weeks.${m[4] ? ` ${m[4]} of them are close to yours.` : ''}`],
+  [/^(.+) bought (\d+) hotels in one day, in (.+)\.$/, 92, m => `${m[1]} buys ${m[2]} hotels in a day`, m => `The deal covers ${m[3]}.`],
   [new RegExp(`^(${RIV.map(o => CO[o]).join('|')}) bought (.+)\\.$`), 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
   [/^(Meridian) now owns (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
   [/^(.+) is building (.+?) (downtown|(?:on|in|at|by) .+)\.$/, 72, m => `${m[1]} breaks ground ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],

@@ -23,3 +23,13 @@ for (const width of [360, 820]) for (const colorScheme of ['light', 'dark']) {
   assert.equal(G.mine(now, 'cro').length, 0); await p.close();
 }
 await b.close(); assert.deepEqual(errs, []);
+// The giant (#780): the warning on the Rivals page, then the company itself
+{
+  const { shots } = await import('../tools/giant.mjs'), b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] });
+  for (const width of [360, 820]) for (const [s, words] of [[shots.warn, /Colvane is coming[^]*will buy \d+ hotels in \d+ weeks?/], [shots.here, /Vivian Colvane/]]) {
+    const p = await (await b.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(process.env.URL || 'http://localhost:8787/'); await p.evaluate(x => { localStorage.clear(); localStorage.setItem('roomtogrow1', x); }, JSON.stringify(s)); await p.reload(); await p.click('[data-a=play]');
+    await p.click('#goto'); await p.click('#body .tile[data-v=stocks]'); await p.click('#subs [data-v=rivals]'); assert.match(await p.locator('#body').innerText(), words); assert.equal(await p.locator('#body').evaluate(e => e.scrollWidth > e.clientWidth), false); await p.close();
+  }
+  await b.close(); assert.deepEqual(errs, []);
+}

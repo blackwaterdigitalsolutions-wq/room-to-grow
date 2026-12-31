@@ -50,7 +50,7 @@ Object.assign(STOCK, {
 });
 const SECTORS = ['Hotels and travel', 'Technology', 'Auto', 'Finance', 'Biotech', 'Energy', 'Fund', 'Other assets'];
 const OLD_MARKET = ['TOWN', 'BOND', 'WING', 'SNAX', 'VOLT', 'CHIP', 'BOTS', 'BLDR', 'PILL', 'BANK'];
-const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar', VNTY: 'van', OSTR: 'ost', DUNM: 'dun', TALL: 'tal' }, SHARES = 1e7, FEE = .004;
+const RSYM = { MRDN: 'mer', CRWN: 'cro', PIKE: 'pik', MROW: 'mar', VNTY: 'van', OSTR: 'ost', DUNM: 'dun', TALL: 'tal', COLV: 'col' }, SHARES = 1e7, FEE = .004;
 const symOf = o => Object.keys(RSYM).find(y => RSYM[y] === o);
 const bell = s => (rnd(s) + rnd(s) + rnd(s) + rnd(s) - 2) * 1.73;
 const stockOf = (s,y) => Object.hasOwn(STOCK,y)?STOCK[y]:startupStock(s,y);
