@@ -93,3 +93,12 @@ test('weekly cash bridge includes seller-note principal and reconciles actual ca
   assert.ok(!bad(loaded)); assert.equal(loaded.led.cashFlow, undefined);
   loaded.ev = null; loaded.over = null; G.step(loaded); assert.ok(loaded.led.cashFlow);
 });
+
+test('material transactions use the same absolute and account-relative threshold', () => {
+  assert.equal(G.materialSpend(499999, 1e8), false);
+  assert.equal(G.materialSpend(500000, 1e8), true);
+  assert.equal(G.materialSpend(50000, 500000), true);
+  assert.equal(G.materialSpend(50000, 500001), false);
+  assert.equal(G.materialSpend(49999, 50000), false);
+  assert.equal(G.materialSpend(NaN, 100000), false);
+});

@@ -103,7 +103,7 @@ Object.assign(DO.cfo, {
     const c = s.co.you, l = s.cl;
     // An undrawn line is a paid-for safety net. Only the owner closes it.
     if (l && canRaise(s) && l.used > l.lim * .6) { const f = (creditMax(s) - l.lim) * CL.fee; if (may(s, x, f) && raiseCredit(s)) { spend(s, x, f); note_(s, x, 'had the credit line raised', f); } }
-    if (tight_(s) && !s.hold) { const need = Math.ceil((KEEP[s.hq.keep] - c.cash) / 1e4) * 1e4, d = Math.min(need, creditFree(s), s.hq.big); if (d >= 1e4 && l && drawCredit(s, d)) { note_(s, x, `drew ${usd(d)} from the credit line`); return; } const b = Math.floor(Math.min(need, room(s) * .5) / 1e4) * 1e4; if (!l && b >= 5e4 && ltv(s) < .55) { bring(s, x, 'borrow', b); return; } }
+    if (tight_(s) && !s.hold) { const need = Math.ceil((KEEP[s.hq.keep] - c.cash) / 1e4) * 1e4, d = Math.min(need, creditFree(s), bigLine(s)); if (d >= 1e4 && l && drawCredit(s, d)) { note_(s, x, `drew ${usd(d)} from the credit line`); return; } const b = Math.floor(Math.min(need, room(s) * .5) / 1e4) * 1e4; if (!l && b >= 5e4 && ltv(s) < .55) { bring(s, x, 'borrow', b); return; } }
     if (!every(s, 13, 6) || !calm_(s)) return; if (!l && mine(s).length > 3 && c.cash < port(s) * .06 && !creditWhy(s)) { const f = lineCost(s); if (may(s, x, f) && openCredit(s)) { spend(s, x, f); note_(s, x, 'opened a line of credit', f); return; } }
     const k = c.debt < 5e5 ? null : Object.keys(BANKS).filter(k => !bankWhy(s, k)).map(k => ({ k, t: bankTerms(s, k) })).filter(o => (rateOf(s) - o.t.rate) * c.debt * 2 > bankFee(s) * 1.5 && o.t.most > (c.debt + owed(s)) * 1.15).sort((a, b) => a.t.rate - b.t.rate)[0]; if (k) bring(s, x, 'bank', k.k);
   },
