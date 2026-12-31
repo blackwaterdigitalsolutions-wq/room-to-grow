@@ -22,7 +22,7 @@ Object.assign(EXEC, {
     close: ['Selling them', 'When one stops earning its keep, or the company needs the money more.'] } } });
 // ---------- the line ----------
 // a small company cannot hand out a big limit by accident: the line is your setting, or their whole year, whichever is less
-const soloMax = (s, x) => Math.min(s.hq.big, LIM[x.lim].y);
+const soloMax = (s, x) => Math.min(s.hq.big, limOf(s, x));
 function setBig(s, i) { if (!BIGS[i]) return false; s.hq.big = BIGS[i]; return true; }
 // cash a careful company could spare today: what is left after the reserve you set or 3% of the hotels, the tax bill on its way, and what falls due within the year
 const dueSoon = s => s.notes.reduce((a, n) => a + (n.due - s.week < 52 ? n.amt : 0), 0) + (s.bond ? s.bond.list.reduce((a, b) => a + (b.due - s.week < 52 ? b.amt : 0), 0) : 0);
@@ -97,29 +97,27 @@ function asksWeek(s) {
   for (const r in q.asks) { const x = q.exec[r], a = q.asks[r]; if (!x || !x.on[jobOf(x, a.k)] || s.week - a.w >= ASKFOR || !okOf(s, x, a.k, a.a) || !DECIDE[a.k].ceo && sizeOf(s, x, a.k, a.a) <= soloMax(s, x)) delete q.asks[r]; }
 }
 // ---------- property ----------
-const siteBusy = s => mine(s).filter(h => h.work && h.work.k !== 'refresh').length >= Math.max(1, Math.ceil(mine(s).length / 4)); // never most of the company at once
+const siteBusy = s => mine(s).filter(h => h.work && h.work.k !== 'refresh').length >= sitesMost(s); // never most of the company at once
 RUN.cre = RUN.cio = RUN.cdo = () => { };
 DO.cre = {
   buy(s, x) {
-    if (s.week % 13 !== 1 || !calm_(s) || !(idle(s) > 0) || s.hq.asks.cre) return; const rate = Math.max(.075, rateOf(s) + .01);
-    const list = s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work && s.cities.includes(cityOf(h)) && !s.hq.nope['buy,' + h.id] && !cityFull(s, cityOf(h), [h]) && noi(h) / value(h) > rate * .8).map(h => ({ h, p: dealAt(s, x, h) })).filter(o => o.p.cash <= idle(s) * .4).sort((a, b) => noi(b.h) / b.p.price - noi(a.h) / a.p.price).slice(0, 3);
-    for (const { h } of list) { if (!h.seen && may(s, x, inspectCost(h))) { const c = inspectCost(h); if (inspect(s, h)) spend(s, x, c); } const p = dealAt(s, x, h), y = buyerForecast(s, h) || 0, fix = h.cond < 60 ? workCost(s, { ...h, o: 'you' }, 'refresh') : 0; if (p.cash <= idle(s) * .4 && y / (p.price + fix) >= rate && bring(s, x, 'buy', h.id)) return; }
+    const g = hunger(s); if (s.week % (g ? 4 : 13) !== 1 || !calm_(s) || !(idle(s) > 0) || s.hq.asks.cre) return; const rate = BUYBACK(s, g), most = 1 + Math.round(g * 3); let n = 0;
+    const list = buyable(s, g).map(h => ({ h, p: dealAt(s, x, h) })).filter(o => o.p.cash <= idle(s) * .4).sort((a, b) => noi(b.h) / b.p.price - noi(a.h) / a.p.price).slice(0, 3 * most);
+    for (const { h } of list) { if (!h.seen && may(s, x, inspectCost(h))) { const c = inspectCost(h); if (inspect(s, h)) spend(s, x, c); } const p = dealAt(s, x, h), y = buyerForecast(s, h) || 0, fix = h.cond < 60 ? workCost(s, { ...h, o: 'you' }, 'refresh') : 0; if (p.cash <= idle(s) * .4 && y / (p.price + fix) >= rate && !cityFull(s, cityOf(h), [h])) { const did = bring(s, x, 'buy', h.id); if (did === 'asked' || did && ++n >= most) return; } }
   },
   build(s, x) {
-    if (s.week % 13 !== 5 || !calm_(s) || s.hq.asks.cre) return; const hs = mine(s), cash = idle(s), c = s.cities[(s.week / 26 | 0) % s.cities.length];
-    const next = [...CITY.keys()].filter(c => c < s.towns && !s.cities.includes(c) && !locked(s, c)).sort((a, b) => officeFee(s, a) - officeFee(s, b))[0]; if (next !== undefined && hs.length >= s.cities.length * 3 && officeFee(s, next) <= cash * .3 && bring(s, x, 'office', next)) return;
-    if (s.week % 26 !== 5 || siteBusy(s) || cityFull(s, c, [], 60)) return; const lots = [0, 1, 2].flatMap(i => [0, 1, 2, 3, 4].map(slot => ({ d: c * 3 + i, slot }))).filter(o => !lotTaken(s, o.d, o.slot)).map(o => ({ ...o, t: landOf(o.d, o.slot).t })).filter(o => buildCost(s, o.t, o.d, o.slot) <= cash * .4).slice(0, 4);
-    const best = lots.map(o => ({ ...o, f: lotForecast(s, o.d, o.slot, o.t) })).filter(o => o.f.payback && o.f.payback < 7).sort((a, b) => a.f.payback - b.f.payback)[0]; if (best) bring(s, x, 'build', best.d, best.slot, best.t);
+    const g = hunger(s); if (s.week % (g ? 4 : 13) !== (g ? 3 : 5) || !calm_(s) || s.hq.asks.cre) return; const hs = mine(s), cash = idle(s), c = s.cities[(g ? s.week >> 2 : s.week / 26 | 0) % s.cities.length];
+    const next = nextCity(s); if (next !== undefined && hs.length >= s.cities.length * CITYNEED(g) && officeFee(s, next) <= cash * .3 && bring(s, x, 'office', next)) return;
+    if (!g && s.week % 26 !== 5 || siteBusy(s) || cityFull(s, c, [], 60)) return; const lots = [0, 1, 2].flatMap(i => [0, 1, 2, 3, 4].map(slot => ({ d: c * 3 + i, slot }))).filter(o => !lotTaken(s, o.d, o.slot)).map(o => ({ ...o, t: landOf(o.d, o.slot).t })).filter(o => buildCost(s, o.t, o.d, o.slot) <= cash * .4).slice(0, 4);
+    const best = lots.map(o => ({ ...o, f: lotForecast(s, o.d, o.slot, o.t) })).filter(o => o.f.payback && o.f.payback < LOTBACK(g)).sort((a, b) => a.f.payback - b.f.payback)[0]; if (best) bring(s, x, 'build', best.d, best.slot, best.t);
   },
   sell(s, x) {
     if (s.week % 13 !== 9 || mine(s).length < 5) return; const tight = s.co.you.cash < 0 || ltv(s) > .7, a = mine(s).filter(h => !h.work && !h.redo && !h.trustLease).map(h => ({ h, y: capRate(s, h) || 0 })).sort((a, b) => a.y - b.y)[0];
     if (a && (tight || a.y < .025 && s.econ.k !== 3 && a.h.cond > 55)) bring(s, x, 'sell', a.h.id);
   },
   grow(s, x) {
-    const h = turnOf(s, s.week >> 2); if (s.week % 4 || !calm_(s) || !canWork(h) || h.cond < 55 || siteBusy(s)) return; const cash = idle(s) * .4, o = [];
-    if (fits(h, 'upgrade') && workCost(s, h, 'upgrade') <= cash) { const p = upgradePlan(s, h); if (p && p.gain > 0) o.push(['upgrade', undefined, p.gain * 52 / (workBill(s, h, 'upgrade') + p.cost)]); }
-    if (h.occ > .72) for (const a of [40, 20]) if (fits(h, 'wing', a) && workCost(s, h, 'wing', a) <= cash) { const g = workGain(s, h, 'wing', a); if (g > 0) o.push(['wing', a, g * 52 / workBill(s, h, 'wing', a)]); break; }
-    const b = o.sort((p, q) => q[2] - p[2])[0]; if (b && b[2] >= .16) bring(s, x, 'work', h.id, b[0], b[1]);
+    const g = hunger(s); if (!g && s.week % 4 || !calm_(s)) return; const n = Math.min(Math.max(1, mine(s).length), looksAt(g));
+    for (let i = 0; i < n; i++) { const h = turnOf(s, g ? s.week * n + i : s.week >> 2); if (!canWork(h) || h.cond < 55 || siteBusy(s)) continue; const b = growJobs(s, h, idle(s) * .4, g)[0]; if (b && b.y >= GROWBACK(g) && bring(s, x, 'work', h.id, b.k, b.a) === 'asked') return; }
   },
   lets(s, x) {
     const f = s.fund, q = s.hq, e = econ(s), good = (used, all) => used < all * .6 || e < .95 ? 0 : used === all && e > 1.03 ? 2 : 1, shabby = f.own.filter(b => b.c < 72).sort((a, b) => a.c - b.c)[0]; if (s.week % 4 !== 2) return;
@@ -154,17 +152,17 @@ DO.cio = {
   },
   // one company at a time: a quarter to look at how one you own is run, a quarter to look at one you do not
   firms(s, x) {
-    if (s.week % 13 !== 7) return; const c = idle(s), q = s.week / 13 | 0, own = firmsOwned(s), k = own[(q >> 1) % Math.max(1, own.length)];
-    if (q % 2 && k) {
+    const g = hunger(s), due = s.week % 13 === 7; if (!due && !(g && s.week % 4 === 3)) return; const c = idle(s), q = s.week / 13 | 0, own = firmsOwned(s), k = own[(q >> 1) % Math.max(1, own.length)];
+    if (due && q % 2 && k) {
       const f = firmOf(s, k), is = firmHeld(s, k) ? [] : OUTFIT[k].pol.map((p, i) => i).filter(i => i !== f.pol && !OUTFIT[k].pol[i].risk && (k !== 'tours' || i === roomiest(s))), at = i => firmEarn(s, k, i) + firmGain(s, k, i), b = is.map(i => [i, at(i)]).sort((a, b) => b[1] - a[1])[0];
       if (b && b[1] > at(f.pol) + 200 && setFirm(s, k, 'pol', b[0])) note_(s, x, `changed what ${OUTFIT[k].n} puts first`); const keep = f.size < BIGGEST && c > 0 ? 1 : 0; if (f.keep !== keep) setFirm(s, k, 'keep', keep); return;
     }
-    if (!calm_(s) || s.hq.asks.cio) return; const free = Object.keys(OUTFIT).filter(k => !firmOf(s, k) && firmPrice(s, k) <= c * .35), n = free[(q >> 1) % Math.max(1, free.length)]; if (n && firmBrings(s, n) * 52 > firmPrice(s, n) * .1) bring(s, x, 'firm', n);
+    if (!calm_(s) || s.hq.asks.cio) return; const free = Object.keys(OUTFIT).filter(k => !firmOf(s, k) && firmPrice(s, k) <= c * .35), n = free[(due ? q >> 1 : s.week >> 2) % Math.max(1, free.length)]; if (n && firmBrings(s, n) * 52 > firmPrice(s, n) * (.1 - .03 * g)) bring(s, x, 'firm', n);
   },
   rivals(s, x) {
-    if (!calm_(s) || s.hq.asks.cio) return; const bid = s.rivalDeals && s.rivalDeals.pending; if (bid && rivalPending(s, bid.target) && file(s, x, 'rival', [bid.target])) return; if (s.week % 13 !== 11) return; const c = idle(s);
+    if (!calm_(s) || s.hq.asks.cio) return; const bid = s.rivalDeals && s.rivalDeals.pending; if (bid && rivalPending(s, bid.target) && file(s, x, 'rival', [bid.target])) return; const g = hunger(s); if (s.week % 13 !== 11 && !(g && s.week % 4 === 2)) return; const c = idle(s);
     for (const y in RSYM) if (runs_(s, y) && !mergeWhy(s, y) && restCash(s, y) < c * .6 && bring(s, x, 'rest', y)) return; if (!(s.house && s.house.on)) return;
-    const o = foes(s).filter(o => !s.co[o].gone && !s.co[o].cool && mine(s, o).length).map(o => { const p = takePlan(s, o, takeAt(s, o)); return { o, p, y: mine(s, o).reduce((a, h) => a + noi(h), 0) / Math.max(1, p.total + p.debt) }; }).filter(q => q.p.cash < c * .6 && q.y > .07).sort((a, b) => b.y - a.y)[0]; if (o) bring(s, x, 'rival', o.o);
+    const o = foes(s).filter(o => !s.co[o].gone && !s.co[o].cool && mine(s, o).length).map(o => { const p = takePlan(s, o, takeAt(s, o)); return { o, p, y: mine(s, o).reduce((a, h) => a + noi(h), 0) / Math.max(1, p.total + p.debt) }; }).filter(q => q.p.cash < c * .6 && q.y > .07 - .02 * g).sort((a, b) => b.y - a.y)[0]; if (o) bring(s, x, 'rival', o.o);
   } };
 // why the investment chief is not buying, in numbers a player can act on (#724). k: 'off' no jobs, 'crisis', 'cash' too little is spare, 'limit' their year is used up, '' looking. short: what is missing. free: what they may invest today
 function cioWaits(s) {

@@ -160,7 +160,7 @@ function splitPlan(s, ratio) {
 }
 function splitCompany(s, ratio) {
   const q = splitPlan(s, ratio); if (q.why) return false;
-  s.pub.sh = q.after;
+  s.pub.sh = q.after; priceSplit(s, ratio);
   if (s.tre) s.tre.n *= ratio;
   for (const x of execs(s)) {
     if (x.opt) { x.opt.n *= ratio; x.opt.used *= ratio; x.opt.strike /= ratio; }

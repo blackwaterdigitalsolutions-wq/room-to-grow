@@ -17,7 +17,7 @@ TABS.chiefs = U => {
     html: () => {
       const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s);
       return `${sec('money', 'What comes to you', a.length ? '' : 'Clear')}${a.length ? '' : '<p class="soft">Nothing waits for a yes.</p>'}
-        <h4>They decide alone up to</h4><div class="seg lims six" role="group" aria-label="The most they may decide without you">${BIGS.map((n, i) => `<button data-a="bigline" data-v="${i}" aria-pressed="${n === s.hq.big}">${LIM.find(l => l.y === n).n}</button>`).join('')}</div>${hint(`Anything bigger comes here first, and never happens without you. ${line(s)}`)}`;
+        <h4>They decide alone up to</h4><div class="seg lims six" role="group" aria-label="The most they may decide without you">${BIGS.map((n, i) => `<button data-a="bigline" data-v="${i}" aria-pressed="${n === s.hq.big}">${LIM.find(l => l.y === n).n}</button>`).join('')}</div>${hint(`Anything bigger comes here first, and never happens without you. ${line(s)}`)}${U.backlog.html()}`;
     },
     act: {
       askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r), q = s.hq && s.hq.asks && s.hq.asks[r]; if (a && a.k === 'office' && q && U.gate(s, q.a[0])) return; U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.', 'dn'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); if (!s.fresh.length) U.toast(`${a.x.name} is on it.`); } else { U.sfx.down(); U.toast(`${a.x.name} could not do it: things changed since they asked.`, 'dn'); } },

@@ -625,7 +625,7 @@ function step(s) {
   const moves = { notes: -s.notePaid, executives: 0, fines: 0, credit: 0, rewards: 0 };
   const record = (k, fn) => { const before = c.cash; fn(s); moves[k] += c.cash - before; };
   if (s.pub.on) {
-    const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
+    const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; priceWeek(s, rnd(s));
     if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.past = [...p.past || [], { w: s.week, q: Math.round(p.q), want: Math.round(p.want) }].slice(-4); p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
   }
   const applicants = monthlyCandidates(s, s, s.week % 10 === 0, 0x21d36a9b, drawPool);
@@ -683,7 +683,7 @@ function step(s) {
   for (const k in moves) moves[k] = Math.round(moves[k]);
   s.led.cashFlow = { start: Math.round(before), end: Math.round(c.cash), ...moves,
     other: cash - Math.round(s.led.net) - Object.values(moves).reduce((a, b) => a + b, 0) };
-  rescueWeek(s); closeBooks(s); track(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
+  rescueWeek(s); closeBooks(s); track(s); priceTape(s); s.boost = streetNow(s); // the screen now plans the next week, so its events count from here
   if (s.late >= 6 || !mine(s).length && c.cash < 1e5 && fundValue(s) + firmValue(s) + raidValue(s) + destValue(s) < 1e5) { s.over = 'bust'; s.ev = null; }
   else if (s.done.includes(10) && !s.told) { s.over = 'win'; s.told = 1; }
   else if (!s.told && s.week === END + 1) { s.over = 'time'; s.told = 1; }

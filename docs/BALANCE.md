@@ -135,6 +135,58 @@ Each earns about 9% of its price a year in a normal economy (EARN in firms.js), 
 - The race to $10M does not change. Steady wins 95% buying them with spare cash and 97% borrowing for them, against 97% without, 60 games each.
 - An empire over ten years, 48 games: about $337M with all four, about $281M without.
 
+## What moves the share price
+
+Rules in public/js/shareprice.js (#818). The price is still net worth times one
+number between 0.5 and 1.8. That number used to settle at 1.1 for everybody.
+Now six things add to it or take from it, and move there over about four months:
+
+    Profit      a year's profit at 12 times, against net worth    -12% to +15%
+    Growth      this year's profit against last year's            -10% to +10%
+    Debt        share of what it owns that is borrowed            -20% to +5%
+    Dividend    regular dividend, a year, on net worth              0  to +6%
+    Reputation  every hotel, by rooms                              -8% to +8%
+    The market  recessions and booms, and the exchange itself     -20% to +5%
+
+Each middle is what the steady player runs at, so an ordinary company still
+settles near 1.1. Measured medians of the six added up, years 4 to 8: steady 0
+to -16%, everything 0 to -4%, full +17 to +24%. Going public with steady (14 Story
+games): price over books in years 4, 6 and 8 was 1.16, 1.10, 1.14 and is now
+1.18, 1.03, 1.01. On Standard, 60 games of everything: 50 wins and 34 bust before,
+50 wins and 35 bust after, both inside the bands. Private companies come out
+the same to the dollar. Rivals and the other listed companies keep their own price rule,
+because it sets what a takeover costs.
+
+## Executives with money to burn
+
+Rules in public/js/appetite.js (#819). Hunger is 0 until ten million is idle after
+the reserve, taxes and debts due, so nothing changes before that. It reaches 1
+with thirty million more, or 30% of what the hotels are worth if that is more.
+
+    at hunger                                0            1
+    hotels looked at in one go               1            6
+    hotels with builders in at once          1 in 4       1 in 2
+    upgrades and wings must earn back        16% a year   10% a year
+    amenities must pay back in               3 years      6 years
+    rooms refreshed under condition          55           70
+    looks for hotels to buy                  each quarter, 1    each month, up to 4
+    a hotel must earn                        7.5%         6%
+    new hotels must pay back in              7 years      12 years
+    hotels in each city before the next one  3            1.5
+
+A yearly limit can now scale: a million, then three tenths of what is idle over
+ten million. New executives start on it. The limit on one decision has not changed.
+
+Three late Story companies handed $600M, three years, limits as given ($100M a
+year, $25M alone), nobody answering the desk:
+
+    before   hotels 20, 16, 25   rooms 1018, 880, 1040    net worth $830M, $773M, $916M
+    after    hotels 32, 31, 44   rooms 2102, 1938, 2916   net worth $1158M, $1142M, $1284M
+
+With limits that scale and every ask answered yes, the third had 118 hotels and
+$90M of the $600M left after two years. On Standard, 33 games of chief: 29 wins, 0 bust and a
+median worth of $10.1M, both before and after.
+
 ## City hall
 
 Starts when you are worth $4M (NOTICED in hall.js). A city votes about every 24 weeks and elects a mayor every 104. A rule runs two years and applies to every hotel in that city. No rule can forbid buying or building, so an empire is never blocked.

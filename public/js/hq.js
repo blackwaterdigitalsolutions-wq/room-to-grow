@@ -69,21 +69,21 @@ const EXEC = {
   cto: { n: 'Chief product officer', s: 'CPO', r: 'dev', d: 'Makes the hotels better.', jobs: { ideas: ['Signatures', 'Designs them, holds the tastings and serves the good ones, until you have three great ones.'], amen: ['Amenities', 'Adds and improves what pays for itself within three years.'], look: ['Interiors', 'Redoes tired ones to suit the guests.'] } },
   chro: { n: 'Chief human resources officer', s: 'CHRO', r: 'ppl', own: 1, d: 'Finds, keeps and trains good people.', jobs: { posts: ['Team leads', 'Fills empty posts when the person would pay for themselves, and sends leads for training.'], glad: ['Keeping people', 'Gives a raise before somebody walks out, and answers when a rival wants your people.'], grow: ['Coaching leaders', 'Works with your executives, so their leadership grows faster.'] } } };
 // saves store a limit by its position here, so new ones go at the end. LIMSHOW is the order on the screen
-const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }, { n: '$25M', y: 25e6 }, { n: '$100M', y: 1e8 }, { n: '$500M', y: 5e8 }], LIMSHOW = [0, 1, 2, 4, 5, 6, 3], KEEP = [1e5, 5e5, 2e6];
+const LIM = [{ n: '$250k', y: 25e4 }, { n: '$1M', y: 1e6 }, { n: '$5M', y: 5e6 }, { n: 'No limit', y: Infinity }, { n: '$25M', y: 25e6 }, { n: '$100M', y: 1e8 }, { n: '$500M', y: 5e8 }, { n: 'Scales', y: 1e6, up: 1 }], LIMUP = 7, LIMSHOW = [7, 0, 1, 2, 4, 5, 6, 3], KEEP = [1e5, 5e5, 2e6];
 // what a good executive asks: less while the company still works above a shop, the full rate in the tower (#349)
 const PAYLV = [.45, .45, .75, 1], execPay = (k, s) => (1200 + k * 340) * priceNow * PAYLV[s.hq.lv], seats = s => s.hq.lv ? Object.keys(EXEC).length : 0, execs = s => Object.values(s.hq.exec).filter(Boolean);
 function execPerson(s, r, d = s) { const k = +clamp(1.5 + rnd(d) * 5 + s.hq.lv * .8 + (s.brand ? s.brand.str / 70 : 0), 1, 10).toFixed(1); const p = { r, k, name: FIRST[rnd(d) * FIRST.length | 0] + ' ' + LAST[rnd(d) * LAST.length | 0], face: rnd(d) * 1e6 | 0, pay: Math.round(execPay(k, s) * (.9 + rnd(d) * .25) / 10) * 10, mood: 68 }; return { ...p, ...barsOf(p) }; }
 const newExecs = s => { s.hq.pool = rename(s, Object.keys(EXEC).map(r => execPerson(s, r, EXEC[r].own ? s.hq[EXEC[r].own > 1 ? 'die3' : 'die'] : s)), true); }; // own: whose dice find them, so the people who were here first stay the same
 const hireFee = p => p.pay * 8;
 function execCheck(s, i, mix = 0) { const p = s.hq.pool[i]; if (!p) return { ok: false, why: 'gone' }; const old = s.hq.exec[p.r] || null, full = !old && execs(s).length >= seats(s), cost = hireFee(p); return { ok: !full && s.co.you.cash >= cost, why: full ? 'seats' : s.co.you.cash < cost ? 'cash' : '', cost, replaces: old }; }
-function hireExec(s, i, mix = 0) { const c = execCheck(s, i), p = s.hq.pool[i], offer = p && hireMix(s, p, mix); if (!c.ok || !offer) return false; s.co.you.cash -= c.cost; s.hq.exec[p.r] = { ...p, pay: offer.pay, ...(offer.opt ? { opt: offer.opt } : {}), since: s.week, on: Object.fromEntries(Object.keys(EXEC[p.r].jobs).map(j => [j, 1])), lim: 1, used: { w: s.week, x: 0 }, log: [] }; s.hq.pool.splice(i, 1); say(s, `${p.name} is your new ${EXEC[p.r].n.toLowerCase()}.`, 'good'); return true; }
+function hireExec(s, i, mix = 0) { const c = execCheck(s, i), p = s.hq.pool[i], offer = p && hireMix(s, p, mix); if (!c.ok || !offer) return false; s.co.you.cash -= c.cost; s.hq.exec[p.r] = { ...p, pay: offer.pay, ...(offer.opt ? { opt: offer.opt } : {}), since: s.week, on: Object.fromEntries(Object.keys(EXEC[p.r].jobs).map(j => [j, 1])), lim: LIMUP, used: { w: s.week, x: 0 }, log: [] }; s.hq.pool.splice(i, 1); say(s, `${p.name} is your new ${EXEC[p.r].n.toLowerCase()}.`, 'good'); return true; }
 function fireExec(s, r) { const x = s.hq.exec[r]; if (!x) return false; s.hq.exec[r] = null; say(s, `${x.name} left the company.`); return true; }
 function raiseExec(s, r) { const x = s.hq.exec[r]; if (!x) return false; x.pay = Math.round(x.pay * 1.1 / 10) * 10; x.mood = Math.min(100, x.mood + 10); return true; }
 function setJob(s, r, j) { const x = s.hq.exec[r]; if (!x || !EXEC[r].jobs[j]) return false; x.on[j] = x.on[j] ? 0 : 1; return true; }
 function setLim(s, r, i) { const x = s.hq.exec[r]; if (!x || !LIM[i]) return false; x.lim = i; return true; }
 function setKeep(s, i) { if (!KEEP[i]) return false; s.hq.keep = i; return true; }
 const execSpent = (s, x) => s.week - x.used.w < 52 ? x.used.x : 0;
-const execLeft = (s, x) => Math.max(0, LIM[x.lim].y - execSpent(s, x) - benHeld(s, x));
+const execLeft = (s, x) => Math.max(0, limOf(s, x) - execSpent(s, x) - benHeld(s, x));
 const spare = s => s.co.you.cash - KEEP[s.hq.keep];
 const profitableWeeks = s => s.opsHistory.length === 4 && s.opsHistory.reduce((a, n) => a + n, 0) > 0 && s.opsHistory.at(-1) > 0;
 const canPayExtraDebt = s => !s.hold && !hasShark(s) && profitableWeeks(s);
@@ -98,7 +98,7 @@ const RUN = {
   coo(s, x) {
     const hs = mine(s); let busy = hs.filter(h => h.work).length;
     if (x.on.rates) { const off = hs.filter(h => !h.mgr); if (off.length) { off.forEach(h => { h.mgr = true; }); note_(s, x, `took over room rates at ${off.length === 1 ? off[0].name : off.length + ' hotels'}`); } }
-    if (x.on.care) for (const h of [...hs].sort((a, b) => a.cond - b.cond)) { const j = careJob(s, h); if (!j || j.k === 'refresh' && busy >= Math.max(1, Math.ceil(hs.length / 3)) || !may(s, x, j.c, j.k, h.id)) continue; if (j.k === 'fix') { s.co.you.cash -= j.c; note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, j.c); h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; note_(s, x, `started a refresh at ${h.name}`, j.c); } spend(s, x, j.c); }
+    if (x.on.care) for (const h of [...hs].sort((a, b) => a.cond - b.cond)) { const j = careJob(s, h, TIRED(hunger(s))); if (!j || j.k === 'refresh' && busy >= tiredMost(s) || !may(s, x, j.c, j.k, h.id)) continue; if (j.k === 'fix') { s.co.you.cash -= j.c; note_(s, x, `${FLAW[h.flaw.k].fix} at ${h.name}`, j.c); h.flaw = null; } else { if (!doWork(s, h, 'refresh')) continue; busy++; note_(s, x, `started a refresh at ${h.name}`, j.c); } spend(s, x, j.c); }
     if (x.on.staff) {
       const h = hs.find(h => !h.gm && !shut(h)); if (h) { const fit = s.gms.map((p, i) => ({ p, i })).filter(({ p }) => p.k >= 3 && p.pay < h.rooms * 24 * priceNow && may(s, x, p.pay * 3)).sort((a, b) => b.p.k / b.p.pay - a.p.k / a.p.pay)[0]; if (fit) { const c = fit.p.pay * 3, n = fit.p.name; if (hireGm(s, h, fit.i)) { spend(s, x, c); note_(s, x, `hired ${n} for ${h.name}`, c); } } }
       const sad = hs.find(h => h.gm && h.gm.mood < 42); if (sad) { raiseGm(s, sad); note_(s, x, `gave ${sad.gm.name} a raise`); }
@@ -123,13 +123,17 @@ const RUN = {
   cto(s, x) {
     const hs = mine(s); if (!hs.length) return;
     if (x.on.ideas) sigChief(s, x);
-    const h = hs[s.week % hs.length]; if (h.work || shut(h)) return; // one hotel gets a proper look each week
+    // one hotel gets a proper look each week, and up to six when there is far more money than work (#819)
+    const g = hunger(s), n = Math.min(hs.length, looksAt(g)); for (let i = 0; i < n; i++) ctoLook(s, x, hs[(s.week * n + i) % hs.length], g);
+  } };
+function ctoLook(s, x, h, g) {
+    if (h.work || shut(h)) return;
     if (x.on.amen && h.cond > 55) { // a new amenity while there is space, or a better version of one that is there
-      const a = Object.keys(AM).filter(k => AM[k].t <= h.t && (h.am.includes(k) ? amUp(h, k) === 1 : h.am.length < T[h.t].am)).map(k => ({ k, j: h.am.includes(k) ? 'better' : 'amen' })).map(o => ({ ...o, c: workCost(s, h, o.j, o.k), g: workGain(s, h, o.j, o.k) })).filter(o => o.g > 0 && o.c / o.g < 156).sort((p, q) => p.c / p.g - q.c / q.g);
+      const a = amenJobs(s, h, AMENBACK(g));
       const o = a[a.length > 1 && rnd(s) > .55 + x.k * .05 ? 1 : 0]; if (o && may(s, x, o.c, 'work', h.id, o.j, o.k) && doWork(s, h, o.j, o.k)) { spend(s, x, o.c); note_(s, x, `is ${o.j === 'better' ? `improving the ${AM[o.k].n.toLowerCase()}` : `adding ${amA(o.k)}`} at ${h.name}`, o.c); return; }
     }
     if (x.on.look && fresh(s, h) < .15) { const m = D[h.d].mix, g = m.indexOf(Math.max(...m)), k = Object.keys(DECO).find(k => DECO[k].s === g), c = decoCost(s, h); if (may(s, x, c, 'look', h.id, k) && setDeco(s, h, k)) { spend(s, x, c); note_(s, x, `gave ${h.name} a new look`, c); } }
-  } };
+}
 function hqWeek(s) {
   const q = s.hq; if (q.w && !--q.w) { arrive(s); newExecs(s); say(s, `You moved into ${HQ[q.lv].n.toLowerCase()}.`, 'good'); }
   asksWeek(s); if (!q.lv) return; dutiesWeek(s); floorsWeek(s); if (s.week % 13 === 0) newExecs(s);

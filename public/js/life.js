@@ -35,7 +35,7 @@ const careSpent = (s, h) => h.kept && s.week - h.kept.w < 52 ? h.kept.x : 0;
 const careLeft = (s, h) => Math.max(0, careMax(s, h) - careSpent(s, h));
 function setCare(s, i, h) { if (h ? i !== null && !CARE[i] : !CARE[i]) return false; if (h) h.care = i; else s.care = i; return true; }
 // the next job a manager would do here: a known repair first, then worn rooms, which can wait for a quieter season unless they are bad
-function careJob(s, h) { if (h.work) return null; if (h.flaw && h.flaw.known) return { k: 'fix', c: flawCost(h) }; return h.cond < 55 && (h.cond < 42 || season(h.d, s.week) < 1.1) ? { k: 'refresh', c: workCost(s, h, 'refresh') } : null; }
+function careJob(s, h, up = 0) { if (h.work) return null; if (h.flaw && h.flaw.known) return { k: 'fix', c: flawCost(h) }; return h.cond < 55 + up && (h.cond < 42 + up || season(h.d, s.week) < 1.1) ? { k: 'refresh', c: workCost(s, h, 'refresh') } : null; }
 // why a job is waiting, for the screens: 'budget', 'cash' or nothing
 function careWait(s, h) { const j = careMax(s, h) ? careJob(s, h) : null; return !j ? '' : j.c > careLeft(s, h) ? 'budget' : s.co.you.cash - j.c < SAFE ? 'cash' : ''; }
 function careWeek(s) {
