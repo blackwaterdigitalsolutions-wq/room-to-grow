@@ -7,7 +7,7 @@ const MORE = {
   securities: 'SECURITY,SECURITY_GROUPS,securityName,securityYield,securityPurse,securityLots,securitiesStart,securityPrice,securityValue,securityPlan,securityBuy,securityHolding,securitySaleQuote,securitySell,securityRoll,securityRisk,securitiesPay,securitiesCompanyPay,securitiesPersonalWeek,securitiesLiquidate',
   market: 'SECTORS,marketSector,marketNames,marketStock,portfolioStock,marketStart,newMarket,stockDividend',
   rivalDeals: 'RIVDEAL,activeRivals,rivalIndependent,rivalTier,rivalStaffFactor,rivalDealsStart,rivalPending,rivalDealPlan,rivalDealClose,rivalDealsWeek,rivalBidFloor',
-  entrants: 'ENTRY,rivalsNow,rivalsWanted,entrantsStart,entrantsWeek,rivalEnters,nextRival,boughtOut',
+  entrants: 'ENTRY,GIANT,PRESS,pressTo,giantWeek,giantComing,entrySize,rivalsNow,rivalsWanted,entrantsStart,entrantsWeek,rivalEnters,nextRival,boughtOut',
   compensation: 'COMP,compPeer,compSalary,compNew,compensationStart,compRemaining,compCashOut,compLeave,compVest,compRaiseAt,compRaiseAmount,compVotes,requestRaise,acceptRaise,execBonusTarget,compensationWeek,executiveCashOut',
   personalTax: 'PERSONAL_RATES,personalYear,personalTaxView,personalTaxStart,personalIncome,personalSaleQuote,personalSale,personalNet',
   steps: 'STEPGOALS,MAINGOALS,stepsOn,stepNow,nearPick,purchaseWait,usualNet,waitShort,appraisal,secondHotelPlan,purchaseHint,saveHint,mainDone,checkGoals,setPromo',
