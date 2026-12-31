@@ -98,11 +98,16 @@ function tower(h, snow) {
   return { s, top: t.top, X, w, wall };
 }
 const aHat = (x, y) => aCirc(x, y - 13, 3.2, '#c68a5e') + P(`M${x - 4.500} ${y - 14}q0-5 4.500-5t4.500 5z`, '#ffd34d') + P(`M${x - 4} ${y}v-7q4-5 8 0v7z`, '#e8742c');
-function aBuild(h, x) { // floors rise week by week behind a striped fence
-  const k = clamp(1 - h.work.w / 14, 0, 1), n = 1 + Math.round(k * (h.t === 1 ? 2 : h.t === 2 ? 6 : 8)), fh = 26, top = 500 - n * fh, X = x + 7; let s = '';
-  s += aLine(`M${x + 86} 500V${top - 62}M${x + 80} 500V${top - 62}` + aSpan(Math.ceil((562 - top) / 12), i => `M${x + 80} ${500 - i * 12}l6-12`).join('') + `M${x + 4} ${top - 62}h90M${x + 83} ${top - 80}l-60 18M${x + 83} ${top - 80}v18`, '#e0a02e', 2.4) + R(x + 77, top - 62, 13, 13, '#cf3f2b') + `<g class="a-hook" ${aSync(6)}>${aLine(`M${x + 22} ${top - 62}v30`, '#444', 1.6)}${R(x + 12, top - 33, 20, 8, '#a5654a')}</g>`;
-  s += R(X, top, 68, 500 - top, '#8b9a9c', 'opacity=".5"') + (n > 1 ? R(X + 2, top + fh, 64, 500 - top - fh, WALL[(h.id * 3 + h.d) % 7][0], 'opacity=".75"') : '') + P(aBox(aSpan(n + 1, i => [X - 2, 499 - i * fh, 72, 4])) + aBox([0, 21, 43, 64].map(i => [X + i, top - 8, 4, 508 - top])), '#7d8b8d') + (n > 2 ? P(aBox(aSpan((n - 2) * 2, i => [X + 9 + i % 2 * 38, top + fh * 2 + 7 + (i >> 1) * fh, 11, 13])), '#5d6f74') : '') + aHat(X + 32, top) + (n > 2 ? aHat(X + 14, top + fh) : '');
-  return { s: s + aFence(x), top: top - 82, X, w: 78, wall: top };
+function aBuild(h, x) { // a new picture every week, behind a striped fence: a pile of earth, the frame a bay at a time, then walls and windows behind it (#861)
+  const left = clamp(h.work.w, 0, 14), wk = 14 - left, k = clamp((wk - 1) / 10, 0, 1), all = h.t === 1 ? 2 : h.t === 2 ? 6 : 8, fh = 26, up = k * all, n = Math.floor(up + 1e-6), part = up - n, top = 500 - n * fh, wall = clamp((wk - 5) / 8, 0, 1) * all, X = x + 7, hi = 500 - Math.ceil(up) * fh, hook = 12 + wk * 17 % 44, tone = WALL[(h.id * 3 + h.d) % 7][0]; let s = '';
+  s += aLine(`M${x + 86} 500V${hi - 62}M${x + 80} 500V${hi - 62}` + aSpan(Math.ceil((562 - hi) / 12), i => `M${x + 80} ${500 - i * 12}l6-12`).join('') + `M${x + 4} ${hi - 62}h90M${x + 83} ${hi - 80}l-60 18M${x + 83} ${hi - 80}v18`, '#e0a02e', 2.4) + R(x + 77, hi - 62, 13, 13, '#cf3f2b') + (wk < 13 ? `<g class="a-hook" ${aSync(6)}>${aLine(`M${x + hook + 10} ${hi - 62}v30`, '#444', 1.6)}${R(x + hook, hi - 33, 20, 8, wk < 8 ? '#a5654a' : '#8fc3d6')}</g>` : '');
+  if (wk < 3) s += P(`M${X + 4} 500q10-${10 + wk * 8} 22-${12 + wk * 9}t24 ${12 + wk * 9}z`, '#a5784e') + (wk ? P(`M${X + 34} 500q8-${8 + wk * 5} 16-${9 + wk * 5}t18 ${9 + wk * 5}z`, '#8a6240') : '');
+  const deck = i => [X - 2, 499 - i * fh, 72, 4], post = [0, 21, 43, 64];
+  if (n) s += R(X, top, 68, 500 - top, '#8b9a9c', 'opacity=".45"'); if (wall) s += R(X + 2, 500 - Math.floor(wall) * fh, 64, Math.floor(wall) * fh, tone, left < 2 ? '' : 'opacity=".8"') + (wall % 1 ? R(X + 2, 500 - Math.ceil(wall) * fh, 64 * (wall % 1), fh, tone, 'opacity=".8"') : '');
+  s += P(aBox(aSpan(n + 1, deck)) + (n ? aBox(post.map(i => [X + i, top, 4, 500 - top])) : '') + (part ? aBox([[X - 2, 499 - (n + 1) * fh, 74 * part, 4]].concat(post.filter(i => i < 74 * part).map(i => [X + i, top - fh, 4, fh]))) : wk > 1 && n < all ? aBox(post.map(i => [X + i, top - 8, 4, 8])) : ''), left < 2 ? '#5d6f74' : '#7d8b8d');
+  const wins = Math.floor(clamp((wk - 6) / 7, 0, 1) * all * 2 + 1e-6); if (wins) s += P(aBox(aSpan(wins, i => [X + 9 + i % 2 * 38, 500 - (Math.floor(i / 2) + 1) * fh + 7, 11, 13])), left < 3 ? '#8fc3d6' : '#5d6f74');
+  if (left < 3) s += R(X - 4, 500 - all * fh - 6, 76, 7, '#4b5a5e'); else s += aHat(X + 12 + wk * 11 % 44, top) + (n > 1 ? aHat(X + 50 - wk * 7 % 30, top + fh) : '');
+  return { s: s + aFence(x), top: hi - 82, X, w: 78, wall: top };
 }
 const aFence = x => R(x + 1, 484, 90, 16, '#ffd34d') + P(aSpan(7, i => `M${x + 5 + i * 13} 484h6l-5 16h-6z`).join(''), '#33474d') + aLine(`M${x + 3} 503v-22M${x + 89} 503v-22`, '#33474d', 3);
 // ---------- one hotel with everything going on around it ----------

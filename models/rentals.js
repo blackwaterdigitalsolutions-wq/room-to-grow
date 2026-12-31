@@ -82,7 +82,8 @@ const DRAW = {
 };
 export const KINDS = Object.keys(DRAW);
 // b: { k, wide } wide: it stands on a hotel's lot, which is longer, so the rest is a garden
-export function rental(b) { const k = new Kit(); if (b.wide) { k.box(71, .1, 36, 0, 0, 0, LAWN); for (const s of [-1, 1]) for (const [x, z] of [[27, -12], [31, -4], [27, 5], [32, 12]]) k.tree(s * x, z, 1.05, .1, 1); } DRAW[b.k](k); return k.done('rental'); }
+export function rental(b, k = new Kit()) { drawRental(b, k); return k.done('rental'); }
+export function drawRental(b, k) { if (b.wide) { k.box(71, .1, 36, 0, 0, 0, LAWN); for (const s of [-1, 1]) for (const [x, z] of [[27, -12], [31, -4], [27, 5], [32, 12]]) k.tree(s * x, z, 1.05, .1, 1); } DRAW[b.k](k); }
 // an empty lot, behind a low fence, with a board that says what may go there
 export function rentLot(big) {
   const k = new Kit(), [w, d] = big ? SITE : [46, 34], post = '#5b7f96'; k.box(w, .12, d, 0, 0, 0, '#d3b98a');
