@@ -42,7 +42,7 @@ test('a company you run does its one lasting thing for you, and stops when you s
   const s = rich(); upTo(s, 'MRDN', .7); s.co.mer.plan = { k: 'lift', h: 1, at: 1 }; G.takeControl(s, 'MRDN'); assert.equal(s.co.mer.plan, null); play(s, 40); assert.ok(!s.co.mer.plan);
 });
 test('buying the rest brings the hotels and the debt of a rival, or a business you can sell again', () => {
-  const s = rich(), n = G.mine(s).length, m = G.mine(s, 'mer').length, d = s.co.mer.debt; assert.equal(G.mergeWhy(s, 'MRDN'), 'no'); upTo(s, 'MRDN', .7); G.takeControl(s, 'MRDN'); const p = G.restCost(s, 'MRDN'), was = s.co.you.debt; near(p, G.group(s, 'mer').eq * 1.08 * .3, 5); assert.ok(G.buyRest(s, 'MRDN')); assert.equal(G.mine(s).length, n + m); assert.ok(s.co.you.debt >= was + d - 2); assert.equal(s.co.mer.gone, 'bought'); assert.deepEqual([s.me.port, s.raid.t], [{}, {}]); agrees(s);
+  const s = rich(), n = G.mine(s).length, m = G.mine(s, 'mer').length, d = s.co.mer.debt; assert.equal(G.mergeWhy(s, 'MRDN'), 'no'); upTo(s, 'MRDN', .7); G.takeControl(s, 'MRDN'); const p = G.foldPlan(s, 'MRDN'), was = s.co.you.debt; near(p.others, G.group(s, 'mer').eq * 1.08 * .3, 5); assert.ok(G.buyRest(s, 'MRDN', { brand: 'keep', loan: 0 })); assert.equal(G.mine(s).length, n + m); assert.ok(s.co.you.debt >= was + d - 2); assert.equal(s.co.mer.gone, 'bought'); assert.deepEqual([s.me.port, s.raid.t], [{}, {}]); agrees(s);
   for (const y in G.LISTED) { const s = rich(); upTo(s, y, .55); G.takeControl(s, y); const c = s.co.you.cash, x = G.restCash(s, y); assert.ok(G.buyRest(s, y)); near(c - s.co.you.cash, x); assert.ok(G.runs_(s, y)); near(G.raidValue(s), G.capOf(s, y) * .95); agrees(s, y); play(s, 5); agrees(s, y); assert.ok(s.led.firm > 0); const v = G.ownWorth(s, y), b = s.co.you.cash; assert.ok(G.sellOwn(s, y)); near(s.co.you.cash - b, v); assert.equal(G.perk(s, G.LISTED[y].k), 0); assert.equal(G.sellOwn(s, y), false); agrees(s, y); }
   const a = rich(); G.trade(a, 'BOTS', 4e9); G.takeControl(a, 'BOTS'); G.trade(a, 'BOTS', 4e9); play(a, 1); assert.ok(!a.raid.own.BOTS, 'your own shares are never given to the company'); const had = a.me.cash; assert.ok(G.buyRest(a, 'BOTS')); assert.ok(a.raid.own.BOTS && a.me.cash > had);
   const poor = rich(1e9); upTo(poor, 'CHIP', .6); G.takeControl(poor, 'CHIP'); poor.co.you.cash = 1e5; assert.equal(G.mergeWhy(poor, 'CHIP'), 'cash'); assert.equal(G.buyRest(poor, 'CHIP'), false);
@@ -79,3 +79,40 @@ test('older saves have none of this, odd ones are repaired, and a loaded game pl
   const b = copy(grown); b.raid = { t: { WING: { seen: 7, mood: '<b>', sh: 'x', def: { pill: -1, zap: 3 }, block: 9 }, TOWN: {}, CRWN: null }, own: { SNAX: { w: 'x' }, MRDN: { w: 1 }, VOLT: { w: 3 } }, foe: { o: 'nobody', pct: .1 }, calm: -4 }; b.fund.port = { MRDN: { n: 5, cost: 9 }, NOPE: { n: 5, cost: 9 } }; const r = G.migrate(b); assert.deepEqual([r.raid.t.WING.seen, r.raid.t.WING.mood, r.raid.t.WING.sh, r.raid.t.WING.def, r.raid.t.WING.block, r.raid.t.TOWN, r.raid.foe, r.raid.calm], [0, '', 1, {}, 0, undefined, null, 0]); assert.deepEqual(Object.keys(r.raid.own), ['VOLT']); assert.deepEqual(Object.keys(r.fund.port), ['MRDN']); play(r, 5); assert.ok(!odd(r.raid));
   const s = rich(); upTo(s, 'CRWN', .3); upTo(s, 'PILL', .4); play(s, 20, () => 2); const l = G.migrate(copy(s)); play(s, 30, () => 1); play(l, 30, () => 1); assert.equal(JSON.stringify(s), JSON.stringify(l));
 });
+
+const TERMS = { brand: 'keep', loan: 0 }, inCharge = (me = .3, co = .7, cash) => { const s = rich(cash), y = 'MRDN'; s.mode = 'tycoon'; if (me) upTo(s, y, me); if (co > me) upTo(s, y, co, 'co'); assert.ok(G.takeControl(s, y)); s.fresh = []; return s; };
+test('#815 folding a controlled hotel group does what the quote says, and pays you for your own shares', () => {
+  const r = rich(), y = 'MRDN', o = 'mer'; r.mode = 'tycoon'; upTo(r, y, .3); upTo(r, y, .5, 'co'); assert.equal(G.foldPlan(r, y), null);
+  const s = inCharge(), ids = G.mine(s, o).map(h => h.id);
+  s.co[o].cash = -123456; s.co[o].debt = 2e6; s.bond.held[o] = { f: 2e5, c: 1.9e5 }; s.bond.riv[o] = { px: .95, dry: 0, def: 0 }; s.me.port[y].cost *= .5; // so there is a gain to tax
+  s.notes.push({ o, to: 'Meridian', h: 'Earlier purchase', amt: 50000, due: s.week + 20 });
+  const before = copy(s), p = G.foldPlan(s, y); near(p.rest, .3, 1e-7); near(p.me, .3, 1e-7); assert.equal(p.offset, 200000); assert.equal(p.notes, 50000); assert.equal(p.overdraft, 123456);
+  near(p.others, G.group(s, o).eq * 1.08 * p.rest); near(p.yours, G.capOf(s, y) * .3); assert.equal(p.price, p.others + p.yours); assert.ok(p.tax > 0); near(p.net, p.yours - p.tax, 1e-6); assert.ok(p.most > 1e5);
+  G.foldPay(s, G.foldPlan(s, y, p.most)); assert.deepEqual(s, before, 'a quote changes nothing');
+  for (const brand of ['keep', 'retire']) for (const loan of [0, Math.round(p.most / 2), p.most]) {
+    const a = copy(s), q = G.foldPlan(a, y, loan), b = G.foldPay(a, q), me = a.me.cash, co = a.co.you.cash; near(q.cash + loan, p.total, 1e-6); assert.ok(G.buyRest(a, y, { brand, loan }));
+    near(a.me.cash - me, p.net, 1e-3); near(a.me.cash, q.afterMe, 1e-3); near(co - a.co.you.cash, q.cash, 1); near(a.co.you.cash, q.afterCash); near(a.co.you.debt, q.afterDebt); near(G.rateOf(a), b.r1, 1e-9); near(a.co.you.debt * (G.rateOf(a) / 52 + .0005), b.now, 1);
+    assert.equal(a.co[o].gone, 'bought'); assert.equal(a.co[o].cash, 0); assert.equal(a.co[o].debt, 0); assert.ok(!a.me.port[y] && !a.fund.port[y] && !a.raid.t[y] && !a.bond.held[o] && !a.notes.some(n => n.o === o));
+    for (const id of ids) { const h = a.hotels.find(h => h.id === id); assert.equal(h.o, 'you'); assert.equal(h.acquiredBrand, brand === 'keep' ? o : undefined); assert.equal(h.name, s.hotels.find(h => h.id === id).name); }
+    assert.equal(G.foldPlan(a, y), null); assert.equal(G.buyRest(a, y, TERMS), false); agrees(a);
+    const loaded = G.migrate(copy(a)); for (const id of ids) assert.equal(loaded.hotels.find(h => h.id === id).acquiredBrand, brand === 'keep' ? o : undefined);
+    const h = loaded.hotels.find(h => h.id === ids[0]); G.sell(loaded, h); assert.equal(h.acquiredBrand, undefined);
+  }
+});
+test('#815 you choose how much to borrow: cash first, never more than the bank lends or less than it takes', () => {
+  const s = inCharge(), y = 'MRDN', p = G.foldPlan(s, y); assert.equal(p.least, 0); assert.equal(p.loan, 0, 'nothing is borrowed unless you ask'); assert.ok(G.foldPay(s, G.foldPlan(s, y, p.most)).adds > 0); assert.equal(G.foldPay(s, p).adds, 0);
+  const no = (s, terms) => { const was = copy(s); assert.equal(G.buyRest(s, y, terms), false); assert.deepEqual(s, was); };
+  for (const loan of [-1, p.most + 1, 1.5, NaN, undefined, '0']) no(s, { brand: 'keep', loan }); no(s, { brand: 'other', loan: 0 });
+  s.co.you.cash = p.total - Math.round(p.most / 2); const q = G.foldPlan(s, y); near(q.least, Math.round(p.most / 2), 1); assert.equal(G.mergeWhy(s, y), ''); no(s, { brand: 'keep', loan: q.least - 1 }); assert.ok(G.buyRest(copy(s), y, { brand: 'keep', loan: q.least }));
+  s.co.you.cash = 0; assert.equal(G.mergeWhy(s, y), 'cash'); no(s, { brand: 'keep', loan: p.most });
+});
+test('#815 nobody folds a group in for you: not the week, not an executive, not a plain buyout', () => {
+  const y = 'MRDN', s = inCharge(.7); upTo(s, y, 1); G.raidWeek(s); assert.equal(s.co.mer.gone, undefined); assert.equal(G.foldPlan(s, y).others, 0); assert.ok(G.foldPlan(s, y).yours > 0);
+  const was = copy(s); assert.equal(G.buyRest(s, y), false); assert.equal(G.takeover(s, 'mer', 2).ok, 0); assert.deepEqual(s, was);
+  const c = inCharge(), x = { r: 'cio', name: 'Ada', k: 5, lim: 9, used: 0, on: { rivals: true }, log: [], own: 0 }; c.hq.exec.cio = x; c.hq.asks = {}; c.hq.nope = {}; c.hq.big = 5e8;
+  assert.equal(G.bring(c, x, 'rival', 'mer'), false, 'a group you run is not a buyout to bring up'); assert.equal(G.bring(c, x, 'rest', y), 'asked'); const a = G.askOf(c, 'cio'); assert.equal(a.see, y); assert.equal(a.size, G.foldPlan(c, y).price);
+  const cash = [c.me.cash, c.co.you.cash]; assert.equal(G.sayYes(c, 'cio'), false); assert.equal(c.co.mer.gone, undefined); assert.deepEqual([c.me.cash, c.co.you.cash], cash); assert.ok(G.buyRest(c, y, TERMS)); assert.equal(G.askOf(c, 'cio'), null);
+  G.trade(s, y, -G.capOf(s, y) * .6); assert.equal(G.foldPlan(s, y), null); assert.equal(G.buyRest(s, y, TERMS), false);
+  const old = rich(); old.hotels[0].acquiredBrand = '<img src=x>'; assert.equal(G.migrate(old).hotels[0].acquiredBrand, undefined);
+});
+test('#815 buying into a group and folding it in never makes you richer', () => { for (const [me, co] of [[0, .7], [.3, .7], [.7, .7]]) for (const loan of [0, 1]) { const w = G.stake(rich()), s = inCharge(me, co); assert.ok(G.buyRest(s, 'MRDN', { brand: 'keep', loan: Math.round(loan * G.foldPlan(s, 'MRDN').most) })); assert.ok(G.stake(s) < w, `${me}: ${G.stake(s) - w}`); agrees(s); } });
