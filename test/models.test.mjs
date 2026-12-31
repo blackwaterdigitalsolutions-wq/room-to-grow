@@ -9,8 +9,8 @@ const wayOf = c => { const e = eyeAt(c.turn); return e.setY(0).normalize(); }; /
 const built = Object.fromEntries(list.map(m => [m.id, make(m.id)]));
 const tris = g => { let n = 0; g.traverse(o => { if (o.geometry) n += o.geometry.index.count / 3; }); return n; };
 
-test('all 84 models build and stand on the ground', () => {
-  assert.equal(list.length, 84);
+test('all 83 models build and stand on the ground', () => {
+  assert.equal(list.length, 83); // the building site is not a model any more: see building.js
   for (const id in built) { const b = new Box3().setFromObject(built[id]); assert.ok(built[id].getObjectByName('body'), id); assert.ok(b.min.y > -.15 && b.max.y > .5, `${id} sits at ${b.min.y}`); assert.ok(tris(built[id]) < 65e3, `${id} has ${tris(built[id])} triangles`); }
 });
 test('every hotel fits the shared lot, and every style has all three sizes', () => {

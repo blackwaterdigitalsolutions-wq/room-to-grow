@@ -1,6 +1,6 @@
 # 3D model pack
 
-84 models for the 3D street (#62). `models.js` draws them all in code, so there
+83 models for the 3D street (#62). `models.js` draws them all in code, so there
 are no binary files here.
 
 `street.js` builds the cities from the game's state. Each city is one file in
@@ -95,6 +95,23 @@ winter, the same seasons as the drawn city.
   lights 70 percent of them. It changes every copy that shares the geometry.
 - `lamps`: bulbs and floodlights. `setNight(1)` turns them on everywhere.
 - `sign`: sign faces. `dress()` puts a name and colors on them.
+
+## Building work, week by week
+
+`building.js` draws every kind of building work (#861). It has no models of buildings. It draws the finished one, takes it apart, and puts
+it together again in the order builders would, so a hotel grows into its own shape and a new style needs no work here.
+
+- `site(id, p, n, who, o)` is a new building. `p` is how much of the job is done, 0 to 1. `n` is the week, so the crane and the trucks
+  are never in the same place twice. The order: pegs and chalk lines, a pit, footings, the frame floor by floor, bare walls behind a
+  scaffold, the real walls and roof, then paths, trees and the sign. The times are at the top of the file.
+- A motel gets a timber frame, a middle-sized hotel concrete, a tower steel and screens that climb with it. It goes by height.
+- The solid blocks are found by `Plan`: any `box`, `cyl` or straight `taper` big enough to hold a room. A building with none, like a
+  bowl or a curved hall, goes up in its own ribs and rings.
+- `wrap()` is work on a hotel that stays: a scaffold for more rooms or before a bigger hotel, painters who move along every week.
+- `extraSite()` is an extra on its pad. `barred()` is for a hotel the inspector shut.
+- `street.js` gets `job: { k, a, w, of }` from the save: what it is, for what, weeks left, weeks in all.
+
+To see one week: `node test/tools/look.mjs avalon --full=2 --job=build::7`. To see several kinds at once: `--job=build::3,wing:20:4,amen:pool:2`.
 
 ## The street
 
