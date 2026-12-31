@@ -28,7 +28,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
   const tx = base({week:104}); tx.tax.free=250000; tx.tax.loss=4542; tx.bk.cur.rev=268542;
   await load(tx); await go('money');
   const tax = await p.locator('#body p').filter({hasText:'Company tax ('}).innerText();
-  assert.match(tax, /estimated for this quarter/); assert.match(tax, /Bill due in 1 week/);
+  assert.match(tax, /estimated so far/); assert.match(tax, /bill comes in week \d+/);
   assert.match(tax, /money is still in company cash/); assert.match(tax, /company's life/);
   assert.doesNotMatch(tax, /allowance remains|earlier losses still to use|set aside/); await fits();
 

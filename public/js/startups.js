@@ -18,8 +18,15 @@ const STARTUP_TYPES = [
 ];
 const STARTUP_FAIL=[.30,.17,.10,.07,.04,.02], STARTUP_SALE=[0,.03,.04,.04,.04,.05];
 const STARTUP_SURVIVE=[1,.70,.50,.36,.25,.17];
-const startupName=c=>STARTUP_TYPES[(c.id-1)%STARTUP_TYPES.length][0]+(c.id>STARTUP_TYPES.length?' '+(Math.floor((c.id-1)/STARTUP_TYPES.length)+1):'');
-const startupType=c=>STARTUP_TYPES[(c.id-1)%STARTUP_TYPES.length];
+// Later companies in the same line of work get a name and a founder of their own (#806). Each row belongs to one line of work, in the order above
+const STARTUP_MORE=[
+  ['Keyrack','Foldmap','Latchkey Cloud','Deskbell'],['Tidewrap','Loomleaf','Sudsworth','Barley Bay'],['Clearpenny','Ripplecheck','Bluebottle Labs','Dewpoint'],['Trundle','Pushcart Electric','Bellhop Motion','Gentle Haul'],
+  ['Pencil and Oak','Tallybird','Daybook','Copperline Books'],['Sunbrook','Parasol Power','Noonday','Brightslate'],['Emberwise','Quiet Thermostat','Draftless','Warmwell'],['Tagalong','Parcel Finch','Bagsmith','Doorstep Relay'],
+  ['Puffin Air','Breezeway','Lungwort','Fresh Attic'],['Hopabout','Bramble Shuttle','Milkfloat Motors','Roundabout'],['Tillwright','Pocketstone','Corner Till','Fairpenny'],['Lampwick','Nightjar Storage','Kilnhouse','Stillwater Cells']];
+const STARTUP_LEAD=['Amos Thackeray','Bettina Crowe','Cyrus Vandell','Delphine Marsh','Ephraim Stone','Francesca Dune','Gareth Plume','Honor Whitlock','Isidore Penn','Juno Castellan','Kester Boyle','Lavinia Strand','Magnus Teal','Nerissa Holt','Osric Fairley','Paloma Reyes','Quentin Marsh','Rosalind Kerr','Silas Amberley','Thea Lindgren'];
+const startupTurn=c=>Math.floor((c.id-1)/STARTUP_TYPES.length);
+const startupName=c=>{const k=(c.id-1)%STARTUP_TYPES.length,t=startupTurn(c),more=STARTUP_MORE[k];return t===0?STARTUP_TYPES[k][0]:t<=more.length?more[t-1]:more[(t-1)%more.length]+' '+['Group','Partners','Holdings','Company','Works','Studio'][Math.floor((t-1)/more.length-1)%6]+(t>more.length*7?' '+t:'');};
+const startupType=c=>{const t=STARTUP_TYPES[(c.id-1)%STARTUP_TYPES.length];return startupTurn(c)?[t[0],t[1],STARTUP_LEAD[(c.id*7)%STARTUP_LEAD.length],t[3]]:t;};
 const startupTicker=id=>'V-'+id.toString(36).toUpperCase();
 const startupList=s=>s.startups?.active||[];
 const startupAt=(s,id)=>startupList(s).find(c=>c.id===id);

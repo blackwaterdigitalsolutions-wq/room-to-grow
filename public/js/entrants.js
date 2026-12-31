@@ -23,7 +23,7 @@ function nextRival(s) {
 }
 // They buy hotels nobody has listed, starting where the player is, and always leave some in every city for the player.
 function entryHotels(s, d) {
-  const got = [], left = {}, open = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !(s.talk && s.talk.id === h.id)); for (const h of open) left[cityOf(h)] = (left[cityOf(h)] || 0) + 1;
+  const got = [], left = {}, open = s.hotels.filter(h => h.o === 'ind' && !h.work && !h.flag && !talking(s, h.id)); for (const h of open) left[cityOf(h)] = (left[cityOf(h)] || 0) + 1;
   while (got.length < ENTRY.hotels) {
     const can = open.filter(h => !h.ask && !got.includes(h) && left[cityOf(h)] > ENTRY.spare), near = can.filter(h => s.cities.includes(cityOf(h))), a = !got.length && near.length ? near : can;
     if (!a.length) break; const h = a[rnd(d) * a.length | 0]; got.push(h); left[cityOf(h)]--;

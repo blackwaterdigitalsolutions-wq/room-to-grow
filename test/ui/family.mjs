@@ -240,7 +240,7 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   const p = await open({}, [broke]);
   await p.click('#next');
   await p.click('dialog [data-a=title]');
-  assert.equal(await p.locator('#title [data-a=play]').count(), 0, 'no Continue');
+  assert.doesNotMatch(await p.locator('#title').innerText(), /Continue/); assert.match(await p.locator('#title').innerText(), /You lost it in week 201[\s\S]*See how it ended/); // #790
   assert.equal((await slot(p, 1)).over, 'bust');
   await p.click('#title [data-v=saves]');
   assert.match(await p.locator('#body .slot').first().innerText(), /Finished at week/);

@@ -2693,3 +2693,34 @@ Players who borrow all they can were as safe as careful ones. Loan to value does
 Every bust target is met. Wins for credit, everything and reckless are 1 to 3 points over, and The mess is 1 point over. Not met: credit and everything still win at a median of week 135, and the target is 90 to 120. On other seeds the reckless bust rate moves: 100 games (seeds 18401 to 18500) of a close version (same cash rule) gave 47%.
 
 Tried and left out: counting seller debt in the cash rule (credit still bust only 12%), and calling seller debt in 32 weeks (credit bust 57% over 100 games, past its target) or 52 (28%, at the bottom of it). This replaces the 10% bust rate for heavy borrowers that was accepted for #348.
+
+## Independent owners look after their hotels (#804, Dec 31, 2026)
+
+Nobody repaired an independent hotel, so they wore down to condition 5 and stayed there. `ownersWeek` in engine.js changes that, with every number in `OWNERS`:
+
+- 65% of owners fix the place up once it falls to a condition between 12 and 20. It comes back at 44 to 54, never to a player's standard, and the owner then wants at least 1.2 times its value.
+- The rest let it go. Below 11 they sell at 90% of value, and if nobody buys within 60 weeks a new owner does the work.
+- They roll dice of their own, so with `ownersWeek` switched off the same seed gives the same game to the dollar as before this change (16 games checked, steady and credit).
+
+60 games each, seeds 18401 to 18460, Story, Standard, Starlite. Wins by year 4 / bust in 5 years, middle win week, middle worth:
+
+| Player | Before | After |
+|---|---|---|
+| person | 73% / 5%, week 188, $10.5M | 67% / 7%, week 184, $10.6M |
+| steady | 82% / 2%, week 166, $15.9M | 80% / 5%, week 170, $14.5M |
+| credit | 98% / 30%, week 135, $26.8M | 97% / 38%, week 135, $25.1M |
+| everything | 98% / 42%, week 135, $32.8M | 97% / 42%, week 135, $29.7M |
+| reckless | 62% / 55%, week 174, $7.9M | 57% / 50%, week 169, $7.4M |
+
+Every bust target holds except reckless, 5 points under. Seeds move that one by about as much (see #746).
+
+One 20-year game (settler, seed 71077), independents below condition 25:
+
+| Week | Before | After |
+|---|---|---|
+| 208 | 22 of 120 | 9 of 125 |
+| 520 | 28 of 95 | 14 of 89 |
+| 780 | 38 of 95 | 10 of 82 |
+| 1039 | 36 of 103 | 15 of 86 |
+
+Tried and left out: repairs at 24 to 34 back to 54 to 66, with a one in ten chance a week. Reckless players went bust 40% of the time instead of 63%, and steady ones won 95% (40 games). Repairs at 16 to 26 back to 48 to 60: money kept in the first rival's shares for four years grew 3.5 times, over the line in test/life.test.mjs. It is 3.4 now and was 3.2.

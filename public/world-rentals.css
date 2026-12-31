@@ -1,7 +1,7 @@
 /* Rental buildings: a street to scale, where a lit window is a tenant. See docs/DESIGN.md */
 .letrow{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;margin:4px calc(var(--in,16px)*-1) 18px;padding:26px 14px 0;background:linear-gradient(var(--s1),var(--s2));scrollbar-width:none;-webkit-overflow-scrolling:touch}.letrow::-webkit-scrollbar{display:none}
 .letrow button{flex:none;display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);min-width:44px;min-height:44px;align-content:end}.letrow svg{display:block}
-.letrow button span{align-self:stretch;justify-self:stretch;text-align:center;background:var(--walk);border-top:4px solid var(--kerb);margin:0 -3px;padding:6px 6px 8px;font-size:.875rem;font-weight:800;font-variant-numeric:tabular-nums}.letrow button:focus-visible{outline-offset:-3px}
+.letrow button span{align-self:stretch;justify-self:stretch;text-align:center;background:var(--walk);border-top:4px solid var(--kerb);margin:0 -3px;padding:6px 9px 8px;white-space:nowrap;font-size:.875rem;font-weight:800;font-variant-numeric:tabular-nums}.letrow button:focus-visible{outline-offset:-3px}
 .letrow::before,.letrow::after{content:"";flex:1 0 0;align-self:flex-end;height:39px;background:var(--walk);border-top:4px solid var(--kerb);margin:0 -14px}
 .letback+.letsay{margin-top:14px}
 .letsay{margin:0 0 16px;font-size:1.0625rem;line-height:1.4}

@@ -43,7 +43,7 @@ const OFFER0 = 1.15;
 // what people in town think the board of a rival would settle for, in steps of 5%. The top of the range is always enough
 function boardRange(s, o) { const lo = Math.floor(groupNeed(s, o) * 20 + 1e-9); return [lo * 5, lo * 5 + 5]; }
 function buyouts(s) {
-  const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0) + p.overdraft, have: heldPct(s, o), pay: p.total, overdraft: p.overdraft, cool: s.co[o].cool || 0 }; });
+  const r = foes(s).filter(o => !s.co[o].gone).map(o => { const p = takePlan(s, o, OFFER0); return { k: 'riv', id: o, run: runs_(s, symOf(o)), n: CO[o], hotels: mine(s, o).length, full: Math.round(group(s, o).eq * OFFER0) + p.overdraft, have: heldPct(s, o), pay: runs_(s, symOf(o)) ? restCost(s, symOf(o)) : p.total, overdraft: p.overdraft, cool: s.co[o].cool || 0 }; });
   const f = Object.keys(OUTFIT).filter(k => !firmOf(s, k)).map(k => ({ k: 'firm', id: k, n: OUTFIT[k].n, full: firmPrice(s, k), have: 0, pay: firmPrice(s, k), cool: 0 })); return [...r, ...f].sort((a, b) => a.pay - b.pay);
 }
 // ---------- when it opens ----------

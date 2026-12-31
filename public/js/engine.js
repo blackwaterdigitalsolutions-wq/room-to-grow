@@ -146,9 +146,13 @@ const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
 function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * roomPull(h, r, i, f) * (1 + amSum(h, m => m.s[i]))); }
 const weight = (s, h, r) => cap(h) ? markSegs(s, h, segs(h, r)).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b + promoPull(s, h)) * extraPull(h) * regPull(s, h) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + brandPull(s, h) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + sportPull(s, cityOf(h))) : h.flag ? 1.06 + flagBrand(s, h).str * .001 : 1) : 0;
+// guests looking on a street this week. year: the week its growth is counted to
+const streetDem = (s, d, noise = 1, year = s.week) => D[d].dem * (1 + year * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d) * yoursDem(s, d);
+// what every hotel on a street brings to the week, worked out once, so trying many rates for one hotel does not weigh all the others again (#796)
+function streetPre(s, d, hs = s.hotels.filter(h => h.d === d), year = s.week) { const open = hs.filter(h => !shut(h)); return { hs: open, dem: streetDem(s, d, 1, year), caps: open.map(cap), w: open.map(h => weight(s, h, rt(s, h))), idx: -1 }; }
 function alloc(s, d, noise, sub, pre) {
   const hs = pre ? pre.hs : s.hotels.filter(h => h.d === d && !shut(h)), out = 1.7, len = hs.length;
-  let left = pre ? pre.dem : D[d].dem * (1 + s.week * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d) * yoursDem(s, d);
+  let left = pre ? pre.dem : streetDem(s, d, noise);
   const caps = pre ? pre.caps : new Array(len), w = pre ? pre.w : new Array(len), n = new Array(len);
   for (let i = 0; i < len; i++) {
     const h = hs[i];
@@ -186,7 +190,7 @@ function costs(s, h, n) {
 function sum(o) { let a = 0; for (const k in o) a += o[k]; return a; }
 const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) + crewFood(h) + extraNight(s, h) + sigBar(s, h) : 0); // bars, parking, a house drink, and what the booking app earns
 const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
-const profitAt = (s, h, rate) => { const q = conN(h), n = forecast(s, h, rate) * full(h); return (n - q) * roomRate(s, h, rate, n - q) + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h) - sum(costs(s, h, n)); };
+const profitAt = (s, h, rate, pre) => { const q = conN(h), n = forecast(s, h, rate, pre) * full(h); return (n - q) * roomRate(s, h, rate, n - q) + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h) - sum(costs(s, h, n)); };
 // where a hotel's reputation is heading. It covers 8% of the way each week
 const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) + roomRep(h) + extraRep(h) + regRep(s, h) + benRep(s) + sigRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
 // a manager moves the room rate a little each week, going by how full the hotel was. Under EMPTYAT they cut it
@@ -217,13 +221,30 @@ function market(s, sd = .07) {
     }
   }
 }
+// ---------- what other owners do about a worn-out hotel ----------
+// Most independent owners close half the rooms and fix the place up once it gets bad, never to a player's standard. The rest let it go, then sell it cheap,
+// and if nobody buys it the next owner does the work. They use dice of their own, so nothing else in the game rolls differently (#804)
+const OWNERS = { care: .65, at: [12, 20], to: [44, 54], sell: 11, ask: .9, want: 1.2, luck: .04 };
+function ownersWeek(s) {
+  for (const h of s.hotels) {
+    if (h.o !== 'ind' || h.work || h.cond > OWNERS.at[1] || !(h.d < BASE * 3 || s.cities.includes(cityOf(h))) || s.talk && s.talk.id === h.id || (s.talks || []).some(t => t.id === h.id)) continue;
+    const own = { seed: s.seed ^ 0x51a7c3 ^ Math.imul(h.id + 1, 0x9e3779b1) }, keeps = rnd(own) < OWNERS.care, at = OWNERS.at[0] + rnd(own) * (OWNERS.at[1] - OWNERS.at[0]), to = Math.round(OWNERS.to[0] + rnd(own) * (OWNERS.to[1] - OWNERS.to[0]));
+    const d = { seed: own.seed ^ Math.imul(s.week + 1, 0x85ebca6b) }; rnd(d); if (rnd(d) > OWNERS.luck) continue;
+    const fix = () => { h.ask = 0; h.want = Math.max(h.want, OWNERS.want); /* who has just paid for new rooms wants it back */ h.work = { k: 'refresh', w: WEEKS.refresh, paid: 0, counted: 1, to }; };
+    if (keeps) { if (h.cond < at && !h.ask) fix(); }
+    else if (h.cond < OWNERS.sell && !h.ask) {
+      if (h.worn && s.week - h.worn < 60) { h.worn = 0; meet(d, h); fix(); } // nobody wanted it at that price, so somebody new took it on
+      else { h.ask = OWNERS.ask; h.listed = s.week; h.worn = s.week; h.cool = 0; if (s.cities.includes(cityOf(h))) say(s, `${h.name} ${onSt(h.d)} is worn out, and its owner will sell it cheap.`, 'deal'); }
+    }
+  }
+}
 // Money put into a hotel counts toward its value as soon as work starts, so net worth does not fall off a cliff.
 // For a few weeks the street shows a ribbon cutting (grand) or your sign going up (hung). Both hold the week it ends.
 const SHOWS = 3, GRAND = ['build', 'upgrade', 'wing'];
 const KEEPS = { refresh: .8, upgrade: .9, wing: .9, amen: .5, better: .5 };
 function finish(s, h) {
-  const { k, a, paid, counted } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
-  if (k === 'refresh') { if (h.fixed) h.cheap = 0; h.fixed = 1; h.cond = 94; h.rep = Math.min(100, h.rep + 6); }
+  const { k, a, paid, counted, to } = h.work; h.work = null; if (!counted && KEEPS[k]) h.val += paid * KEEPS[k]; // work begun in an older save
+  if (k === 'refresh') { if (Number.isFinite(to)) { h.cond = Math.max(h.cond, to); h.rep = Math.min(100, h.rep + 3); } else { if (h.fixed) h.cheap = 0; h.fixed = 1; h.cond = 94; h.rep = Math.min(100, h.rep + 6); } }
   if (k === 'upgrade') { h.t++; h.cond = 97; h.rep = Math.max(h.rep, 62); h.hist = []; h.rate = Math.round(fair(h) * .85); }
   if (k === 'wing') { h.rooms += addN(a); h.more = (h.more || 0) + addN(a); }
   if (k === 'amen' && AM[a]) h.am.push(a); if (k === 'better' && h.am.includes(a)) h.plus = [...(h.plus || []), a];
@@ -345,12 +366,13 @@ function person(s, r) { const k = 1 + Math.floor(rnd(s) * 5); return { r, k, nam
 // Recruiters have a larger given-name pool, separate from sellers and the
 // named guests in events. The original dice and the original FIRST array stay
 // unchanged (including birthdays), so this does not reroll anyone's skills.
-const RECRUIT_FIRST = ['Amina', 'Basil', 'Celia', 'Dario', 'Elin', 'Farah', 'Hugo', 'Idris', 'Jana', 'Kiran', 'Leona', 'Mateo', 'Nahla', 'Omar', 'Pia', 'Quinn', 'Rafi', 'Sana', 'Tariq', 'Uma', 'Vera', 'Will', 'Xenia', 'Yusuf', 'Zara', 'Alba', 'Benoit', 'Carys', 'Dina', 'Elias', 'Flora', 'Greta', 'Hana', 'Ivo', 'Jules', 'Keira', 'Lina', 'Marek', 'Niko', 'Orla', 'Petra', 'Rosa', 'Soren', 'Talia', 'Uri', 'Vik', 'Willa', 'Yuki', 'Zain', 'Anika', 'Bruno', 'Chiara', 'Davin', 'Esther', 'Finn', 'Gita', 'Henrik', 'Isla', 'Jonas', 'Klara', 'Lars', 'Mina', 'Noel', 'Oona'];
+const RECRUIT_FIRST = ['Amina', 'Basil', 'Celia', 'Dario', 'Elin', 'Farah', 'Hugo', 'Idris', 'Jana', 'Kiran', 'Leona', 'Mateo', 'Nahla', 'Omar', 'Pia', 'Quinn', 'Rafi', 'Sana', 'Tariq', 'Uma', 'Vera', 'Will', 'Xenia', 'Yusuf', 'Zara', 'Alba', 'Benoit', 'Carys', 'Dina', 'Elias', 'Flora', 'Greta', 'Hana', 'Ivo', 'Jules', 'Keira', 'Lina', 'Marek', 'Niko', 'Orla', 'Petra', 'Rosa', 'Soren', 'Talia', 'Uri', 'Vik', 'Willa', 'Yuki', 'Zain', 'Anika', 'Bruno', 'Chiara', 'Davin', 'Esther', 'Finn', 'Gita', 'Henrik', 'Isla', 'Jonas', 'Klara', 'Lars', 'Mina', 'Noel', 'Oona', 'Adair', 'Agnes', 'Alma', 'Anton', 'Arlo', 'Astrid', 'Aurelio', 'Beatrix', 'Bjorn', 'Blanca', 'Bodhi', 'Calla', 'Cato', 'Cedric', 'Clement', 'Cora', 'Cosima', 'Dalia', 'Darius', 'Delia', 'Demir', 'Dorothea', 'Edda', 'Emil', 'Enzo', 'Esme', 'Fabian', 'Faye', 'Fergus', 'Freya', 'Gael', 'Gemma', 'Giles', 'Gwen', 'Hamza', 'Harriet', 'Hector', 'Hilda', 'Ignacio', 'Imogen', 'Inara', 'Ismael', 'Ivy', 'Jasper', 'Joaquin', 'Juno', 'Kaito', 'Kasimir', 'Katya', 'Kofi', 'Lachlan', 'Leif', 'Linnea', 'Lorenzo', 'Lucille', 'Maeve', 'Malik', 'Marguerite', 'Matilda', 'Milo', 'Moses', 'Nadia', 'Nestor', 'Noor', 'Octavia', 'Olga', 'Oscar', 'Otis', 'Padma', 'Pascal', 'Penelope', 'Percy', 'Phoebe', 'Rafael', 'Ramona', 'Reza', 'Rhea', 'Roman', 'Rowan', 'Runa', 'Sabine', 'Samir', 'Saskia', 'Selma', 'Silas', 'Stellan', 'Sunniva', 'Teodor', 'Thandi', 'Theo', 'Tilda', 'Ulrich', 'Ursula', 'Valentin', 'Viola', 'Wanda', 'Wendell', 'Ximena', 'Yasmin', 'Yohan', 'Zelda', 'Zora'];
 const RECRUIT_LAST = [...LAST, "Aldren", "Bramwell", "Cairn", "Dunmere", "Elwood", "Fallow", "Grove", "Hollis", "Ingram", "Jansen", "Kestrel", "Lark", "Marden", "Neris", "Oakes", "Pember", "Quill", "Renwick", "Sable", "Tern", "Underhill", "Venn", "Wren", "Yarrow", "Zeller", "Avery", "Bexley", "Corwin", "Dallow", "Evers", "Fenwick", "Granger", "Hale", "Ivers", "Kerr", "Linden", "Merritt", "Noble", "Ormond", "Pell", "Rook", "Sayer", "Tallis", "Vale", "Wolfe", "Arden", "Briar", "Cresswell", "Denton", "Firth", "Gable", "Hart", "Kane", "Lowry", "Moss", "North", "Pike", "Reed", "Shaw", "Thorne", "Vail", "West", "York"];
 function rename(s, list, executive = false) {
   executive = executive || list === s.hq?.pool;
   const used = new Set([...s.hotels.map(h => h.gm), ...s.hotels.flatMap(h => leads(h)), ...s.hotels.map(h => h.seller), ...(s.crew ? s.crew.pool : []), ...Object.values(s.team), ...(s.hq ? Object.values(s.hq.exec) : []), ...(s.pool || []), ...(s.gms || []), ...(s.hq ? s.hq.pool : []), { name: s.ev?.x?.who }].filter(p => p && p.name && !list.includes(p)).map(p => p.name));
   const first = new Set([...used].map(n => n.split(' ')[0])), last = new Set((executive ? Object.values(s.hq.exec).filter(Boolean).map(p => p.name) : [...used]).map(n => n.split(' ').at(-1)));
+  const count = new Map(); for (const n of used) { const f = n.split(' ')[0]; count.set(f, (count.get(f) || 0) + 1); }
   for (const p of list) {
     const [a, b] = p.name.split(' '), j = FIRST.indexOf(a), i = Math.max(0, LAST.indexOf(b)), start = ((p.face >>> 0) + Math.max(0, j)) % RECRUIT_FIRST.length;
     // Search given names and surnames independently. A crowded town may
@@ -359,7 +381,7 @@ function rename(s, list, executive = false) {
     const surnameStart = (i + (p.face >>> 0)) % RECRUIT_LAST.length;
     const surnames = RECRUIT_LAST.map((_, n) => RECRUIT_LAST[(surnameStart + n) % RECRUIT_LAST.length]);
     const freshFirst = givenNames.filter(n => !first.has(n)), freshLast = surnames.filter(n => !last.has(n));
-    const givenOrder = [...freshFirst, ...givenNames.filter(n => first.has(n))];
+    const givenOrder = [...freshFirst, ...givenNames.filter(n => first.has(n)).sort((a, b) => (count.get(a) || 0) - (count.get(b) || 0))]; // once every name is taken, the least used one goes again (#806)
     const surnameOrder = [...freshLast, ...surnames.filter(n => last.has(n))];
     // Executive surnames are unique within the leadership team, even if
     // the given-name pool is exhausted. All other recruits prefer a new
@@ -371,7 +393,7 @@ function rename(s, list, executive = false) {
       if (!used.has(n)) { name = n; break findName; }
     }
     if (name) p.name = name;
-    used.add(p.name); first.add(p.name.split(' ')[0]); last.add(p.name.split(' ').at(-1));
+    used.add(p.name); first.add(p.name.split(' ')[0]); count.set(p.name.split(' ')[0], (count.get(p.name.split(' ')[0]) || 0) + 1); last.add(p.name.split(' ').at(-1));
   }
   return list;
 }
@@ -476,12 +498,13 @@ function rivals(s) {
     const worn = hs.find(h => h.cond < v.worn && !h.work); if (worn && v.loan && ltv(s, o) < v.max - .05) { const n = workCost(s, worn, 'refresh') * .7; c.debt += n; c.cash += n; if (!doWork(s, worn, 'refresh')) { c.debt -= n; c.cash -= n; } } else if (worn && c.cash > workCost(s, worn, 'refresh') + 1e5) doWork(s, worn, 'refresh');
     if (c.cash < 0) {
       if (ltv(s, o) < .75) { c.debt += 5e5 * priceNow; c.cash += 5e5 * priceNow; }
-      else { const w = hs.filter(h => !h.ask && !h.work).sort((a, b) => value(a) - value(b))[0]; if (w && !hs.some(h => h.ask)) { w.ask = .92; w.cool = 0; say(s, `${CO[o]} is short of cash and will sell ${w.name} below value.`, 'deal'); } }
+      else { const w = hs.filter(h => !h.ask && !h.work).sort((a, b) => value(a) - value(b))[0]; if (w && !hs.some(h => h.ask) && !runs_(s, symOf(o))) { w.ask = .92; w.cool = 0; say(s, `${CO[o]} is short of cash and will sell ${w.name} below value.`, 'deal'); } }
     } else if (c.cash > 2e6 * priceNow && rnd(s) < .3) { const p = clamp(c.debt - port(s, o) * .4, 0, c.cash - 15e5 * priceNow); c.debt -= p; c.cash = s.week <= END ? Math.min(c.cash - p, 3e6 * priceNow) : c.cash - p; }
     // An independent rival gets the same six weeks of grace as the player.
     // Sell one hotel to a private buyer, using the proceeds to clear the
     // overdraft first. If still short, another sale follows after six weeks.
     c.overdrawn = c.cash < 0 ? (c.overdrawn || 0) + 1 : 0;
+    if (c.overdrawn === 1 && runs_(s, symOf(o))) say(s, `${CO[o]} is out of cash. Its bank sells a hotel if that lasts six weeks.`, 'bad');
     if (c.overdrawn >= 6) {
       const h = [...hs].sort((a, b) => value(a) - value(b))[0], proceeds = Math.round(value(h) * .8);
       c.cash += proceeds; h.o = 'ind'; release(h); h.want = 1.1 + rnd(s) * .2; h.cool = 12; meet(s, h);
@@ -490,10 +513,10 @@ function rivals(s) {
       if (hs.length === 1) { c.gone = 'closed'; say(s, `${CO[o]} has closed its doors.`); }
       continue;
     }
-    if (rnd(s) < .02 * dare && c.cash > 4e5) { const h = hs[rnd(s) * hs.length | 0], a = Object.keys(AM).find(k => AM[k].t <= h.t && !h.am.includes(k)); if (a) doWork(s, h, 'amen', a); }
+    if (rnd(s) < .02 * dare && c.cash > 4e5 && !runs_(s, symOf(o))) { const h = hs[rnd(s) * hs.length | 0], a = Object.keys(AM).find(k => AM[k].t <= h.t && !h.am.includes(k)); if (a) doWork(s, h, 'amen', a); }
     if (c.plan && !planOk(s, o, c.plan)) c.plan = null;
     if (!c.plan) { const p = !runs_(s, symOf(o)) && think(s, o, hs, dare); if (p) setPlan(s, o, p); }
-    else if (s.week >= c.plan.at && !(s.talk && s.talk.id === c.plan.h)) { const p = c.plan; c.plan = null; carryOut(s, o, p); }
+    else if (s.week >= c.plan.at && !talking(s, c.plan.h)) { const p = c.plan; c.plan = null; carryOut(s, o, p); }
   }
 }
 // ---------- events ----------
@@ -524,7 +547,7 @@ const EV = [
     c: h => [[`Give them a deal, earn ${usd(h.rooms * 95 * priceNow)}`, s => { pay(s, -h.rooms * 95 * priceNow); h.rep += 5; }], [`Full price, earn ${usd(h.rooms * 170 * priceNow)}`, s => { if (rnd(s) < .55) { pay(s, -h.rooms * 170 * priceNow); say(s, 'The conference paid full price.', 'good'); } else say(s, 'The conference went somewhere cheaper.'); }]] },
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120 * priceNow)}`, s => { pay(s, h.rooms * 120 * priceNow); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
-function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x) + coverSays(s, e.t), c: e.c(h, s, s.ev.x) }; }
+function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x) + coverSays(s, e.t, h), c: e.c(h, s, s.ev.x) }; }
 // Compare the low and high outcomes of the existing event cash-risk rolls.
 // Event cash branches are binary thresholds (including claims on damage).
 // Never inspect the saved random stream or announce which outcome will happen.
@@ -601,14 +624,14 @@ function step(s) {
   const record = (k, fn) => { const before = c.cash; fn(s); moves[k] += c.cash - before; };
   if (s.pub.on) {
     const p = s.pub; p.q += s.led.net; if (p.cool) p.cool--; p.sent = clamp(p.sent + (rnd(s) - .5) * .03 + (1.1 - p.sent) * .01, .5, 1.8);
-    if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
+    if ((s.week - p.since) % 13 === 0) { const ok = p.q >= p.want; p.past = [...p.past || [], { w: s.week, q: Math.round(p.q), want: Math.round(p.want) }].slice(-4); p.sent = clamp(p.sent + (ok ? .07 : -.11), .5, 1.8); p.faith = clamp(p.faith + (ok ? 12 : -22), 0, 100); say(s, `Quarterly profit was ${usd(p.q)}. Investors expected ${usd(p.want)}.`, ok ? 'good' : 'bad'); p.want = Math.max(5e4, p.q * .5 + p.want * .5) * 1.02; dividendQuarter(s, p.q); p.q = 0; boardQuarter(s, ok); if (p.faith <= 0) boardOut(s); }
   }
   const applicants = monthlyCandidates(s, s, s.week % 10 === 0, 0x21d36a9b, drawPool);
   if (applicants) s.pool = rename(s, applicants);
   for (const h of s.hotels) if (h.o === 'ind' && h.ask && s.week - h.listed > 30) h.ask = 0;
   for (const i of s.cities) { const a = s.hotels.filter(h => h.o === 'ind' && cityOf(h) === i && !h.work && (!h.flag || s.week % 4 === 0)); if (a.length && a.filter(h => h.ask).length < 2 && rnd(s) < .1) { const h = a[rnd(s) * a.length | 0]; if (!h.ask) { h.ask = .92 + rnd(s) * .2 - (econ(s) < .93 ? .1 : 0); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } } }
   if (s.week >= 10 && s.week < 18 && !starter(s)) { const h = s.hotels.filter(h => h.o === 'ind' && !h.work && s.cities.includes(cityOf(h))).sort((a, b) => value(a) - value(b))[0]; if (h) { h.ask = Math.max(1, h.want); h.listed = s.week; h.cool = 0; say(s, `${h.name} ${onSt(h.d)} is for sale.`, 'deal'); } }
-  chainSells(s);
+  ownersWeek(s); chainSells(s);
   empireCall(s, true); deeper(s); lifeWeek(s, salary, record); record('rewards', checkGoals);
   // quiet weeks make a call more likely, so there is never a long stretch with nothing to decide
   const quiet = s.quiet || 0;

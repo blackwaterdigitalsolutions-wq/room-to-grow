@@ -11,6 +11,9 @@ const SND = (() => {
   let ac = null, fxGain = null, musicGain = null, unlocked = false;
   let timer = 0, step = 0, nextAt = 0;
   const lastPlay = {};
+  // how loud, 0 to 100, one for music and one for sounds. 70 is how the game always was (#795)
+  const VOL0 = 70, vol = Object.fromEntries(['music', 'fx'].map(k => { const v = store.get('rtg-vol-' + k); return [k, v !== null && v !== '' && +v >= 0 && +v <= 100 ? +v : VOL0]; }));
+  const loud = k => (k === 'fx' ? .75 : .5) * (vol[k] / VOL0) ** 1.5;
 
   // Leaving the app stops the audio, and an iPhone may hand it back dead: it will not start, or it says it runs while its clock stands still. So after coming back,
   // and after every touch, look whether the clock moves. If it does not, start over with a new one, or do that on the next touch if the phone wants one first (#779)
@@ -29,17 +32,20 @@ const SND = (() => {
       : typeof webkitAudioContext !== 'undefined' ? webkitAudioContext : null;
     if (!AC) return null;
     try { ac = new AC(); } catch (e) { return null; }
-    fxGain = ac.createGain(); fxGain.gain.value = .75; fxGain.connect(ac.destination);
-    musicGain = ac.createGain(); musicGain.gain.value = .5; musicGain.connect(ac.destination);
+    fxGain = ac.createGain(); fxGain.gain.value = loud('fx'); fxGain.connect(ac.destination);
+    musicGain = ac.createGain(); musicGain.gain.value = loud('music'); musicGain.connect(ac.destination);
     const c = ac; c.onstatechange = () => { if (c === ac && !away() && unlocked && c.state !== 'running' && c.state !== 'closed') { ensure(); watch(true); } }; // a call or Siri
     return ac;
   }
 
+  // Every effect is brought to about the same loudness, so none is lost or jumps out at the volume that suits the rest (#795)
+  const LEVEL = { week: .95, up: 1.1, deal: .58, ribbon: 1.2, goal: .9, no: 2.2, coin: 1.25, page: 4 }; let level = 1;
   // One oscillator with a soft attack and an exponential tail. at is seconds from now.
   function tone(freq, at, dur, type, vol, dest, slideTo, attack) {
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    if (!dest) vol *= level;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + (attack || .012));
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -54,6 +60,7 @@ const SND = (() => {
     const src = ac.createBufferSource(); src.buffer = buf;
     const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq || 1400; f.Q.value = .8;
     const g = ac.createGain();
+    if (!dest) vol *= level;
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + (attack || .01));
     g.gain.exponentialRampToValueAtTime(.0001, t + dur);
@@ -98,41 +105,45 @@ const SND = (() => {
     lastPlay[name] = now;
     if (!ensure()) return;
     unlocked = true;
-    FX[name]();
+    level = LEVEL[name] || 1; try { FX[name](); } finally { level = 1; }
     if (musicOn) startMusic();
   }
 
-  // Warm piano: 56 BPM generative loop, sine chords, sparse melody from chord tones.
-  const CHORDS = [
-    [130.81, 164.81, 196, 246.94], // Cmaj7
-    [110, 130.81, 164.81, 196],    // Am7
-    [87.31, 110, 130.81, 174.61],  // Fmaj7
-    [98, 123.47, 146.83, 196]      // G6
-  ], BASS = [65.41, 55, 43.65, 49], SPB = 60 / 56;
+  // Warm piano. One piece for each season and one for hard times. Each has two parts of eight bars, played A A B A, so a round is two to three minutes.
+  // The city sets the key, and the small tune in each part is a new one every round (#795). Chords are half steps from the key note
+  const M = [0, 4, 7, 11], m = [0, 3, 7, 10], S6 = [0, 4, 7, 9], D = [0, 4, 7, 10], on = (n, c) => [n, c];
+  const PIECES = [
+    { bpm: 60, a: [on(0, M), on(-3, m), on(5, M), on(7, S6), on(0, M), on(4, m), on(5, M), on(7, D)], b: [on(5, M), on(4, m), on(2, m), on(7, D), on(5, M), on(4, m), on(2, m), on(7, S6)], chance: .6 }, // spring
+    { bpm: 66, a: [on(0, S6), on(5, M), on(0, S6), on(7, D), on(-3, m), on(5, M), on(2, m), on(7, D)], b: [on(-3, m), on(4, m), on(5, M), on(0, M), on(-3, m), on(4, m), on(2, m), on(7, D)], chance: .7 }, // summer
+    { bpm: 54, a: [on(-3, m), on(2, m), on(7, D), on(0, M), on(5, M), on(2, m), on(4, D), on(-3, m)], b: [on(5, M), on(7, S6), on(4, m), on(-3, m), on(2, m), on(7, D), on(0, M), on(4, D)], chance: .5 }, // fall
+    { bpm: 50, a: [on(0, M), on(5, M), on(-3, m), on(5, M), on(0, M), on(4, m), on(5, M), on(5, S6)], b: [on(-3, m), on(5, M), on(0, M), on(7, S6), on(-3, m), on(5, M), on(2, m), on(7, D)], chance: .4 }, // winter
+    { bpm: 48, a: [on(-3, m), on(5, M), on(-3, m), on(4, m), on(-3, m), on(2, m), on(4, m), on(-3, m)], b: [on(2, m), on(-3, m), on(5, M), on(4, D), on(2, m), on(-3, m), on(4, D), on(-3, m)], chance: .3 } // short of cash
+  ], FORM = ['a', 'a', 'b', 'a'], KEYS = [0, 2, -3, 4, -1, 3, -2, 1], PHRASE = 32;
+  let mood_ = { season: 0, city: 0, tense: false }, piece = PIECES[0], key = 0, tune = {};
+  const hz = n => 130.81 * 2 ** (n / 12), beatLen = () => 60 / piece.bpm;
+  const newTune = () => Object.fromEntries(['a', 'b'].map(k => [k, Array.from({ length: PHRASE }, (_, i) => i % 4 && Math.random() < (i % 2 ? piece.chance : piece.chance * .35) ? Math.floor(Math.random() * 4) : -1)]));
+  // the piece changes only between two parts, never in the middle of one
+  function pickPiece() { const next = PIECES[mood_.tense ? 4 : mood_.season] || PIECES[0], k = KEYS[mood_.city % KEYS.length]; if (next !== piece || k !== key || step >= PHRASE * FORM.length) { piece = next; key = k; step = 0; tune = newTune(); } }
 
-  function scheduleStep(at, bar, beat) {
-    const chord = CHORDS[bar % CHORDS.length], bass = BASS[bar % BASS.length];
-    const delay = at - ac.currentTime;
+  function scheduleStep(at) {
+    if (step % PHRASE === 0) pickPiece(); if (!tune.a) tune = newTune();
+    const part = FORM[Math.floor(step / PHRASE) % FORM.length], i = step % PHRASE, beat = i % 4, [root, kind] = piece[part][i / 4 | 0], chord = kind.map(n => hz(key + root + n)), SPB = beatLen(), delay = at - ac.currentTime, soft = i < 4 ? .85 : 1;
     if (beat === 0) {
-      chord.forEach(f => tone(f * 2, delay, SPB * 3.6, 'sine', .055, musicGain, null, .08));
-      tone(bass * 2, delay, SPB * 1.8, 'sine', .16, musicGain, null, .03);
+      chord.forEach(f => tone(f * 2, delay, SPB * 3.6, 'sine', .055 * soft, musicGain, null, .08));
+      tone(chord[0], delay, SPB * 1.8, 'sine', .16 * soft, musicGain, null, .03);
     }
-    if (beat === 2) tone(bass * 3, delay, SPB * 1.4, 'sine', .1, musicGain, null, .03);
-    if ((beat === 1 || beat === 3) && Math.random() < .55) {
-      const f = chord[Math.floor(Math.random() * chord.length)] * 4;
-      tone(f, delay, SPB * 1.6, 'sine', .05, musicGain, null, .02);
-    }
+    if (beat === 2) tone(chord[2] / 2 < 90 ? chord[2] : chord[2] / 2, delay, SPB * 1.4, 'sine', .1, musicGain, null, .03);
+    if (tune[part][i] >= 0) tone(chord[tune[part][i]] * 4, delay, SPB * 1.6, 'sine', .05, musicGain, null, .02);
   }
 
   function startMusic() {
     if (!musicOn || !unlocked || timer || !ensure()) return;
     if (typeof document !== 'undefined' && document.hidden) return;
-    step = 0; nextAt = ac.currentTime + .06;
+    nextAt = ac.currentTime + .06;
     timer = setInterval(() => {
       if (nextAt < ac.currentTime) nextAt = ac.currentTime + .06; // after a pause, go on from now instead of playing everything missed at once
       while (nextAt < ac.currentTime + .35) {
-        scheduleStep(nextAt, Math.floor(step / 4), step % 4);
-        nextAt += SPB; step++;
+        scheduleStep(nextAt); nextAt += beatLen(); step++;
       }
     }, 90);
   }
@@ -158,6 +169,10 @@ const SND = (() => {
     play, unlock,
     fxOn: () => fxOn,
     musicOn: () => musicOn,
+    mood(x) { mood_ = x; }, // season 0 to 3, city, tense: short of cash
+    now: () => ({ piece: PIECES.indexOf(piece), key, step }),
+    volume: k => vol[k],
+    setVolume(k, v) { vol[k] = Math.max(0, Math.min(100, Math.round(+v) || 0)); store.set('rtg-vol-' + k, String(vol[k])); const g = k === 'fx' ? fxGain : musicGain; if (g) g.gain.value = loud(k); },
     setFx(on) { fxOn = !!on; store.set('rtg-sound-fx', fxOn ? 'on' : 'off'); if (fxOn) play('tap'); },
     setMusic(on) {
       musicOn = !!on; store.set('rtg-sound-music', musicOn ? 'on' : 'off');

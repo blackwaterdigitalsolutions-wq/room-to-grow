@@ -181,10 +181,11 @@ function motel(k, nice) {
   bays(k, 7, -5, -2.4);
   // pole sign with chasing bulbs
   const p = nice ? RED : '#6f665b'; k.box(.5, 9.6, .5, 12.6, .15, 12.5, p).box(.5, 9.6, .5, 18.4, .15, 12.5, p).box(9.4, 3.8, .5, 15.5, 7.5, 12.5, nice ? GOLD : '#8a7c66').box(7, 1.6, .4, 15.5, 5.6, 12.5, nice ? TEAL : '#5c5346');
-  k.brand('STARLITE', 8.6, 3, nice ? RED : '#8b7d68', nice ? '#fff3cf' : '#ddd2b8', 15.5, 9.4, 12.77, .54).sign(nice ? 'POOL OPEN' : 'VACANCY', 6.4, 1.2, nice ? TEAL : '#5c5346', '#fff3cf', 15.5, 6.4, 12.72, .44);
+  k.brand('STARLITE', 8.6, 3, nice ? RED : '#8b7d68', nice ? '#fff3cf' : '#ddd2b8', 15.5, 9.4, 12.77, .54).sign(nice ? 'WELCOME' : 'VACANCY', 6.4, 1.2, nice ? TEAL : '#5c5346', '#fff3cf', 15.5, 6.4, 12.72, .44);
   k.slab([[-1, 0], [0, 1.6], [1, 0], [.4, 0], [.4, -1.4], [-.4, -1.4], [-.4, 0]].map(([a, b]) => [a, -b]), .4, 15.5, 13.2, 12.5, nice ? GOLD : '#8a7c66');
   if (nice) { for (let i = 0; i < 13; i++) k.lamp(.16, 11.1 + i * .733, 11.3, 12.8).lamp(.16, 11.1 + i * .733, 7.5, 12.8);
-    k.box(14, .12, 9.5, 4.5, .15, 9, '#eaddc2').water(8.5, 4.4, 4.5, .25, 8.4); for (const x of [.8, 2.4, 6.6, 8.2]) k.lounger(x, 12.5, .27); k.parasol(-.8, 11.6, RED, .27).parasol(4.5, 12.4, TEAL, .27).parasol(10.2, 6.2, RED, .27);
+    // a lawn to sit on. The pool is something the player buys, so it is drawn only once it is there (poolUp, #788)
+    k.box(14, .12, 9.5, 4.5, .15, 9, LAWN).box(1.6, .05, 9.5, 4.5, .27, 9, PAVE).box(14, .05, 1.6, 4.5, .27, 9, PAVE).cyl(1.7, 1.7, .3, 4.5, .27, 9, '#eaddc2', 16); for (let i = 0; i < 7; i++) k.bush(4.5 + Math.cos(i * .9) * 1, 9 + Math.sin(i * .9) * 1, .5, .5, ['#e4586a', '#f0b429', '#ffffff'][i % 3]); for (const [x, z, c] of [[.4, 6.6, RED], [8.6, 11.4, TEAL], [.4, 11.4, TEAL]]) k.table(x, z, .27, WOOD).parasol(x, z, c, .27);
     k.at(4.5, 0, 14, 0, q => q.rail(14, 0, .15, 0, '#ffffff')); k.palm(-4.5, 13, 1, .1).palm(12, 4.5, .85, .1).palm(19.4, 6, .95, .1); for (let i = 0; i < 6; i++) k.bush(-19.3 + i * 1.5, 14.6, .6, .15, pick(['#e4586a', '#f0b429', '#ffffff']));
   } else { for (let i = 0; i < 9; i++) k.cyl(.6 + rnd(), .6 + rnd(), .02, rnd() * 24 - 6, .15, 1 + rnd() * 12, '#474c52', 9); k.box(3, 1.7, 1.8, 19, .15, 0, '#4d6b52').box(3.1, .2, 1.9, 19, 1.85, 0, '#3b5440'); for (let i = 0; i < 5; i++) k.ball(.3 + rnd() * .3, -18 + i * 1.7, .4, 14.4, '#a3a05c', 0); k.box(2, 1.4, .1, 6.9, .15, 9, '#a98560').box(1.4, .5, .8, 8.5, .15, 9.6, '#a98560'); }
 }

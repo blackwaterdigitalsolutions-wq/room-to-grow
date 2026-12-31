@@ -53,13 +53,24 @@ function rescue(s, k) {
   if (k === 'shark') { s.co.you.cash += o.x; book(s, 'notes', o.x); s.notes.push({ to: 'Last Harbor Lending', h: 'your rescue loan', amt: o.owe, due: s.week + SHARK.due, r: SHARK.rate, shark: 1 }); say(s, `Last Harbor Lending gave you ${usd(o.x)}. You owe ${usd(o.owe)} in a year.`); return true; }
   s.hold = s.week + bankOf(s).hold; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${bankOf(s).hold} weeks. It adds your interest to the loan, at 2 points more than usual, and your salary stops.`); return true;
 }
+// ---------- how it ended ----------
+// the facts for the page when the bank or the board takes the company: what it was worth, what was in the account, and the biggest thing that took the money (#790)
+function endFacts(s) {
+  const l = s.led || {}, n = x => Number.isFinite(x) ? x : 0, wk = x => usd(Math.round(Math.abs(x))), op = n(l.op);
+  if (s.over === 'fired') {
+    const q = (s.pub.past || []).filter(x => x && x.q < x.want).slice(-3), out = s.board && s.board.out;
+    return { figs: [['Your stake was worth', usd(stake(s))], ['You owned', `${Math.round(s.pub.own * 100)}%`], ['Investor trust', `${Math.round(n(s.pub.faith))}%`]], say: [...q.length ? [`Profit missed what investors expected in ${q.length === 1 ? 'the last quarter' : `${q.length} of the last ${(s.pub.past || []).length} quarters`}: ${q.map(x => `${usd(x.q)} against ${usd(x.want)} in week ${x.w}`).join(', ')}.`] : [], ...out ? [`${['', 'One', 'Two', 'Three', 'Four'][out]} of the four directors voted you out.`] : []] };
+  }
+  const took = [['Loan payments', n(l.int) + n(l.am) + Math.max(0, n(l.note))], ['The head office, your team and your salary', n(l.hq)], ['Everything outside the hotels', Math.max(0, op - n(l.int) - n(l.am) - Math.max(0, n(l.note)) - n(l.hq) - n(l.net))]].sort((a, b) => b[1] - a[1])[0];
+  return { figs: [['The company was worth', usd(worth(s))], ['Company cash', usd(s.co.you.cash), 'bad'], ['It owed', usd(s.co.you.debt + owed(s))]], say: [op < 0 && -op >= took[1] ? `The hotels themselves lost ${wk(op)} in the last week.` : took[1] >= 1 ? `${took[0]} took ${wk(took[1])} in the last week, and the hotels ${op < 0 ? 'lost' : 'made'} ${wk(op)}.` : ''].filter(Boolean) };
+}
 const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
 const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%${o.uncovered ? ` (leaves ${usd(o.uncovered)} of the overdraft and upcoming repayments uncovered)` : ''}`, hold: (o, s) => `Ask the bank to wait ${bankOf(s).hold} weeks`, own: o => `Put in ${usd(o.x)} of your own` };
 EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}. What will you do?"`,
   c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o, s), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
 function rescueWeek(s) {
   if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.' + (s.co.you.cash < 0 ? ' The account is still overdrawn by ' + usd(-s.co.you.cash) + '.' : ''), 'bad'); }
-  else if (s.hold && s.co.you.cash < 0) say(s, `The bank is waiting: ${usd(-s.co.you.cash)} overdrawn. Payments restart in ${s.hold - s.week} weeks. If still overdrawn, the six-week takeover countdown resumes.`, 'bad');
+  else if (s.hold && s.co.you.cash < 0) say(s, `The bank is waiting: ${usd(-s.co.you.cash)} overdrawn. Payments restart in ${wks_(s.hold - s.week)}. If still overdrawn, the six-week takeover countdown resumes.`, 'bad');
   if (!s.late) s.called = 0;
   if (s.late && mine(s).length) {
     if (s.late === 5 && s.called < 2) { s.called = 2; s.ev = { i: EVI('The account is empty'), x: {} }; }

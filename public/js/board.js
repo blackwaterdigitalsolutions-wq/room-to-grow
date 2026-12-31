@@ -17,7 +17,9 @@ const BIG = .15, holdsVote = s => !s.pub.on || s.pub.own >= .5, bigDeal = s => m
 const boardOk = (s, k) => k !== 'pay' && k !== 'out' && (holdsVote(s) || (s.board.ok[k] || 0) > s.week), buyOk = (s, price) => price <= bigDeal(s) || boardOk(s, 'buy');
 const boardNo = s => `The board has to approve anything over ${usd(bigDeal(s))}. Ask them at the investment house, under Investors.`;
 // trust moves a director toward your side, whichever side that is
-function boardLean(s, x, k, side = 1) { let v = LEAN[k][x.v]; if (x.v === 'safe') { const l = ltv(s); if (k === 'sell' && l > .4) v = 1.5; if (k === 'buy') v = l > .5 ? -2 : .5; } return v + side * (x.t - 50) / 20 > 0; }
+// pull: how far trust moves them. In a meeting, a director who trusts you leans your way, and one who does not votes their own mind and never against you out of spite, so a no from you can not help a motion pass (#805)
+const trustPull = (x, side) => side * Math.max(0, x.t - 50) / 20;
+function boardLean(s, x, k, side = 1, pull = side * (x.t - 50) / 20) { let v = LEAN[k][x.v]; if (x.v === 'safe') { const l = ltv(s); if (k === 'sell' && l > .4) v = 1.5; if (k === 'buy') v = l > .5 ? -2 : .5; } return v + pull > 0; }
 const boardTally = (s, k, side = 1) => s.board.seats.filter(x => boardLean(s, x, k, side)).length;
 const boardLog = (s, yes, t) => { const b = s.board; b.log = `${t} ${yes} for, ${5 - yes} against.`; say(s, b.log); };
 function boardAsk(s, k) {
@@ -35,7 +37,7 @@ const BRING = {
   crew: { k: 'bonus', x: s => mine(s).reduce((a, h) => a + h.rooms, 0) * 150 * priceNow, t: x => `"The night shift kept us open all winter. Share ${usd(x)} with the staff."`, y: 'Your managers are happier, and guests notice.', go: (s, x) => { pay(s, x); mine(s).forEach(h => { h.rep = Math.min(100, h.rep + 1); if (h.gm) h.gm.mood = Math.min(100, h.gm.mood + 12); }); } } };
 const bringCost = (s, v) => Math.floor(BRING[v].x(s) / 1e3) * 1e3, canBring = (s, v) => { const x = bringCost(s, v); return x >= 1e4 && x <= s.co.you.cash * .3 + 1; };
 function boardVote(s, i, yours) {
-  const b = s.board, x = b.seats[i], m = BRING[x.v], cost = bringCost(s, x.v), side = yours ? 1 : -1, for_ = b.seats.filter(q => q === x || (m.k === 'out' ? cashLean(s, q, 'special', cost, side) : boardLean(s, q, m.k, side))), yes = for_.length + (yours ? 1 : 0), own = holdsVote(s) && m.k !== 'out', won = own ? yours : yes > 2;
+  const b = s.board, x = b.seats[i], m = BRING[x.v], cost = bringCost(s, x.v), side = yours ? 1 : -1, for_ = b.seats.filter(q => q === x || (m.k === 'out' ? cashLean(s, q, 'special', cost, side, trustPull(q, side)) : boardLean(s, q, m.k, side, trustPull(q, side)))), yes = for_.length + (yours ? 1 : 0), own = holdsVote(s) && m.k !== 'out', won = own ? yours : yes > 2;
   x.k = 1; x.t = clamp(x.t + (yours ? 10 : -8), 0, 100);
   if (own && !yours && yes > 2) for_.forEach(q => { if (q !== x) q.t = Math.max(0, q.t - 6); });
   if (won) m.go(s, cost); boardLog(s, yes, own && won !== yes > 2 ? 'Your shares decided it.' : won ? `It passed. ${m.y}`.trim() : 'It failed.');
@@ -43,7 +45,7 @@ function boardVote(s, i, yours) {
 // investors have lost patience. Three votes of five replace you, so directors who trust you can save your job
 function boardOut(s) {
   const p = s.pub; if (holdsVote(s)) return say(s, 'The board wants you out, but you still hold most of the votes.', 'bad');
-  const out = s.board.seats.filter(x => x.t < 45).length; if (out > 2) { s.over = 'fired'; return; }
+  const out = s.board.seats.filter(x => x.t < 45).length; if (out > 2) { s.board.out = out; s.over = 'fired'; return; }
   p.faith = 20; boardLog(s, out, 'The board voted on replacing you. You keep your job.');
 }
 const boardQuarter = (s, beat) => { s.board.seats.forEach(x => { x.t = clamp(x.t + (beat ? 4 : -6), 0, 100); }); };

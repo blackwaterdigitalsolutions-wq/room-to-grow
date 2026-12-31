@@ -45,6 +45,7 @@ function fundPut(s, x, by = 'me', cause = 'beds') {
 // swapping one cause for another. It always looks after as many as it can
 function fundCause(s, k) { const f = fundOf(s), n = f ? fundAt(s).n : 0; if (!f || !Object.hasOwn(CAUSE, k) || f.on.includes(k) || n >= CAUSEKEYS.length) return false; f.on.push(k); while (f.on.length > n) f.on.shift(); return true; }
 function fundWeek_(s) {
+  yearGift(s);
   const f = fundOf(s); if (!f) return; f.e *= 1 + (FUND.earn + (econ(s) - 1) * .4 + (rnd(f) - .5) * .5) / 52; if ((s.week - f.w) % FUND.gap || s.week === f.w) return;
   const all = f.e * FUND.pay / 52 * FUND.gap; for (const k of f.on) { const x = Math.round(all / f.on.length), n = Math.round(x / (CAUSE[k].unit * priceNow)), c = s.cities[rnd(f) * s.cities.length | 0]; if (x < 1) continue; f.e -= x; f.out += x; f.did[k] = (f.did[k] || 0) + n; f.log.push({ w: s.week, k, c, x, n }); }
   while (f.log.length > 12) f.log.shift();
@@ -55,9 +56,19 @@ function fundWeek_(s) {
 DUTY.cmo = { ...DUTY.cmo, give: ['Giving', 'Gives in the company\'s name, to the causes and with the budget you set at city hall.'] }; EXEC.cmo.jobs.give = DUTY.cmo.give;
 const giveRateOf = s => ofGive(s).ratePct ?? GIVERATE[ofGive(s).rate], GIVEAT = 20, giveYear = s => Math.max(0, operatingNet(s)) * giveRateOf(s) * 52, causesOn = s => CAUSEKEYS.filter(k => ofGive(s).cause[k]);
 const giftNext = (s, most) => Object.keys(GIFTS).filter(k => ofGive(s).cause[GIFTS[k].cause] && GIFTS[k].c <= most).sort((a, b) => GIFTS[b].c - GIFTS[a].c).flatMap(k => [...s.cities].filter(c => !gave(s, c, k) && mine(s).some(h => cityOf(h) === c)).sort((a, b) => roomsOf(mine(s).filter(h => cityOf(h) === b)) - roomsOf(mine(s).filter(h => cityOf(h) === a))).map(c => [c, k]))[0];
-function setGive(s, i) { if (!(GIVERATE[i] >= 0) || s.give.rate === i && s.give.ratePct == null) return false; s.give.rate = i; s.give.ratePct=null; if (!i) s.give.pot = 0; return true; }
-function setGivePct(s,p) {if(!Number.isFinite(p)||p<0||p>10)return false;s.give.ratePct=p/100;if(!p)s.give.pot=0;return true;}
-function setCause(s, k) { if (!Object.hasOwn(CAUSE, k)) return false; if (s.give.cause[k]) delete s.give.cause[k]; else s.give.cause[k] = 1; return true; }
+// or a plain amount every year (#784): real money to the causes you picked, straight away and then once a year. It needs no chief, and it puts no name on a building.
+// s.give.yearly: dollars a year, 0 when off. yearAt: the week the next one goes out. It takes the place of the part of the profit, so a company never gives both ways
+const YEARLY = { min: 1000, max: 1e9, wait: 13 }, yearlyOf = s => ofGive(s).yearly || 0;
+const yearlyMost = s => Math.floor(Math.min(YEARLY.max, Math.max(0, s.co.you.cash))), yearlyDoes = (s, x) => { const on = causesOn(s); return on.map(k => { const n = Math.round(x / on.length / (CAUSE[k].unit * priceNow)); return `${n.toLocaleString('en-US')} ${CAUSE[k].did[n === 1 ? 0 : 1]}`; }); };
+function setYearly(s, x) { x = Math.round(x); if (!Number.isFinite(x) || x && (x < YEARLY.min || x > YEARLY.max || !causesOn(s).length) || x === yearlyOf(s)) return false; const g = s.give; g.yearly = x; if (x) { g.rate = 0; g.ratePct = null; g.pot = 0; g.yearAt = Math.max(s.week + 1, g.yearAt || 0); } return true; }
+function yearGift(s) {
+  const g = s.give, x = yearlyOf(s); if (!g || !x || s.week < g.yearAt || !causesOn(s).length) return;
+  if (s.hold || s.late || s.co.you.cash < x || !buyOk(s, x)) { g.yearAt = s.week + YEARLY.wait; say(s, `The company could not give its ${usd(x)} this year. ${s.co.you.cash < x ? 'There was not enough company cash.' : !buyOk(s, x) ? 'An amount that size needs the board.' : 'The bank is waiting for payments.'} It tries again in ${YEARLY.wait} weeks.`, 'bad'); return; }
+  gaveMoney(s, 'co', x); g.yearAt = s.week + 52; s.me.glow += 1; g.log.push({ w: s.week, k: 'year', c: 0, x, by: 'co' }); if (g.log.length > 60) g.log.shift(); say(s, `The company gave ${usd(x)} to good causes: ${listOf(yearlyDoes(s, x))}.`, 'good');
+}
+function setGive(s, i) { if (!(GIVERATE[i] >= 0) || s.give.rate === i && s.give.ratePct == null && !yearlyOf(s)) return false; s.give.yearly = 0; s.give.rate = i; s.give.ratePct=null; if (!i) s.give.pot = 0; return true; }
+function setGivePct(s,p) {if(!Number.isFinite(p)||p<0||p>10)return false;s.give.yearly=0;s.give.ratePct=p/100;if(!p)s.give.pot=0;return true;}
+function setCause(s, k) { if (!Object.hasOwn(CAUSE, k)) return false; if (s.give.cause[k] && yearlyOf(s) && causesOn(s).length === 1) return false; /* the yearly gift needs somewhere to go */ if (s.give.cause[k]) delete s.give.cause[k]; else s.give.cause[k] = 1; return true; }
 Object.assign(DECIDE, {
   gift: { j: 'give', n: (s, x, c, k) => `Give ${CITY[c].n} a ${GIFTS[k].n.toLowerCase()} for ${usd(GIFTS[k].c)}`, size: (s, x, c, k) => GIFTS[k].c, ok: (s, x, c, k) => ['', 'cash'].includes(giftWhy(s, c, k, 'co')), why: (s, x, c, k) => `The giving budget has reached ${usd(s.give.pot)}. Our ${CITY[c].n} hotels would gain ${GIFTS[k].rep} in reputation, and the name on it is ours.`, did: (s, x, c, k) => `gave ${CITY[c].n} a ${GIFTS[k].n.toLowerCase()}`, go: (s, x, c, k) => { if (!giveGift(s, c, k, 'co')) return false; s.give.pot = Math.max(0, s.give.pot - GIFTS[k].c); return true; } },
   fund: { j: 'give', n: (s, x, d) => `${fundOf(s) ? 'Put' : 'Open a foundation with'} ${usd(d)}${fundOf(s) ? ` into ${fundName(s).replace(/^The/, 'the')}` : ''}`, size: (s, x, d) => d, ok: (s, x, d) => ['', 'cash'].includes(fundWhy(s, d, 'co')), why: (s, x, d) => `Every city we are in has what we can afford to build. This would give away about ${usd(d * FUND.pay)} a year, for good.`, did: (s, x, d) => `put ${usd(d)} into the foundation`, go: (s, x, d) => { if (!fundPut(s, d, 'co')) return false; s.give.pot = Math.max(0, s.give.pot - d); return true; } } });
@@ -83,9 +94,9 @@ function giveStart(s) {
     const on = [...new Set(Array.isArray(f.on) ? f.on : [])].filter(k => Object.hasOwn(CAUSE, k)), did = {}; for (const k of CAUSEKEYS) if (f.did && num(f.did[k], 1e12)) did[k] = Math.round(f.did[k]); const n = FUND.steps[fundStep(f.in)].n; while (on.length < n) on.push(CAUSEKEYS.find(k => !on.includes(k)));
     fund = { by: f.by === 'co' ? 'co' : 'me', w: Math.min(s.week, Math.round(f.w)), e: f.e, in: f.in, meIn: Math.min(f.in, amt(f.meIn)), out: amt(f.out), on: on.slice(0, n), did, log: (Array.isArray(f.log) ? f.log : []).filter(g => g && wk(g.w) && Object.hasOwn(CAUSE, g.k) && !!CITY[g.c] && num(g.x, 1e12) && num(g.n, 1e12)).map(g => ({ w: g.w, k: g.k, c: g.c, x: g.x, n: g.n })).slice(-12), seed: Number.isInteger(f.seed) ? f.seed : s.seed ^ 0x6d13c5 };
   }
-  const cause = {}; for (const k of CAUSEKEYS) if (o.cause && o.cause[k]) cause[k] = 1;
-  s.give = { co, me: num(o.me, 1e13) ? o.me : sum(s.me.gifts), coSum: num(o.coSum, 1e13) ? o.coSum : sum(co), mine: num(o.mine, 1e13) ? o.mine : 0, rate: Number.isInteger(o.rate) && GIVERATE[o.rate] >= 0 ? o.rate : 0, ratePct: Number.isFinite(o.ratePct)&&o.ratePct>=0&&o.ratePct<=.1?o.ratePct:null, cause, pot: amt(o.pot), fund,
-    log: (Array.isArray(o.log) ? o.log : []).filter(g => g && wk(g.w) && (g.k === 'fund' || Object.hasOwn(GIFTS, g.k)) && !!CITY[g.c] && num(g.x, 1e13)).map(g => ({ w: g.w, k: g.k, c: g.c, x: g.x, by: g.by === 'co' ? 'co' : 'me' })).slice(-60) };
+  const cause = {}; for (const k of CAUSEKEYS) if (o.cause && o.cause[k]) cause[k] = 1; const causeAny = Object.keys(cause).length > 0;
+  s.give = { co, me: num(o.me, 1e13) ? o.me : sum(s.me.gifts), coSum: num(o.coSum, 1e13) ? o.coSum : sum(co), mine: num(o.mine, 1e13) ? o.mine : 0, rate: Number.isInteger(o.rate) && GIVERATE[o.rate] >= 0 ? o.rate : 0, ratePct: Number.isFinite(o.ratePct)&&o.ratePct>=0&&o.ratePct<=.1?o.ratePct:null, cause, pot: amt(o.pot), yearly: Number.isInteger(o.yearly) && o.yearly >= YEARLY.min && o.yearly <= YEARLY.max && causeAny ? o.yearly : 0, yearAt: Number.isInteger(o.yearAt) && o.yearAt >= 0 && o.yearAt <= s.week + 52 ? o.yearAt : 0, fund,
+    log: (Array.isArray(o.log) ? o.log : []).filter(g => g && wk(g.w) && (g.k === 'fund' || g.k === 'year' || Object.hasOwn(GIFTS, g.k)) && !!CITY[g.c] && num(g.x, 1e13)).map(g => ({ w: g.w, k: g.k, c: g.c, x: g.x, by: g.by === 'co' ? 'co' : 'me' })).slice(-60) };
 }
 // ---------- answers for the screens ----------
 const GIFTORDER = ['school', 'library', 'wing', 'chair', 'park', 'museum', 'hospital', 'campus'], ONTHEMAP = ['school', 'library', 'wing'], mapGifts = (s, c) => giftList(s, c).filter(k => ONTHEMAP.includes(k)); // the streets have room for three. The rest wait for each city to be drawn again (#448)
