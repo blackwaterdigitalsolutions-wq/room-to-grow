@@ -22,8 +22,10 @@ Object.assign(EXEC, {
     close: ['Selling them', 'When one stops earning its keep, or the company needs the money more.'] } } });
 // ---------- the line ----------
 // a small company cannot hand out a big limit by accident: the line is your setting, or their whole year, whichever is less
-const soloMax = (s, x) => Math.min(s.hq.big, LIM[x.lim].y);
-function setBig(s, i) { if (!BIGS[i]) return false; s.hq.big = BIGS[i]; return true; }
+const autoBig = s => Math.max(BIGDEF, Math.floor(Math.max(0, Math.min(s.co.you.cash, worth(s))) * .02 / 10000) * 10000);
+const bigLine = s => s.hq.bigAuto ? autoBig(s) : s.hq.big;
+const soloMax = (s, x) => Math.min(bigLine(s), LIM[x.lim].y);
+function setBig(s, i) { if (i === BIGS.length) { s.hq.bigAuto = true; return true; } if (!BIGS[i]) return false; s.hq.big = BIGS[i]; s.hq.bigAuto = false; return true; }
 // cash a careful company could spare today: what is left after the reserve you set or 3% of the hotels, the tax bill on its way, and what falls due within the year
 const dueSoon = s => s.notes.reduce((a, n) => a + (n.due - s.week < 52 ? n.amt : 0), 0) + (s.bond ? s.bond.list.reduce((a, b) => a + (b.due - s.week < 52 ? b.amt : 0), 0) : 0);
 const idle = (s, part = .03) => s.co.you.cash - Math.max(KEEP[s.hq.keep], port(s) * part) - taxEstimate(s) - dueSoon(s);
@@ -184,7 +186,7 @@ const destFix = (s, x) => { for (const k of DESTKEYS) { const q = destAt(s, k), 
 // ---------- older and imported saves ----------
 function chiefsStart(s) {
   const q = s.hq, obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, arg = v => typeof v === 'string' && /^[A-Za-z' .-]{1,40}$/.test(v) || Number.isSafeInteger(v);
-  if (!BIGS.includes(q.big)) q.big = BIGDEF; q.die3 = { seed: Number.isInteger(obj(q.die3).seed) ? q.die3.seed : s.seed ^ 0x51c9e3 };
+  if (!BIGS.includes(q.big)) q.big = BIGDEF; q.bigAuto = q.bigAuto === true; q.die3 = { seed: Number.isInteger(obj(q.die3).seed) ? q.die3.seed : s.seed ^ 0x51c9e3 };
   q.nope = Object.fromEntries(Object.entries(obj(q.nope)).filter(([k, w]) => Object.hasOwn(DECIDE, k.split(',')[0]) && Number.isInteger(w) && w > s.week && w <= s.week + NOFOR));
   q.asks = Object.fromEntries(Object.entries(obj(q.asks)).filter(([r, a]) => Object.hasOwn(EXEC, r) && q.exec[r] && a && Object.hasOwn(DECIDE, String(a.k)) && Array.isArray(a.a) && a.a.every(v => v === null || arg(v)) && Number.isInteger(a.w) && a.w <= s.week).map(([r, a]) => [r, { k: a.k, a: a.a.map(v => v === null ? undefined : v), w: a.w }]));
 }

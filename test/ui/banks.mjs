@@ -22,7 +22,7 @@ for (const [width, colorScheme] of [[360, 'light'], [820, 'dark']]) {
   assert.ok(await go('borrow', '$1.00M', 'Adds about') > 3500, 'far more than the $1,565 on the new part alone');
   await p.click('#subs [data-v=repay]'); await go('repay', '$1.00M', 'Saves about');
   // the whole loan at once: all the interest goes, and there is no rate left to show
-  const was = await saved(), all = p.locator('#body .hint', { hasText: 'Saves about' }).last(); near(num(await all.innerText()), week(was), 'clearing it'); assert.doesNotMatch(await all.innerText(), /rate/); await p.click(`#body [data-a=repay][data-v="${was.co.you.debt}"]`); assert.equal((await saved()).co.you.debt, 0);
+  const was = await saved(), all = p.locator('#body .hint', { hasText: 'Saves about' }).last(); near(num(await all.innerText()), week(was), 'clearing it'); assert.doesNotMatch(await all.innerText(), /rate/); await p.click(`#body [data-a=repay][data-v="${was.co.you.debt}"]`); if (await p.locator('#dlg[open] [data-a=sure]').count()) await p.click('#dlg [data-a=sure]'); assert.equal((await saved()).co.you.debt, 0);
   assert.equal(await p.evaluate(() => document.querySelector('#body').scrollWidth > document.querySelector('#body').clientWidth), false); await p.close();
 }
 await b.close(); assert.deepEqual(errs, []); console.log('The loan moves to the bank you pick, and a new one costs what the page says.');

@@ -107,6 +107,10 @@ answer, and it covers every screen. Use it for new screens too.
 - **A choice shows what it does.** Cost, effect and what changes from today, in
   the choice itself (`.plans`). The numbers come from the rules, never from
   ui.js. If the rules do not know a number, do not show one.
+- **Confirm material spending.** Use `moneyBtn` for new quoted cash transactions,
+  or pass the paying account (`co` or `me`) to `priceBtn`. The shared confirmation
+  checks the quote: $500k or more, or at least $50k and 10% of that account.
+  Keep existing bespoke confirmations for commitments that need more detail.
 - **Owners keep their color and mark** in every list, bar and chart.
 - **Meters are red, amber or green** when high is good. A score a player
   compares at a glance is stars that fill, with the number for screen readers.

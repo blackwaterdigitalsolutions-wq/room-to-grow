@@ -88,7 +88,7 @@ const spare = s => s.co.you.cash - KEEP[s.hq.keep];
 const profitableWeeks = s => s.opsHistory.length === 4 && s.opsHistory.reduce((a, n) => a + n, 0) > 0 && s.opsHistory.at(-1) > 0;
 const canPayExtraDebt = s => !s.hold && !hasShark(s) && profitableWeeks(s);
 // may they pay for this alone? Inside what is left of the year, leaving the cash you said, and under the line where a decision is yours. k and a name one in DECIDE, see chiefs.js: when it is only too big for them, it goes on your desk
-const may = (s, x, c, k, ...a) => { if (c <= execLeft(s, x) && c <= spare(s) && c <= s.hq.big) return true; if (k && c <= spare(s) && c > soloMax(s, x)) file(s, x, k, a); return false; };
+const may = (s, x, c, k, ...a) => { if (c <= execLeft(s, x) && c <= spare(s) && c <= bigLine(s)) return true; if (k && c <= spare(s) && c > soloMax(s, x)) file(s, x, k, a); return false; };
 const spend = (s, x, c) => { if (s.week - x.used.w >= 52) x.used = { w: s.week, x: 0 }; x.used.x += c; };
 const boost = (s, r) => { if (!s.hq) return 0; const x = s.hq.exec[Object.keys(EXEC).find(k => EXEC[k].r === r)]; return x ? x.k * .1 : 0; };
 // a hidden problem goes to the COO before it reaches you
@@ -108,8 +108,8 @@ const RUN = {
   cfo(s, x) {
     const c = s.co.you;
     if (x.on.notes && !s.hold) { const i = s.notes.findIndex(n => (!hasShark(s) || n.shark && profitableWeeks(s)) && n.amt <= spare(s) * .5); if (i >= 0) { const n = s.notes[i]; if (n.amt > soloMax(s, x)) file(s, x, 'note', [n.to, n.h]); else { payNote(s, i); note_(s, x, `paid ${n.to} early`, n.amt); } } }
-    if (x.on.debt && canPayExtraDebt(s) && !c.debt && termDebt(s) > 0 && ltv(s) > .45 && s.week % 4 === 0) { const i=s.termLoans.reduce((best,l,j)=>l.r>s.termLoans[best].r?j:best,0), p=Math.floor(Math.min(s.termLoans[i].amt,spare(s)*.4,s.hq.big)); if(p>0 && payTerm(s,i,p))note_(s,x,'paid extra on a term loan',p); }
-    if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44, s.hq.big) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
+    if (x.on.debt && canPayExtraDebt(s) && !c.debt && termDebt(s) > 0 && ltv(s) > .45 && s.week % 4 === 0) { const i=s.termLoans.reduce((best,l,j)=>l.r>s.termLoans[best].r?j:best,0), p=Math.floor(Math.min(s.termLoans[i].amt,spare(s)*.4,bigLine(s))); if(p>0 && payTerm(s,i,p))note_(s,x,'paid extra on a term loan',p); }
+    if (x.on.debt && canPayExtraDebt(s) && ltv(s) > .45 && s.week % 4 === 0) { const p = Math.floor(Math.min(c.debt, spare(s) * .4, c.debt - port(s) * .44, bigLine(s)) / 1e4) * 1e4; if (p >= 5e4) { c.cash -= p; c.debt -= p; note_(s, x, 'paid down the loan', p); } }
     if (x.on.lock && !s.lock && c.debt > 5e5 && s.base <= .055 - (10 - x.k) * .0012 && lockRate(s)) note_(s, x, 'locked your loan rate for two years');
   },
   cmo(s, x) {
