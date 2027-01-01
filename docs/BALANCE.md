@@ -2852,3 +2852,18 @@ five years. Before is main with #780 in it, after is main with this change too:
 | reckless | 48% to 47% | 48% to 57% | $7.4M to $6.8M |
 
 Every step is small enough to be chance over 60 games.
+
+## Money correctness bundle (#833, #834, #835, #838, Jan 1, 2027)
+
+The bank now sells one hotel instead of taking a company whose debt is at most 40% of what its hotels are worth, and the rate stays where it was promised while the bank waits. Paired seeds from 18401, Standard, The Starlite, five years. Before is main at rtg-194.
+
+| Player | Games | Win | Bust in 5 years | Middle worth, year 4 |
+|---|---|---|---|---|
+| person | 60 | 57% to 62% | 7% to 5% | $8.75M to $8.75M |
+| steady | 60 | 82% to 82% | 5% to 7% | $13.8M to $14.2M |
+| full | 60 | 82% to 82% | 3% to 2% | $12.0M to $12.1M |
+| credit | 120 | 91% to 89% | 51% to 43% | $20.1M to $21.2M |
+| everything | 120 | 90% to 88% | 59% to 49% | $22.8M to $25.9M |
+| reckless | 160, then 120 | 43% to 44% | 59% to 57% | $5.9M to $6.6M |
+
+Every player is inside its band after the change. Tried and left out: a cutoff of 50%. Bands held, but credit went bust 28% of the time and everything 37%, close to the floor.
