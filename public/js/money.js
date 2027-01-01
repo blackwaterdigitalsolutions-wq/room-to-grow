@@ -1,6 +1,8 @@
 // Room to Grow: the company's books, and what you can do when the money runs out. Rules only, no drawing.
-// A player should review a large cash commitment, regardless of its action.
-const materialSpend = (cost, cash) => Number.isFinite(cost) && cost > 0 && (cost >= 5e5 || cost >= 5e4 && cost >= Math.max(0, cash) * .1);
+// A spend asks first only when it is at least a quarter of the account it comes from, so routine spending stays one tap
+const materialSpend = (cost, cash) => Number.isFinite(cost) && cost >= 25e3 && cost >= Math.max(0, cash) * .25;
+// Money that is simply gone, such as paying far over the value, asks sooner than a spend you get something for
+const materialLoss = (cost, cash) => Number.isFinite(cost) && (cost >= 1e5 || cost >= 25e3 && cost >= Math.max(0, cash) * .1);
 // ---------- the books ----------
 // s.bk.cur adds up the quarter so far. s.bk.q holds finished quarters, ten years of them.
 // Big cash moves say what they are with book(). Whatever is left over is one-off costs and rewards, so the three statements always agree.

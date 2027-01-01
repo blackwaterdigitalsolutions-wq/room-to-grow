@@ -43,10 +43,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   assert.match(await p.locator('#body').innerText(), /Buyer forecast:/);
   assert.match(await p.locator('#body').innerText(), /Rooms full\s+96%/); await shot('hotel-overview', '#body .figs');
   const office = p.locator('#body [data-a=office]'); assert.ok(await office.isEnabled()); await shot('hotel-office', '#body [data-a=office]');
-  await office.click(); assert.match(await p.locator('#dlg').innerText(), /leaves you \$453k/);
-  await shot('office-confirm'); await p.click('#dlg [data-a=x]');
-  assert.equal((await saved()).co.you.cash, s.co.you.cash);
-  await office.click(); await p.click('#dlg [data-a=sure]');
+  await office.click(); assert.equal(await p.locator('#dlg[open]').count(), 0, 'an eighth of the cash is routine, so one tap does it');
   assert.equal((await saved()).co.you.cash, 453000); assert.equal(await cash(), '$453k');
   assert.ok((await saved()).cities.includes(city));
   if (await p.locator('#app.open').count()) await p.click('#x');

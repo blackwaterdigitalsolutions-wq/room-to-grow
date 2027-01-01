@@ -34,7 +34,7 @@ for (const [width, height, scheme] of [[360, 740, 'light'], [390, 844, 'dark'], 
   const ev = game({ seed: 3, week: 60, hotels: 1 }, (s, h) => { s.ev = { i: G.EVI('A guest has a complaint'), h: h.id }; }); await load(ev); assert.match(await p.locator('#dlg .does').first().innerText(), /Cash -\$\d+; reputation \+4/); assert.equal(await p.locator('#dlg .does').count(), 2); await fits('event'); await shot('event');
 
   // marketing asks too, and a quarter closes with Continue
-  const ad = game({ seed: 3, week: 60, hotels: 1 }); await load(ad); await hotel(ad); await p.locator('#body [data-a=adset]:not(:disabled)').first().click(); assert.match(await dlg(), /a week until you stop it/); await p.click('#dlg [data-a=sure]'); assert.ok(Object.values(G.mine(await saved())[0].promo).some(x => x.l)); await shot('ads', '.levels');
+  const ad = game({ seed: 3, week: 60, hotels: 1 }); await load(ad); await hotel(ad); await p.locator('#body [data-a=adset]:not(:disabled)').first().click(); assert.equal(await p.locator('#dlg[open]').count(), 0, 'a small advert is one tap'); assert.ok(Object.values(G.mine(await saved())[0].promo).some(x => x.l)); await shot('ads', '.levels');
   await load(game({ seed: 3, week: 14, hotels: 1 }, s => { s.report = { w: 13, net: 1e4, rev: 1e5, now: 1.2e6, was: 1e6, grade: 'A', best: null, worst: null, riv: null }; })); assert.equal(await p.locator('#dlg [data-a=rok]').innerText(), 'Continue'); await p.click('#dlg [data-a=rok]'); await p.click('#goto'); await p.click('#body [data-v=money]').catch(() => { }); await shot('worth', '#mine'); await c.close();
 }
 // the app asks once about iCloud, right after the sign goes up. The web never does

@@ -1,5 +1,6 @@
 // Build 13 gameplay: multi-lender contracts, office hiring, and inspected purchase options.
 // Use real screens at phone and tablet sizes in both themes, with reduced motion.
+import { yes } from '../tools/yes.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
@@ -22,7 +23,7 @@ for(const width of [360,820])for(const colorScheme of ['light','dark']){
  for(const k of ['vale','moss']){
   await p.click(`[data-a=termbank][data-v=${k}]`);
   await p.locator('#money-exact-term-borrow').fill('12345');
-  await p.click('[data-a=termborrow]'); await p.click('#dlg [data-a=sure]');
+  await p.click('[data-a=termborrow]'); await yes(p);
  }
  let x=await saved();assert.deepEqual(x.termLoans.map(l=>l.bank),['vale','moss']);assert.equal(x.bank.k,'vale');assert.equal(x.termLoans[1].amt,12345);assert.ok(await fits());await shot('bank');
  await p.click('#subs [data-v=repay]');assert.match(await p.locator('#body').innerText(),/Vale Savings.*Mossgate Mutual/s);assert.ok(await fits());
