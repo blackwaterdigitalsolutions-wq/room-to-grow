@@ -54,6 +54,10 @@ function talkOffer(s, pct, terms, fin) {
 // what a bad evening at the table costs: weeks without talks, and patience lost to a bid more than LOW under their price
 const LOW = .2, PEN = { youWalk: 2, theyWalk: 8, lowPatience: 2, groupNo: 13 };
 function talkLeave(s) { const h = s.talk && s.hotels.find(x => x.id === s.talk.id); if (h) h.cool = PEN.youWalk; s.talk = null; return !!h; }
+// Where the price slider starts: ten points under what they ask, and never above what the bank says the hotel is worth (#837)
+const openingBid = t => Math.round(clamp(t.ask - .1, .75, 1) * 100);
+// what saying yes does, for the question before an offer goes out. over: how much of the price the bank does not see in the hotel, which comes straight off your net worth
+const bidLook = (s, h, pct, terms, fin) => { const p = plan(s, h, pct, terms, fin), v = value(h), match = Math.round(v * Math.ceil(counterPct(s, h, terms) * 100 - 1e-9) / 100); return { ...p, value: v, left: s.co.you.cash - p.cash, over: Math.max(0, p.price - v), above: Math.max(0, p.price - match) }; };
 const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
 function closeDeal(s, h, p, terms) {
   const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag, repair = terms.repair && inspectionDeal(h), seller = h.o; give(s, h, 'you', p.price); if (repair) { if (s.co[seller]) s.co[seller].cash -= repair.cost; h.flaw = null; say(s, 'The seller completed the agreed repair before you took the keys.', 'good'); } h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
@@ -78,16 +82,30 @@ const BRANDROY = .09, royalty = (s, h) => (h.rev || 0) * flagBrand(s, h).roy, fe
 const support = s => (flags(s).length * 160 + (s.brand ? 300 : 0)) * priceNow + brandSupport(s);
 const feeValue = s => { if (!s.brand) return 0; s.brand.avg = s.brand.avg || 0; return Math.round(Math.max(0, s.brand.avg) * 52 * 3); };
 const BRANDFEE = 5e4, canBrand = s => !s.brand && best(s, h => h.rep) >= 70;
-function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE * priceNow) return false; s.co.you.cash -= BRANDFEE * priceNow; s.brand = { n, str: 22, avg: 0, camp: 0 }; hang(s, 'brand', { n: String(n).slice(0, MUSNAME) }); say(s, `${n} is now a brand.`, 'good'); return true; }
+function launch(s, n) { if (!canBrand(s) || s.co.you.cash < BRANDFEE * priceNow) return false; s.co.you.cash -= BRANDFEE * priceNow; s.brand = { n, str: BRANDSTART, avg: 0, camp: 0 }; hang(s, 'brand', { n: String(n).slice(0, MUSNAME) }); say(s, `${n} is now a brand.`, 'good'); return true; }
 const flagNeed = h => Math.round(12 + h.t * 8 + h.rep * .2 + D[h.d].land * 4 + (h.id * 7 % 9));
 const flagFee = h => Math.round(h.rooms * 500 * priceNow);
 const flagMax = s => mine(s).length;
 function askFlag(s, h) { if (!s.brand || h.o !== 'ind' || h.flag || h.fcool > s.week || !s.cities.includes(cityOf(h))) return { ok: 0, msg: 'They are not taking calls.' }; if (flags(s).length >= flagMax(s)) return { ok: 0, msg: `You can support ${flagMax(s)} franchise hotel${flagMax(s) === 1 ? '' : 's'}, one for each hotel you own. Own more to sign more.` }; const b = bestFlagFor(s, h); if (b) { h.flag = b.k === 'main' ? { since: s.week } : { since: s.week, k: b.k }; s.co.you.cash += flagFee(h); say(s, `${h.name} now flies the ${b.n} flag and paid ${usd(flagFee(h))} to join.`, 'good'); return { ok: 1 }; } h.fcool = s.week + 8; return { ok: 0, msg: `${h.seller.name} would join a brand with a strength of about ${flagNeed(h)}. Yours is ${Math.round(s.brand.str)}. Ask again in 8 weeks.` }; }
 const campCost = s => Math.round((15e3 + 5e3 * (mine(s).length + flags(s).length)) * priceNow);
 function campaign(s) { if (!s.brand || s.brand.camp || s.co.you.cash < campCost(s)) return false; s.co.you.cash -= campCost(s); s.brand.camp = 8; say(s, `The ${s.brand.n} campaign is running for 8 weeks.`); return true; }
+// where brand strength is heading, and it moves BRANDSTEP of the way each week
+const BRANDSTART = 22, BRANDSTEP = .035;
+function brandAim(s, camp) { const own = mine(s).filter(h => !shut(h)), rep = own.length ? own.reduce((a, h) => a + h.rep, 0) / own.length : 0; return clamp((rep - 40) * .95 + Math.min(30, (own.length + flags(s).length) * 2) + (camp ? 22 : 0) + skill(s, 'mkt') * 2, 0, 100); }
+// How long until an owner would fly your flag, with your hotels as they are now (#826). l: the size of brand campaign to assume, or the one that is running. weeks is null when it does not get there in three years.
+// With no brand yet it answers for one launched today. fee is paid once when they join, week is what they pay after that
+function brandPath(s, l) {
+  const b = s.brand || { str: BRANDSTART, camp: 0 }, free = s.hotels.filter(h => h.o === 'ind' && !h.flag && s.cities.includes(cityOf(h))).sort((x, y) => flagNeed(x) - flagNeed(y)), ready = s.brand && free.find(h => !(h.fcool > s.week) && bestFlagFor(s, h)), h = ready || free[0];
+  const run = s.promo && s.promo.on.brand, size = l === undefined ? run ? run.l : 0 : l, need = h ? flagNeed(h) : 0, up = REACHOUT.brand; let str = b.str, r = run ? run.r : 0, w = 0;
+  if (h && !ready) while (str < need && w < 156) { str += (brandAim(s, b.camp > w) - str) * BRANDSTEP; r += (REACH[size] - r) * (REACH[size] > r ? up.up : up.down); str = clamp(str + BRANDLIFT * r * (1 - str / 100), 0, 100); w++; }
+  return { h, need, str: Math.round(b.str), weeks: !h ? null : ready ? 0 : str >= need ? w : null, fee: h ? flagFee(h) : 0, week: h ? Math.round((h.rev || 0) * BRANDROY) : 0, keep: Math.round(300 * priceNow), full: flags(s).length >= flagMax(s) };
+}
+// the same in words, for the goal card, the launch and the campaign
+const brandPay = p => `${p.h.name} would pay ${usd(p.fee)} to join and about ${usd(p.week)} a week after that.`;
+const brandSay = p => `The brand then costs about ${usd(p.keep)} a week to run, and earns nothing until an owner joins.${p.h ? ` ${p.h.name} is the easiest to win and wants a brand strength of ${p.need}. ${p.str >= p.need ? 'You would have that from the start.' : `You start at ${p.str}, and with your hotels as they are ${p.weeks === null ? 'it takes more than three years' : `it takes about ${wks_(p.weeks)}`}.`} ${brandPay(p)}` : ''}`;
 function brandWeek(s) {
-  const b = s.brand; if (!b) return; const own = mine(s).filter(h => !shut(h)), rep = own.length ? own.reduce((a, h) => a + h.rep, 0) / own.length : 0;
-  const goal = clamp((rep - 40) * .95 + Math.min(30, (own.length + flags(s).length) * 2) + (b.camp ? 22 : 0) + skill(s, 'mkt') * 2, 0, 100); b.str += (goal - b.str) * .035; if (b.camp) b.camp--; b.avg = (b.avg || 0) + (fees(s) - support(s) - (b.avg || 0)) * .06;
+  const b = s.brand; if (!b) return;
+  const goal = brandAim(s, b.camp); b.str += (goal - b.str) * .035; if (b.camp) b.camp--; b.avg = (b.avg || 0) + (fees(s) - support(s) - (b.avg || 0)) * .06;
   for (const h of flags(s)) if (h.o === 'ind' && flagBrand(s, h).str < flagNeed(h) - 12) { const n = flagBrand(s, h).n; h.flag = null; h.fcool = s.week + 26; say(s, `${h.name} dropped the ${n} flag. The brand is slipping.`, 'bad'); }
 }
 // ---------- calendar ----------
@@ -200,11 +218,28 @@ const SCEN = {
   mess: { n: 'The mess', d: 'Three tired hotels, and you owe more than they are worth. Fix them or sell one.' },
   snow: { n: 'First snow', d: 'A small inn in Pine Summit. Winter is everything.' } };
 const START = { starlite: 'one tired motel', mess: 'three tired hotels and a pile of debt', snow: 'one small inn in the snow' };
+// The person looking for work who would leave the most after pay, for the goal that asks for a department head (#826). The answer holds for the week, because the goal card asks for it on every draw
+const headMemo = new WeakMap();
+function bestHead(s) {
+  const key = [s.week, mine(s).length, s.co.you.debt > 0, s.pool.map(p => p.name + p.pay)].join(), was = headMemo.get(s); if (was && was.key === key) return was.v;
+  const v = s.pool.filter(p => !s.team[p.r]).map(p => ({ p, net: Math.round(roleSaves(s, p.r, p.k) - p.pay) })).sort((a, b) => b.net - a.net)[0] || null; headMemo.set(s, { key, v }); return v;
+}
 // Goal hints are written for The Starlite. These are the ones that differ by story.
 function goalHint(s, i) {
   const h = mine(s)[0], busy = (i === 0 || i === 2 || GO[i].step && GO[i].at === 'amens') && mine(s).find(x => x.work && x.work.k === (i ? 'amen' : 'refresh'));
   if (busy) return `Work is under way at ${busy.name}, with ${busy.work.w} week${busy.work.w === 1 ? '' : 's'} left. Keep going.`;
   if (i === 0 && h) return s.scen === 'mess' ? `You owe ${usd(s.co.you.debt)}. Selling one hotel and paying down the loan buys you time. Then refresh the others one by one, and keep cash back. Start with ${h.name}.` : `Tired rooms are why guests stay away. Open ${h.name}, then Improve. Condition is ${Math.round(h.cond)}, goal 85, and slips a little each week.`;
+  if (i === 4 && s.pool) {
+    const b = bestHead(s); if (!b) return 'Nobody is looking for work right now. New people come every month.'; const who = `${b.p.name}, for ${ROLE[b.p.r].n.toLowerCase()},`;
+    return b.net > 0 ? `${who} should bring in about ${usd(b.net)} a week more than their pay. Hiring costs ${usd(b.p.pay * 4)} upfront.` : `Hiring now would lose money. ${who} comes closest, and costs about ${usd(-b.net)} a week more than they bring in. You can wait for more hotels, or for new people next month.`;
+  }
+  if (i === 8) { const p = brandPath(s); return `It costs ${usd(BRANDFEE * priceNow)}, then about ${usd(p.keep)} a week, and earns nothing until an owner joins. ${canBrand(s) ? p.h ? p.weeks === null ? 'With your hotels as they are, that is more than three years away.' : `The first would join in about ${wks_(Math.max(1, p.weeks))}.` : '' : `It needs one hotel with a reputation of 70. Your best is ${Math.round(best(s, h => h.rep))}.`} You can wait.`; }
+  if (i === 29 && s.brand) {
+    const p = brandPath(s), run = s.promo && s.promo.on.brand && s.promo.on.brand.l, l = [1, 2, 3].find(l => brandPath(s, l).weeks !== null); if (p.full) return 'You can support one franchise for each hotel you own, and all of yours are in use.';
+    if (!p.h) return 'No independent owner is left in your cities. Open another city to find more.';
+    if (p.weeks === 0) return `${p.h.name} would join now. They pay ${usd(p.fee)}, then about ${usd(p.week)} a week. Open Brand and ask.`;
+    return `No owner would join yet. ${p.h.name} is closest: it wants a brand strength of ${p.need}, and yours is ${p.str}. ${p.weeks !== null ? `${run ? 'With your campaign that' : 'That'} takes about ${wks_(p.weeks)}.` : l ? `A ${LEVEL_N[l].toLowerCase()} campaign gets there in about ${wks_(brandPath(s, l).weeks)}, and loses money every week until then.` : 'No campaign gets there in three years. Better and more hotels do.'} You can wait.`;
+  }
   if (i === 6 && s.scen === 'snow') return 'A fifth of the way to $10M.';
   if (GO[i].step && GO[i].at === 'ads') { const a = adPick(s); return a ? `${PROMO[a.k].n} at ${a.h.name} should bring in about ${usd(a.net)} a week more than it costs. Open the hotel, go to Run, then Marketing. No cash reward.` : 'No campaign would pay for itself yet. Wait until more rooms stand empty.'; }
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
@@ -231,6 +266,21 @@ function setup(s, scen, more) {
 }
 // A save can come from anybody. The gate in ui.js refuses one without a real week, cities or hotels. Everything here is only worth its default, so what makes no sense goes back to that
 // and the game plays on. A save this game wrote itself comes out exactly as it went in
+// The player's money (#852). No real game gets near MONEYTOP, so a number past it was typed into a save or came from a broken one. Each is set to nothing, and the news says so.
+// Anything under it is left exactly as it was. A number that cannot be read at all is not guessed at: ui.js refuses that game and keeps it safe
+const MONEYTOP = 1e15, PAYTOP = 1e8, MENDED = 'This save had an amount too large to be real. ';
+function mendMoney(s) {
+  econ(s); const c = s.co.you, wild = x => Number.isFinite(x) && Math.abs(x) > MONEYTOP, note = t => { if (Array.isArray(s.feed)) { if (!Array.isArray(s.fresh)) s.fresh = []; say(s, MENDED + t, 'bad', 3); } };
+  if (wild(c.cash)) { c.cash = 0; note('Company cash was set to $0.'); }
+  if (wild(c.debt) || c.debt < -1e4) { c.debt = 0; note('The bank loan was set to $0.'); }
+  if (s.me && typeof s.me === 'object' && wild(s.me.cash)) { s.me.cash = 0; note('Your own cash was set to $0.'); }
+  for (const [k, n] of [['termLoans', 'A bank loan'], ['notes', 'A pay-later note']]) if (Array.isArray(s[k]) && s[k].some(l => l && wild(l.amt))) { s[k] = s[k].filter(l => !(l && wild(l.amt))); note(`${n} was removed.`); }
+  if (s.cl && (wild(s.cl.lim) || wild(s.cl.used))) { s.cl = null; note('The credit line was closed.'); }
+  let pay = 0; for (const p of [...Object.values(s.team && typeof s.team === 'object' ? s.team : {}), ...s.hotels.map(h => h.gm), ...Array.isArray(s.gms) ? s.gms : []]) if (p && p.pay > PAYTOP) { p.pay = headPay(Number.isFinite(p.k) ? clamp(p.k, 0, 10) : 1); pay = 1; }
+  let odd = 0; for (const h of s.hotels) { if (Number.isFinite(h.rate) && Math.abs(h.rate) > 1e7) { h.rate = Math.round(fair(h)); odd = odd || h.o === 'you'; } if (Number.isFinite(h.val) && Math.abs(h.val) > MONEYTOP) { h.val = 1; h.val = Math.round(target(h, s)); odd = odd || h.o === 'you'; } }
+  if (odd) note('A hotel was given its normal price again.');
+  if (pay) note('A salary was set back to the going rate.');
+}
 function mendSave(s) {
   const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), ok = (x, lo = -1e13, hi = 1e13) => typeof x === 'number' && x >= lo && x <= hi, int = (x, n) => Number.isInteger(x) && x >= 0 && x < n;
   const fix = (o, k, d, lo, hi) => { if (o[k] !== undefined && !ok(o[k], lo, hi)) o[k] = d; }, need = (o, k, d) => { if (!ok(o[k])) o[k] = d; }, list = (o, k, f) => { if (o[k] !== undefined && !(Array.isArray(o[k]) && o[k].every(f))) o[k] = Array.isArray(o[k]) ? o[k].filter(f) : []; };
@@ -247,6 +297,7 @@ function mendSave(s) {
   if (s.ev && !(obj(s.ev) && int(s.ev.i, EV.length))) s.ev = null;
   if (!obj(s.pub) || s.pub.on && !(s.pub.on === true && ok(s.pub.own, 0, 1) && ['sent', 'faith', 'q', 'want', 'since'].every(k => ok(s.pub[k])))) s.pub = { on: false, own: 1, sent: 1 };
   for (const o of RIV) if (s.co[o] !== undefined) { if (!obj(s.co[o])) s.co[o] = noRival(); need(s.co[o], 'cash', 0); need(s.co[o], 'debt', 0); fix(s.co[o], 'cool', 0); fix(s.co[o], 'want', 1.2, .5, 5); }
+  mendMoney(s);
   // Missing mandatory multipliers and damaged people/contract records must not feed NaN into the books.
   if (!ok(s.wage, .1, 1e4)) s.wage = 1;
   if (s.hold !== undefined && !ok(s.hold, 0, 1e6)) s.hold = 0;

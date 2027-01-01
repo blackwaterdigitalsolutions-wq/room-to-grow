@@ -284,7 +284,8 @@ const heavyRate = s => s.week <= HEAVY.after || mine(s).length < 2 ? 0 : clamp(l
 // in a recession the bank also charges more when company cash is under a small part of the loan. It climbs to the full rate at no cash, and fades out while your hotels go from $30M to $60M (#746)
 const THIN = { part: .08, rate: .2, small: 3e7, big: 6e7 };
 const thinCash = s => Math.round(s.co.you.debt * THIN.part), thinRate = s => s.econ.k !== 3 || s.week <= HEAVY.after || mine(s).length < 2 || s.co.you.debt < 1 ? 0 : THIN.rate * clamp(1 - Math.max(0, s.co.you.cash) / (THIN.part * s.co.you.debt), 0, 1) * clamp((THIN.big - port(s)) / (THIN.big - THIN.small), 0, 1);
-const rateOf = s => thinRate(s) + (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate');
+// The rate before the low-cash extra. While the bank waits (s.hold) you pay s.holdRate, the usual rate on the day you asked, so the offer holds until the wait ends (#834)
+const usualRate = s => (s.lock ? s.lock.rate : s.base) + (s.sur || 0) + .008 - (s.fixed ? .0025 : 0) + clamp(ltv(s) - .4, 0, .45) * bankOf(s).steep + heavyRate(s) - skill(s, 'fin') * .0012 - (owns(s, 'yacht') ? .0025 : 0) + empRate(s) + bankRate(s) + gradeRate(s) - perk(s, 'rate'), rateOf = s => s.hold && s.holdRate > 0 ? s.holdRate : usualRate(s) + thinRate(s);
 // xs: what you are buying, at its average over a year. extra: what a strong hotel adds to the part backed by property, see loanTerms
 const line = (s, xs = [], extra = 0) => { const all = mine(s), v = all.concat(xs).reduce((a, h) => a + value(h), 0), n = all.reduce((a, h) => a + noi(h), 0) + xs.reduce((a, h) => a + cashAvg(h) * 52, 0) + fees(s) * 52; return Math.max(0, Math.round(Math.min(v * bankOf(s).ltv + extra, n / (bankOf(s).cover * (rateOf(s) + .026)) - Math.max(0, termAnnual(s) / (rateOf(s) + .026) - termDebt(s))))); };
 const room = (s, xs = [], more = 0, extra = 0) => s.hold ? 0 : Math.max(0, line(s, xs, extra) - s.co.you.debt - owed(s) - more);
@@ -533,7 +534,7 @@ const EV = [
     c: h => [[`Take the ${usd(h.rooms * h.rate * 1.6)}`, s => { pay(s, -h.rooms * h.rate * 1.6); h.cond -= 6; h.rep -= 3; }], ['Pass', () => { }]] },
   { t: 'A travel writer checked in', f: s => pick(s), b: h => `A travel writer is staying at ${h.name} this week. Condition is ${Math.round(h.cond)} and reputation is ${Math.round(h.rep)}.`,
     c: h => [[`Roll out the welcome for ${usd(h.rooms * 70 * priceNow)}`, s => { pay(s, h.rooms * 70 * priceNow); const g = h.cond > 60; h.rep += g ? 10 : 2; say(s, g ? `${h.name} got a glowing review.` : 'The review liked the staff, not the carpet.', g ? 'good' : ''); }], ['Treat them like anyone', s => { const g = h.cond + h.rep > 125; h.rep += g ? 6 : -6; say(s, g ? `${h.name} got a kind review.` : `${h.name} got a rough review.`, g ? 'good' : 'bad'); }]] },
-  { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: h => `A private buyer will pay ${usd(value(h) * 1.12)} for ${h.name}. The bank values it at ${usd(value(h))}.`,
+  { t: 'An offer for your hotel', f: s => mine(s).length > 1 && pick(s, h => !h.work), b: (h, s) => `A private buyer will pay ${usd(value(h) * 1.12)} for ${h.name}. The bank values it at ${usd(value(h))}.${s.co.you.debt >= 1 ? ` The money goes to the company, and its bank loan of ${usd(s.co.you.debt)} stays.` : ''}`,
     c: h => [['Sell it', s => { pay(s, -value(h) * 1.12); book(s, 'hotels', Math.round(value(h) * 1.12)); h.o = 'ind'; release(h); h.cool = 26; meet(s, h); say(s, `You sold ${h.name}.`); }], ['Keep it', () => { }]] },
   { t: 'A big wedding', f: () => null, b: h => `A family wants all of ${h.name} for a wedding weekend. You'd have to move guests who already booked.`,
     c: h => [[`Host it for ${usd(h.rooms * h.rate * 1.3)}`, s => { pay(s, -h.rooms * h.rate * 1.3); h.rep -= 5; }], ['Honor the bookings', () => { h.rep += 3; }]] },
@@ -579,11 +580,18 @@ function evEffect(s, i, tries = evTries(s, i), whole = false) {
   const moved = (t, f) => { const a = own.map(h => { const x = t.hotels.find(y => y.id === h.id); return { h, x: x && x.o === 'you' ? Math.round(f(x) - f(h)) : 0 }; }), at = a.find(y => y.h.id === id), rest = a.filter(y => y !== at), all = v => rest.length && rest.every(y => y.x === v);
     if (a.length > 1 && all(at ? at.x : rest[0].x) && rest[0].x) return `${sign(rest[0].x)} at every hotel`; const x = at ? at.x : 0; return `${x ? sign(x) : 'no change'}${at && rest.length && rest[0].x && all(rest[0].x) ? `, and ${sign(rest[0].x)} at your other hotels` : ''}`; };
   const money = x => Math.abs(x) < 1 ? 'no change' : (x > 0 ? '+' : '-') + usd(Math.abs(x)), mood = h => h && h.gm ? h.gm.mood : 0, crew = h => h && h.crew ? leads(h).reduce((a, p) => a + p.mood, 0) : 0, up = x => Math.abs(x) < .5 ? 'no change' : x > 0 ? 'up' : 'down', at = t => t.hotels.find(h => h.id === id);
-  const look = [['Cash', t => money(t.co.you.cash - s.co.you.cash), x => label.includes(x.slice(1))], ['Your own cash', t => money(t.me.cash - s.me.cash), x => label.includes(x.slice(1))], ['Reputation', t => moved(t, h => h.rep), () => /reputation/i.test(label)], ['Condition', t => moved(t, h => h.cond), () => /condition/i.test(label)], ['Pay', t => { const x = pay(t); return Math.abs(x) < 1 ? 'no change' : `${money(x)} a week from now on`; }, () => false], ['Manager\'s mood', t => up(mood(at(t)) - mood(at(s))), () => false], ['Team leads\' mood', t => up(crew(at(t)) - crew(at(s))), () => false]];
+  // everybody paid by the week: department heads, chiefs and hotel managers
+  const payroll = t => [...Object.values(t.team), ...Object.values(t.hq && t.hq.exec || {}), ...mine(t).map(h => h.gm)].reduce((a, p) => a + (p && p.pay || 0), 0), owes = t => t.co.you.debt + owed(t);
+  const look = [['Cash', t => money(t.co.you.cash - s.co.you.cash), x => label.includes(x.slice(1))], ['Your own cash', t => money(t.me.cash - s.me.cash), x => label.includes(x.slice(1))], ['Reputation', t => moved(t, h => h.rep), () => /reputation/i.test(label)], ['Condition', t => moved(t, h => h.cond), () => /condition/i.test(label)], ['Pay', t => { const x = pay(t) + payroll(t) - payroll(s); return Math.abs(x) < 1 ? 'no change' : `${money(x)} a week from now on`; }, () => false], ['What the company owes', t => money(owes(t) - owes(s)), () => false], ['Loan rate', t => { const full = y => rateOf(y) + (y.hold ? .02 : 0), x = (full(t) - full(s)) * 100; return s.co.you.debt < 1 || Math.abs(x) < .005 ? 'no change' : `${x > 0 ? '+' : '-'}${Math.abs(x).toFixed(2)} points`; }, () => false], ['Company net worth', t => mine(t).length === own.length ? 'no change' : money(worth(t) - worth(s)), () => false], ['Manager\'s mood', t => at(t) && at(t).o !== at(s).o ? 'no change' : up(mood(at(t)) - mood(at(s))), () => false], ['Team leads\' mood', t => up(crew(at(t)) - crew(at(s))), () => false]];
   let luck = false, seen = false; const out = [];
   for (const [n, f, said] of look) { const x = tries.map(f); if (x.every(y => y === 'no change')) continue; seen = true; if (x[0] !== x[1]) { luck = true; out.push(`${n} ${x[0]} or ${x[1]}`); } else if (whole || !said(x[0])) out.push(`${n} ${x[0]}`); }
   if (out.length) return out.map((x, k) => k ? x[0].toLowerCase() + x.slice(1) : x).join('; ') + (luck ? '. It could go either way' : '');
   if (seen || evView(s).c.length < 2) return ''; const plain = t => JSON.stringify({ ...t, ev: 0, fresh: 0, feed: 0, seed: 0, done: 0 }); return tries.every(t => plain(t) === plain(s)) ? 'Nothing changes' : whole ? 'No change to cash or reputation today' : '';
+}
+// the most cash a choice can take, and from whose account, so a big one asks first (#533). sure: false when the dice decide
+function evCost(s, i, tries = evTries(s, i)) {
+  const on = tries.filter(t => !t.over), lost = f => on.map(t => Math.max(0, Math.round(f(s) - f(t)))), co = lost(t => t.co.you.cash), me = lost(t => t.me.cash), who = Math.max(0, ...me) > Math.max(0, ...co) ? 'me' : 'co', x = who === 'me' ? me : co;
+  return { cost: Math.max(0, ...x), who, sure: x.every(y => y === x[0]) };
 }
 // a choice that costs you money, whichever way the dice fall
 const evSpends = (s, i, tries = evTries(s, i)) => tries.length > 0 && tries.every(t => !t.over && (t.co.you.cash < s.co.you.cash - .5 || t.me.cash < s.me.cash - .5));
@@ -675,7 +683,8 @@ function step(s) {
   s.quiet = s.ev ? 0 : quiet + 1; record('executives', s => { if (!execTakes(s)) managerTakes(s); }); // an executive, else a local manager, may answer it for you
   const rang = s.ev; bigWeek(s);
   record('credit', creditWeek); optWeek(s); awardWeek(s); record('fines', codeWeek); if (s.ev !== rang) record('executives', execTakes); // and the calls that came in after that
-  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late) say(s, `You are overdrawn. The bank takes over ${s.late >= 6 ? 'now' : 'in ' + (6 - s.late) + ' week' + (s.late === 5 ? '' : 's')}.`, 'bad');
+  s.late = c.cash < 0 && !s.hold ? s.late + 1 : 0; if (s.late && !(s.late >= 6 && bankSale(s))) say(s, `You are overdrawn. ${bankThreat(s)}`, 'bad');
+  if (s.late >= 6 && bankSells(s)) s.late = 0; // a company that can cover it loses a hotel, not everything (#835)
   s.led.why = { total: Math.round(worth(s) - was.nw), cash: Math.round(c.cash - was.cash), val: Math.round(port(s) - was.val), fee: Math.round(feeValue(s) - was.fee), fund: fundValue(s) + raidValue(s) + destValue(s) - was.fund, biz: Math.round(bizValue(s) + hqValue(s) + firmValue(s) - was.biz) }; s.led.why.debt = s.led.why.total - s.led.why.cash - s.led.why.val - s.led.why.fee - s.led.why.fund - s.led.why.biz;
   // Dollar rounding is reconciled here too, so the displayed rows sum exactly.
   const cash = Math.round(c.cash) - Math.round(before);
@@ -734,5 +743,5 @@ function migrate(o) {
   if (!o) return null; if (o.v === 2) return hydrate(o); if (o.v !== 1) return null;
   const s = newGame(o.seed); s.week = o.week; s.base = o.base; s.wage = o.wage || 1; s.hotels = s.hotels.filter(h => h.d > 2);
   for (const h of o.hotels) { const n = { am: [], war: 0, rev: 0, ...h, id: s.nid++ }; if (n.work) n.work = { ...n.work }; n.val = 1; n.val = target(n); if (n.work && n.work.k === 'build') n.val = n.work.paid * .85; if (n.ask) n.listed = s.week; s.hotels.push(n); }
-  s.co.you = { cash: o.co.you.cash, debt: o.co.you.debt }; s.entry = null; hydrate(s); s.over = o.over === 'bust' ? 'bust' : null; s.told = o.week > END || o.won ? 1 : 0; s.nw = []; s.feed = []; s.fresh = []; checkGoals(s); say(s, 'Your saved game moved to the new version.'); track(s); return s;
+  s.co.you = { cash: o.co.you.cash, debt: o.co.you.debt }; s.entry = null; hydrate(s); const mended = s.feed.filter(f => f.t.startsWith(MENDED)); s.over = o.over === 'bust' ? 'bust' : null; s.told = o.week > END || o.won ? 1 : 0; s.nw = []; s.feed = mended; s.fresh = []; checkGoals(s); say(s, 'Your saved game moved to the new version.'); track(s); return s;
 }

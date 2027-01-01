@@ -42,7 +42,7 @@ TABS.destinations = U => {
   };
   return {
     say: () => { const vs = DESTKEYS.filter(k => destAt(U.S, k)).map(k => destView(U.S, k)), v = vs.find(v => v.fix) || vs.find(v => !v.open) || vs[0]; return v ? `${v.n}. ${state(v)}` : ''; },
-    html: () => !U.OPEN.dest(U.S) ? ['Destinations', ''] : on && Object.hasOwn(DEST, on) ? one(destView(U.S, on)) : list(), map, at: () => on, see: k => { on = k; near = ''; },
+    html: () => !U.OPEN.dest(U.S) ? ['Destinations', ''] : on && Object.hasOwn(DEST, on) ? one(destView(U.S, on)) : list(), map, at: () => on, cost: () => { const v = on && Object.hasOwn(DEST, on) ? destView(U.S, on) : null, g = v && v.stages[v.st]; return g ? g.o[opt].cost : 0; }, see: k => { on = k; near = ''; },
     act: {
       destmap: k => { near = k; sfx.tap(); },
       destsee: k => { on = k; was = ''; document.getElementById('body').scrollTop = 0; }, destopt: v => { opt = +v; sfx.tap(); },

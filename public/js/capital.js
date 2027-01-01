@@ -61,10 +61,10 @@ function takeTerm(s, amount, years, k = s.bank.k) {
 // For a rental building, something you build (#654), a side business or a company (#702). fin = { part: how much of the price, years, bank }, or nothing to pay in cash.
 // It is an ordinary term loan with every one of its limits, backed by the hotels you own and by what they earn. What you buy with it adds nothing to the limit, so this never lends more than the bank does.
 // As with a hotel, the lender wants part of the price in cash. most: termMax for this lender and term, when the caller has it already
-const FINPART = [0, .25, .5, 1];
+const FINPART = [0, .25, .5, 1], FINMIN = 1e4; // no lender writes a loan smaller than this for part of a price (#838)
 function finPlan(s, price, fin, most) {
   const none = { price, amt: 0, r: 0, pay: 0, cash: price, years: 0, bank: '' }; if (!fin || !(fin.part > 0) || !bankKey(fin.bank) || !TERM_YEARS.includes(fin.years)) return none;
-  const amt = Math.floor(Math.min(price * fin.part, price * (1 - BANKS[fin.bank].down), most ?? termMax(s, fin.years, fin.bank))), q = amt < 1 ? null : termQuote(s, amt, fin.years, fin.bank);
+  const amt = Math.floor(Math.min(price * fin.part, price * (1 - BANKS[fin.bank].down), most ?? termMax(s, fin.years, fin.bank))), q = amt < FINMIN ? null : termQuote(s, amt, fin.years, fin.bank);
   return !q || q.why ? none : { price, amt: q.amt, r: q.r, pay: Math.round(q.pay), cash: price - q.amt, years: fin.years, bank: fin.bank };
 }
 // the loan itself. Only called once nothing else can stop the purchase

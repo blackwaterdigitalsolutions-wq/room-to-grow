@@ -38,6 +38,9 @@ const quickSale = s => mine(s).filter(h => keepOf(s, h) >= shortBy(s) + 2e4).sor
 const operatingNet = s => s.led ? s.led.net + (s.led.tax || 0) : 0;
 const rescueDue = s => [...s.notes, ...(s.bond ? s.bond.list : [])].filter(n => n.due <= s.week + 12).reduce((a, n) => a + n.amt, 0) + (s.termLoans || []).reduce((a,l) => a + Math.min(l.amt, termPayment(l) * Math.min(12,l.w)),0);
 const sharkLoan = s => { const due = rescueDue(s), burn = Math.max(0, -operatingNet(s)), up = x => Math.ceil(x / 1e4) * 1e4, most = Math.floor(worth(s) * .22 / 1e4) * 1e4, get = Math.max(up(shortBy(s) + 1e4), Math.min(up(shortBy(s) + 12 * burn + due + 5e4), most)); return { get, owe: Math.round(get * (1 + SHARK.fee)), due, uncovered: Math.max(0, shortBy(s) + due - get) }; };
+// What waiting costs. usual: your rate without the extra the bank takes for low cash in a recession, which pauses while it waits. rate: what it adds to the loan. after: that extra comes back when the wait ends, if cash is still low
+const WAITX = .02, pct2_ = x => (x * 100).toFixed(2) + '%';
+const holdPlan = s => { const usual = s.hold && s.holdRate > 0 ? s.holdRate : usualRate(s), rate = usual + WAITX; return { weeks: bankOf(s).hold, usual, rate, week: Math.round(s.co.you.debt * rate / 52 + termList(s).reduce((a, l) => a + l.amt * (l.r + WAITX) / 52, 0)), after: s.econ.k === 3 && s.co.you.cash < thinCash(s) ? thinCash(s) : 0 }; };
 const hasShark = s => s.notes.some(n => n.shark);
 // every way out, with its price. why is empty when you can take it
 function rescues(s) {
@@ -53,8 +56,20 @@ function rescue(s, k) {
   if (k === 'sell') { sell(s, s.hotels.find(h => h.id === o.id)); return true; }
   if (k === 'own') return putIn(s, o.x);
   if (k === 'shark') { s.co.you.cash += o.x; book(s, 'notes', o.x); s.notes.push({ to: 'Last Harbor Lending', h: 'your rescue loan', amt: o.owe, due: s.week + SHARK.due, r: SHARK.rate, shark: 1 }); say(s, `Last Harbor Lending gave you ${usd(o.x)}. You owe ${usd(o.owe)} in a year.`); return true; }
-  s.hold = s.week + bankOf(s).hold; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${bankOf(s).hold} weeks. It adds your interest to the loan, at 2 points more than usual, and your salary stops.`); return true;
+  const p = holdPlan(s); s.holdRate = p.usual; s.hold = s.week + p.weeks; s.held = s.week; s.late = 0; s.me.pay = 0; bankSour(s); say(s, `The bank will wait ${p.weeks} weeks. It adds your interest to the loan at ${pct2_(p.rate)} a year, which is your usual ${pct2_(p.usual)} plus 2 points, and your salary stops.`); return true;
 }
+// ---------- the sixth week ----------
+// The bank does not take a company that can easily pay. When debt is at most SOLVENT of what the hotels are worth, the line under which it also charges nothing extra, it sells the smallest hotel that clears the overdraft, or the largest ones until it is clear, at the price of any sale in a hurry. Rivals are treated the same way.
+// Null when that cannot work, and then it takes the company as before
+const SOLVENT = .4;
+function bankSale(s) {
+  const a = mine(s), need = shortBy(s) + 2e4; if (!shortBy(s) || a.length < 2 || ltv(s) > SOLVENT) return null;
+  const one = a.filter(h => keepOf(s, h) >= need).sort((x, y) => value(x) - value(y))[0]; if (one) return [one];
+  const out = []; let got = 0; for (const h of [...a].sort((x, y) => value(y) - value(x)).slice(0, a.length - 1)) { out.push(h); got += keepOf(s, h); if (got >= need) return out; }
+  return null;
+}
+function bankSells(s) { const hs = bankSale(s); if (!hs) return false; for (const h of hs) { const p = saleOf(s, h), cut = bankCut(s, p); sell(s, h); const own = `You sold ${h.name} for `; s.feed = s.feed.filter(f => !(f.w === s.week && f.t.startsWith(own))); s.fresh = s.fresh.filter(t => !t.startsWith(own)); say(s, `You were overdrawn for six weeks, so the bank sold ${h.name} for ${usd(p)} to cover it. Buyers pay less in a hurry.${cut ? ` It kept ${usd(cut)} of that for the loan.` : ''}`, 'bad', 3); } bankSour(s); return true; }
+const bankThreat = s => { const n = 6 - s.late, hs = bankSale(s), when = n > 0 ? `in ${wks_(n)}` : 'now'; return hs ? `The bank sells ${hs.length === 1 ? hs[0].name : `${hs.length} hotels`} ${when} to cover it, if you do not.` : `The bank takes over ${when}.`; };
 // ---------- how it ended ----------
 // the facts for the page when the bank or the board takes the company: what it was worth, what was in the account, and the biggest thing that took the money (#790)
 function endFacts(s) {
@@ -64,14 +79,15 @@ function endFacts(s) {
     return { figs: [['Your stake was worth', usd(stake(s))], ['You owned', `${Math.round(s.pub.own * 100)}%`], ['Investor trust', `${Math.round(n(s.pub.faith))}%`]], say: [...q.length ? [`Profit missed what investors expected in ${q.length === 1 ? 'the last quarter' : `${q.length} of the last ${(s.pub.past || []).length} quarters`}: ${q.map(x => `${usd(x.q)} against ${usd(x.want)} in week ${x.w}`).join(', ')}.`] : [], ...out ? [`${['', 'One', 'Two', 'Three', 'Four'][out]} of the four directors voted you out.`] : []] };
   }
   const took = [['Loan payments', n(l.int) + n(l.am) + Math.max(0, n(l.note))], ['The head office, your team and your salary', n(l.hq)], ['Everything outside the hotels', Math.max(0, op - n(l.int) - n(l.am) - Math.max(0, n(l.note)) - n(l.hq) - n(l.net))]].sort((a, b) => b[1] - a[1])[0];
-  return { figs: [['The company was worth', usd(worth(s))], ['Company cash', usd(s.co.you.cash), 'bad'], ['It owed', usd(s.co.you.debt + owed(s))]], say: [op < 0 && -op >= took[1] ? `The hotels themselves lost ${wk(op)} in the last week.` : took[1] >= 1 ? `${took[0]} took ${wk(took[1])} in the last week, and the hotels ${op < 0 ? 'lost' : 'made'} ${wk(op)}.` : ''].filter(Boolean) };
+  const late = s.late >= 6, net = n(l.net), short = shortBy(s), way = late && mine(s).length > 1 ? mine(s).filter(h => keepOf(s, h) >= short).sort((a, b) => value(a) - value(b))[0] : null;
+  return { figs: [['The company was worth', usd(worth(s))], ['Company cash', usd(s.co.you.cash), 'bad'], ['It owed', usd(s.co.you.debt + owed(s))]], say: [!mine(s).length ? 'No hotels were left, and too little cash to start again.' : short ? `The account was ${late ? 'overdrawn six weeks in a row, by' : 'overdrawn by'} ${usd(short)} at the end.${way ? ` Selling ${way.name} would have covered it.` : ''}` : '', late && net >= 0 ? `The company made ${wk(net)} in its last week, which was not enough to fill the account in time.` : op < 0 && -op >= took[1] ? `The hotels themselves lost ${wk(op)} in the last week.` : took[1] >= 1 ? `${took[0]} took ${wk(took[1])} in the last week, and the hotels ${op < 0 ? 'lost' : 'made'} ${wk(op)}.` : ''].filter(Boolean) };
 }
 const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
-const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%${o.uncovered ? ` (leaves ${usd(o.uncovered)} of the overdraft and upcoming repayments uncovered)` : ''}`, hold: (o, s) => `Ask the bank to wait ${bankOf(s).hold} weeks`, own: o => `Put in ${usd(o.x)} of your own` };
-EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}. What will you do?"`,
+const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%${o.uncovered ? ` (leaves ${usd(o.uncovered)} of the overdraft and upcoming repayments uncovered)` : ''}`, hold: (o, s) => { const p = holdPlan(s); return `Ask the bank to wait ${p.weeks} weeks. About ${usd(p.week)} a week of interest is added to what you owe, at ${pct2_(p.rate)} a year (your usual ${pct2_(p.usual)} plus 2 points), and your salary stops`; }, own: o => `Put in ${usd(o.x)} of your own` };
+EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}.${bankSale(s) ? ' After that I sell a hotel for you, and not for a good price.' : ''} What will you do?"`,
   c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o, s), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
 function rescueWeek(s) {
-  if (s.hold && s.week >= s.hold) { s.hold = 0; say(s, 'The bank has waited long enough. Loan payments start again.' + (s.co.you.cash < 0 ? ' The account is still overdrawn by ' + usd(-s.co.you.cash) + '.' : ''), 'bad'); }
+  if (s.hold && s.week >= s.hold) { s.hold = 0; s.holdRate = 0; say(s, `The bank has waited long enough. Loan payments start again, at ${pct2_(rateOf(s))} a year.` + (s.co.you.cash < 0 ? ' The account is still overdrawn by ' + usd(-s.co.you.cash) + '.' : ''), 'bad'); }
   else if (s.hold && s.co.you.cash < 0) say(s, `The bank is waiting: ${usd(-s.co.you.cash)} overdrawn. Payments restart in ${wks_(s.hold - s.week)}. If still overdrawn, the six-week takeover countdown resumes.`, 'bad');
   if (!s.late) s.called = 0;
   if (s.late && mine(s).length) {
@@ -79,6 +95,6 @@ function rescueWeek(s) {
     else if (!s.called && !s.ev) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
   }
 }
-function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0;
+function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0; if (!s.hold) s.holdRate = 0; else if (!(Number.isFinite(s.holdRate) && s.holdRate > 0 && s.holdRate < 1)) s.holdRate = usualRate(s); // a wait that began before #834 gets the rate it was promised
   for (const b of [s.bk.cur, ...s.bk.q]) { for (const k of ['rent', 'firm', 'prop', 'town', 'ben', 'tax']) b[k] = b[k] || 0; for (const x of [b.start, b.end]) if (x) { x.prop = x.prop || 0; x.tre = x.tre || 0; } } // books from before the company could invest
 }

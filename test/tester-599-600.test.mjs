@@ -7,7 +7,7 @@ const file = n => readFileSync(new URL('../public/' + n, import.meta.url), 'utf8
 const ui = file('js/ui.js');
 const extract = (start, end) => ui.slice(ui.indexOf(start), ui.indexOf(end));
 const pays = new Function(extract('  const paysInTenYears =', '  const amenityReturn =') + 'return paysInTenYears;')();
-const priceBtn = new Function('usd', 'exact', extract('  const priceBtn =', '  // why a price') + 'return priceBtn;')(G.usd, G.usd);
+const priceBtn = new Function('usd', 'exact', extract('  const moneyAttrs =', '  const moneyBtn =') + extract('  const priceBtn =', '  // why a price') + 'return priceBtn;')(G.usd, G.usd);
 test('negative, zero and ten-year-plus returns are not recommended', () => {
   for (const [gain, cost, good] of [[-880,220000,false],[-830,736000,false],[3,81000,false],[0,100,false],[1000,520000,true],[1000,520001,false],[NaN,100,false]]) {
     assert.equal(pays(gain,cost),good);

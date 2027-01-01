@@ -2,6 +2,7 @@
 // h.promo[k] is one campaign at a hotel, s.promo.on[k] one that the company runs for every hotel: { l: level, r: how well known it is by now, w: week it started, n: rooms sold a week back then }.
 // h.ads is the old ad deal. A save that has one keeps its exact cost and effect until the player ends it, and it is no longer sold. With nothing running, every function here changes nothing.
 const REACH = [0, .5, .8, 1], PRICE = [0, 1, 2, 3.2]; // three times the money never buys three times the guests
+const BRANDLIFT = .55; // points of brand strength a week from a brand campaign everybody knows, less as the brand gets strong
 const LEVEL_N = ['Off', 'Small', 'Medium', 'Large'];
 // s: pull on business, leisure and groups at full reach. up and down: how much of the way it moves each week. It never fades slower than it builds, so stopping early is no trick
 // c: weekly price of the small one, for each dollar a full house takes in a week. cut: part of the room money that goes with it
@@ -135,7 +136,7 @@ function promoWeek(s) {
       const d = PROMO[k]; if (d.weeks && e.l) { if (d.rep) h.rep = clamp(h.rep + d.rep[e.l], 0, 100); if (promoLeft(s, k, e) <= 1) { e.l = 0; say(s, `The ${d.n.toLowerCase()} at ${h.name} is over.`); } }
       if (k === 'writer' && e.l && promoRoll(s) < VISITS[e.l]) { const q = clamp(clampStory(h) + (promoRoll(s) - .5) * .5, -1, 1); e.r = clamp(e.r * .4 + q * .8, -1, 1); say(s, q > .15 ? `A travel writer loved ${h.name}.` : q < -.15 ? `A travel writer stayed at ${h.name} and wrote about the stains.` : `A travel writer called ${h.name} fine. Just fine.`, q > .15 ? 'good' : q < -.15 ? 'bad' : ''); } } }
   const on = s.promo.on; for (const k in on) { const e = on[k]; if (promoStep(k, e)) { delete on[k]; continue; }
-    if (k === 'brand' && s.brand) s.brand.str = clamp(s.brand.str + .55 * e.r * (1 - s.brand.str / 100), 0, 100);
+    if (k === 'brand' && s.brand) s.brand.str = clamp(s.brand.str + BRANDLIFT * e.r * (1 - s.brand.str / 100), 0, 100);
     if (k === 'sponsor' && e.l && promoRoll(s) < .012) { e.r *= .25; say(s, 'The team you sponsor made the news for the wrong reasons.', 'bad'); } }
 }
 function promoStart(s) { // defaults, and only what makes sense from a save
