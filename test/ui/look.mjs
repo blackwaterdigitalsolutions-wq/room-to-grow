@@ -1,6 +1,6 @@
 // Walks every place in a long game and checks what a person would notice: faint text, small buttons, cut-off words and anything outside its column.
 // Then checks that the things players could not find or read before are where they should be.
-import { chromium } from 'playwright-core'; import assert from 'node:assert/strict'; import { bots } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
+import { yes } from '../tools/yes.mjs'; import { chromium } from 'playwright-core'; import assert from 'node:assert/strict'; import { bots } from '../tools/bots.mjs'; import { game as G } from '../load.mjs';
 const URL_ = process.env.URL || 'http://localhost:8787/', errs = [];
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] });
 const s = G.newGame(777, 'normal', 'starlite');
@@ -50,7 +50,7 @@ await tile(p, 'deals'); await sub(p, 'cities'); for (const t of await body.locat
 // goals: the next few, and the rest on request
 await tile(p, 'goals'); await sub(p, 'goals'); const some = await body.locator('.goalrow').count(); assert.ok(some <= 6); await body.locator('[data-a=allgoals]').click(); assert.ok(await body.locator('.goalrow').count() > some);
 // the bank offers the full amount, and the loan is that amount
-await tile(p, 'bank'); await p.click('#subs [data-v=credit]'); const most = body.locator('button', { hasText: 'Borrow the most' }); if (await most.count()) { const v = +await most.getAttribute('data-v'), was = await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt); await most.click(); await p.waitForFunction(([w, x]) => Math.abs(JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt - w - x) < 1, [was, v]); }
+await tile(p, 'bank'); await p.click('#subs [data-v=credit]'); const most = body.locator('button', { hasText: 'Borrow the most' }); if (await most.count()) { const v = +await most.getAttribute('data-v'), was = await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt); await most.click(); await yes(p); await p.waitForFunction(([w, x]) => Math.abs(JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt - w - x) < 1, [was, v]); }
 // a wrong sync code is answered beside the sync box, a wrong save code beside the save box
 if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#menu'); await p.fill('#synccode', 'nope'); await p.click('[data-a=syncjoin]'); assert.equal(await p.evaluate(() => document.getElementById('codemsg').previousElementSibling.id), 'syncbox');
 await p.fill('#code', 'nope'); await p.click('[data-a=loadcode]'); await p.waitForFunction(() => document.getElementById('codemsg').previousElementSibling.id === 'codebox');

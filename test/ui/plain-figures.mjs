@@ -27,7 +27,7 @@ for (const [width, height, scheme] of [[360, 740, 'light'], [390, 844, 'dark'], 
 
   // the table: one warning, in company money, and a slider that ends where the bank does
   const deal = game({ seed: 3, week: 60, hotels: 2, cash: 1e5 }), t = deal.hotels.find(x => x.o === 'ind' && !x.work && deal.cities.includes(G.cityOf(x))); t.cool = 0; await load(deal); await p.click(`#city [data-a=sel][data-v="${t.id}"]`); await p.click('[data-a=talk]'); await p.locator('#split').waitFor();
-  const most = +await p.locator('#fin').getAttribute('max'); assert.ok(most < 100, `${most}`); assert.match(await p.locator('#finlab').innerText(), most ? /the most it will lend/ : /lends nothing/); await p.click('[data-a=bid]'); if (await p.locator('#dlg[open]').count()) await p.click('#dlg [data-a=bidok]');
+  const most = +await p.locator('#fin').getAttribute('max'); assert.ok(most < 100, `${most}`); assert.match(await p.locator('#finlab').innerText(), most ? /the most it will lend/ : /lends nothing/); assert.ok(await p.locator('[data-a=bid]').isDisabled(), 'an offer the company cannot pay is shut (#821)'); assert.match(await p.locator('[data-a=bid]').innerText(), /\$[\dkM.,]+ short/);
   assert.equal(await p.locator('#body .bad:visible').filter({ hasText: /short/ }).count(), 1, 'said once'); assert.match(await p.locator('#split').innerText(), /The company has \$100k\. \$[\dkM.,]+ short/); await fits('table'); await shot('table', '#split');
 
   // every choice says what it does
