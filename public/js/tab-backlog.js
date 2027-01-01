@@ -1,6 +1,6 @@
 // Room to Grow: the work your hotels still need, and why each job waits (#819). On the executives' floor. Drawing only: the rules are in appetite.js, and U is what ui.js lends it
 TABS.backlog = U => {
-  const { usd, btn, hint, sec, wks } = U, FEW = 5; let all = false, memo = { k: '', l: [] };
+  const { usd, btn, moneyBtn, hint, sec, wks } = U, FEW = 5; let all = false, memo = { k: '', l: [] };
   // working the list out plays every hotel forward, so it is kept until something about the hotels changes
   const list = s => { const k = [s.seed, s.week, ...mine(s).map(h => [h.id, h.t, h.rooms, h.am.length, (h.plus || []).length, h.work ? 1 : 0, Math.round(h.cond)].join(':'))].join(); if (memo.k !== k) memo = { k, l: backlog(s) }; return memo.l; };
   const what = o => o.k === 'refresh' ? 'Refresh' : o.k === 'upgrade' ? 'Upgrade' : o.k === 'wing' ? `${addN(o.a)} more rooms` : o.k === 'better' ? `Better ${AM[o.a].n.toLowerCase()}` : AM[o.a].n;
@@ -8,7 +8,7 @@ TABS.backlog = U => {
   const why = (w, r, j) => ({ seat: `Waits for ${who(r)}. Nobody has that seat.`, job: `${who(r)} does not have the job "${EXEC[r].jobs[j][0]}".`, crisis: 'No work starts while the company is short of money.', desk: `${who(r)} asked for your yes.`, no: 'You said no to this one.', cash: 'It would take too much of the spare cash.', fine: 'Still good enough to wait.',
     slow: 'Pays back too slowly for them.', line: `Over the amount ${who(r)} may decide alone, so it will come to you.`, queue: `Over the amount ${who(r)} may decide alone. They ask one thing at a time.`, limit: `${who(r)} has used up the yearly limit.`, crew: 'Enough hotels have builders in already.', '': `Next in turn for ${who(r)}.` })[w];
   const pays = o => o.k === 'refresh' ? 'The rooms are getting tired.' : `Earns ${usd(o.g)} a week, pays back in ${o.y > 1 ? 'under a year' : `${(1 / o.y).toFixed(1).replace(/\.0$/, '')} years`}.`;
-  const line = o => { const s = U.S, h = hotelBy(s, o.h); return `<div class="item"><p><b>${what(o)}, ${U.esc(h.name)}</b><br><span class="soft">${usd(o.c)}. ${pays(o)}</span><br>${why(jobWait(s, o), ...WHOSE[o.k])}</p>${btn('Start', 'workgo', o.h, o.c > Math.max(0, s.co.you.cash))}</div>`; };
+  const line = o => { const s = U.S, h = hotelBy(s, o.h); return `<div class="item"><p><b>${what(o)}, ${U.esc(h.name)}</b><br><span class="soft">${usd(o.c)}. ${pays(o)}</span><br>${why(jobWait(s, o), ...WHOSE[o.k])}</p>${moneyBtn('Start', 'workgo', o.h, o.c > Math.max(0, s.co.you.cash), '', o.c)}</div>`; };
   const grown = s => growWaits(s).map(o => {
     const n = o.n, [t, ok] = o.j === 'buy' ? [n ? `${n} hotel${n === 1 ? '' : 's'} worth a look` : 'Hotels to buy', 'They look again within the month, and buy if the price is right.'] : o.j === 'build' ? [o.c === undefined ? 'New cities' : `An office in ${CITY[o.c].n}`, 'Next on the list.'] : [n ? `${n} rival${n === 1 ? '' : 's'} to buy out` : 'Rivals to buy out', 'They bring you one when the price is worth it.'];
     const say = { none: o.j === 'buy' ? 'None in our cities earns its price today.' : 'Nobody is left.', done: 'We have an office in every city open to us.', few: `Once we have ${o.need} hotels. We have ${mine(s).length}.`, desk: `${who(o.r)} is waiting for your answer on something else first.`, cash: 'There is not enough spare cash yet.', '': ok }[o.w] || why(o.w, o.r, o.j);

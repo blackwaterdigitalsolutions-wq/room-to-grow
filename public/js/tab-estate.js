@@ -142,14 +142,14 @@ TABS.estate = U => {
   // what the next level changes, in the rules' own numbers
   const adds = r => { const a = r.gain, more = [a.fame && U.S.me.fame < 100 ? `${aNum(Math.min(a.fame, 100 - U.S.me.fame))} fame` : '', a.cap ? `room for ${a.cap}${r.cap ? ' more' : ''}` : ''].filter(Boolean).join(' and '); return `<span class="est-gain">${r.next === 1 ? 'Building it' : `Level ${r.next}`} takes ${wks(r.weeks)}${more ? `, adds ${more}` : ''}, and costs ${usd(a.up)} more a week to keep.${U.S.me.fame >= 100 ? ' You are at the fame limit today.' : a.fame ? '' : ' The house already has all the fame a house can bring.'}</span>`; };
   const roomRow = r => {
-    const act = r.w > 0 ? `<span class="soft">Builders are in for ${wks(r.w)}</span>` : r.next ? priceBtn(r.cost, 'estbuild', r.k, U.S.me.cash, false, r.next === 1 ? 'Build' : `Level ${r.next}`) : '<span class="good">Finished</span>';
+    const act = r.w > 0 ? `<span class="soft">Builders are in for ${wks(r.w)}</span>` : r.next ? priceBtn(r.cost, 'estbuild', r.k, U.S.me.cash, false, r.next === 1 ? 'Build' : `Level ${r.next}`, false, 'me') : '<span class="good">Finished</span>';
     const now = r.doneLv ? ` Level ${r.doneLv}, ${usd(r.up)} a week in upkeep.` : '';
     return `<div class="est-row"><div><b>${r.n}</b><span class="soft">${r.d}${shows(r)}${now}</span>${r.next && !r.w ? adds(r) : ''}</div><div class="est-act">${act}</div></div>`;
   };
 
   const html = () => {
     const S = U.S, v = estateView(S);
-    if (!v.on) return `${sec('build', 'Your estate', 'Not started')}<p class="soft">Buy land on the hill with your own cash and build a mansion room by room. It shows the cars, art, boats and jet you own. Every room costs money to keep, and the house cannot be sold.</p>${priceBtn(v.land, 'estbuy', '', S.me.cash, false, 'Buy the land')}`;
+    if (!v.on) return `${sec('build', 'Your estate', 'Not started')}<p class="soft">Buy land on the hill with your own cash and build a mansion room by room. It shows the cars, art, boats and jet you own. Every room costs money to keep, and the house cannot be sold.</p>${priceBtn(v.land, 'estbuy', '', S.me.cash, false, 'Buy the land', false, 'me')}`;
     return `${sec('build', v.name, `Worth ${usd(v.worth)}`)}${mansionSvg(v, S)}${v.dark ? '<p class="bad">You could not pay the upkeep last week. The lights are off, so the house brings no fame until you can.</p>' : ''}${figs([['Fame', '+' + aNum(v.fame)], ['Upkeep a week', usd(v.upkeep)]])}<div class="est-list">${v.rooms.map(roomRow).join('')}</div><label for="estname">Name of the house</label><div class="row"><input type="text" id="estname" maxlength="${ESTATE_NAME_LEN}" autocomplete="off" value="${esc(v.name)}">${btn('Rename', 'estname')}</div>`;
   };
 

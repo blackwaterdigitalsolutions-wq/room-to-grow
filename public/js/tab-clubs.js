@@ -12,7 +12,7 @@ TABS.clubs = U => {
     const c = clubAt(s, k), sp = SPORT[CLUBS[k].sp], pk = parkCost(s, k), y = clubYear(s, k), home = sp.home;
     return `<p class="soft">Most wins takes the title, and your part of the prize is ${usd(clubPrize(s, k))}. At today's settings the club ${y >= 0 ? 'earns' : 'loses'} you about ${usd(Math.abs(y))} a year. Happy fans also fill your ${spot(k)} hotels.</p>
     ${sec('people', 'Coach', inSeason(s, k) ? 'Signed for the season' : COACH[c.coach].n)}${choice(s, k, 'coach', COACH, COACH.map(x => x.d))}${U.lineup(choice(s, k, 'squad', SQUAD, SQUAD.map(x => x.d)), k)}${sec('money', 'Tickets', TICKET[c.tix].n)}${choice(s, k, 'tix', TICKET, ['Full stands and happy fans, for less money.', 'Nobody complains.', 'More money now, fewer fans later.'])}
-    ${sec('build', `The ${home}`)}${c.work ? `<p class="good">A new stand opens in ${wks(c.work)}.</p>` : pk ? item('Build a new stand', `${Math.round(SEATS * 100)}% more ticket money. ${wks(PARKW)} of work. This is your part of the bill.`, priceBtn(pk, 'park', '', s.me.cash)) : `<p>The ${home} is as big as it gets.</p>`}
+    ${sec('build', `The ${home}`)}${c.work ? `<p class="good">A new stand opens in ${wks(c.work)}.</p>` : pk ? item('Build a new stand', `${Math.round(SEATS * 100)}% more ticket money. ${wks(PARKW)} of work. This is your part of the bill.`, priceBtn(pk, 'park', '', s.me.cash, false, '', false, 'me')) : `<p>The ${home} is as big as it gets.</p>`}
     ${sec('money', 'Your share', sharePc(s, k))}<p>The whole club is worth ${usd(clubWorth(s, k))}.${shareNext(s, k) > 1e-6 ? '' : ' All of it is yours.'}</p>${stub(s, k)}<div class="row clubsell">${btn(`Sell your share for ${usd(thingVal(s, k))}`, 'unbuy', k)}</div>`;
   };
   return {

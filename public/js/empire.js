@@ -37,7 +37,7 @@ const spareFor = (s, x) => s.co.you.cash >= x + Math.max(25e4, port(s) * .01);
 // a choice with a third part, [title, text, button], is asked twice
 // w: how likely this call is now, 0 for never. every: weeks before it can come back
 // Walt is the first call when eligible, not part of the weighted draw.
-const poachQuote = (s, e) => e && !tied(s, e) && e.pay < execPay(e.k, s) * 1.6 ? Math.max(e.pay, Math.min(Math.floor(execPay(e.k, s) * 1.6 / 50) * 50, Math.round(e.pay * matchPay(e) / 50) * 50)) : 0;
+const poachQuote = (s, e) => e && !tied(s, e) && e.pay < execPay(e.k, s) * POACHTOP ? Math.max(e.pay, Math.min(Math.floor(execPay(e.k, s) * POACHTOP / 50) * 50, Math.round(e.pay * matchPay(e) / 50) * 50)) : 0;
 const CALL = [
   { t: 'What is it all for?', w: s => s.emp.aim || s.mode === 'tycoon' ? 0 : 1, every: 26, p: () => 'walt', b: () => '"You won the bet. Your cousin is sulking. So tell me, kid, what is it all for? You do not have to be the biggest. You do have to know."',
     c: () => Object.keys(AIM).map(k => [`${AIM[k].n}. ${AIM[k].d}`, s => { setAim(s, k); say(s, `You told Walt you want to be ${AIM[k].n.replace('The', 'the')}. Find it at city hall.`, 'good'); }]) },

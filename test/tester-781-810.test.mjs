@@ -40,7 +40,7 @@ test('#789 talks with a second owner leave the first ones where they were, and o
 });
 test('#790 the last page has the facts: worth, cash, what took the money, and the quarters that missed', () => {
   const s = made({ debt: 9e6 }); s.co.you.cash = -8e5; s.over = 'bust'; G.step(copy(s)); s.led = { ...s.led, op: 33000, int: 41000, am: 0, hq: 5000, net: -13000 }; const f = G.endFacts(s);
-  assert.equal(f.figs.length, 3); assert.ok(f.figs.some(x => x[1] === G.usd(-8e5))); assert.match(f.say[0], /Loan payments took \$41k?,?0?0?0? in the last week, and the hotels made/); assert.ok(!odd(f));
+  assert.equal(f.figs.length, 3); assert.ok(f.figs.some(x => x[1] === G.usd(-8e5))); assert.match(f.say[0], /overdrawn by \$800k at the end/); assert.match(f.say[1], /Loan payments took \$41k?,?0?0?0? in the last week, and the hotels made/); assert.ok(!odd(f));
   const t = listed(made()); t.over = 'fired'; t.board.out = 3; t.pub.past = [{ w: 120, q: 1e5, want: 4e5 }, { w: 133, q: 6e5, want: 4e5 }, { w: 146, q: -2e5, want: 5e5 }]; const g = G.endFacts(t);
   assert.match(g.say[0], /2 of the last 3 quarters/); assert.match(g.say[0], /week 120/); assert.match(g.say[1], /Three of the four directors/); delete t.pub.past; delete t.board.out; assert.ok(!odd(G.endFacts(t)), 'a company from an older save');
 });

@@ -1,5 +1,5 @@
 // Market directory and portfolio trade on real phone and tablet screens, in both themes.
-import assert from 'node:assert/strict';
+import { yes } from '../tools/yes.mjs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { ready } from '../tools/ready.mjs';
 const s=ready({week:300,cash:100e6,rivals:4});s.house.on=1;s.me.cash=1e6;s.fresh=[];
@@ -16,11 +16,11 @@ for (const width of [360,390,820]) for(const colorScheme of ['light','dark']) {
   if(process.env.SHOT&&width!==360)await p.screenshot({path:`${process.env.SHOT}market-${width}-${colorScheme}.png`});
   await p.click('[data-a=stk][data-v=FNMR]');await fits();
   for(const label of ['All its shares','Year high','Year low','Price to profit','Dividend','Who owns it','Trade'])assert.ok((await body()).includes(label),label);
-  await p.locator('#rtrade').evaluate(e=>{e.value=10;e.dispatchEvent(new Event('input',{bubbles:true}));});await p.click('[data-a=rgo]');
+  await p.locator('#rtrade').evaluate(e=>{e.value=10;e.dispatchEvent(new Event('input',{bubbles:true}));});await p.click('[data-a=rgo]'); await yes(p);
   const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('roomtogrow1')));
   assert.ok((await saved()).me.port.FNMR.n>0);
   if(process.env.SHOT&&width!==360)await p.screenshot({path:`${process.env.SHOT}quote-${width}-${colorScheme}.png`});
-  await p.click('[data-a=purse][data-v=co]');await p.locator('#rtrade').evaluate(e=>{e.value=1;e.dispatchEvent(new Event('input',{bubbles:true}));});await p.click('[data-a=rgo]');
+  await p.click('[data-a=purse][data-v=co]');await p.locator('#rtrade').evaluate(e=>{e.value=1;e.dispatchEvent(new Event('input',{bubbles:true}));});await p.click('[data-a=rgo]'); await yes(p);
   assert.ok((await saved()).fund.port.FNMR.n>0);assert.ok((await saved()).me.port.FNMR.n>0);await fits();
   await ctx.close();
 }

@@ -10,7 +10,8 @@ const bondOwed = s => s.bond ? s.bond.list.reduce((a, b) => a + b.amt, 0) : 0, c
 // ---------- the rating ----------
 // four things make it, 100 points in all. add and cash try it on with that much more debt and money, and change nothing
 function ratingParts(s, add = 0, r = .08) {
-  const debt = s.co.you.debt + owed(s) + add, v = port(s) || 1, pay_ = debtService(s) + add * r, made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, w = Math.max(1, worth(s));
+  // cash in the account counts against what you owe, so selling a hotel for cash is no worse than paying the loan with it (#833). add is new debt, as if its money were already spent
+  const debt = Math.max(0, s.co.you.debt + owed(s) - Math.max(0, s.co.you.cash)) + add, v = port(s) || 1, pay_ = debtService(s) + add * r, made = mine(s).reduce((a, h) => a + noi(h), 0) + fees(s) * 52, w = Math.max(1, worth(s));
   return [{ k: 'lev', n: 'What you owe', max: 40, x: 40 * clamp(1 - (debt / v - .1) / .75, 0, 1), v: debt / v }, { k: 'cov', n: 'Profit against payments', max: 25, x: pay_ < 1 ? 25 : 25 * clamp((made / pay_ - .8) / 3.2, 0, 1), v: pay_ < 1 ? 99 : made / pay_ }, { k: 'size', n: 'Size', max: 15, x: 15 * clamp(Math.log10(w / 1e6) / 1.5, 0, 1), v: w }, { k: 'hist', n: 'Keeping your word', max: 20, x: s.bond.hist, v: s.bond.hist }];
 }
 const ratingScore = (s, add, r) => ratingParts(s, add, r).reduce((a, p) => a + p.x, 0), gradeFor = x => { const i = GRADE_AT.findIndex(y => x >= y); return i < 0 ? 6 : i; }, gradeNow = s => gradeFor(ratingScore(s));

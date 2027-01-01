@@ -1,7 +1,7 @@
 // Room to Grow: who your executives are. Three bars for each of them, their pay, and the chief human resources officer. Rules only, no drawing.
 // Expertise is x.k, the skill they always had. x.lead is leadership from 1 to 10, x.loy is loyalty from 0 to 100. Both sit in the middle for an ordinary person, and the middle changes nothing.
 // s.hq.die is dice of its own for the fifth seat, so the other four people looking for work are the same ones as before
-const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH = 3, JOBMOOD = 3; // past three jobs, more work does not cheer anybody up
+const LEADMID = 5, LOYMID = 50, LEADLIFT = .6, LIFTMAX = 8, PAYLOW = .6, PAYHIGH = 3, POACHTOP = 1.6, JOBMOOD = 3; // past three jobs, more work does not cheer anybody up
 // what a person is like, read from their face number. It is the same every time, so an executive in an older save gets the same bars on every load
 function barsOf(p) { const d = { seed: (p.face | 0) * 7 + 13 }; return { lead: +clamp(2.6 + rnd(d) * 4.6 + (p.k - 5) * .1, 1, 10).toFixed(1), loy: Math.round(40 + rnd(d) * 20) }; }
 const jobsOn = x => Object.values(x.on).filter(Boolean).length;
@@ -41,6 +41,9 @@ RUN.chro = (s, x) => {
 // ---------- older and imported saves ----------
 function execsStart(s) {
   const q = s.hq, num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; q.die = { seed: q.die && Number.isInteger(q.die.seed) ? q.die.seed : s.seed ^ 0x2c1b7d };
+  econ(s); // sets today's prices, which pay is measured in
+  // Before rtg-165 a matched offer could multiply pay without end. You can take anybody to PAYHIGH times the going rate by hand, so only pay past that is brought down, to the most an offer is matched at now (#572)
+  for (const r in q.exec) { const x = q.exec[r], f = x && execPay(x.k, s); if (x && f > 0 && x.pay > f * PAYHIGH * 1.01) { const was = x.pay; x.pay = Math.floor(f * POACHTOP / 10) * 10; say(s, `${x.name}'s pay had run away to ${usd(was)} a week. It is ${usd(x.pay)} now, the most the company matches.`, 'good'); } }
   const fill = (p, hired) => { const b = barsOf(p); if (!num(p.lead, 1, 10)) p.lead = b.lead; if (!num(p.loy, 0, 100)) p.loy = hired ? Math.round(loyAim(s, p)) : b.loy; if (hired) { if (p.trainUntil !== undefined && !num(p.trainUntil, 0, s.week + EXEC_TRAIN.weeks)) p.trainUntil = 0; if (p.trainAgain !== undefined && !num(p.trainAgain, 0, s.week + EXEC_TRAIN.cooldown)) p.trainAgain = 0; } };
   for (const r in q.exec) if (q.exec[r]) fill(q.exec[r], true); if (Array.isArray(q.pool)) q.pool.forEach(p => fill(p, false));
 }

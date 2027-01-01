@@ -27,7 +27,7 @@ test('the first overdrawn week brings a call, with at least three ways out besid
   const s = broke(-1e5); s.me.cash = 5e6; s.late = 0; s.called = 0; for (let i = 0; i < 5 && !s.called; i++) { s.ev = null; s.over = null; s.report = null; s.co.you.cash = -1e5; G.step(s); } assert.equal(s.ev && G.EV[s.ev.i].t, 'The account is empty'); const c = G.evView(s).c; assert.ok(c.length >= 4, `${c.length}`); assert.ok(c.every(([l]) => !/undefined|NaN/.test(l)));
 });
 test('staying overdrawn brings a second final warning on week 5 before bust (#545)', () => {
-  const s = broke(-1e5); s.late = 0; s.called = 0; s.emp = { ...s.emp, aim: 'big' };
+  const s = broke(-1e5); s.late = 0; s.called = 0; s.emp = { ...s.emp, aim: 'big' }; s.co.you.debt = .8 * G.mine(s).reduce((a, h) => a + G.value(h), 0); // too much debt for the bank to sell one hotel instead (#835)
   let warnings = 0;
   for (let w = 1; w <= 5; w++) {
     s.co.you.cash = -1e5; s.ev = null; s.over = null; s.report = null; G.step(s);

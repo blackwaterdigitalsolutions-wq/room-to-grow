@@ -1,5 +1,5 @@
 // Slips found by playing the whole game through (#396, #398 to #400, #402, #403, #405 to #407). Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
+import { yes } from '../tools/yes.mjs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { ready } from '../tools/ready.mjs'; import { game as G } from '../load.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [], shots = process.env.SHOT, URL_ = process.env.URL || 'http://localhost:8787/';
 const base = (o = {}) => { const s = ready({ seed: 3, week: 200, hotels: 8, away: 2, cash: 5e7, ...o }); s.mode = 'story'; s.house.on = 1; s.co.mer.cool = 0; G.setFounder(s, { n: 'Ann Lee', co: 'Porter and Daughters' }); Object.assign(s, { ev: null, report: null, fresh: [] }); return s; };
 for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark']]) {
@@ -34,7 +34,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
 
   // two purchases in a row: each message is about its own press, and badges share one line (#402)
   const s = base(); await load(s, false); await go('public', 'buyouts'); const firms = (await p.locator('[data-a=hpick][data-v^=firm]').evaluateAll(a => a.map(x => x.dataset.v.split(',')[1]))).slice(0, 2), said = [];
-  for (const k of firms) { await p.click(`[data-a=hpick][data-v="firm,${k}"]`); if (k === firms[0]) assert.doesNotMatch(await p.locator('#body').innerText(), /Full price/); await p.click('[data-a=hfirm]'); said.push(await toast()); if (k === firms[0]) await shot('message'); }
+  for (const k of firms) { await p.click(`[data-a=hpick][data-v="firm,${k}"]`); if (k === firms[0]) assert.doesNotMatch(await p.locator('#body').innerText(), /Full price/); await p.click('[data-a=hfirm]'); await yes(p); said.push(await toast()); if (k === firms[0]) await shot('message'); }
   const name = k => G.OUTFIT[k].n; assert.match(said[0], new RegExp(name(firms[0])), at); assert.match(said[0], /New badges?: /); assert.ok(said[0].match(/New badge/g).length === 1, said[0]); assert.match(said[1], new RegExp(name(firms[1])), at); assert.doesNotMatch(said[1], new RegExp(name(firms[0])), at);
   // a tap that does nothing newsworthy leaves the message alone, and Next week still sums up the week
   await p.click('[data-a=hpick][data-v="riv,mer"]'); assert.equal(await toast(), said[1]);

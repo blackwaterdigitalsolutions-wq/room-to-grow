@@ -1,5 +1,5 @@
 // A competing takeover is visible on both Rival and Buyouts pages and an accepted bid wins it.
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
+import { yes } from '../tools/yes.mjs'; import assert from 'node:assert/strict'; import { chromium } from 'playwright-core';
 import { ready } from '../tools/ready.mjs';
 import { game as G } from '../load.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
@@ -17,7 +17,7 @@ for (const width of [360, 820]) for (const colorScheme of ['light', 'dark']) {
   await p.click('[data-a=hopen][data-v="riv,cro"]');
   assert.match(await p.locator('#body').innerText(), /Meridian has made a bid/);
   await p.locator('#hbid').evaluate(e => { e.value = 160; e.dispatchEvent(new Event('input', { bubbles: true })); });
-  await p.click('[data-a=hbidgo]');
+  await p.click('[data-a=hbidgo]'); await yes(p);
   const now = await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')));
   assert.equal(now.co.cro.gone, 'bought');
   assert.equal(G.mine(now, 'cro').length, 0); await p.close();
