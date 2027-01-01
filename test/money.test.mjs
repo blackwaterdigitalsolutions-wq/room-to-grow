@@ -94,11 +94,16 @@ test('weekly cash bridge includes seller-note principal and reconciles actual ca
   loaded.ev = null; loaded.over = null; G.step(loaded); assert.ok(loaded.led.cashFlow);
 });
 
-test('material transactions use the same absolute and account-relative threshold', () => {
-  assert.equal(G.materialSpend(499999, 1e8), false);
-  assert.equal(G.materialSpend(500000, 1e8), true);
-  assert.equal(G.materialSpend(50000, 500000), true);
-  assert.equal(G.materialSpend(50000, 500001), false);
-  assert.equal(G.materialSpend(49999, 50000), false);
+test('a spend asks first only at a quarter of the account, and a loss asks sooner (#533)', () => {
+  assert.equal(G.materialSpend(5e5, 1e8), false, 'routine for a rich company');
+  assert.equal(G.materialSpend(24999, 1e4), false, 'small money never asks');
+  assert.equal(G.materialSpend(25000, 1e5), true);
+  assert.equal(G.materialSpend(25000, 100001), false);
+  assert.equal(G.materialSpend(25e6, 1e8), true);
+  assert.equal(G.materialSpend(25000, -5), true);
   assert.equal(G.materialSpend(NaN, 100000), false);
+  assert.equal(G.materialLoss(45e4, 36e6), true, 'the loss in #837 asks, however rich you are');
+  assert.equal(G.materialLoss(25e3, 25e4), true);
+  assert.equal(G.materialLoss(99999, 1e7), false);
+  assert.equal(G.materialLoss(24999, 1), false);
 });
