@@ -39,17 +39,31 @@
   // two earlier copies of the game being played, about eight weeks apart and only from weeks with money in the account, so losing the company is not the end of it (#790)
   // S.bid tells one company from another, since everything else about a game changes as it is played
   const BACK = ['rtg-back-a', 'rtg-back-b'], BACKGAP = 8, backGames = () => BACK.map(k => { const t = raw(k); try { const x = t && JSON.parse(t); return x && x.slot === slot && S.bid && x.bid === S.bid && x.week < S.week ? { ...x, k } : null; } catch (e) { return null; } }).filter(Boolean).sort((a, b) => a.week - b.week);
+  // what this game keeps on the device, in characters. Safari stops near 5 MB and stores two bytes a character, so saves aim to stay under STORE (#854).
+  // The back copies give way first: a deep game in every slot leaves no room for them, and the games themselves matter more
+  const STORE = 24e5, STOREWARN = .85, roomUsed = () => { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } } catch (e) { } return n; };
   const keepBack = () => {
     if (challenge || S.over || S.retired || S.late || S.co.you.cash < 0 || S.week < 3) return; if (typeof S.bid !== 'string') S.bid = Date.now().toString(36) + slot; const a = backGames(), last = a[a.length - 1]; if (last && S.week < last.week + BACKGAP) return;
-    const k = a.length > 1 ? a[0].k : BACK.find(k => !a.some(x => x.k === k)); if (!put(k, JSON.stringify({ slot, bid: S.bid, week: S.week, game: { ...S, ev: null, report: null, fresh: [] } }))) BACK.forEach(drop);
+    const k = a.length > 1 ? a[0].k : BACK.find(k => !a.some(x => x.k === k)), text = JSON.stringify({ slot, bid: S.bid, week: S.week, game: { ...S, ev: null, report: null, fresh: [] } });
+    if (roomUsed() - (raw(k) || '').length + text.length > STORE) { drop(k); const other = BACK.find(x => x !== k); if (roomUsed() > STORE) drop(other); return; }
+    if (!put(k, text)) BACK.forEach(drop);
   };
   // the older copy, unless it is from so long ago that the newer one will do
   const backTo = () => { const a = backGames().filter(x => x.week <= S.week - 4), x = a.find(x => x.week >= S.week - 30) || a[a.length - 1]; const g = x && loads(JSON.stringify(x.game)); return g && !done(g) ? g : null; };
   const save = () => {
-    if (quiet) return; if (!finiteCompany(S)) return damagedGame(); if (skipNormalSave && !challenge) { skipNormalSave = false; return; } S.saved = Date.now(); const text = challenge ? '' : JSON.stringify(S), go = () => challenge ? put(WEEKLY_KEY, weeklyEnvelope(challenge, S)) : put(slotKey(slot), text); unsaved = !go(); if (unsaved && BACK.some(raw)) { BACK.forEach(drop); unsaved = !go(); } if (!unsaved) { warned = -99; keepBack(); return; }
+    if (quiet) return; if (!finiteCompany(S)) return damagedGame(); if (skipNormalSave && !challenge) { skipNormalSave = false; return; }
+    // a tap that only moved between pages changed nothing, so nothing is written: the copy on the device is already this game (#854)
+    if (!challenge && !unsaved && wrote && wrote.S === S && wrote.slot === slot && JSON.stringify(S) === wrote.text && raw(slotKey(slot)) === wrote.text) return;
+    S.saved = Date.now(); const text = challenge ? '' : JSON.stringify(S), go = () => challenge ? put(WEEKLY_KEY, weeklyEnvelope(challenge, S)) : put(slotKey(slot), text); unsaved = !go(); if (unsaved && BACK.some(raw)) { BACK.forEach(drop); unsaved = !go(); } if (!unsaved) { warned = -99; wrote = challenge ? null : { S, slot, text }; keepBack(); if (S.week % 4 === 0) roomCheck(text); return; }
     if (S.week < warned + 13 || !ready) return; warned = S.week;
     if (challenge) return ask('Challenge not saved', 'This device could not save the challenge. You can keep playing, but leaving may lose this attempt. Your own games are separate.', [['Keep playing', 'x', '']]);
     ask('Your game is not being saved', 'This device is out of space for it, or private browsing is on. Delete a slot you have finished with, or copy a save code and keep it somewhere safe.', [['Open saved games', 'saves', ''], ['Keep playing', 'x', '']]);
+  };
+  let roomWarned = -99, roomAt = -1, wrote = null; // wrote: the game and text last put on the device
+  // said before the browser refuses a save, while there is still room to act. Once every 13 weeks at most, and only for games big enough to matter
+  const roomCheck = text => {
+    if (challenge || text.length < 15e4 || S.week < roomWarned + 13 || S.week === roomAt || !ready) return; roomAt = S.week; const n = roomUsed(); if (n < STORE * STOREWARN) return; roomWarned = S.week; const mb = x => (x * 2 / 1e6).toFixed(1);
+    ask('Saved games are filling this device', `Your saved games take about ${mb(n)} MB of the ${mb(STORE)} MB a browser may allow. This game alone is ${mb(text.length)} MB. Delete a slot you have finished with, or copy a save code and keep it somewhere safe, before a save fails.`, [['Open saved games', 'saves', ''], ['Keep playing', 'x', '']]);
   };
   // another tab or window played this game further: follow it, so the older one never writes over the newer
   function catchUp() {
@@ -793,7 +807,7 @@
   const hqFloors = () => {
     const q = S.hq, n = hqNext(S), here = Object.keys(EXEC).filter(r => q.exec[r]), low = here.find(r => q.exec[r].mood < 36), own = q.how === 'own', fl = own && q.floors || [], let_ = fl.filter(Boolean), up = acaCall(S).length;
     const dep = k => { const l = dept(S, k); return { id: k, n: DEPT[k].n, fact: k === 'hr' && up ? `${up} ready to move up` : l ? `${l > 2 ? 'Full size' : `Size ${l}`}${k === 'hr' && S.aca.on ? ', with the academy' : ''}` : 'Not started', scene: l ? { k: ROOM[k], n: l, academy: k === 'hr' && S.aca.on ? 1 : 0 } : { k: 'bare', name: DEPT[k].n.toUpperCase() } }; };
-    return [{ id: 'top', n: 'Executives', fact: low ? `${q.exec[low].name} may quit` : asksNow(S).length ? `${asksNow(S).length} to decide` : `${here.length} of ${seats(S)} seats`, scene: { k: 'top', seats: Array.from({ length: Math.max(seats(S), here.length) }, (_, i) => here[i] ? { r: here[i], name: q.exec[here[i]].name } : { r: '', name: '' }) } },
+    return [{ id: 'top', n: 'Executives', fact: low ? `${q.exec[low].name} may quit` : asks().length ? `${asks().length} to decide` : `${here.length} of ${seats(S)} seats`, scene: { k: 'top', seats: Array.from({ length: Math.max(seats(S), here.length) }, (_, i) => here[i] ? { r: here[i], name: q.exec[here[i]].name } : { r: '', name: '' }) } },
       ...['inv', 'eng', 'prod', 'hr'].filter(k => deptOpen(S, k)).map(dep), ...fl.length ? [{ id: 'let', n: 'Tenants', fact: `${let_.length} of ${fl.length} floors rented`, scene: let_.length ? { k: 'let', who: let_[0].n } : { k: 'bare' } }] : [],
       { id: 'mus', n: 'Museum', fact: `${S.mus.a.length} piece${S.mus.a.length === 1 ? '' : 's'} on show`, scene: musRoom(S) },
       { id: 'lobby', n: 'Lobby', fact: q.w ? `Moving in ${wks(q.w)}` : own ? n ? 'Sell or move up' : 'Sell the building' : n ? 'Buy it or move up' : 'Buy the building', scene: { k: ['back', 'shop', 'lobby', 'grand'][q.lv] } }];
@@ -816,7 +830,7 @@
     const L = hqFloors(), F = L.find(f => f.id === hqOn); if (!F) hqOn = '';
     // the people who run the company come first, by name. The other floors are a list, like the board in a lobby
     if (!F) { const top = L[0], free = seats(S) - here.length, thumb_ = f => pics ? `<span class="hqpic">${shot(f.scene)}</span>` : '';
-      return ['Office', `${TAB.chiefs.desk()}<div class="hqplan"><div>${sec('people', 'Executives', `${here.length} of ${seats(S)} seats`)}<button class="hqtop" data-a="hqin" data-v="top">${thumb_(top)}<span class="hqgo"><b>${free > 0 ? 'Hire and manage executives' : 'Manage executives'}</b>${top.fact === `${here.length} of ${seats(S)} seats` || asksNow(S).length ? '' : `<em>${top.fact}</em>`}${chev}</span></button>${here.length ? `<div class="hqwho">${here.map(x => `<button data-a="exgo" data-v="${x.r}">${face(x, 48)}<span><b>${x.name}</b><span class="soft">${EXEC[x.r].n}</span>${x.mood < 36 ? `<span class="bad">${moodWord(x.mood)}</span>` : ''}</span>${chev}</button>`).join('')}</div>` : ''}${free > 0 ? `<p class="soft hqfree">${free} ${free === 1 ? 'seat is' : 'seats are'} free. Each executive takes jobs off your hands for a weekly salary.</p>` : ''}</div>
+      return ['Office', `${TAB.chiefs.desk()}<div class="hqplan"><div>${sec('people', 'Executives', `${here.length} of ${seats(S)} seats`)}<button class="hqtop" data-a="hqin" data-v="top">${thumb_(top)}<span class="hqgo"><b>${free > 0 ? 'Hire and manage executives' : 'Manage executives'}</b>${top.fact === `${here.length} of ${seats(S)} seats` || asks().length ? '' : `<em>${top.fact}</em>`}${chev}</span></button>${here.length ? `<div class="hqwho">${here.map(x => `<button data-a="exgo" data-v="${x.r}">${face(x, 48)}<span><b>${x.name}</b><span class="soft">${EXEC[x.r].n}</span>${x.mood < 36 ? `<span class="bad">${moodWord(x.mood)}</span>` : ''}</span>${chev}</button>`).join('')}</div>` : ''}${free > 0 ? `<p class="soft hqfree">${free} ${free === 1 ? 'seat is' : 'seats are'} free. Each executive takes jobs off your hands for a weekly salary.</p>` : ''}</div>
         <div>${sec('house', 'Your building')}${pics ? '' : drawn}${going}<div class="hqlist">${L.slice(1).map(f => `<button data-a="hqin" data-v="${f.id}">${thumb_(f)}<span><b>${f.n}</b><span class="soft">${f.fact}</span></span>${chev}</button>`).join('')}</div>${all}</div></div>`]; }
     const page = { top: hqExecs, let: hqLet, mus: () => TAB.family.html() + TAB.museum.html(), lobby: () => about_ + going + hqDeal() + hqMove(n) }[F.id] || (() => `<h3>${F.n}</h3><p class="soft">A bigger department does more and costs more to run.</p>${deptHtml(F.id)}${F.id === 'hr' ? TAB.aca.html() + TAB.perks.html() : ''}`);
     return [F.n, `${pics ? `<div class="floors one">${shot(F.scene)}</div>` : ''}<button class="back" data-a="hqin" data-v="">Your building</button>${page()}`];
@@ -1019,7 +1033,8 @@
       // Initial renderer creation is already asynchronous. Yield only for another city's synchronous build.
       if (st3 && !citiesSeen.has(city)) {
         streetWait = true; leave3(); plainCity(); showBar();
-        // Let the loading label paint before the first city model builds.
+        // Let the loading label paint before the first city model builds. It goes up now, so it is on screen through the build, not after it (#750)
+        { const msg = $('city-build'); msg.textContent = 'Building ' + CITY[city].n + '...'; msg.hidden = false; }
         requestAnimationFrame(() => requestAnimationFrame(() => { streetWait = false; if (S && !intro) street(); }));
         return;
       }
@@ -1089,7 +1104,10 @@
   // The message after Next week sums up the week. After any other press it says what that press did, with its badges in one line (#402)
   let weekSays = true, heard = null, heardN = 0; // heard: the news there was before the press, which stays in the save as it is
   const pressSays = a => { const won = a.map(t => /^New badge: (.+)\.$/.exec(t)).filter(Boolean).map(m => m[1]), did = a.filter(t => !/^New badge: /.test(t)).slice(0, 3), n = won.length; return [...did, ...n ? [badgeLine(won)] : []].join(' '); };
+  // What waits on your desk, worked out once for each drawing of the screen. Each ask writes out its reasons, which plays the rules through, and one drawing asked for it four or five times (#750)
+  let drawN = 0, asksAt = null; const asks = () => asksAt && asksAt.S === S && asksAt.n === drawN && asksAt.w === S.week ? asksAt.a : (asksAt = { S, n: drawN, w: S.week, a: asksNow(S) }).a;
   function draw(pops) {
+    drawN++;
     econ(S); // prices and the mood of buyers belong to this game, not to another save that was just looked at
     if (!finiteCompany(S)) return damagedGame();
     if (pops) weekSays = true;
@@ -1106,7 +1124,7 @@
     // these places use the width of a tablet. bar: only the heading does, so it stays put when you change tabs
     const pl_ = placeOf(tab); $('app').dataset.wide = tab === 'hotel' ? lot || talkingHere() || !list && H().o !== 'you' ? '' : list && !TAB.std.open() || !list && sub === 'fix' ? 'page' : 'bar' : ['lots', 'firms', 'people'].includes(tab) || tab === 'stocks' && !pickd ? 'page' : ['deals', 'office', 'exchange'].includes(pl_) ? 'bar' : '';
     $('where').innerHTML = cityPick('city', '', towns(S), city, 'pickcity', noOffice) + (!S.cities.includes(city) && !locked(S, city) ? officeButton(city, true) : '');
-    const news = weekSays || S.fresh !== heard ? S.fresh : S.fresh.slice(heardN), line = news.length ? weekSays ? weekSays_(S, news) : pressSays(news) : pops && S.led ? `In week ${S.week - 1} the company ${S.led.net >= 0 ? 'made' : 'lost'} ${usd(Math.abs(S.led.net))}, after the loan and head office.` : ''; if (ready && line && (line !== said || pops)) toast(line, news.length || !S.led || S.led.net >= 0 ? '' : 'dn', !!(pops && S.led && S.led.compare), OPEN.hq(S) && !(open && tab === 'hq') && news.some(t => /needs a yes from you: |recommended a quarterly dividend/.test(t)) && !!(asksNow(S).length || dividendHint(S)), !!pops); said = line;
+    const news = weekSays || S.fresh !== heard ? S.fresh : S.fresh.slice(heardN), line = news.length ? weekSays ? weekSays_(S, news) : pressSays(news) : pops && S.led ? `In week ${S.week - 1} the company ${S.led.net >= 0 ? 'made' : 'lost'} ${usd(Math.abs(S.led.net))}, after the loan and head office.` : ''; if (ready && line && (line !== said || pops)) toast(line, news.length || !S.led || S.led.net >= 0 ? '' : 'dn', !!(pops && S.led && S.led.compare), OPEN.hq(S) && !(open && tab === 'hq') && news.some(t => /needs a yes from you: |recommended a quarterly dividend/.test(t)) && !!(asks().length || dividendHint(S)), !!pops); said = line;
     $('news').innerHTML = `<span><b>${PAPER}</b><span>${edition(S).lead.head}</span></span>${chev}`;
     const need = needs(); $('goto').innerHTML = `Company${count(need.filter(x => x.priority !== 9).length)}`; $('goto').setAttribute('aria-current', open && tab === 'goto' ? 'page' : 'false');
     $('app').classList.toggle('open', open);
@@ -1413,7 +1431,7 @@
   document.addEventListener('focusout', () => { setTimeout(() => { if (!isField(document.activeElement)) $('app').classList.remove('typing'); }, 0); });
   const ro = new ResizeObserver(() => { size(); charts(); }); ro.observe($('stage')); ro.observe($('top')); new ResizeObserver(() => { const h = $('hud').offsetHeight; if (!h) return; $('app').style.setProperty('--hud', h + 'px'); size(); }).observe($('hud')); // the goal card starts under the top bar, however tall the text makes it (#793, #799)
   // ---------- screens in files of their own: see tabs.js ----------
-  const U = { get finance() { return TAB.finance; }, get group() { return TAB.group; }, get subs() { return TAB.subs; }, get backlog() { return TAB.backlog; }, youFace, moneySlider, moneySet, esc, noSchool, noBonus, get S() { return S; }, get open() { return open; }, get wide() { return wide(); }, get three() { return in3(); }, H, OPEN, $, usd, pc, wks, about, weekly, sec, btn, moneyBtn, priceBtn, paysInTenYears, item, wideItem, seg, led, figs, meter, stat, toggle, empty, banner, two, hint, reply, face, mark, star, stars, starWord, moodWord, gmCard, gmPool, careHtml, leadsHtml, staffHtml, revs, weeksHtml, weekAxis, companyLed, yearly, mixText, cityPick, item_: item, farPic: k => destPic(k), landPic, spotPic, farShows: () => showRooms(), farShot: c => showRooms() ? shot(c) : destPic(c.dest).replace('width="64" height="44"', `width="720" height="${c.h * .72}"`), sfx, toast, dlgX, ask: (...a) => ask(...a), draw: () => draw(), jump, lineup: (...a) => TAB.players.html(...a), note: t => { note = t; }, OWN, tkLaw, wants, tkLate, underHtml, laterHtml, bigWarn, ok: r => ok(r), bought: () => { checkGoals(S); }, goals: () => { checkGoals(S); earn(); } };
+  const U = { asks, get finance() { return TAB.finance; }, get group() { return TAB.group; }, get subs() { return TAB.subs; }, get backlog() { return TAB.backlog; }, youFace, moneySlider, moneySet, esc, noSchool, noBonus, get S() { return S; }, get open() { return open; }, get wide() { return wide(); }, get three() { return in3(); }, H, OPEN, $, usd, pc, wks, about, weekly, sec, btn, moneyBtn, priceBtn, paysInTenYears, item, wideItem, seg, led, figs, meter, stat, toggle, empty, banner, two, hint, reply, face, mark, star, stars, starWord, moodWord, gmCard, gmPool, careHtml, leadsHtml, staffHtml, revs, weeksHtml, weekAxis, companyLed, yearly, mixText, cityPick, item_: item, farPic: k => destPic(k), landPic, spotPic, farShows: () => showRooms(), farShot: c => showRooms() ? shot(c) : destPic(c.dest).replace('width="64" height="44"', `width="720" height="${c.h * .72}"`), sfx, toast, dlgX, ask: (...a) => ask(...a), draw: () => draw(), jump, lineup: (...a) => TAB.players.html(...a), note: t => { note = t; }, OWN, tkLaw, wants, tkLate, underHtml, laterHtml, bigWarn, ok: r => ok(r), bought: () => { checkGoals(S); }, goals: () => { checkGoals(S); earn(); } };
   Object.assign(U, { chips, optHtml, goRow, size, view, street: () => street(), putBack: v => { due = v; putBack(); }, key: e => st3.key(e), shot: (w, h) => st3.shot(w, h), shut: () => { stop(); open = false; } });
   Object.defineProperties(U, { city: { get: () => city }, hallCity: { get: hallCity, set: c => { hallC = +c; } }, playing: { get: () => !!S && !intro && ready } });
   PLACE.bank.tabs.push(['cover', 'Insurance']); KIND.cover = 'money'; IC.cover = 'M12 3l8 3v6q0 6-8 9-8-3-8-9V6zM8.500 12l2.500 2.500 4.500-5'; TIP.cover = 'Pay a little every week, so one bad week does not cost you a lot. Going without is fine if you keep enough cash.';

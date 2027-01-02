@@ -94,7 +94,7 @@ const DO = {
       const u = v.find(e => e.need === 'setup' && e.would > 100 && e.would * DUTYPAY > e.setup); if (u && may(s, x, u.setup) && setupExtra(s, h, u.k)) { spend(s, x, u.setup); note_(s, x, `put in ${u.n.toLowerCase()} at ${h.name}`, u.setup); }
     },
     beds(s, x) { // floors of standard rooms only. A floor the player chose stays as it is
-      const h = turnOf(s, half(s)); if (s.week % 2 === 0 || !canWork(h) || h.cond < 55) return; const n = floorSize(h, 'king'), o = BEDKEYS.filter(k => k !== 'king' && !floorWhy(s, h, k, 'king')).map(k => ({ k, c: kindCost(s, h, k, n) })).filter(o => may(s, x, o.c)).map(o => ({ ...o, g: floorGain(s, h, o.k, 'king').x })).filter(o => o.g > 0 && o.c / o.g < DUTYPAY).sort((p, q) => p.c / p.g - q.c / q.g)[0];
+      const h = turnOf(s, half(s)); if (s.week % 2 === 0 || !canWork(h) || h.cond < 55) return; const n = floorSize(h, 'king'); let base; const o = BEDKEYS.filter(k => k !== 'king' && !floorWhy(s, h, k, 'king')).map(k => ({ k, c: kindCost(s, h, k, n) })).filter(o => may(s, x, o.c)).map(o => ({ ...o, g: floorGain(s, h, o.k, 'king', base ||= roomBase(s, h)).x })).filter(o => o.g > 0 && o.c / o.g < DUTYPAY).sort((p, q) => p.c / p.g - q.c / q.g)[0];
       if (o && redoFloor(s, h, o.k, 'king')) { spend(s, x, o.c); note_(s, x, `is turning a floor at ${h.name} into ${BEDS[o.k].n.toLowerCase()} rooms`, o.c); }
     } },
   chro: {
@@ -109,6 +109,9 @@ const DO = {
 // one change at a time: the campaign, at the level, that adds the most once it is known. Only started while there is cash to spare
 // campaigns that end by themselves, and change what people think of a hotel, stay your call
 function tuneAds(s, x, h, defs) {
+  promoOff = new Map(); try { tuneAds_(s, x, h, defs); } finally { promoOff = null; } // the market without a campaign is the same for every one that is not running, so it is worked out once (#849)
+}
+function tuneAds_(s, x, h, defs) {
   const o = Object.keys(defs).filter(k => !defs[k].weeks && (k !== 'brand' || s.brand)).map(k => {
     const e = onOf(s, h, k), l = e ? e.l : 0; if (l && s.week - e.w < SETTLED) return null; const net = [0, 1, 2, 3].map(i => i ? promoPlan(s, h, k, i).net : 0), b = net.indexOf(Math.max(...net)); return { k, l, b, up: net[b] - net[l] };
   }).filter(o => o && o.b !== o.l && o.up > 150 && (o.b < o.l || spare(s) > 0)).sort((p, q) => q.up - p.up)[0];

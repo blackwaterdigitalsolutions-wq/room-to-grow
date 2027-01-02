@@ -14,7 +14,7 @@ function billWeek(s, h, free, q, n, cs) {
   h.past = h.past || newPast(h); // before this week is added to h.hist
   const r = Math.round, b = { w: s.week, nights: r(n), free: r(free), rooms: r(free * roomRate(s, h, rt(s, h), free)), con: r(q ? q * h.con.rate : 0), bars: r(n * (extra(h) + crewFood(h) - garage(h) + sigBar(s, h)) + sigLocal(s, h)), app: r(n * appNight(s)), sold: r(n * (extraNight(s, h) + garage(h))) };
   for (const k of BILLOUT) b[k] = r(cs[k] || 0); b.building += BILLIN.reduce((a, k) => a + b[k], 0) - BILLOUT.reduce((a, k) => a + b[k], 0) - h.last;
-  b.at = { rate: b.free ? b.rooms / b.free : 0, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), code: codeBill(s, h, n), shut: !shut(h) ? 0 : h.work.k === 'shut' ? 2 : 1 };
+  b.at = { rate: b.free ? b.rooms / b.free : 0, ask: h.rate, occ: h.occ, full: full(h), staff: h.staff, wage: s.wage, sea: season(h.d, s.week), ev: s.boost[h.d], eco: econ(s) ** (D[h.d].eco || 1), rep: r(h.rep), size: h.rooms, am: h.am.length, gm: h.gm ? h.gm.pay : 0, crew: crewPay(h), ads: h.ads, laws: townLaws(s, cityOf(h)).map(l => l.k), code: codeBill(s, h, n), shut: !shut(h) ? 0 : h.work.k === 'shut' ? 2 : 1 };
   h.bill0 = lastBill(s, h); h.bill = b;
 }
 const income = b => BILLIN.reduce((a, k) => a + (b[k] || 0), 0), outgo = b => BILLOUT.reduce((a, k) => a + (b[k] || 0), 0);

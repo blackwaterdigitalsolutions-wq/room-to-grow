@@ -64,13 +64,16 @@ function kindView(s, h, k) {
 }
 const kindStars = (h, k) => clamp((.38 * h.cond + .3 * h.rep + .22 * BEDS[k].ease + 10 * clamp(fair(h) * BEDS[k].m / Math.max(1, kindRate(h, k)), .4, 1.4)) / 20, .5, 5); // out of five
 // the best week at this hotel over small steps of the rate. bestRate() takes bigger steps, too rough for one floor
-const finest = (s, h) => { const f = fair(h); let b = -Infinity, at = .6; for (let r = .6; r < 1.41; r += .08) { const x = profitAt(s, h, f * r); if (x > b) { b = x; at = r; } } for (const d of [-.04, -.02, .02, .04]) b = Math.max(b, profitAt(s, h, f * (at + d))); return b; };
+// the street is weighed once for the nineteen rates, as bestRate does (#796, #849). The answer is the same to the cent
+const finest = (s, h) => { const f = fair(h), pre = preFor(s, h), fix = profitFix(s, h); let b = -Infinity, at = .6; for (let r = .6; r < 1.41; r += .08) { const x = profitAt(s, h, f * r, pre, fix); if (x > b) { b = x; at = r; } } for (const d of [-.04, -.02, .02, .04]) b = Math.max(b, profitAt(s, h, f * (at + d), pre, fix)); return b; };
 // weekly profit with the rate set well and reputation settled. f makes a change on a copy of the hotel's settings; nothing sticks
-function roomGain(s, h, f) {
+// base: roomBase() for the same hotel as it stands, when several changes are tried in a row (#849). The answer is the same either way
+function roomGain(s, h, f, base) {
   const ks = ['kinds', 'deal', 'redo', 'rep', 'nights'], keep = {}; for (const k of ks) keep[k] = h[k]; const run = () => { h.rep = repAim(s, h); return yearly(s, () => finest(s, h)); };
-  delete h.redo; const was = run(), rep0 = h.rep; f(h); h.rep = keep.rep; const now = run(), rep = h.rep; for (const k of ks) if (keep[k] === undefined) delete h[k]; else h[k] = keep[k]; return { x: Math.round(now - was), rep: Math.round((rep - rep0) * 10) / 10 };
+  delete h.redo; const b = base || { was: run(), rep0: h.rep }, was = b.was, rep0 = b.rep0; f(h); h.rep = keep.rep; const now = run(), rep = h.rep; for (const k of ks) if (keep[k] === undefined) delete h[k]; else h[k] = keep[k]; return { x: Math.round(now - was), rep: Math.round((rep - rep0) * 10) / 10 };
 }
-const floorGain = (s, h, k, from) => roomGain(s, h, x => moveSpaces(x, from, k, floorSize(x, from))), dealGain = (s, h) => { const d = h.deal; if (!d) return { x: 0, rep: 0 }; const g = roomGain(s, h, x => { delete x.deal; }); return { x: -g.x, rep: -g.rep }; };
+const roomBase = (s, h) => { const ks = ['kinds', 'deal', 'redo', 'rep', 'nights'], keep = {}; for (const k of ks) keep[k] = h[k]; delete h.redo; h.rep = repAim(s, h); const b = { was: yearly(s, () => finest(s, h)), rep0: h.rep }; for (const k of ks) if (keep[k] === undefined) delete h[k]; else h[k] = keep[k]; return b; };
+const floorGain = (s, h, k, from, base) => roomGain(s, h, x => moveSpaces(x, from, k, floorSize(x, from)), base), dealGain = (s, h) => { const d = h.deal; if (!d) return { x: 0, rep: 0 }; const g = roomGain(s, h, x => { delete x.deal; }); return { x: -g.x, rep: -g.rep }; };
 // ---------- old and broken saves ----------
 function roomsStart(s) {
   const num = x => typeof x === 'number' && Number.isFinite(x);

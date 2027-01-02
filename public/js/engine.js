@@ -145,7 +145,10 @@ const conN = h => h.con && !shut(h) ? Math.min(h.con.rooms * 7, full(h) * .9) : 
 const cap = h => full(h) - conN(h);
 const season = (d, w) => 1 + D[d].amp * Math.cos((w - D[d].pk) / 52 * 2 * Math.PI);
 function segs(h, r) { const f = fair(h); return D[h.d].mix.map((m, i) => m * (h.style && STYLE[h.style].s === i ? 1.12 : 1) * (h.deco && !h.deco.old && DECO[h.deco.k].s === i ? 1.07 : 1) * roomPull(h, r, i, f) * (1 + amSum(h, m => m.s[i]))); }
-const weight = (s, h, r) => cap(h) ? markSegs(s, h, segs(h, r)).reduce((a, b) => a + b, 0) * (.45 + h.rep / 100) * (1 + ADS[h.ads].b + promoPull(s, h)) * extraPull(h) * regPull(s, h) * Math.sqrt(h.rooms / 60) * (h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1) * (h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + brandPull(s, h) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + sportPull(s, cityOf(h))) : h.flag ? 1.06 + flagBrand(s, h).str * .001 : 1) : 0;
+// the parts of a hotel's pull that do not change with its rate, in the order they are multiplied, so trying many rates works them out once (#849)
+const pullParts = (s, h) => [.45 + h.rep / 100, 1 + ADS[h.ads].b + promoPull(s, h), extraPull(h), regPull(s, h), Math.sqrt(h.rooms / 60), h.more ? (h.rooms / (h.rooms - h.more)) ** DRAW : 1, h.o === 'you' ? empOwn(s, h) * (1 + firmPull(s, cityOf(h)) + perk(s, 'pull')) * (1 + skill(s, 'mkt') * .02 + (s.brand ? s.brand.str * .0012 : 0) + brandPull(s, h) + appDraw(s) + (h.gm ? h.gm.k * .005 : 0) + (has(h, 'social') ? .04 : 0) + s.me.fame * .0004 + sportPull(s, cityOf(h))) : h.flag ? 1.06 + flagBrand(s, h).str * .001 : 1];
+const weightBy = (s, h, r, p) => cap(h) ? markSegs(s, h, segs(h, r)).reduce((a, b) => a + b, 0) * p[0] * p[1] * p[2] * p[3] * p[4] * p[5] * p[6] : 0;
+const weight = (s, h, r) => cap(h) ? weightBy(s, h, r, pullParts(s, h)) : 0;
 // guests looking on a street this week. year: the week its growth is counted to
 const streetDem = (s, d, noise = 1, year = s.week) => D[d].dem * (1 + year * .0006) * season(d, s.week) * s.boost[d] * econ(s) ** (D[d].eco || 1) * noise * (s.pull ? s.pull[d] : 1) * empDem(s, d) * townDem(s, Math.floor(d / 3)) * hoodDem(s, d) * yoursDem(s, d);
 // what every hotel on a street brings to the week, worked out once, so trying many rates for one hotel does not weigh all the others again (#796)
@@ -160,7 +163,7 @@ function alloc(s, d, noise, sub, pre) {
     n[i] = 0;
   }
   const subIdx = pre && sub ? pre.idx : -1, subOld = subIdx >= 0 ? w[subIdx] : 0;
-  if (subIdx >= 0) w[subIdx] = weight(s, hs[subIdx], sub.rate);
+  if (subIdx >= 0) w[subIdx] = sub.fix ? weightBy(s, hs[subIdx], sub.rate, sub.fix.pull) : weight(s, hs[subIdx], sub.rate);
   for (let p = 0; p < 3; p++) {
     let tot = out;
     for (let i = 0; i < len; i++) if (n[i] < caps[i]) tot += w[i];
@@ -174,23 +177,36 @@ function alloc(s, d, noise, sub, pre) {
   for (let i = 0; i < len; i++) res[i] = [hs[i], n[i]];
   return res;
 }
-const forecast = (s, h, rate, pre) => { const r = alloc(s, h.d, 1, { id: h.id, rate }, pre).find(x => x[0].id === h.id); return r && full(h) ? (r[1] + conN(h)) / full(h) : 0; };
+const forecast = (s, h, rate, pre, fix) => { const r = alloc(s, h.d, 1, { id: h.id, rate, fix: pre && fix }, pre).find(x => x[0].id === h.id); return r && full(h) ? (r[1] + conN(h)) / full(h) : 0; };
 // ---------- costs ----------
 const AGENCY = 350; // a week for having the room rate set for you. Like every price here it is what it cost at the start: priceNow, see prices.js, makes it a price of today
-function costs(s, h, n) {
-  const t = T[h.t], you = h.o === 'you', c = shut(h);
+function costs(s, h, n, f = costFix(s, h)) {
   // Building work suspends running costs, not an existing property lease.
-  if (h.work && h.work.k === 'build') return { building: trustRent(h), staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
+  if (!f) return { building: trustRent(h), staff: 0, supplies: 0, extras: 0, amen: 0, ads: 0, mgr: 0, ben: 0, town: 0 };
+  const t = T[h.t], you = f.you, c = f.c;
   return {
+    building: f.building,
+    staff: f.staff, // rivals develop productivity after the four-year race
+    supplies: n * t.v * f.ware[0] * f.ware[1] + (you ? n * f.sig : 0), extras: you && !c ? extraCost(s, h, n) : 0, amen: f.amen, town: c ? 0 : townCost(s, h, n) + codeCost(s, h, n),
+    ads: f.ads, mgr: f.mgr, ben: f.ben };
+}
+// the costs of a week that do not depend on how many rooms were sold, worked out once when many rates are tried (#849). null while the hotel is being built
+function costFix(s, h) {
+  const t = T[h.t], you = h.o === 'you', c = shut(h);
+  if (h.work && h.work.k === 'build') return null;
+  return { you, c,
     building: runs(h) * t.fix * D[h.d].land * (c ? .5 : 1) * (you ? 1 - perk(s, 'building') : 1) + (you && h.shop ? h.shop.c : 0) + trustRent(h),
-    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : rivalStaffFactor(s)), // rivals develop productivity after the four-year race
-    supplies: n * t.v * (you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1) * (you ? (1 - firmX(s, 'linen')) * (1 - perk(s, 'supplies')) * crewSupply(h) * roomWare(h) : 1) + (you ? n * sigNight(s, h) : 0), extras: you && !c ? extraCost(s, h, n) : 0, amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'), town: c ? 0 : townCost(s, h, n) + codeCost(s, h, n),
+    staff: runs(h) * t.staff * STAFF[h.staff].c * (c ? .35 : 1) * (you ? s.wage * (1 - .02 * hrSize(s) - .02 * skill(s, 'ops') - (h.gm ? h.gm.k * .01 : 0) - (has(h, 'thrifty') ? .05 : 0)) * empStaff(s) * (1 - perk(s, 'staff')) : h.o === 'ind' ? 1 : rivalStaffFactor(s)),
+    ware: [you ? 1 - washOff(s, h) - dept(s, 'eng') * .04 : 1, you ? (1 - firmX(s, 'linen')) * (1 - perk(s, 'supplies')) * crewSupply(h) * roomWare(h) : 1], sig: you ? sigNight(s, h) : 0,
+    amen: (c ? 0 : amSum(h, m => m.w) * h.rooms) * (you ? 1 - farmOff(s, h) : 1) * townX(s, cityOf(h), 'amen'),
     ads: c ? 0 : ADS[h.ads].c + promoCost(s, h), mgr: you ? (h.gm ? h.gm.pay : h.mgr ? AGENCY * priceNow : 0) + crewPay(h) : 0, ben: benCost(s, h) };
 }
 function sum(o) { let a = 0; for (const k in o) a += o[k]; return a; }
 const perNight = (s, h) => extra(h) + (h.o === 'you' ? appNight(s) + crewFood(h) + extraNight(s, h) + sigBar(s, h) : 0); // bars, parking, a house drink, and what the booking app earns
 const extra = h => amSum(h, m => m.inc || 0) * T[h.t].m;
-const profitAt = (s, h, rate, pre) => { const q = conN(h), n = forecast(s, h, rate, pre) * full(h); return (n - q) * roomRate(s, h, rate, n - q) + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h) - sum(costs(s, h, n)); };
+// fix: what profitFix() worked out for this hotel as it stands, when many rates are tried in a row. The answer is the same to the cent either way
+const profitAt = (s, h, rate, pre, fix) => { const q = conN(h), n = forecast(s, h, rate, pre, fix) * full(h); return (n - q) * roomRate(s, h, rate, n - q) + (q ? q * h.con.rate : 0) + n * (fix ? fix.night : perNight(s, h)) + (fix ? fix.local : sigLocal(s, h)) - sum(costs(s, h, n, fix ? fix.cost : costFix(s, h))); };
+const profitFix = (s, h) => ({ pull: pullParts(s, h), cost: costFix(s, h), night: perNight(s, h), local: sigLocal(s, h) });
 // where a hotel's reputation is heading. It covers 8% of the way each week
 const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) + roomRep(h) + extraRep(h) + regRep(s, h) + benRep(s) + sigRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
 // a manager moves the room rate a little each week, going by how full the hotel was. Under EMPTYAT they cut it

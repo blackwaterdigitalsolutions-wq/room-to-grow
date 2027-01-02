@@ -119,7 +119,9 @@ DO.cre = {
   },
   grow(s, x) {
     const g = hunger(s); if (!g && s.week % 4 || !calm_(s)) return; const n = Math.min(Math.max(1, mine(s).length), looksAt(g));
-    for (let i = 0; i < n; i++) { const h = turnOf(s, g ? s.week * n + i : s.week >> 2); if (!canWork(h) || h.cond < 55 || siteBusy(s)) continue; const b = growJobs(s, h, idle(s) * .4, g)[0]; if (b && b.y >= GROWBACK(g) && bring(s, x, 'work', h.id, b.k, b.a) === 'asked') return; }
+    // hotels on one street share the street as it stands, so it is played once for all of them, until something is started (#849)
+    const seen = new Map();
+    for (let i = 0; i < n; i++) { const h = turnOf(s, g ? s.week * n + i : s.week >> 2); if (!canWork(h) || h.cond < 55 || siteBusy(s)) continue; const b = growJobs(s, h, idle(s) * .4, g, seen)[0]; if (b && b.y >= GROWBACK(g)) { const r = bring(s, x, 'work', h.id, b.k, b.a); if (r === 'asked') return; if (r) seen.clear(); } }
   },
   lets(s, x) {
     const f = s.fund, q = s.hq, e = econ(s), good = (used, all) => used < all * .6 || e < .95 ? 0 : used === all && e > 1.03 ? 2 : 1, shabby = f.own.filter(b => b.c < 72).sort((a, b) => a.c - b.c)[0]; if (s.week % 4 !== 2) return;

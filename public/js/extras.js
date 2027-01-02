@@ -47,7 +47,8 @@ function extrasStart(s) {
 // settled weekly profit with this list: reputation where it is heading, and the rate set well
 const xSettled = (s, h) => { const was = h.rep; h.rep = repAim(s, h); const x = yearly(s, () => bestRate(s, h)); h.rep = was; return x; };
 // every extra with the numbers for each choice. now: the step in use, or -1. gain: change in weekly profit against today's list, once reputation settles
-function extrasView(s, h) {
+const extrasView = (s, h) => keepPre(() => extrasView_(s, h)); // only this hotel's price list changes, so the street is weighed once (#849)
+function extrasView_(s, h) {
   const keep = h.xt, n = h.nights || 0, base = xSettled(s, h), repNow = extraRep(h), pullNow = extraPull(h), set = (k, i) => { const x = { ...keep }; if (i < 0) delete x[k]; else x[k] = i; h.xt = Object.keys(x).length ? x : undefined; };
   // the best this could do once it is installed, without installing it
   const tryOut = (k, one) => { const was = h.xc; h.xc = { ...was, [k]: 1 }; const best = Math.max(...extraSteps(h, k).map(i => one(i).gain)); if (was === undefined) delete h.xc; else h.xc = was; return best; };

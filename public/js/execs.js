@@ -29,7 +29,7 @@ RUN.chro = (s, x) => {
   if (x.on.posts) {
     const gaps = own.flatMap(h => postsOf(h).filter(r => canPost(h, r)).map(r => ({ h, r }))), g = gaps[s.week % Math.max(1, gaps.length)];
     if (g) { const k = clamp(1.5 + x.k * .45 + rnd(s.hq.die), 1, 10), fee = Math.round(leadPay(k) * jobSize(g.h)) * 3; if (may(s, x, fee * 1.2) && leadGain(s, g.h, g.r, k) > leadPay(k) * jobSize(g.h) * 1.1) { const [p] = rename(s, [leadPerson(s, g.r, k)]), c = leadFee(g.h, p); s.co.you.cash -= c; seat(s, g.h, p); spend(s, x, c); note_(s, x, `hired ${p.name} as ${POST[g.r].n.toLowerCase()} at ${g.h.name}`, c); } }
-    const t = s.week % 3 === 0 && own.flatMap(h => Object.keys(POST).filter(r => schoolReady(s, h, r)).map(r => ({ h, r, p: leadOf(h, r) }))).sort((a, b) => a.p.k - b.p.k).find(t => may(s, x, schoolCost(t.p)) && autoSchool(s, t.h, t.r));
+    const t = s.week % 3 === 0 && keepPre(() => own.flatMap(h => Object.keys(POST).filter(r => schoolReady(s, h, r)).map(r => ({ h, r, p: leadOf(h, r) }))).sort((a, b) => a.p.k - b.p.k).find(t => may(s, x, schoolCost(t.p)) && autoSchool(s, t.h, t.r))); // only one lead is tried at a time, so each street is weighed once (#849)
     if (t && s.week % 3 === 0 && may(s, x, schoolCost(t.p))) { const c = schoolCost(t.p); if (schoolLead(s, t.h, t.r, true)) { spend(s, x, c); note_(s, x, `sent ${t.p.name} for training`, c); } }
   }
   if (x.on.glad) { // the unhappiest person who is not already paid well over the odds

@@ -35,6 +35,15 @@ function cashBallot(s, k, x, label) {
   boardLog(s, yes, won ? label + ' approved.' : label + ' refused. Ask again in 13 weeks.');
   return won;
 }
+// the most the board would vote for right now, in steps of $10k, up to most. The vote has no dice, so this is what it will say (#836). 0 when it would refuse any amount
+function boardTop(s, k, most) {
+  if (!s.pub.on || s.board.seats.length !== 4 || cashVoteWait(s, k)) return 0; const wins = x => 1 + s.board.seats.filter(q => cashLean(s, q, k, x)).length >= 3;
+  let lo = 0, hi = Math.floor(Math.max(0, most) / 1e4); if (k === 'regular') lo = Math.floor(s.divPolicy.regular / 1e4); if (hi <= lo) return lo * 1e4;
+  if (!wins((lo + 1) * 1e4)) return k === 'regular' ? s.divPolicy.regular : 0; lo++;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (wins(m * 1e4)) lo = m; else hi = m - 1; } return lo * 1e4; // fewer votes as the amount grows, never more
+}
+// why the board would refuse more, in one sentence, from the same numbers the votes use
+const boardWhy = s => { const p = dividendProfit(s); return p > 0 ? `It wants the payout under what the company made last quarter, about ${usd(Math.round(p / 1e4) * 1e4)}, and under a tenth of its cash.` : 'The company made no profit last quarter, so most seats say no to any payout.'; };
 function payDividend(s, x) {
   if (!Number.isFinite(x) || x <= 0 || x > payoutRoom(s)) return false;
   reprice(s, -x); s.co.you.cash -= x; book(s, 'own', -x);
