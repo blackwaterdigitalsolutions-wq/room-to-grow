@@ -1001,7 +1001,7 @@
     const html = wait ? `<div class="no3d wait" role="status"><p>Building ${CITY[city].n}...</p></div>` : `<div class="no3d"><header><h2>${CITY[city].n}</h2><p>${hurt ? 'This device cannot show the city in 3D right now.' : missed === city ? 'This city could not be loaded. Check your connection.' : 'The city is taking longer than usual to load.'}<span> You can still play from here.</span></p>${btn('Try again', 'three')}</header>
       ${ds.map(d => `<h3>${D[d].name}</h3><div>${hs.filter(h => h.d === d).sort((a, b) => a.slot - b.slot).map(h => b('sel', h.id, h.name, h.o === 'you' ? h.work ? JOB[h.work.k] : `Yours, ${pc(h.occ)} full` : talkView(S, h) ? talkTag(h) : h.ask ? 'For sale' : h.o === 'ind' ? 'Independent' : CO[h.o] + (underYou(S, h) ? ', which you run' : ''))).join('')}${freeLot(d).map(i => b('lot', `${d},${i}`, 'Empty lot', landOf(d, i).n[0].toUpperCase() + landOf(d, i).n.slice(1))).join('')}</div>`).join('')}
       ${TAB.rentals.plain(city, b)}<h3>Landmark</h3><div>${b('go', 'mark', LEGENDS[city].n, TAB.landmarks.alt(city))}</div>${dst && dst.label ? `<h3>Destination</h3><div>${b('destin', dst.k, dst.label, dst.say)}</div>` : ''}</div>`;
-    if (el.dataset.plain !== html || !el.firstElementChild) { const y = el.scrollTop; el.innerHTML = html; el.dataset.plain = html; el.scrollTop = y; }
+    if (el.dataset.plain !== html || !el.firstElementChild) { const y = el.scrollTop; el.innerHTML = html; el.dataset.plain = html; size(); el.scrollTop = y; }
   }
   $('city').addEventListener('keydown', e => { if (in3() && !e.altKey && !e.ctrlKey && !e.metaKey) st3.key(e); });
   let showMarkup = '';
@@ -1037,7 +1037,7 @@
       requestAnimationFrame(untilBuilt);
     }
     if (due) putBack(); showBar(); };
-  const size = () => { if (in3()) st3.size(); else $('city').style.setProperty('--under', Math.ceil($('hud').getBoundingClientRect().bottom - $('stage').getBoundingClientRect().top) + 'px'); }, look = h => { if (in3() && cityOf(h) === city) st3.look(h.id); }, toDist = i => { if (in3()) st3.dist(i); };
+  const size = () => { if (in3()) st3.size(); else $('city').style.setProperty('--under', Math.ceil($(toolsOn() ? 'top' : 'hud').getBoundingClientRect().bottom - $('stage').getBoundingClientRect().top) + 'px'); }, look = h => { if (in3() && cityOf(h) === city) st3.look(h.id); }, toDist = i => { if (in3()) st3.dist(i); };
   // ---------- keyboard focus. Redrawing replaces buttons, so find the same one again ----------
   let back = null, came = null; const nextBtn = () => open ? 'next2' : 'next';
   const lost = () => !document.activeElement || document.activeElement === document.body || !!document.activeElement.closest('dialog:not([open])');
