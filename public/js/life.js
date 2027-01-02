@@ -207,28 +207,46 @@ function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(s.towns *
 const preFor = (s, h) => { const p = streetPre(s, h.d); p.idx = p.hs.indexOf(h); return p.idx < 0 ? undefined : p; };
 const bestRate = (s, h) => { const f = fair(h), pre = preFor(s, h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r), pre)); return b; };
 const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
-function buyerForecast(s, h) {
+function buyerForecast(s, h, demand = 1) {
   if (shut(h)) return null;
   if (h.o === 'you') return yearProfit(s, h);
   const hotel = { ...h, o: 'you', flag: null, brandK: undefined, surge: 0, war: 0, con: null, gm: null, crew: null, shop: null, deco: null, px: 0, care: null, kept: null, mgr: false };
   const t = { ...s, hotels: s.hotels.map(x => x.id === h.id ? hotel : x) };
-  return Math.round((asRunStreet(t, hotel.d)[hotel.id] || 0) * 52);
+  return Math.round((asRunStreet(t, hotel.d, 0, demand)[hotel.id] || 0) * 52);
 }
 // A normal year at current operations: only existing managers adjust rates, and
 // current jobs finish on their actual schedule. No speculative events or purchases.
-function asRunStreet(s, d) {
+function asRunStreet(s, d, delay = 0, demand = 1) {
   const hs = s.hotels.filter(h => h.d === d).map(h => ({ ...h, am: [...h.am], hist: [...(h.hist || [])], work: h.work && { ...h.work } }));
   const byId = new Map(hs.map(h => [h.id, h]));
   const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => byId.get(h.id) || h) };
   const profit = {};
-  for (let w = 0; w < 52; w++, t.week++) {
-    marketStreet(t, d, 1, false);
+  for (let w = 0; w < delay + 52; w++, t.week++) {
+    marketStreet(t, d, demand, false);
     for (const h of hs) {
       marketWork(t, h, false);
-      if (h.o === 'you') profit[h.id] = (profit[h.id] || 0) + h.last / 52;
+      if (w >= delay && h.o === 'you') profit[h.id] = (profit[h.id] || 0) + h.last / 52;
     }
   }
   return profit;
+}
+// A scenario range, not a probability interval: today's operating settings
+// under a 10% change in street demand. Keep the existing optimized estimate
+// as another scenario, not a promise. No change to automation decisions.
+const scenarioSpan = (...v) => ({ low: Math.floor(Math.min(...v)), high: Math.ceil(Math.max(...v)) });
+function buyerBand(s, h, estimate = buyerForecast(s, h)) {
+  return estimate === null || h.o === 'you' ? null : scenarioSpan(estimate, buyerForecast(s, h, .9), buyerForecast(s, h, 1.1));
+}
+const streetTotal = (s, d, delay, demand) => Object.values(asRunStreet(s, d, delay, demand)).reduce((a, v) => a + v, 0);
+function workBand(s, h, k, a, estimate = workGain(s, h, k, a)) {
+  if (h.work || !fits(h, k, a) || !WEEKS[k] || k === 'build') return null;
+  const delay = workWeeks(k, a), t = { ...s, hotels: s.hotels.map(x => x === h ? { ...x, work: { k, a, w: delay, paid: 0, counted: 1 } } : x) };
+  return scenarioSpan(estimate, ...[.9, 1, 1.1].map(demand => streetTotal(t, h.d, delay, demand) - streetTotal(s, h.d, delay, demand)));
+}
+function lotBand(s, d, slot, type, estimate = lotForecast(s, d, slot, type).net) {
+  const t = { ...s, hotels: [...s.hotels] }, h = mk(t, 'Forecast', 'you', d, slot, type, 60, 100, 58);
+  h.work = { k: 'build', w: WEEKS.build, paid: 0 };
+  return scenarioSpan(estimate, ...[.9, 1, 1.1].map(demand => streetTotal(t, d, WEEKS.build, demand) - streetTotal(s, d, WEEKS.build, demand)));
 }
 // Each hotel of yours on one street over a year, once a new one there has settled in: { hotel id: profit a week }. Rates move the way they really do: managers
 // chase a full house (deskRate), so extra rooms can start a price war between your own hotels. Every job on the street is done by then, so a hotel

@@ -71,7 +71,7 @@ const purchaseHint = (s, cash, cashAt) => {
 };
 const saveHint = s => {
   const f = secondHotelPlan(s);
-  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms (${(100*f.cash/Math.max(1,f.price)).toFixed(1)}% of the price). ${purchaseHint(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash)} Keep the rooms earning and hold back on optional spending.` : GO[STEPGOALS[2]].h;
+  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms (${(100*f.cash/Math.max(1,f.price)).toFixed(1)}% of the price). ${purchaseHint(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash)} Keep the rooms earning and hold back on optional spending. ${f.loan && dealBank(s,f.h,f.price,0).by === 'firstunit' ? 'Your first hotel now helps back this quote.' : 'For first-year expansion lending, aim for condition 85, reputation 65, one amenity and four profitable trading weeks, with no other credit or seller debt.'}` : GO[STEPGOALS[2]].h;
 };
 // the critic comes when she comes, so the hint says what a visit today would find and where the most points are
 function starHint(s) {

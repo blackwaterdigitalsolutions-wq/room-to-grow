@@ -41,7 +41,7 @@ test('chapter 2 lends a free office and backs one hotel out of town, once', () =
   s.done.push(7); G.sell(s, h); assert.ok(!G.farOpen(s), 'selling it does not bring the offer back');
 });
 test('the bank stops backing it once a boom turns, and no other mode gets the offer', () => {
-  const s = away(); for (const [k, d] of [[0, G.FIRST_DOWN], [1, G.FIRST_DOWN], [2, G.DOWN], [3, G.DOWN]]) { s.econ.k = k; assert.equal(G.downOf(s, inn(s, 5)), d); assert.match(G.goalHint(s, 7), new RegExp(`${d * 100}% in cash`)); }
+  const s = away(); for (const [k, d] of [[0, G.FIRST_DOWN], [1, G.FIRST_DOWN], [2, G.DOWN], [3, G.DOWN]]) { s.econ.k = k; assert.equal(G.downOf(s, inn(s, 5)), d); assert.match(G.goalHint(s, 7), /company needs .* including any office fee/); assert.doesNotMatch(G.goalHint(s, 7), /as little as 12%/); }
   for (const mode of ['classic', 'tycoon']) { const t = away(); t.mode = mode; assert.ok(!G.farOpen(t)); assert.equal(G.downOf(t, inn(t, 5)), G.DOWN); assert.equal(G.officeFee(t, 5), G.CITY[5].fee); assert.equal(G.farPick(t), null); }
 });
 test('the goal card names a real hotel you could go and buy', () => { const s = away(), f = G.farPick(s); assert.ok(f.h.o === 'ind' && G.PARTS[0].o.includes(G.cityOf(f.h))); assert.equal(f.cash, G.plan(s, f.h, G.openingAsk(s, f.h), {}, 1).cash); assert.ok(G.goalHint(s, 7).includes(f.h.name) && G.goalHint(s, 7).includes(G.CITY[G.cityOf(f.h)].n)); });

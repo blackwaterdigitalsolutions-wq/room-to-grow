@@ -25,11 +25,11 @@ for (let seed=first; seed<first+count; seed++) {
         G.step(x);
         actual+=bought.last/52;
       }
-      const row={seed,week,id:h.id,forecast,actual};
+      const band=G.buyerBand?.(s,h,forecast*52), row={seed,week,id:h.id,forecast,actual,...(band ? {low:band.low/52,high:band.high/52} : {})};
       rows.push(row);
       console.log(JSON.stringify(row));
     }
   }
 }
 const ratio=rows.filter(r=>r.forecast>0).map(r=>r.actual/r.forecast);
-console.log(JSON.stringify({n:rows.length,positive:ratio.length,wrong:rows.filter(r=>Math.sign(r.forecast)!==Math.sign(r.actual)).length,medianForecast:quantile(rows.map(r=>r.forecast),.5),medianActual:quantile(rows.map(r=>r.actual),.5),p10:quantile(ratio,.1),medianRatio:quantile(ratio,.5),p90:quantile(ratio,.9),mae:rows.reduce((a,r)=>a+Math.abs(r.actual-r.forecast),0)/rows.length}));
+console.log(JSON.stringify({n:rows.length,positive:ratio.length,uncertain:rows.filter(r=>r.low<=0&&r.high>=0).length,confidentWrong:rows.filter(r=>(r.low>0||r.high<0)&&Math.sign(r.low)!==Math.sign(r.actual)).length,inside:rows.filter(r=>r.low<=r.actual&&r.high>=r.actual).length,wrong:rows.filter(r=>Math.sign(r.forecast)!==Math.sign(r.actual)).length,medianForecast:quantile(rows.map(r=>r.forecast),.5),medianActual:quantile(rows.map(r=>r.actual),.5),p10:quantile(ratio,.1),medianRatio:quantile(ratio,.5),p90:quantile(ratio,.9),mae:rows.reduce((a,r)=>a+Math.abs(r.actual-r.forecast),0)/rows.length}));

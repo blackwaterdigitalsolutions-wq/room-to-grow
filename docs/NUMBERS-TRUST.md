@@ -196,3 +196,86 @@ Final 3-seed Standard Starlite smoke after withdrawing the financing
 rule: all 15 rows (win, median win week, bust, median worth) identical
 to rtg-197 main. Reckless returned to 67% bust. N=60 all strategies
 on each head is still needed for certification.
+
+## Follow-up after Trevor approved scenario forecasts and narrow expansion lending
+
+The earlier, wider financing experiment above stays withdrawn. This is
+a separate, narrower trial: the first independent acquisition only,
+within year one and good/even economic times, no other credit, seller
+note, penalty or payment hold, condition >=85, reputation >=65, one
+amenity, four positive hotel weeks and positive usual company cash flow.
+The cap is 80% combined appraised collateral, the existing minimum down
+payment, and combined stressed loan coverage (post-deal rate + 2.6 points).
+Earnings use the first hotel's recent four weeks plus 75% of positive
+seller normalized earnings; negative seller earnings contribute zero,
+not a negative amount. These are underwriting assumptions for Trevor's
+review, not new balance targets. No guaranteed approval or guaranteed
+purchase date. The actual quote, cash gap and coverage are displayed.
+
+Paired fresh Story playthroughs, 2 rivals, 12 named seeds, no hidden
+seller prices, $30k reserve, goal-following improvements, visible rate
+optimization. Run `node test/tools/first-expansion.mjs` on each tree.
+Week 7 opening quotes are unchanged (still not immediately affordable);
+new terms become available at weeks 9-11. Purchases by seed:
+
+| Seed | Main | Trial |
+| --- | ---: | ---: |
+| 3 | 33 | 27 |
+| 31001 | 92 | 27 |
+| 31316 | 31 | 24 |
+| 31301 | 92 | 30 |
+| 31302 | 91 | 26 |
+| 31303 | 29 | 25 |
+| 31304 | 89 | 30 |
+| 31305 | 103 | 25 |
+| 31306 | 26 | 25 |
+| 31307 | 94 | 94 |
+| 31308 | 95 | 32 |
+| 31309 | 27 | 27 |
+
+Median 90 -> 27 weeks; minimum 26 -> 24; by week 32, 4/12 -> 11/12.
+All 12 trial purchases had positive first post-buy weekly company net
+($3,485 to $18,729); this does not prove long-term safety. The slow seed
+31307 remains a risk. Earliest speed, safety and thresholds are guesses.
+
+60-seed paired Standard Starlite audit, same four-rival defaults as
+`npm run balance -- 60 normal,starlite` (BALANCE.md says two rivals;
+that pre-existing runner discrepancy is not silently changed):
+
+| Strategy | Main win/bust | Trial win/bust | Main/trial median win week |
+| --- | --- | --- | --- |
+| steady | 82%/2% | 82%/2% | 164/163 |
+| full | 87%/2% | 87%/2% | 164/164 |
+| credit | 83%/45% | 83%/48% | 136/136 |
+| everything | 83%/52% | 83%/52% | 136/136 |
+| reckless | 45%/67% | 45%/67% | 188/188 |
+| idle | 0%/8% | 0%/8% | -/- |
+
+All six categorical win/bust targets remain in band in this sample.
+Credit and everything already miss the week 90-120 speed target on main;
+unchanged at 136. Full 15-strategy output and two-rival check pending.
+
+Scenario holdout: `node test/tools/numbers-audit.mjs 6 all 31328`.
+Ranges show current rates/manager arrangements and demand +/-10%, with
+existing optimized-rate point as another scenario. Not statistical
+confidence intervals, and not a new simulation decision rule.
+
+| Type | Point wrong | Range crosses zero | Wrong among decisive ranges | Actual inside range |
+| --- | ---: | ---: | ---: | ---: |
+| Wing 10 | 5/18 | 3 | 2/15 | 9/18 |
+| Wing 20 | 4/17 | 4 | 0/13 | 12/17 |
+| Wing 40 | 8/15 | 8 | 0/7 | 14/15 |
+| Upgrade | 9/18 | 7 | 3/11 | 8/18 |
+| Refresh | 1/18 | 0 | 1/18 | 2/18 |
+| Better amenity | 5/18 | 6 | 4/12 | 10/18 |
+| New build | 8/36 | 16 | 3/20 | 24/36 |
+
+Total 40/140 point signs wrong; 44 uncertain, 13/96 decisive wrong;
+79/140 within range. #846 is partial, not an accuracy pass. Buyer
+holdout `node test/tools/buyer-audit.mjs 6 31340`: 10/72 point signs
+wrong, 23 uncertain, 2/49 decisive wrong, 46/72 within range; weekly
+MAE $2738; median actual $3580 vs quote $4613. #847 remains partial.
+Future changing competitors and macroeconomic demand are not modelled;
+would need validated forward scenarios and separate holdouts, not hidden
+manager assumptions or false precision. Work and purchase estimates are
+labelled before debt; cash flows compacted consistently in the ledger.

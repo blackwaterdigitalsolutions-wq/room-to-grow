@@ -14,9 +14,10 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'lig
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=money]');
   const check = async (where) => {
     const flow = p.locator(where + ' .cash-flow'); assert.equal(await flow.count(), 1);
-    assert.match(await flow.innerText(), /Term, seller and rescue loan principal\s+-\$19,000/);
-    const rows = (await flow.locator('.lab b').allInnerTexts()).map(t => Number(t.replace(/[^\d-]/g, '')));
-    assert.equal(rows.slice(0, -1).reduce((a, v) => a + v, 0), rows.at(-1));
+    assert.match(await flow.innerText(), /Term, seller and rescue loan principal\s+-\$19k/);
+    const f = s.led.cashFlow, actual = [f.start, Math.round(s.led.net), f.notes, f.executives, f.training || 0, f.fines, f.credit, f.rewards, f.other, f.end].filter((v,i)=>v || i===0 || i===1 || i===9);
+    assert.deepEqual(await flow.locator('.lab b').allInnerTexts(), actual.map(G.usd));
+    assert.equal(actual.slice(0, -1).reduce((a,v)=>a+v,0),actual.at(-1));
     assert.ok(await flow.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
     if (process.env.SHOT && width !== 360) { await flow.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.SHOT + 'cash-flow-' + width + '-' + colorScheme + '.png' }); }
   };

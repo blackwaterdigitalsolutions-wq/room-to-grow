@@ -37,3 +37,35 @@ test('quoted minimum cash is the price minus the maximum approved loan and selle
   const quote = G.loanTerms(s,[h],price,carry);
   assert.equal(quote.least,price-carry-quote.most);
 });
+
+test('scenario forecasts include their base estimate and leave the save unchanged', () => {
+  const s = ready({week:52, hotels:1}), h = G.mine(s)[0], other = s.hotels.find(h => h.o === 'ind' && !h.work);
+  const before = JSON.stringify(s), check = (x, a) => { assert.ok(Number.isFinite(x.low) && Number.isFinite(x.high)); assert.ok(x.low <= a && a <= x.high); };
+  for (const [k,a] of [['refresh'],['upgrade'],['wing',10]]) if (G.fits(h,k,a)) check(G.workBand(s,h,k,a),G.workGain(s,h,k,a));
+  const slot = Array.from({length:G.lotsOn(h.d)},(_,i)=>i).find(i=>!G.lotTaken(s,h.d,i));
+  if (slot !== undefined) check(G.lotBand(s,h.d,slot,1),G.lotForecast(s,h.d,slot,1).net);
+  check(G.buyerBand(s,other),G.buyerForecast(s,other));
+  assert.equal(JSON.stringify(s),before);
+});
+
+test('first expansion quote requires a proven first hotel, remains within collateral, and commits exact financing', () => {
+  const s = ready({seed:3,week:12,hotels:1,cond:90,rep:70,cash:400000,debt:250000,doneAll:false});
+  const h = G.mine(s)[0], other = s.hotels.find(x=>x.o==='ind' && G.cityOf(x)===0 && !x.work);
+  h.hist=[8500,8500,8500,8500]; h.am=['bfast']; s.led={net:3500}; s.opsHistory=[3500,3500,3500,3500]; s.grew=0;
+  const price=Math.round(G.value(other)*G.lowest(s,other)), q=G.loanTerms(s,[other],price,0,0,G.downOf(s,other));
+  assert.equal(q.by,'firstunit');
+  assert.equal(q.least,price-q.most);
+  assert.ok(s.co.you.debt+q.most <= .8*(G.value(h)+G.value(other)));
+  const before=JSON.stringify(s);
+  assert.equal(G.loanTerms(s,[other],price,0,0,G.downOf(s,other)).most,q.most);
+  assert.equal(JSON.stringify(s),before);
+  for (const change of [x=>x.grew=1,x=>x.opsHistory=[-1],x=>G.mine(x)[0].am=[],x=>G.mine(x)[0].hist=[8500,-1,8500,8500]]) {
+    const x=JSON.parse(before); change(x); assert.notEqual(G.loanTerms(x,[x.hotels.find(t=>t.id===other.id)],price,0,0,G.downOf(x,other)).by,'firstunit');
+  }
+  assert.notEqual(G.loanTerms(s,[other],price,20000,0,G.downOf(s,other)).by,'firstunit');
+  const p=G.plan(s,other,G.lowest(s,other),{},1), cash=s.co.you.cash, debt=s.co.you.debt;
+  assert.ok(G.offer(s,other,G.lowest(s,other),1).ok);
+  assert.equal(s.co.you.cash,cash-p.cash);
+  assert.equal(s.co.you.debt,debt+p.loan);
+  assert.ok(!G.firstDeal(s));
+});
