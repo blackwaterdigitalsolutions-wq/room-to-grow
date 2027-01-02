@@ -16,7 +16,9 @@ test('far-city goal hint explains coverage cap and least-cash selection', () => 
   if (f) {
     const hint = G.goalHint(s, 7);
     assert.match(hint, /pick that takes the least cash, favoring hotels that earn well/);
-    assert.match(hint, /profit and property value cover the loan|at least/);
+    assert.match(hint, /profit and property value cover the loan/);
+    assert.doesNotMatch(hint, /as little as 12%/);
+    assert.ok(hint.includes(G.usd(f.cash)));
   }
 });
 

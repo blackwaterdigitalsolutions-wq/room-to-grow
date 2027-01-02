@@ -39,7 +39,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   await p.click('#goto'); await p.click('#body .tile[data-v=deals]');
   assert.ok(await p.locator('#body [data-a=office]').isEnabled()); await shot('property-office'); await p.click('#x');
   await p.click('#city [data-a=sel][data-v="' + rival.id + '"]');
-  assert.match(await p.locator('#body').innerText(), /Actual last week\s+Not known yet/);
+  assert.match(await p.locator('#body').innerText(), /Hotel result last week, before debt\s+Not known yet/);
   assert.match(await p.locator('#body').innerText(), /Buyer forecast:/);
   assert.match(await p.locator('#body').innerText(), /Rooms full\s+96%/); await shot('hotel-overview', '#body .figs');
   const office = p.locator('#body [data-a=office]'); assert.ok(await office.isEnabled()); await shot('hotel-office', '#body [data-a=office]');

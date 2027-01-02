@@ -249,7 +249,7 @@ function goalHint(s, i) {
   if (GO[i].step && GO[i].at === 'ads') { const a = adPick(s); return a ? `${PROMO[a.k].n} at ${a.h.name} should bring in about ${usd(a.net)} a week more than it costs. Open the hotel, go to Run, then Marketing. No cash reward.` : 'No campaign would pay for itself yet. Wait until more rooms stand empty.'; }
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
   if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);
-  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favoring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
+  if (i === 7) { const f = farPick(s); if (f) return `The pick that takes the least cash, favoring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}. At today's opening terms, the company needs ${usd(f.cash)} including any office fee. ${f.cash > s.co.you.cash ? usd(Math.ceil(f.cash - s.co.you.cash)) + ' short.' : 'Cash ready.'} How much the bank lends depends on whether profit and property value cover the loan.`; }
   if (i === 11) {
     if (s.pub.on) return 'Your company is public.';
     if (canList(s)) return 'You qualify. Open the Investment house and choose Go public.';

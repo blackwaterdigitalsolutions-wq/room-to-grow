@@ -27,7 +27,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   assert.equal(+await p.locator('#money-term-borrow').getAttribute('max'),G.termMax(await saved(),10,'moss'));
   await shot('term-loans');
   await p.click('#subs [data-v=credit]');assert.equal(await p.locator('[data-a=termborrow]').count(),0);
-  const current=await saved(), cap='$'+Math.floor(G.room(current)).toLocaleString('en-US');
+  const current=await saved(), cap=G.usd(Math.floor(G.room(current)));
   assert.match(await p.locator('#body').innerText(),/Your credit line/);
   assert.ok((await p.locator('#body').innerText()).includes(cap));
   await shot('credit-lines');await p.click('#x');
@@ -37,7 +37,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   const split=await p.locator('#split').innerText();
   assert.match(split,/Minimum cash at closing/);
   assert.match(split,/Maximum loan on this purchase/);
-  assert.ok(split.includes('$'+Math.floor(quote.loan).toLocaleString('en-US')));
+  assert.ok(split.includes(G.usd(Math.floor(quote.loan))));
   assert.match(split,/Credit and term loans share the borrowing limit/);
   await shot('purchase-finance','#fin');await p.click('[data-a=leave]');await p.click('#x');
   await tile('stocks');await p.click('#subs [data-v=securities]');
