@@ -280,7 +280,7 @@ const look = async (n, width, height, colorScheme) => {
   await p.close();
   const q = await open(opt, [later]);
   await q.click('#goto');
-  await q.click('#body .tile[data-v=money]');
+  await q.click('#body .tile[data-k=office]');
   await q.click('#subs [data-v=hq]');
   await q.click('[data-a=hqin][data-v=mus]');
   assert.equal(await q.locator('.famwall li').count(), 7);
@@ -306,7 +306,7 @@ if (process.env.SHOT) for (const c of ['light', 'dark']) { await look(`phone-${c
 {
   const t = structuredClone(later), was = s.founder; t.founder = G.founderOf({ n: '', co: '', p: 2, set: 1 });
   t.fam = { gen: 3, k: 'name', a: [{ ...was, n: '', co: '', y: 9, w: 4e7, h: 5 }, { ...was, n: '', co: '', y: 6, w: 6e7, h: 7 }] };
-  const p = await open({}, [t]); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); await p.click('#body [data-a=hqin][data-v=mus]');
+  const p = await open({}, [t]); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=hq]'); await p.click('#body [data-a=hqin][data-v=mus]');
   assert.deepEqual(await p.locator('.famwall b').allInnerTexts(), ['The founder', 'An heir', 'You']); await p.close();
 }
 

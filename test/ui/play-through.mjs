@@ -26,7 +26,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
 
   // Current-quarter allowance, cash and due week agree with the estimated bill (#425).
   const tx = base({week:104}); tx.tax.free=250000; tx.tax.loss=4542; tx.bk.cur.rev=268542;
-  await load(tx); await go('money');
+  await load(tx); await go('hq', 'money');
   const tax = await p.locator('#body p').filter({hasText:'Company tax ('}).innerText();
   assert.match(tax, /estimated so far/); assert.match(tax, /bill comes in week \d+/);
   assert.match(tax, /money is still in company cash/); assert.match(tax, /company's life/);
@@ -56,7 +56,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'dar
 
   // a new hotel is empty while it is built, and the brand box holds the whole company name (#407)
   const n = base(); let h = null; for (let i = 0; i < 5 && !h; i++) h = G.build(n, 'you', 0, i, 1, 'Test House'); assert.ok(h); n.fresh = []; G.mine(n)[0].rep = 75; await load(n); await go('hotel'); await p.click(`#body [data-a=sel][data-v="${h.id}"]`); assert.match(await p.locator('#body').innerText(), /Rooms full\s+0%/i); await shot('building');
-  await go('money', 'team'); assert.equal(await p.locator('#brandname').inputValue(), 'Porter and Daughters'); await fits(); await p.close();
+  await go('hq', 'team'); assert.equal(await p.locator('#brandname').inputValue(), 'Porter and Daughters'); await fits(); await p.close();
 }
 // sideways, the goal sits under the name and clear of every edge (#399)
 for (const [width, height, colorScheme] of [[844, 390, 'light'], [844, 390, 'dark'], [568, 320, 'light'], [1180, 820, 'light']]) {

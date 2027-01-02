@@ -32,7 +32,7 @@ try {
     assert.equal(await body.evaluate(e => e.scrollTop), 0); await p.click('#subs [data-v=fix]');
     assert.match(await body.innerText(), /Not needed yet\. Condition is 93/); await shot('hotel-improve');
     await p.click('#subs [data-v=crew]'); assert.match(await body.innerText(), /Change level/); await shot('hotel-staff');
-    await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=money]');
+    await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=money]');
     assert.match(await body.innerText(), /Company debt\s+\$750k/); await shot('office-money');
     await p.click('#x'); await p.click('#goto'); await p.click(`#body [data-a=sel][data-v="${seller.id}"]`); assert.match(await body.innerText(), /Closing this page keeps talks open/); await shot('negotiation');
     assert.deepEqual(errors, []); await ctx.close();

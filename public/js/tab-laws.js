@@ -1,7 +1,6 @@
 // Room to Grow: the Laws page at city hall. What each law costs, what ignoring it risks, and the inspector's file on your hotels. Drawing only: the rules are in laws.js, and U is what ui.js lends it
 TABS.laws = U => {
-  const { btn, usd, wks, sfx, sec, hint, figs, cityPick } = U; let at = -1;
-  const where = () => { const s = U.S; if (!s.cities.includes(at)) { const n = c => mine(s).filter(h => cityOf(h) === c).length; at = [...s.cities].sort((a, b) => n(b) - n(a))[0]; } return at; };
+  const { btn, usd, wks, sfx, sec, hint, figs, cityPick } = U, where = () => U.hallCity; // the city is picked once for all of city hall (#841)
   const names = hs => hs.length === 1 ? hs[0].name : `${hs[0].name} and ${hs.length - 1} more`;
   const law = (s, c, k) => {
     const v = codeView(s, c, k), held = codeHeld(s, c), none = !v.hotels, pick = (x, on, t, cost, says, bad) => `<button data-a="lawset" data-v="${k},${x}" aria-pressed="${on}" ${!x && held ? 'disabled' : ''}><b>${t}</b><span class="cost">${cost}</span>${says.map(q => `<span>${q}</span>`).join('')}${bad ? `<em class="bad">${bad}</em>` : ''}</button>`;
@@ -19,7 +18,6 @@ TABS.laws = U => {
       const cost = ks.filter(k => codeOn(s, k)).reduce((a, k) => a + s.cities.reduce((b, i) => b + (obeys(s, i, k) ? codeView(s, i, k).save : 0), 0), 0);
       return `${cityPick('lawcity', '', s.cities, c, 'picklaw')}<p class="lead lawl">The same laws hold in every city. Whether you follow them is up to you.</p>${s.code.big ? '' : hint('You own fewer than three hotels, so the laws leave you alone for now.')}${figs([['You pay to follow', `${usd(s.code.big ? cost : 0)} a week`], ['Fines so far', usd(s.code.paid)]])}${ks.map(k => law(s, c, k)).join('')}${file(s, c)}`;
     },
-    where, show: c => { at = c; },
-    act: { lawcity: v => { at = +v; }, lawset: v => { const [k, x] = v.split(','); if (setCode(U.S, where(), k, +x)) sfx[+x ? 'up' : 'tap'](); }, laweach: k => { const s = U.S; if (setCode(s, null, k, obeys(s, where(), k) ? 1 : 0)) sfx.tap(); } },
+    act: { lawcity: v => { U.hallCity = v; }, lawset: v => { const [k, x] = v.split(','); if (setCode(U.S, where(), k, +x)) sfx[+x ? 'up' : 'tap'](); }, laweach: k => { const s = U.S; if (setCode(s, null, k, obeys(s, where(), k) ? 1 : 0)) sfx.tap(); } },
   };
 };

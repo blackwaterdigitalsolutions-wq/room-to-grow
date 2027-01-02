@@ -27,10 +27,10 @@ for(const width of [360,820])for(const colorScheme of ['light','dark']){
  }
  let x=await saved();assert.deepEqual(x.termLoans.map(l=>l.bank),['vale','moss']);assert.equal(x.bank.k,'vale');assert.equal(x.termLoans[1].amt,12345);assert.ok(await fits());await shot('bank');
  await p.click('#subs [data-v=repay]');assert.match(await p.locator('#body').innerText(),/Vale Savings.*Mossgate Mutual/s);assert.ok(await fits());
- await p.click('#x');await p.click('#goto');await p.click('#body .tile[data-v=money]');await p.click('#subs [data-v=hq]');
+ await p.click('#x');await p.click('#goto');await p.click('#body .tile[data-k=office]');await p.click('#subs [data-v=hq]');
  assert.match(await p.locator('[data-a=hqin][data-v=top]').innerText(),/Hire and manage executives/);
  await p.click('[data-a=hqin][data-v=top]');assert.match(await p.locator('#body').innerText(),/2 of 8 seats/);await shot('executives');
- const idx=(await saved()).hq.pool.findIndex(p=>p.r==='cmo');await p.click(`[data-a=exhire][data-v="${idx}"]`);await p.locator("[data-a=exhireok]").first().click();assert.ok((await saved()).hq.exec.cmo);assert.ok(await fits());
+ await p.click('[data-a=exvacant][data-v=cmo]');await p.locator("[data-a=exhireok]").first().click();assert.ok((await saved()).hq.exec.cmo);assert.ok(await fits());
  await p.click('#x');await p.click(`#city [data-a=sel][data-v="${h.id}"]`);
  await p.click('[data-a=inspect]');await p.click('[data-a=talk]');await p.click('[data-a=term][data-v=asis]');
  const cheaper=+await p.locator('#offer').inputValue();await p.click('[data-a=term][data-v=repair]');

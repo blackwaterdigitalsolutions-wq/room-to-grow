@@ -18,7 +18,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   await p.click('[data-a=secsel][data-v=n2]');await p.click('[data-a=secbuy]'); if (await p.locator('#dlg[open] [data-a=sure]').count()) await p.click('#dlg [data-a=sure]');await fits();
   assert.equal((await saved()).securities.me[0].k,'n2');
   await p.click('[data-a=secroll]');assert.equal((await saved()).securities.me[0].roll,true);
-  await p.click('[data-a=secowner][data-v=co]');await p.click('[data-a=secsel][data-v=ca]');await p.click('[data-a=secsize][data-v="1"]');await p.click('[data-a=secbuy]'); if (await p.locator('#dlg[open] [data-a=sure]').count()) await p.click('#dlg [data-a=sure]');await fits();
+  await p.click('[data-a=secowner][data-v=co]');await p.click('[data-a=secsel][data-v=ca]');await p.locator('.money-picker input[type=text]').fill('1000');await p.click('[data-a=secbuy]'); if (await p.locator('#dlg[open] [data-a=sure]').count()) await p.click('#dlg [data-a=sure]');await fits();
   assert.equal((await saved()).securities.co[0].k,'ca');assert.equal((await saved()).securities.me.length,1);
   await p.click('[data-a=secsell]');assert.equal((await saved()).securities.co.length,0);
   await p.click('[data-a=secowner][data-v=me]');await p.click('[data-a=secsell]');assert.equal((await saved()).securities.me.length,0);

@@ -19,7 +19,7 @@ for (const [w, hi, c] of [[360, 740, 'light'], [500, 900, 'dark'], [820, 1180, '
 }
 for (const [w, hi, c] of [[360, 740, 'light'], [360, 740, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark']]) for (const none of [false, true]) {
   const st = structuredClone(s); if (none) for (const x of G.mine(st)) x.gm = null;
-  const p = await open(st, w, hi, c); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=people]');
+  const p = await open(st, w, hi, c); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=people]');
   const heads = p.locator('#body :is(h3,h4)', { hasText: /^Team leads$/ }); assert.equal(await heads.count(), 1, 'one Team leads heading'); if (SHOT) { await heads.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.screenshot({ path: `${SHOT}/office-${none ? 'none' : 'some'}-${w}-${c}.png` }); }
   if (!none) { await p.reload(); await p.click('[data-a=play]'); await p.click(`#city [data-a=sel][data-v="${h.id}"]`); await p.click(`#body [data-a=visit][data-v="${h.id},crew"], [data-a=sub][data-v=crew]`); await p.click(`#body [data-a=post][data-v="${h.id},desk"]`);
     const said = await p.locator('#body .item:has([data-a=leadhire])').evaluateAll(a => a.map(e => [e.querySelector('.good')?.textContent || '', e.querySelector('.bad')?.textContent || ''])); assert.equal(said.length, 2);

@@ -48,7 +48,7 @@ function starsWeek(s) {
 }
 const seePlaque = h => { if (h.plaque) h.plaque.seen = 1; };
 const NEWREPORT = 8, freshReport = (s, h) => !!h.plaque && !h.plaque.seen && s.week - h.plaque.w < NEWREPORT;
-STORY.push([/^The critic gave (.+) (\d) official stars?\.$/, 73, m => `${m[2]} official star${m[2] === '1' ? '' : 's'} for ${m[1]}`, (m, me, s) => { const h = s.hotels.find(h => h.name === m[1]), report = h?.plaque?.f && critReport(h.plaque.f); if (!report) return `The hotel now holds ${m[2]} official stars.`; const best = [...report.parts].sort((a,b) => b.got / b.of - a.got / a.of)[0]; return `The report scored ${report.sum} points; ${best.got} of ${best.of} in its strongest category.`; }, 1], [/^(.+) lost (?:an|\d) official stars? and is down to (\d)\.$/, 75, m => `${m[1]} loses a star`, () => 'The critic was not amused.', 1]);
+STORY.push([/^The critic gave (.+) (\d) official stars?\.$/, 73, m => `${m[2]} official star${m[2] === '1' ? '' : 's'} for ${m[1]}`, (m, me, s) => { const h = s.hotels.find(h => h.name === m[1]), report = h?.plaque?.f && critReport(h.plaque.f); if (!report) return `The hotel now holds ${m[2]} official stars.`; const best = [...report.parts].sort((a,b) => b.got / b.of - a.got / a.of)[0]; return `The report scored ${report.sum} points; ${best.got} of ${best.of} in its strongest category.`; }, 1], [/^(.+) lost (?:an|\d) official stars? and is down to (\d)\.$/, 75, m => `${m[1]} loses a star`, m => +m[2] ? `It holds ${m[2]} now.` : 'It has none left.', 1]);
 // ---------- older and imported saves ----------
 function starsStart(s) {
   const num = (x, lo, hi) => Number.isFinite(x) && x >= lo && x <= hi; s.crit = { seed: s.crit && Number.isInteger(s.crit.seed) ? s.crit.seed : s.seed ^ 0x5f3a91 };

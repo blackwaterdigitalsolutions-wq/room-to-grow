@@ -11,7 +11,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'lig
   const c = await b.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce' }), p = await c.newPage(), errors = [];
   p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(x => { localStorage.setItem('roomtogrow1', x); localStorage.setItem('rtg-3d', 'off'); }, JSON.stringify(s));
-  await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-v=money]');
+  await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]'); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=money]');
   const check = async (where) => {
     const flow = p.locator(where + ' .cash-flow'); assert.equal(await flow.count(), 1);
     assert.match(await flow.innerText(), /Term, seller and rescue loan principal\s+-\$19,000/);
