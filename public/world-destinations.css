@@ -1,18 +1,18 @@
 /* Destinations: a map of the country with a picture of each, then for each one big picture and boards. Follows docs/DESIGN.md: small corners, light and dark, 44px taps. */
-.farpic{display:block;margin:0 0 14px;border-radius:8px;overflow:hidden;background:light-dark(#bfe0ee,#16293c)}
+.farpic{display:block;margin:0 0 14px;border-radius:8px;overflow:hidden;background:var(--zone)}
 .farpic .shot{display:block;width:100%}.farpic img{display:block;width:100%;height:auto}
 .farback{margin:0 0 12px}.farsay{margin:0 0 14px}.farpay{margin-top:12px}.farcap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:-4px 0 12px}
-.farwhy{border-left:4px solid var(--gold);padding-left:12px;font-weight:600;margin:12px 0 0}
+.farwhy{border-left:4px solid var(--mid);padding-left:12px;font-weight:600;margin:12px 0 0}
 /* on the map: a red dot until it is open, then the place itself, which stands on the land. The picture is a separate layer, so a name is never behind a building */
-.destmap{background:var(--m-sea);overflow:hidden;margin:0 calc(var(--in)*-1)}@media(min-width:760px){.destmap{max-width:720px;margin:0 auto;border-radius:8px}}
+.destmap{background:var(--sea);overflow:hidden;margin:0 calc(var(--in)*-1)}@media(min-width:760px){.destmap{max-width:720px;margin:0 auto;border-radius:8px}}
 .spot{position:absolute;width:17%;height:auto;transform:translate(-50%,-73.5%);pointer-events:none}
-.pin{--up:-22px;padding:14px 4px 3px}.pin i{width:16px;height:16px;border-radius:50%;background:#fffaf0;border:4px solid #c2371f;box-shadow:0 1px 3px #0009;margin-bottom:2px}.pin.own i{border-color:#e9b949}.pin.far_ i{border-color:#5d6b73}
+.pin{--up:-22px;padding:14px 4px 3px}.pin i{width:16px;height:16px;border-radius:50%;background:var(--bg);border:4px solid var(--hot);box-shadow:0 1px 3px var(--shade);margin-bottom:2px}.pin.own i{border-color:var(--pay)}.pin.far_ i{border-color:var(--soft)}
 .pin :is(b,span){translate:clamp(50% - var(--l,50cqw) + 6px,0px,var(--r,50cqw) - 50% - 6px)}
 .pin.built{--up:-6cqw;padding-top:9.4cqw}.pin.built i{display:none}
-.mapview{overflow:hidden;position:relative}.mapview.near{aspect-ratio:1}.near .sheet{position:absolute!important;width:190%;left:var(--x);top:var(--y)}.near :is(.pin b){font-size:.875rem}.near .pin span{font-size:.78125rem}
+.mapview{overflow:hidden;position:relative}.mapview.near{aspect-ratio:1}.near .sheet{position:absolute!important;width:190%;left:var(--x);top:var(--y)}.near :is(.pin b){font-size:var(--t1)}.near .pin span{font-size:var(--t1)}
 .near .sheet{animation:mapnear .35s ease-out;transform-origin:0 0}@keyframes mapnear{from{transform:translate(calc(var(--x)/-1.9),calc(var(--y)/-2.66)) scale(.5263)}}@media(prefers-reduced-motion:reduce){.near .sheet{animation:none}}
-.mapcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 16px;background:var(--board);color:var(--ink)}.mapcard h3,#body .mapcard h3{margin:0;padding:0;background:none;color:inherit;font-size:1.1875rem}.mapcard p{margin:2px 0 0!important}.mapcard .row{margin:0}
-#atlas .layers{padding:10px 12px;background:#14603f}#atlas .layers .seg{margin:0}#atlas .layers button{background:transparent;color:#fff;border:1.5px solid #ffffff80}#atlas .layers button[aria-pressed=true]{background:#fffaf0;color:#14603f;border-color:#fffaf0;font-weight:800}
+.mapcard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 16px;background:var(--bg);color:var(--ink)}.mapcard h3,#body .mapcard h3{margin:0;padding:0;background:none;color:inherit;font-size:var(--t3)}.mapcard p{margin:2px 0 0!important}.mapcard .row{margin:0}
+#atlas .layers{padding:10px 12px;background:var(--sign)}#atlas .layers .seg{margin:0}#atlas .layers button{background:transparent;color:var(--white);border:1.5px solid color-mix(in srgb,var(--white) 50%,transparent)}#atlas .layers button[aria-pressed=true]{background:var(--white);color:var(--sign);border-color:var(--white);font-weight:800}
 .farbuilt{list-style:none;margin:0;padding:0}.farbuilt li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.farbuilt li:first-child{border-top:0}
 .gpic img[src*="dest-"]{width:64px;height:44px;object-fit:cover;border-radius:4px}
 .farpic{max-width:min(100%,86dvh);margin-inline:auto}

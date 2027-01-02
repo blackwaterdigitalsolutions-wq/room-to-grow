@@ -1,7 +1,7 @@
 /* Rival owner mood strip on the Rivals screen. Follows docs/DESIGN.md: <= 8px corners, light and dark. */
-.rmood{margin:8px 0 10px;padding:10px 12px;border:1.5px solid var(--line);border-left:5px solid var(--soft);border-radius:6px;background:light-dark(#fff,#0f272e)}
-.rmood.rmood-friendly{border-left-color:var(--good,#2c8a57)}
-.rmood.rmood-hostile{border-left-color:var(--bad,#c93a26)}
-.rmood-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.875rem}
-.rmood-why{margin:4px 0 2px;font-size:.84375rem}
-.rmood-fx{margin:0;font-size:.78125rem}
+.rmood{margin:8px 0 10px;padding:10px 12px;border:1.5px solid var(--line);border-left:5px solid var(--soft);border-radius:4px;background:var(--bg)}
+.rmood.rmood-friendly{border-left-color:var(--good,var(--good))}
+.rmood.rmood-hostile{border-left-color:var(--bad,var(--hot))}
+.rmood-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:var(--t1)}
+.rmood-why{margin:4px 0 2px;font-size:var(--t1)}
+.rmood-fx{margin:0;font-size:var(--t1)}

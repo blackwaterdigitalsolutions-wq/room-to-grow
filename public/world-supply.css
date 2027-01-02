@@ -1,7 +1,7 @@
 /* The farm store under Side businesses: a cellar with two shelves of crates. Follows docs/DESIGN.md. */
-.larder{display:block;width:100%;height:auto;background:light-dark(#4a3524,#2a1f17);border-radius:4px;margin:8px 0 10px}
-.larder .plank{fill:#a87b4a}.larder .box{fill:#c99a5f}.larder .slat{fill:none;stroke:#8a6236;stroke-width:1.5}
-.larder .need circle{fill:#7fb765}.larder .spare circle{fill:#f0b93a}
-.larder .none .box{fill:none;stroke:#8a6a4c;stroke-width:1;stroke-dasharray:3 3}.larder .none .slat{display:none}
-.larderkey{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 10px}.larderkey p{margin:0;font-size:.9375rem;padding-left:20px;position:relative}.larderkey p::before{content:'';position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;background:#7fb765}.larderkey .spare::before{background:#f0b93a}
+.larder{display:block;width:100%;height:auto;background:var(--plate);border-radius:4px;margin:8px 0 10px}
+.larder .plank{fill:var(--money)}.larder .box{fill:var(--money)}.larder .slat{fill:none;stroke:var(--mid);stroke-width:1.5}
+.larder .need circle{fill:var(--good)}.larder .spare circle{fill:var(--money)}
+.larder .none .box{fill:none;stroke:var(--soft);stroke-width:1;stroke-dasharray:3 3}.larder .none .slat{display:none}
+.larderkey{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 10px}.larderkey p{margin:0;font-size:var(--t2);padding-left:20px;position:relative}.larderkey p::before{content:'';position:absolute;left:0;top:4px;width:12px;height:12px;border-radius:50%;background:var(--good)}.larderkey .spare::before{background:var(--pay)}
 .pips{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.item .pips i{background:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--good)}.item .pips .on{background:var(--good)}

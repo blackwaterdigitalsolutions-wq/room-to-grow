@@ -34,7 +34,7 @@ padded, and unconsidered.
    - a grid of matching cards, each an icon, a bold title and two lines of fluff
    - stock-photo thinking: a picture that could sit in any hotel ad
    - a default AI palette (indigo, violet, teal on slate) instead of the
-     colors in style.css
+     tokens in style.css
    - everything rounded the same, or a shadow on every card
    - a symmetrical layout with no focal point
    - copy that explains the UI instead of being the UI
@@ -70,40 +70,62 @@ What good means here. When a better screen lands, change this list.
 
 | Screen | Look at it for | Style file |
 |---|---|---|
-| The six hotel tabs | a world of its own for each (table at the end) | see that table |
+| Numbers | a statement of account: rules, aligned figures, one bottom line | world-numbers.css |
+| Run | today's decision first, then the facts behind it | style.css |
 | Postcard | one drawing, one script accent, nothing else competing | world-postcard.css |
 | Marketing cards | posters that show what each choice does | world-promo.css |
-| Rich list | data drawn as a street of towers | style.css |
 
 When revising existing work: preserve what already works and matches the
 game's character. Fix the specific problem named. Do not restyle, rename, or
 "modernize" things that were not asked about. Churn is slop too.
 
-## The look: boards and awnings
+## The look: a city, and the papers that run it
 
-The owner played build 1.0 (9) and said the screens felt machine-made: the
-same card everywhere, colors too alike, sections running together. This is the
-answer, and it covers every screen. Use it for new screens too.
+The owner's audit of Dec 31, 2026 (#855) found one template, an awning over a
+board, stamped on every section, with screens that differed only by the color
+of the bar. This replaces it. There are two registers, and nothing in between.
 
-- **A section is a board under an awning**, like the hotels on the street. Write
-  `sec(kind, title, fact)` in ui.js. `boards()` builds the board around
-  everything up to the next section. Do not hand-make cards.
-- **The awning's color says what the section is about.** Never pick one for
-  looks.
+- **The city is expressive.** The 3D streets, the signs on them, the title
+  picture, the scoreboard, and the drawing of a place, a room or an object.
+  Color and detail belong here.
+- **A menu is a company document.** One sheet of paper, black ink, rules, and
+  figures that line up. No colored bars, no box round every section, no
+  wallpaper, and no private palette for one page.
 
-  | Kind | Color | For |
+**Tokens.** Every color and type size in the style sheets is a token at the top
+of style.css: at most 28 colors and exactly five sizes. test/design.test.mjs
+counts them. Drawings bring their own paint, and owners and banks keep the color
+the rules give them.
+
+| Size | Token | For |
+|---|---|---|
+| 13px | `--t1` | labels and the second line of a row |
+| 16px | `--t2` | text, buttons, rows |
+| 19px | `--t3` | section labels and headings |
+| 24px | `--t4` | page titles and figures |
+| 34px | `--t5` | the one figure a page is about |
+
+- **A section is a small-caps label on a rule.** Write `sec(kind, title, fact)`
+  in ui.js. `boards()` groups everything up to the next section. The one fact
+  that matters stands at the right: "0 of 2", "Condition 44". Leave it out if
+  there is none.
+- **The 3px tick says what the section is about.** Never pick one for looks.
+
+  | Kind | Tick | For |
   |---|---|---|
   | house | green | guests, and running the place |
   | money | brass | rates, bills, loans, pay |
   | people | plum | managers, leads, staffing |
   | build | blueprint blue | rooms, amenities, building work |
-  | street | asphalt | rivals, property, the rest of town |
+  | street | gray | rivals, property, the rest of town |
 
-- **The awning carries the one fact that matters** on its right: "0 of 2",
-  "Condition 44", "2 of 4". Leave it out if there is none.
+- **One awning at most**, over the door of a place in town (`.hero`). Nowhere else.
+- **Red is Next week**, and the main button of a dialog or the title screen. The
+  main button of a page is ink. Red text still means bad news.
 - **Yellow spends money.** Add the action to `SPEND`. A price you cannot pay is
-  a dashed outline that says how much is missing. Red is the main button of a
-  screen and nothing else.
+  a dashed outline that says how much is missing.
+- **An owner's color is information.** It marks who owns a thing, in every list,
+  bar and chart, beside their mark. Never use it, or a color like it, to decorate.
 - **A choice shows what it does.** Cost, effect and what changes from today, in
   the choice itself (`.plans`). The numbers come from the rules, never from
   ui.js. If the rules do not know a number, do not show one.
@@ -112,28 +134,14 @@ answer, and it covers every screen. Use it for new screens too.
   asks only when the quote is at least $25k and a quarter of that account, so
   routine spending stays one tap. Money lost outright (`materialLoss`) asks sooner.
   Keep existing bespoke confirmations for commitments that need more detail.
-- **Owners keep their color and mark** in every list, bar and chart.
 - **Meters are red, amber or green** when high is good. A score a player
   compares at a glance is stars that fill, with the number for screen readers.
-- **Corners are 8px or less.** Things in this game are signs, boards, bills and
-  tickets. They are not pills.
+- **Corners are 8px or less.**
+- **An iPad is not a wide phone.** From 760px the tabs of a place are a line
+  under its name, a section's label stands in the margin beside its content, and
+  the buttons float on the city. On a phone everything flows down one column:
+  re-flow, never shrink to fit.
 
-## Each hotel tab is a world
-
-The owner asked for the tabs of a hotel to be places of their own, not one card
-in five colors. Each has its own ground, its own way to frame a section and its
-own objects. The rules above still hold in all of them: yellow spends, red is
-the main button, choices show what they do, and numbers come from the rules.
-
-| Tab | World | Style file |
-|---|---|---|
-| Run | the street front: boards under awnings | style.css |
-| Rooms | wallpaper, room keys, a drawing of each room | world-rooms.css |
-| Extras | a chalkboard price list over a ticket counter | world-extras.css |
-| Improve | the architect's blueprint: numbered sheets, dimension lines | world-improve.css |
-| Staff | the staff room noticeboard, with name badges | world-staff.css |
-| Numbers | accounting paper | world-numbers.css |
-
-Marketing has posters (world-promo.css) wherever it appears. Places in town
-(bank, city hall and the rest) keep the boards and awnings, so a hotel feels
-like a building you step into.
+The six tabs of a hotel are pages of the same document. What sets them apart is
+what is on them: a picture of each room, a price list, a schedule of works, a
+staff list, a statement of account.

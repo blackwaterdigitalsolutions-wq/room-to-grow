@@ -2,7 +2,7 @@
 // Many small shapes of one colour are joined into one path, so a page stays cheap on a phone.
 const OWN = { you: '#cf3f2b', mer: '#23568c', cro: '#6a4596', pik: '#2f7340', mar: '#3b3b46', van: '#0f6b73', ost: '#a04a1a', dun: '#8c2f62', tal: '#55681a', col: '#8a6414', ind: '#7d6234' };
 const WALL = [['#f7ead2', '#dcc6a2'], ['#efc09f', '#d19b78'], ['#bfe0d8', '#92bdb5'], ['#f5d489', '#d8b15f'], ['#e39a86', '#c27562'], ['#cddcec', '#a3b8ce'], ['#f4f1ea', '#d2cbbd']];
-const LIT = 'var(--lit)', DARK = 'var(--pane)';
+const LIT = 'var(--lit)', DARK = 'var(--plate)';
 const R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
 const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`;
 const slotX = h => h.d % 3 * 520 + 18 + h.slot * 99;
@@ -43,7 +43,7 @@ const aSnow = (x, y, w) => P(`M${x - 2} ${y - 1}q${w / 2 + 2}-8 ${w + 4} 0v5q-5 
 // ---------- hotels ----------
 const ROOFC = [['#2f7f86', '#1f5f66'], ['#8d5b4c', '#6e4439'], ['#46616a', '#314850'], ['#5d9c95', '#437a75']];
 const aBlade = (h, X, y, t) => { const o = OWN[h.o]; return `<g ${h.cond < 45 ? `transform="rotate(7 ${X} ${y})"` : ''}>${R(X - 14, y, 15, 76, '#24343a', 'rx="3"') + R(X - 13, y + 1, 13, 74, o, 'rx="2.500"') + coMark(h.o, X - 6.5, y + 9, 1)}<text transform="translate(${X - 2.4} ${y + 71}) rotate(-90)" font-size="12.500" font-weight="800" letter-spacing="1.500" fill="var(--lit)">${t}</text></g>`; };
-const aPot = (c, x, k = 1) => `<g transform="translate(${x} 500) scale(${k})">${c === 0 ? P('M0-10q-9-9-10-2 5-3 10 3 5-6 10-3-1-7-10 2 0-12-5-10 3 3 5 10 2-7 5-10-5-2-5 10z', 'var(--palm)') : c === 1 ? P('M0-24l7 9H4l5 8H-9l5-8h-3z', 'var(--pine)') : aCirc(0, -13, 6.5, 'var(--leaf)')}${P('M-4-8h8l-1.500 8h-5z', '#a5654a')}</g>`;
+const aPot = (c, x, k = 1) => `<g transform="translate(${x} 500) scale(${k})">${c === 0 ? P('M0-10q-9-9-10-2 5-3 10 3 5-6 10-3-1-7-10 2 0-12-5-10 3 3 5 10 2-7 5-10-5-2-5 10z', 'var(--leaf)') : c === 1 ? P('M0-24l7 9H4l5 8H-9l5-8h-3z', 'var(--leaf)') : aCirc(0, -13, 6.5, 'var(--leaf)')}${P('M-4-8h8l-1.500 8h-5z', '#a5654a')}</g>`;
 function motel(h, x, o, a, b, snow) {
   const v = h.id % 4, top = 438, dr = ['#2f7f86', '#cf6a4a', '#e0a63d', '#5a7199'][(h.id + (h.id >> 2)) % 4], [rc, rd] = ROOFC[(h.id >> 1) % 4], worn = h.cond < 45; let s = '', tp = top - 86, cells = [];
   for (let f = 0; f < 2; f++) for (let i = 0; i < 3; i++) cells.push([x + 14 + i * 24, top + 8 + f * 31, 10, 10]);
@@ -118,8 +118,8 @@ function folk({ sk, hr = '#2c221e', c, leg = '#2b3a40', st = 0, item = '', walk 
   return (item === 'board' || item === 'skis' ? it : '') + (st === 1 ? P('M-5-22q0-7 5-7t5 7v6H-5z', hr) : '') + P('M-1.500-9v9', 'none', `stroke="${leg}" stroke-width="3.200" ${walk ? 'class="a-l1"' : ''}`) + P('M1.500-9v9', 'none', `stroke="${leg}" stroke-width="3.200" ${walk ? 'class="a-l2"' : ''}`) + P('M-5-8q-1-10 5-10t5 10z', c) + aCirc(0, -22, 4.4, sk) + P(st === 3 ? 'M-6.500-23.500h13l-2.500-2q-.500-4-4-4t-4 4z' : st === 2 ? 'M-4.600-22a4.600 4.600 0 019.200 0q-3-3.500-9.200 0zM-3-27a3 3 0 116 0z' : 'M-4.800-21.500q-.500-6 4.800-6t4.800 5q-4-2.500-6-1.500t-1 2.500z', st === 3 ? c : hr) + aLine('M0-15l4 5', sk, 2.2) + (item === 'board' || item === 'skis' ? '' : it);
 }
 // ---------- scenery ----------
-const pine = (x, y, k, snow) => `<g transform="translate(${x} ${y}) scale(${k})">${R(-3, -12, 6, 12, '#6b4a33')}${P('M0-70l17 28h-8l13 20H8l12 14h-40l12-14h-14l13-20h-8z', 'var(--pine)')}${snow ? P('M0-70l9 15q-5 4-9 0-5 4-9 0zM-13-22l5-8q8 5 16 0l5 8q-7 5-13 0-7 5-13 0z', '#fff') : ''}</g>`;
-const palm = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M-3 0q6-34 0-66l6-1q7 34 3 67z', '#a9744b')}${P('M2-66q24-20 40 2-20-8-40-2zM2-66q14-30 30-20-18 4-30 20zM2-66q22 2 24 26-10-18-24-26z', 'var(--palm)')}${P('M2-66q-26-16-38 6 20-10 38-6zM2-66q-20-28-34-16 20 2 34 16zM2-66q-20 4-22 26 8-18 22-26z', 'var(--palm2)')}</g>`;
+const pine = (x, y, k, snow) => `<g transform="translate(${x} ${y}) scale(${k})">${R(-3, -12, 6, 12, '#6b4a33')}${P('M0-70l17 28h-8l13 20H8l12 14h-40l12-14h-14l13-20h-8z', 'var(--leaf)')}${snow ? P('M0-70l9 15q-5 4-9 0-5 4-9 0zM-13-22l5-8q8 5 16 0l5 8q-7 5-13 0-7 5-13 0z', '#fff') : ''}</g>`;
+const palm = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${P('M-3 0q6-34 0-66l6-1q7 34 3 67z', '#a9744b')}${P('M2-66q24-20 40 2-20-8-40-2zM2-66q14-30 30-20-18 4-30 20zM2-66q22 2 24 26-10-18-24-26z', 'var(--leaf)')}${P('M2-66q-26-16-38 6 20-10 38-6zM2-66q-20-28-34-16 20 2 34 16zM2-66q-20 4-22 26 8-18 22-26z', 'var(--leaf)')}</g>`;
 const tree = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})">${R(-3, -26, 6, 26, '#7a5638')}${P('M-24-30a14 14 0 018-16 21 21 0 0134 0 14 14 0 01-5 28h-27a14 14 0 01-10-12z', c)}${P('M-16-38a14 14 0 0118-15 18 18 0 00-10 15z', '#fff', 'opacity=".16"')}</g>`;
 const cloud = (x, y, k, n) => `<g class="cloud c${n}"><path transform="translate(${x} ${y}) scale(${k})" d="M0 0q-2-16 15-17 5-18 24-14 16-12 27 5 18-2 19 13 12 2 9 13z" fill="#fff" opacity="var(--cl)"/></g>`;
 function skyline(from, to, hi, lo, f, step) {
@@ -191,7 +191,7 @@ function inside(h, s) {
   const dk0 = h.deco && DECO[h.deco.k], L0 = dk0 ? LOOK[h.deco.k] : PLAINLOOK[h.t], o = dk0 ? dk0.c[2] : OWN[h.o], t = h.t, W = 400, wall = dk0 ? dk0.c : [null, ['#f0d9ae', '#e8cb98'], ['#d5e6e1', '#c5dad4'], ['#efdcd0', '#e4cbbb']][t], dim = dk0 && (h.deco.k === 'deco' || h.deco.k === 'night'), wood = dk0 && h.deco.k === 'nord' ? '#c9a06c' : dk0 && h.deco.k === 'deco' ? '#3a2a22' : [null, '#b98754', '#8f6a4c', '#6d4a3a'][t], fl = t === 1 ? 2 : 3, cw = 60, rh = 54, id = 'wp' + h.id;
   const roof = h.am.includes('roof') ? 46 : 18, under = ['pool', 'spa', 'gym', 'kids', 'lounge', 'ball', 'park'].filter(k => h.am.includes(k)), H = roof + fl * rh + 72 + Math.ceil(under.length / 2) * 54 + 8, gold = (x, y, k) => amUp(h, k) > 1 ? aCirc(x, y, 7, '#fff') + P(aStar(x, y, 6), '#d99a1c') : '', n = fl * 6, full = Math.round(h.occ * n), worn = h.cond < 50, wk = h.work && h.work.k, x0 = 20, y0 = roof, frame = '#5b4a3c';
   const order = aSpan(n, i => [aHash(i, h.id + s.week), i]).sort((a, b) => a[0] - b[0]).map(a => a[1]), busy = new Set(order.slice(0, full)), man = (x, y, i, q = 1, st = i % 4, item = '') => `<g transform="translate(${x} ${y}) scale(${q})">${folk({ sk: SKN[i % 6], hr: HRN[i * 3 % 5], c: FOLKC[i * 5 % 6], st: st === 3 ? 0 : st, item })}</g>`;
-  let g = R(0, 0, W, H, 'url(#in1)') + aCirc(352, 24, 11, 'var(--sun)') + R(0, roof + fl * rh + 66, W, H, '#6e5846') + P(aBox(aSpan(9, i => [i * 47 + 6, roof + fl * rh + 76 + i % 3 * 14, 14, 3])), '#5a4636');
+  let g = R(0, 0, W, H, 'url(#in1)') + aCirc(352, 24, 11, 'var(--lit)') + R(0, roof + fl * rh + 66, W, H, '#6e5846') + P(aBox(aSpan(9, i => [i * 47 + 6, roof + fl * rh + 76 + i % 3 * 14, 14, 3])), '#5a4636');
   if (h.am.includes('roof')) {
     g += [70, 170, 270].map((x, i) => P(`M${x} ${y0 - 27}q22-17 44 0z`, i % 2 ? '#fff' : o) + P(aBox([[x + 21, y0 - 27, 2, 27], [x + 8, y0 - 10, 28, 3]]), frame) + man(x + 2, y0 - 5, i + 1, .78, i, 'cup') + `<g transform="translate(${x + 42} ${y0 - 5}) scale(-.78 .78)">${folk({ sk: SKN[i + 2], c: FOLKC[(i + 3) % 6], st: 1 })}</g>`).join('') + R(330, y0 - 22, 34, 17, wood) + R(327, y0 - 24, 40, 3, '#fff') + aLine(`M334 ${y0 - 26}v-6M341 ${y0 - 26}v-8M348 ${y0 - 26}v-6`, '#2f7f86', 3) + `<g class="a-sway">${man(357, y0 - 6, 4, .8, 0)}</g>`;
     g += gold(382 - 8, y0 - 36, 'roof') + aLine(`M20 ${y0 - 36}q90 16 180 0t180 0`, frame, 1) + aLine(aDots(aSpan(12, i => { const u = (i % 6 + .5) / 6; return [20 + (i < 6 ? 0 : 180) + 180 * u, y0 - 35 + (i < 6 ? 32 : -32) * u * (1 - u)]; })), '#ffe28a', 4.5, 'class="a-lamp"');
@@ -274,7 +274,7 @@ function paperPic(s, x) {
   if (x.pic === 'hoop') return [wrap(-20, -6, 120, aArena(), 'The arena'), 'The arena'];
   if (x.pic === 'foot') return [wrap(-20, -4, 120, aPitch(), 'The stadium'), 'The stadium'];
   if (x.pic === 'gulls') return [wrap(-20, -4, 120, aStadium(), 'The ballpark'), 'The ballpark'];
-  if (x.gift) return [wrap(130, 305, 268, back(100, 330) + P('M100 430q160-40 330 0v60H100z', 'var(--h1)') + giftArt(x.gift, giftName(s, x.gift), 264), giftName(s, x.gift)), ''];
+  if (x.gift) return [wrap(130, 305, 268, back(100, 330) + P('M100 430q160-40 330 0v60H100z', 'var(--hill)') + giftArt(x.gift, giftName(s, x.gift), 264), giftName(s, x.gift)), ''];
   const h = s.hotels.find(h => h.id === x.id) || (x.on >= 0 && s.hotels.find(h => h.d === x.on)) || mine(s)[0] || s.hotels[0], pic = q => q.work && q.work.k === 'build' ? aBuild(q, slotX(q)) : tower(q, false), me = pic(h), H = 522 - me.top + 14, w = Math.max(230, H * 2), cx = slotX(h) + 46;
   const near = s.hotels.filter(q => q !== h && cityOf(q) === cityOf(h) && (q.d === h.d || lotsOn(q.d) + lotsOn(h.d) < 11) && Math.abs(slotX(q) - slotX(h)) < w / 2 + 60);
   return [wrap(cx - w / 2, 522 - w / 2, w, back(cx - w / 2, w) + `<g opacity=".55">${near.map(q => pic(q).s).join('')}</g>` + R(cx - w / 2, 500, w, 60, 'var(--walk)') + R(cx - w / 2, 500, w, 3, 'var(--kerb)') + me.s, h.name), `${h.name}, ${D[h.d].name}`];
