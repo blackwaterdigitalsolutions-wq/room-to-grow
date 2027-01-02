@@ -1,22 +1,2 @@
-/* The look of one world: Improve is the architect's drawing. Every rule starts with #app[data-world=fix]. See docs/DESIGN.md */
-#app[data-world=fix] #sheet{--bp:light-dark(#e8f0f8,#14283f);--bp2:light-dark(#dbe7f3,#1b354f);--ink:light-dark(#17375c,#f2f6ff);--soft:light-dark(#415c78,#c5d6ec);--line:light-dark(#92aecb,#6486a5);--zone:light-dark(#d8e6f4,#223f5c);--good:light-dark(#176747,#b4f2cd);--hot:light-dark(#a12d1b,#ffc2b3);--low:var(--hot);--board:var(--bp);--bg:var(--bp2);--on:light-dark(#24518a,#8eb8e5);--draft:light-dark(#375f87,#a8c3e1);--grid:light-dark(#244e7810,#ffffff09);--grid-major:light-dark(#244e7824,#ffffff13)}
-#app[data-world=fix] #body{color:var(--ink);background:linear-gradient(var(--grid-major) 1px,transparent 1px) 0 0/100% 96px,linear-gradient(90deg,var(--grid-major) 1px,transparent 1px) 0 0/96px 100%,linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 16px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/16px 100%,var(--bp)}
-#app[data-world=fix] #sheet header,#app[data-world=fix] #subs{--board:light-dark(#1d458b,#0b1c40);background:var(--board);color:#fff}#app[data-world=fix] #sheet header #x{background:#ffffff1f;color:#fff}#app[data-world=fix] #sheet header .cashnow b{color:#fff}#app[data-world=fix] #sheet header .cashnow b.bad{color:#ffc2b8}
-#app[data-world=fix] #cashnow,#app[data-world=fix] #subhead,#app[data-world=fix] #subs button{color:#d3e0f8}#app[data-world=fix] #subs button[aria-current]{color:#ffd34d}
-/* a sheet: drawn frame, title block top left, the one fact in its own box */
-#app[data-world=fix] .board{background:var(--bp);border:1.5px solid var(--draft);outline:none;border-radius:0;margin:0 4px 34px;counter-increment:sheet;padding-bottom:18px}#app[data-world=fix] #body{counter-reset:sheet}
-#app[data-world=fix] #body .board>h3{background:var(--bp2);color:var(--ink);padding:0;margin:0 calc(var(--in)*-1) 16px;border-bottom:2px solid var(--draft);min-height:46px;gap:0;align-items:stretch;justify-content:flex-start}#app[data-world=fix] #body .board>h3::after{content:none}
-#app[data-world=fix] #body .board>h3::before{content:"A" counter(sheet);display:grid;place-items:center;width:40px;flex:none;border-right:2px solid var(--draft);font-size:.9375rem;font-weight:600;color:var(--soft)}#app[data-world=fix] .board>h3 span{padding:11px 14px;flex:1;font-weight:800}#app[data-world=fix] .board>h3 em{display:grid;place-items:center;padding:4px 14px;border-left:2px solid var(--draft);font-weight:800;max-width:50%}
-/* each job hangs off a dimension line */
-#app[data-world=fix] .board>.item,#app[data-world=fix] .board>div>.item{border-top:0;position:relative;padding:12px 0 12px 20px}#app[data-world=fix] .board .item::before{content:"";position:absolute;left:3px;top:16px;bottom:14px;width:9px;border:solid var(--draft);border-width:1.5px 0;background:linear-gradient(var(--draft),var(--draft)) 50% 0/1.5px 100% no-repeat}
-#app[data-world=fix] .board>.item:nth-child(2),#app[data-world=fix] .board>p+.item{padding-top:12px}
-#app[data-world=fix] .price:disabled{border-color:var(--line);color:var(--ink)}#app[data-world=fix] .nudge{background:var(--zone);color:var(--ink)}#app[data-world=fix] .looks button,#app[data-world=fix] .decos button{background:var(--bp2);border-color:var(--line);border-radius:0;color:var(--ink)}#app[data-world=fix] .looks button[aria-pressed=true],#app[data-world=fix] .decos button[aria-pressed=true],#app[data-world=fix] .paint button[aria-pressed=true]{border-color:#ffd34d;background-color:light-dark(#1d458b,#0b1c40);color:#fff}#app[data-world=fix] .paint button{border-radius:0}
-#app[data-world=fix] .board button:not(.price):not([aria-pressed]){background:none;border-color:var(--draft);color:var(--ink);border-radius:3px}#app[data-world=fix] input[type=text]{background:var(--zone);border-color:var(--draft);color:var(--ink);border-radius:0}#app[data-world=fix] .price{border-radius:3px}
-#app[data-world=fix] .paint button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px;border-color:var(--draft)}#app[data-world=fix] .paint{gap:12px}
-
-#app[data-world=fix] #body .board>h3 span{font-size:1.1875rem}
-#app[data-world=fix] #body .board>h3 em{font-size:.9375rem}
-#app[data-world=fix] .board[data-k=house]>h3{border-bottom-style:dashed}
-#app[data-world=fix] .board[data-k=money]>h3{border-bottom:3px double var(--draft)}
-#app[data-world=fix] .board .item p{font-size:1rem;line-height:1.4}
-#app[data-world=fix] .board .item p b{font-size:1.125rem}
+/* Improve: a schedule of works. Each job is its name, what happens, what it earns, and its price. See docs/DESIGN.md */
+#app[data-world=fix] .paint button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px;border-color:var(--bg)}#app[data-world=fix] .paint{gap:12px}

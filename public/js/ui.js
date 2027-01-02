@@ -1,7 +1,7 @@
 // Room to Grow: screens, sound and saving.
 {
   const $ = i => document.getElementById(i), esc = t => String(t).replace(/[&<>"']/g, '');
-  const pc = x => Math.round(x * 100) + '%', WIDE = matchMedia('(min-width:900px),(min-width:520px) and (max-height:520px)'), wide = () => WIDE.matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const pc = x => Math.round(x * 100) + '%', WIDE = matchMedia('(min-width:760px),(min-width:520px) and (max-height:520px)'), wide = () => WIDE.matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let S, tab = 'hotel', sub = 'run', sel = 1, city = 0, lot = null, open = false, note = '', auto = 0, tk = {}, ipo = 20, last = '', list = false, dl = {}, badges = [], brandName = '', intro = false, hall = [];
   const H = () => S.hotels.find(h => h.id === sel) || S.hotels[0];
   const talkingHere = () => tab === 'hotel' && !lot && !list && S.talk?.id === H().id;
@@ -167,7 +167,7 @@
   // --n is the longest run of letters that may not be split, so a figure gets smaller before it breaks: "$13,883,874" and "94 / 100" are one piece (#799)
   const piece = v => Math.max(1, ...String(v).replace(/<[^>]*>/g, '').replace(/ \/ /g, '/__').split(' ').map(x => x.length)), figs = a => `<div class="figs">${a.map(([l, v, c = '']) => `<div><span>${l}</span><b class="${c}${/^\S+( \/ \S+)?$/.test(v) ? ' one' : ''}" style="--n:${piece(v)}">${v}</b></div>`).join('')}</div>`;
   const meter = v => `<div class="meter"><i style="width:${clamp(v, 0, 100)}%"></i></div>`, stat = (l, v, u = '') => `<div class="stat ${v < 45 ? 'low' : v < 70 ? 'mid' : 'high'}"><div class="lab"><span>${l}</span><b>${Math.round(v)}${u}</b></div>${meter(v)}</div>`;
-  // Every section is a board under an awning. The awning's color says what the section is about: house (guests and the running of the place), money, people, build, street
+  // A section is a label on a rule with the one fact that matters. Its 3px tick says what it is about: house (guests and the running of the place), money, people, build, street
   const KIND = { money: 'money', bank: 'money', repay: 'money', credit: 'money', bonds: 'money', public: 'money', buyouts: 'money', reit: 'money', stocks: 'money', holdings: 'money', portfolio: 'money', securities: 'money', vc: 'money', shop: 'money', hq: 'people', people: 'people', deals: 'street', lots: 'street', lets: 'street', firms: 'street', cities: 'street', mark: 'street', dest: 'street', rivals: 'street', labs: 'street' };
   const sec = (k, t, fact = '') => `<h3 data-k="${k}"><span>${t}</span>${fact ? `<em>${fact}</em>` : ''}</h3>`;
   const boards = el => { let b = null; for (const n of [...el.childNodes]) { if (n.classList && (n.classList.contains('cols2') || n.classList.contains('hqplan'))) { b = null; for (const c of n.children) boards(c); continue; } if (n.nodeName === 'H3') { b = document.createElement('section'); b.className = 'board'; b.dataset.k = n.dataset.k || KIND[tab] || 'house'; el.insertBefore(b, n); } if (b && !(n.classList && n.classList.contains('whyb'))) b.append(n); } };

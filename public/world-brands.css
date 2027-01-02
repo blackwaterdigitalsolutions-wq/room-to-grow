@@ -1,9 +1,9 @@
 /* Family of brands board on the Brand screen. Follows docs/DESIGN.md: <= 8px corners, light and dark. */
 .br-list{display:grid;gap:10px;margin-top:8px}
-.br-card{border:1.5px solid var(--line);border-left:5px solid var(--people,#7b3560);border-radius:6px;padding:12px;background:light-dark(#fff,#0f272e)}
+.br-card{border:1.5px solid var(--line);border-left:5px solid var(--people,var(--people));border-radius:4px;padding:12px;background:var(--bg)}
 .br-card.shut{border-left-color:var(--soft)}
 .br-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.br-top b{font-size:1rem}
-.br-card p{margin:4px 0;font-size:.84375rem;line-height:1.35}
+.br-top b{font-size:var(--t2)}
+.br-card p{margin:4px 0;font-size:var(--t1);line-height:1.35}
 .br-hotel{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}
 .br-hotel p{min-width:0;overflow-wrap:anywhere}
