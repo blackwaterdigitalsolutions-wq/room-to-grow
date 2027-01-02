@@ -103,7 +103,8 @@ function pueblo(k) { // flagship: six setbacks around a palm court, with a long 
   k.water(5.4, 14, 0, .15, 10.4 - 1.6); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) k.palm(s * 5.2, 7.4 + i * 3.6, .95 + i * .06, .15); for (let i = 0; i < 4; i++) k.lamp(.2, s * 3.6, .6, 6.8 + i * 2.6); agave(k, s * 8.6, 13.4, .15, 1.2); k.box(2.2, 6.2, 2.2, s * 11, .15, 13.6, ADOBE).box(2.6, .4, 2.6, s * 11, 6.3, 13.6, PALE).lamp(.5, s * 11, 7.2, 13.6); cactus(k, s * 18.5, 14.4, .7, .15); }
   k.brand('THE OCOTILLO', 15, 2, BLUE, '#ffffff', 0, 8, 5.2); k.flag(-5, 44, -10.4, TURQ, 5);
 }
-const adobe = [{ id: 'adobeInn', name: 'Courtyard motel', wall: ADOBE, draw: courtyard }, { id: 'adobeSteps', name: 'Stepped terraces', wall: ADOBE, draw: terraces }, { id: 'adobeGrand', name: 'Desert palace', wall: ADOBE, draw: pueblo }];
+const MUD = { [ADOBE]: 'plaster', '#c98c60': 'gravel', '#e8cba0': 'sand', [PALE]: 'plaster' };
+const adobe = [{ id: 'adobeInn', name: 'Courtyard motel', wall: ADOBE, draw: courtyard, made: MUD }, { id: 'adobeSteps', name: 'Stepped terraces', wall: ADOBE, draw: terraces, made: MUD }, { id: 'adobeGrand', name: 'Desert palace', wall: ADOBE, draw: pueblo, made: MUD }];
 function mesa(out, cx, cz, rx, rz, h, seed, flat = 0) {
   const r = random(seed), n = 20, wob = Array.from({ length: n }, () => .84 + r() * .3), c = new T.Color(), v = new T.Color('#7a4468'), a = new T.Vector3(), b = new T.Vector3();
   const lv = [[0, 1.42, '#c9794a'], [.13, 1.2, '#c06a3e'], [.27, 1.03, ROCK], [.4, .99, LIGHT], [.47, .965, DARK], [.62, .95, ROCK], [.7, .93, LIGHT], [.76, .925, DARK], [.9, .91, ROCK], [1, .88, null]].map(([y, s, k]) => [y, flat ? 1 + (s - 1) * flat : s, k]);

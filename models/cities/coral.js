@@ -114,7 +114,8 @@ function pavilion(k) { // flagship: four stepped verandas, a huge thatched roof,
   for (const s of [-1, 1]) { for (const z of [10.6, 14.8]) torch(k, s * 3.9, z, .5, 3); k.palm(s * 14.4, 10, 1.25, .3).palm(s * 10.6, 13, .95, .3).palm(s * 19, 13.6, 1.05, .15); for (const x of [12, 17]) k.lounger(s * x, 6.8 - .4, .3); }
 }
 const torch = (k, x, z, y = 0, h = 2.6) => k.cyl(.1, .13, h, x, y, z, WOOD, 5).cyl(.3, .12, .5, x, y + h, z, '#5a4028', 6).lamp(.3, x, y + h + .65, z);
-const island = [{ id: 'islandHuts', name: 'Thatched huts', wall: WALL, draw: huts }, { id: 'islandHouse', name: 'Veranda house', wall: WALL, draw: veranda }, { id: 'islandGrand', name: 'Grand pavilion', wall: WALL, draw: pavilion }];
+const ISLAND = { [THATCH]: 'thatch', [THATCH2]: 'thatch', [THATCH3]: 'thatch', '#c39862': 'deck', '#c79a68': 'deck', '#8a5f38': 'deck', '#f1dcae': 'sand', '#f8e9c4': 'sand', '#fff4dc': 'sand', '#93c56c': 'lawn', [SHELL]: 'slab', [STONE]: 'stone', [WALL]: 'plaster' };
+const island = [{ id: 'islandHuts', name: 'Thatched huts', wall: WALL, draw: huts, made: ISLAND }, { id: 'islandHouse', name: 'Veranda house', wall: WALL, draw: veranda, made: ISLAND }, { id: 'islandGrand', name: 'Grand pavilion', wall: WALL, draw: pavilion, made: ISLAND }];
 const into = ([x, z, t = 0], a, b) => [x + a * C(t) + b * S(t), z - a * S(t) + b * C(t)];
 export const city = {
   order: [2, 1, 0], styles: [['island', 'island', 'resort'], ['resort', 'island', 'modern'], ['island', 'old', 'island']], hotels: { island },

@@ -43,6 +43,29 @@ The player picks a style per hotel under Improve (`h.look`, rules in `systems.js
 hotel wears what its city gave it. The picker's pictures are taken of these models by `pics()` in
 `street.js`. A new city style also needs a line in `STYLES` and `LOCALS`.
 
+## What things are made of
+
+`surface.js` draws roof tiles, slate, brick, boards, paving, tar, grass and the
+curtains behind the windows. It is worked out dot by dot while the picture is
+painted, so it adds no triangles, no draws and nothing to download. Lines that are
+too fine for the zoom fade away on their own.
+
+Say it after a bar in the color, anywhere a color goes:
+
+    k.box(30, 13, 13, 0, .15, -3, '#a9573d|brick');
+
+The kinds: tile, slate, seam (metal roofs), brick, log, deck, slab, tar, felt (flat
+roofs), lawn, sand, thatch, stone, plaster, panel, gravel.
+
+A hotel style of a city lists its colors once instead, as `made: { '#b8935f': 'thatch' }`
+beside its `draw`. The ordinary town buildings, drawn through `B.kit`, need nothing: `guess()`
+reads the shape and the color of each part. `roof()`, `loft()`, `skylights()`, `pipes()`,
+`duct()`, `ridge()`, `dentils()` and `quoins()` on the Kit draw what stands on a roof or
+trims a wall.
+
+The kind travels in the alpha of a corner's color, from 254 down. Below 230 still means a
+room that is lit at night. 240, 244 and 245 are taken.
+
 ## Add-ons
 
 All 13 amenities in `engine.js`. The basic model uses the same key and the
