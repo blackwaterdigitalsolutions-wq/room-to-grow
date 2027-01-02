@@ -1,5 +1,5 @@
 // The map stays where the player left it: every page opens and closes without moving it. Needs Chrome and a running "npm run dev".
-import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { pick } from '../tools/pick.mjs';
+import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { mapTools, pick } from '../tools/pick.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
 const s = G.newGame(12, 'normal', 'starlite', 2, 'tycoon'); s.week = 60; s.co.you.cash = 5e6; s.me.cash = 1e6; G.setFounder(s, { n: 'Nora Marsh', co: 'Harborline' }); const mine = G.mine(s)[0], other = s.hotels.find(h => h.o !== 'you' && h.d === 2), far = s.hotels.find(h => h.d === 4);
 for (const [width, height] of [[360, 740], [1024, 768]]) {
@@ -13,7 +13,7 @@ for (const [width, height] of [[360, 740], [1024, 768]]) {
   const view = () => p.evaluate(id => { const c = document.querySelector('#pickcity b').textContent, e = document.querySelector('.street3'); if (!e) return null; const i = e.info(); return i.left ? null : [c, i.x, i.z, i.s, ...c === 'Port Avalon' ? i.at(id) : []]; }, mine.id), rest = async () => { let a, c = await view(); do { a = c; await p.waitForTimeout(200); c = await view(); } while (!c || JSON.stringify(a) !== JSON.stringify(c)); return c; };
   const same = (a, c, t) => { assert.equal(a[0], c[0], `${t}: another city`); a.slice(1).forEach((x, i) => assert.ok(Math.abs(x - c[i + 1]) < .01, `${t} moved the map, ${JSON.stringify([a, c])}`)); }, tap = q => p.evaluate(q => document.querySelector(q).dispatchEvent(new MouseEvent('click', { bubbles: true })), q);
   // the finger rests before it lifts, so the map stops there. A quick flick would let it glide on after we look, as a slow machine draws it
-  await rest(); await p.mouse.move(width * .5, height * .6); await p.mouse.down(); for (let i = 1; i < 9; i++) await p.mouse.move(width * .5 - i * 12, height * .6 - i * 14); await p.waitForTimeout(150); await p.mouse.up(); await p.click('.zoom button:first-child');
+  await rest(); await p.mouse.move(width * .5, height * .6); await p.mouse.down(); for (let i = 1; i < 9; i++) await p.mouse.move(width * .5 - i * 12, height * .6 - i * 14); await p.waitForTimeout(150); await p.mouse.up(); await mapTools(p); await p.click('.zoom button:first-child'); await p.click('#tools');
   const from = await rest();
   const pages = [`#city [data-a=sel][data-v="${mine.id}"]`, `#city [data-a=sel][data-v="${other.id}"]`, '#city [data-a=lot]', '#goto', '#news', '#menu', ...['bank', 'club', 'deals', 'stocks', 'auction'].map(v => `#city .place[data-v=${v}]`)];
   for (const q of pages) { await tap(q); assert.equal(await p.locator('#app.open').count(), 1, q); if (q === pages[0]) for (const v of ['fix', 'num', 'run']) await p.click(`#subs [data-v=${v}]`); await p.click('#x'); await closed(q); same(from, await rest(), q); }
@@ -24,6 +24,6 @@ for (const [width, height] of [[360, 740], [1024, 768]]) {
   // a page can lead to a hotel in another city. Closing it still comes back to where the player stood
   await p.click('#goto'); await p.click('#body .tile[data-v=deals]'); await p.evaluate(id => { const e = document.createElement('button'); e.dataset.a = 'sel'; e.dataset.v = id; document.querySelector('#body').append(e); e.click(); }, far.id); assert.equal(await p.locator('#head').innerText(), far.name); await p.waitForTimeout(700); await p.keyboard.press('Escape'); assert.equal(await p.locator('#app.open').count(), 0); same(from, await rest(), 'a hotel in another city');
   // the buttons that are meant to move the map still do
-  await p.click('#goto'); await p.click('#body [data-a=dist][data-v="0"]'); assert.notDeepEqual((await rest()).slice(1), from.slice(1), 'going to a street moves the map'); await pick(p, '#pickcity', '1'); assert.equal((await rest())[0], 'Pine Summit'); await p.close();
+  await mapTools(p); await p.click('#show [data-a=dist][data-v="0"]'); assert.notDeepEqual((await rest()).slice(1), from.slice(1), 'going to a street moves the map'); await pick(p, '#pickcity', '1'); assert.equal((await rest())[0], 'Pine Summit'); await p.close();
 }
 await b.close(); assert.deepEqual(errs, []); console.log('The map stays still when pages open and close.');

@@ -18,7 +18,7 @@ for (const [width, height] of [[360, 740], [820, 1180], [1180, 820]]) for (const
   const pick = p.locator('#body .market-sectors button').nth(2); await pick.click(); await fits('one kind of share');
   await go('office', 'people'); assert.match(await text(), /Managers looking for work/); await fits('managers');
   await out(); await p.click('#goto'); const list = p.locator('#body [data-a=tab][data-v=hotel]'); if (await list.count()) { await list.first().click(); assert.match(await text(), /Made last week[\s\S]*Rooms full[\s\S]*Condition[\s\S]*Reputation[\s\S]*Worth doing next/); await fits('your hotels'); assert.ok(await wide() > most, 'your hotels use the page'); } else assert.equal(save, one);
-  await out(); await p.click('#goto'); await p.locator('#body [data-a=sel]').first().click(); await p.click('#subs [data-v=fix]'); assert.match(await text(), /Worth adding here[\s\S]*more a week[\s\S]*Pays back in about/i); await fits('improve');
+  await out(); await p.click('#goto'); if (await p.locator('#body [data-a=inncity]').count()) await p.locator('#body [data-a=inncity]').first().click(); await p.locator('#body [data-a=sel]').first().click(); await p.click('#subs [data-v=fix]'); assert.match(await text(), /Worth adding here[\s\S]*more a week[\s\S]*Pays back in about/i); await fits('improve');
   await p.close();
 }
 await b.close(); assert.deepEqual(errs, []); console.log('Lots, companies, shares, managers and Improve fit a phone and an iPad.');

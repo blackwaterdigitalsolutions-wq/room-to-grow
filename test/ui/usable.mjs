@@ -16,7 +16,7 @@ const fits = p => p.evaluate(() => { const y = document.querySelector('#body'); 
 const check = async (name, f) => { if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; try { await f(); console.log('ok', name); } catch (e) { bad.push(name); console.error('FAILED', name, '\n', e.message); } };
 
 await check('#845 the office opens on People, and an executive is five taps from the map', async () => {
-  const p = await open(office()); await p.tap('#goto'); await p.tap('.tile:has-text("Your office")'); assert.equal(await p.locator('#subs [aria-pressed=true], #subs [aria-current]').first().innerText(), 'People'); await p.tap('[data-a=hqin]');
+  const p = await open(office()); await p.tap('#goto'); await p.tap('.tile:has-text("Your office")'); assert.equal(await p.locator('#subs [aria-pressed=true], #subs [aria-current]').first().innerText(), 'People'); await p.tap('[data-a=hqin]'); assert.ok(await p.locator('#body [data-a=exvacant]:visible').count() <= 1, 'one role is offered at a time (#860)'); await p.locator('#body details').evaluateAll(l => l.forEach(e => { e.open = true; }));
   const t = await body(p); for (const r of Object.values(G.EXEC)) assert.equal(t.split(r.n).length - 1, 1, `${r.n} is listed once`); assert.equal(await p.locator('#body [data-a=exvacant]').count(), Object.keys(G.EXEC).length);
   await p.tap('#body [data-a=exvacant]'); await p.tap('#dlg[open] .col button'); assert.equal(Object.values((await saved(p)).hq.exec).filter(Boolean).length, 1); assert.ok(p.taps <= 5, `${p.taps} taps`); await p.close();
   const q = await open(office()); await q.evaluate(() => { const e = document.createElement('button'); e.dataset.a = 'go'; e.dataset.v = 'money'; document.querySelector('#city').append(e); e.click(); }); assert.ok(await q.locator('#app[data-tab=hq]').count(), 'your office on the map opens the same page'); await q.close();
@@ -31,7 +31,7 @@ await check('#823 Around town is a short list, not a wall of pictures', async ()
     const r = await p.evaluate(() => { const first = document.querySelector('.tile'), all = [...document.querySelectorAll('.tile')], board = first.closest('.board') || first.parentNode.parentNode, y = board.getBoundingClientRect(); return { h: y.height, pics: board.querySelectorAll('img,.markpic').length, small: all.filter(e => e.getBoundingClientRect().height < 44).length, n: all.length }; });
     assert.ok(r.h <= (o.text ? 1150 : 900), `${r.h}px at ${at}`); assert.ok(r.pics <= 3, `${r.pics} pictures`); assert.equal(r.small, 0); assert.ok(r.n >= 9, `${r.n} places`); assert.ok(await fits(p), at); await p.close();
   }
-  const s = G.newGame(31611, 'normal', 'starlite', 4, 'story'); fix(s); const p = await open(s); await p.click('#goto'); assert.match(await body(p), /Not open yet/); await p.close();
+  const s = G.newGame(31611, 'normal', 'starlite', 4, 'story'); fix(s); const p = await open(s); await p.click('#goto'); assert.match(await p.locator('.shut').innerText(), /Refresh your hotel first/); await p.close();
 });
 await check('#824 no hotel in "Which hotel?" is the red button', async () => {
   const s = ready({ seed: 31501, week: 30, hotels: 3, cash: 2e6 }), p = await open(fix(s)); await go(p, 'go', 'people'); await p.locator('#body [data-a=gmhire]:not([disabled])').first().click(); await p.waitForSelector('#dlg[open]');
@@ -53,7 +53,7 @@ await check('#736 a goal never shows a bare percentage', async () => {
   }
 });
 await check('#742 the Herald leaves out an empty line', async () => {
-  const s = office(); s.ed = s.week; s.feed = ['The Gulls finished 12 and 15.', 'The council in Port Avalon said no to a hotel tax.'].map(t => ({ w: s.week, e: s.week, t, k: '' })); const p = await open(s); await p.click('#news'); await p.waitForSelector('.paper'); assert.equal(await p.locator('.paper>p').count(), 0); assert.equal(await p.locator('.paper h3').innerText(), 'Gulls finish 12 and 15'); await p.close();
+  const s = office(); s.ed = s.week; s.feed = ['The Gulls finished 12 and 15.', 'The council in Port Avalon said no to a hotel tax.'].map(t => ({ w: s.week, e: s.week, t, k: '' })); const p = await open(s); await p.evaluate(() => document.querySelector('#news').click()); await p.waitForSelector('.paper'); assert.equal(await p.locator('.paper>p').count(), 0); assert.equal(await p.locator('.paper h3').innerText(), 'Gulls finish 12 and 15'); await p.close();
 });
 await check('#842 an amount is filled in on a slip that says whose cash it is', async () => {
   const m = ready({ seed: 7922, week: 300, hotels: 8, away: 1, cash: 4e7, debt: 3e6, mgrs: true }); m.me.cash = 3e6; const p = await open(fix(m)), box = '.money-picker input[type=text]', tone = () => p.locator('.slip-top').first().evaluate(e => getComputedStyle(e).backgroundColor); await go(p, 'go', 'bank'); assert.equal(await p.locator(box).inputValue(), '$50,000'); assert.match(await p.locator('.slip-top').innerText(), /Into company cash/); const co = await tone();

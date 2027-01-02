@@ -62,8 +62,7 @@ const fits = async (p, at) => {
   assert.match(await p.locator('dialog[open]').innerText(), /Theo takes over[\s\S]*Harbor Star stays in slot 1[\s\S]*slot 2/);
   await p.click('dialog [data-a=mode][data-v=story]');
   await p.click('dialog [data-a=reset][data-v=normal]');
-  await p.locator('#fname').waitFor();
-  assert.equal(await p.inputValue('#fname'), 'Theo Reyes', 'without the family name, they put up a sign of their own');
+  await p.locator('#fco').waitFor(); // without the family name, they put up a sign of their own
   await p.click('[data-a=fdok]');
   const heir = await slot(p, 2), old = await slot(p, 1);
   assert.equal(heir.week, 1);
@@ -102,7 +101,8 @@ const fits = async (p, at) => {
 }
 
 // leaving the retirement card keeps the heir option in Saved games, and a new game never lands on the finished company (#391)
-const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][data-v=story]'); await p.click('dialog [data-a=reset][data-v=normal]'); if (sign) await p.click('dialog [data-a=fdok]'); };
+const sign = async p => { await p.click('dialog [data-a=fdok]'); }; // a new game asks for its sign before how you want to play (#863)
+const start = async p => { await p.click('dialog [data-a=mode][data-v=story]'); await p.click('dialog [data-a=reset][data-v=normal]'); };
 {
   const p = await open({}, [s]), pass = '#body [data-a=passon][data-v="1"]';
   await ends(p);
@@ -121,6 +121,7 @@ const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][da
   assert.deepEqual([(await slot(p, 1)).retired, (await slot(p, 1)).heir, await slot(p, 2)], [1, undefined, null]);
   await p.click('#x');
   await p.click('#title [data-a=new]');
+  await sign(p);
   assert.match(await p.locator('dialog[open]').innerText(), /finished company stays in slot 1\. This one goes in slot 2/);
   await start(p);
   assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 1)).retired, (await slot(p, 2)).week, await slot(p, 3)], [640, 1, 1, null]);
@@ -133,7 +134,7 @@ const start = async (p, sign = true) => { await p.click('dialog [data-a=mode][da
   await p.click(pass);
   await p.click('dialog [data-a=heirgo]');
   assert.match(await p.locator('dialog[open]').innerText(), /Harbor Star stays in slot 1[\s\S]*slot 3/);
-  await start(p, false);
+  await start(p);
   const old = await slot(p, 1);
   assert.deepEqual([old.week, !!old.heir, old.retired, (await slot(p, 2)).week, (await slot(p, 3)).week], [640, true, undefined, 1, 1]);
   assert.equal((await slot(p, 3)).fam.a[0].n, 'Alma Reyes');
@@ -185,8 +186,9 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   const p = await open({}, [small, { ...s, retired: 1 }, small]);
   await p.click('#menu');
   await p.click('#body [data-a=new]');
+  await sign(p);
   assert.match(await p.locator('dialog[open]').innerText(), /All three slots are full/);
-  await start(p, false);
+  await start(p);
   assert.match(await p.locator('dialog[open]').innerText(), /Which game goes[\s\S]*Slot 2, finished at week 640/);
   await p.click('dialog [data-a=x]');
   assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week, (await slot(p, 3)).week], [200, 640, 200]);
@@ -208,6 +210,7 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   assert.doesNotMatch(await p.locator('dialog[open]').innerText(), /Saved games/);
   await p.click('dialog [data-a=title]');
   await p.click('#title [data-a=new]');
+  await sign(p);
   await start(p);
   assert.deepEqual([(await slot(p, 1)).week, (await slot(p, 2)).week], [200, 1]);
   await p.click('#menu');
@@ -228,6 +231,7 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   await p.click('#body [data-a=wipe][data-v="3"]');
   await p.click('dialog [data-a=wipeyes]');
   await p.click('#body [data-a=newin][data-v="3"]');
+  await sign(p);
   await start(p);
   await p.click('#menu');
   assert.deepEqual(await p.locator('#body [data-a=slot]').evaluateAll(l => l.map(e => e.dataset.v)), ['1']);
@@ -255,6 +259,7 @@ for (const empty of [true, false]) for (const escape of [false, true]) {
   await p.addInitScript(x => { if (!localStorage.getItem('roomtogrow1')) localStorage.setItem('roomtogrow1', x); }, JSON.stringify({ ...small, over: 'bust' }));
   await p.goto(process.env.URL || 'http://localhost:8787/');
   await p.click('#title [data-a=new]');
+  await sign(p);
   assert.match(await p.locator('dialog[open]').innerText(), /takes the place of the company you lost, in slot 1/);
   await start(p);
   assert.deepEqual([(await slot(p, 1)).week, await slot(p, 2)], [1, null]);

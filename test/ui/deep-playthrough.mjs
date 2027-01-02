@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { game as G } from '../load.mjs';
 import { ready } from '../tools/ready.mjs';
+import { mapTools } from '../tools/pick.mjs';
 const s = ready({ seed: 670, week: 60, hotels: 3, cash: 2e7, rep: 75 });
 Object.assign(s, { ev: null, report: null, over: null, fresh: [], told: 1, cl: null });
 s.founder = { ...s.founder, n: 'Ann Lee', co: 'Lee Hotels', set: 1 };
@@ -33,7 +34,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   };
   if (await p.locator('#app.open').count()) await p.click('#x');
   assert.equal(await cash(), G.usd(s.co.you.cash));
-  await p.click('#pickcity'); await p.click('#atlas [data-a=city][data-v="' + city + '"]');
+  await mapTools(p); await p.click('#pickcity'); await p.click('#atlas [data-a=city][data-v="' + city + '"]');
   const cityOffice = p.locator('#where [data-a=office]');
   assert.ok(await cityOffice.isEnabled()); await shot('city-office');
   await p.click('#goto'); await p.click('#body .tile[data-v=deals]');

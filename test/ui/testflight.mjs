@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 import {game as G} from '../load.mjs';
 import {ready} from '../tools/ready.mjs';
+import { mapTools } from '../tools/pick.mjs';
 const b=await chromium.launch({channel:process.env.CI?undefined:'chrome',executablePath:process.env.CHROME,args:['--no-sandbox','--disable-3d-apis']});
 const errors=[], URL_=process.env.URL||'http://localhost:8787/';
 const fixture=seed=>{
@@ -25,11 +26,11 @@ for(const [width,height,colorScheme] of sizes){
   const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('roomtogrow1')));
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('#body,#stats,#goal')].every(e=>e.scrollWidth<=e.clientWidth+1)));
   await p.goto(URL_);await p.evaluate(x=>{localStorage.clear();localStorage.setItem('roomtogrow1',x);},JSON.stringify(s));await p.reload();await p.click('[data-a=play]');
-  await p.click('#auto');assert.equal(await p.locator('#auto').getAttribute('aria-pressed'),'true');
-  assert.match(await p.locator('#auto').innerText(),/Stop auto-play/);
+  await mapTools(p);await p.click('#auto');assert.equal(await p.locator('#auto').getAttribute('aria-pressed'),'true');
+  assert.match(await p.locator('#next').innerText(),/Stop auto-play/);
   await p.waitForFunction(w=>JSON.parse(localStorage.getItem('roomtogrow1')).week>=w,22);
   // Stop with the actual pointer while a fresh weekly message is visible.
-  await p.click('#auto');const stopped=(await saved()).week;
+  await p.click('#next');const stopped=(await saved()).week;
   assert.equal(await p.locator('#auto').getAttribute('aria-pressed'),'false');
   await p.waitForTimeout(1500);assert.equal((await saved()).week,stopped);
   assert.ok(await p.locator('#report-map').isVisible());await fits();

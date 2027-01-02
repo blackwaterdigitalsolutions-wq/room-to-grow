@@ -9,7 +9,7 @@ test('what a board is likely to want: the top of the range is always enough, and
 });
 
 test('the investment house opens by the rule its locked page gives', () => {
-  for (const k of ['public', 'buyouts', 'reit']) assert.match(G.LOCK[k], /once lenders have rated your company and it is worth \$5\.00M, or without waiting for a rating if you own four hotels and are worth \$8M/);
+  for (const k of ['public', 'buyouts', 'reit']) assert.match(G.LOCK[k], /when you are worth \$5\.00M and lenders have rated you, or at \$8M with four hotels/);
   const at = (worth, rated, hotels = 2) => { const s = ready({ seed: 3, week: 60, hotels, cash: 4e6 }); s.house.on = 0; Object.assign(s.bond, { g: rated ? 3 : -1, list: [] }); s.co.you.cash += worth - G.worth(s); return G.houseReady(s); };
   assert.equal(at(5e6 - 1e4, true), false); assert.equal(at(5e6 + 1e4, true), true); assert.equal(at(5e6 + 1e4, false), false, 'no rating yet');
   assert.equal(at(8e6 + 1e4, false, 4), true); assert.equal(at(8e6 + 1e4, false, 3), false); assert.equal(at(8e6 - 1e4, false, 4), false);

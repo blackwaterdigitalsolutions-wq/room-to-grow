@@ -1,5 +1,6 @@
 // The Dec 30 evening tester fixes on real screens: the week's message waits for a pop-up (#774), auto-play stops for a recession (#775), nothing pops up or vanishes in the city (#776), builders by name, the goal pulse and an X on pop-ups (#777), holdings by category (#778).
 import assert from 'node:assert/strict'; import { mkdirSync } from 'node:fs'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
+import { mapTools } from '../tools/pick.mjs';
 const out = process.env.SHOT; if (out) mkdirSync(out, { recursive: true }); const copy = o => JSON.parse(JSON.stringify(o));
 const named = s => { s.founder = { ...s.founder, n: 'Ann Lee', co: 'Lee Hotels', set: 1 }; s.ev = s.report = null; s.fresh = []; s.told = 1; return s; };
 // a week that ends with a pop-up, and one that does not
@@ -18,10 +19,10 @@ const one = async (width, colorScheme) => {
   await p.waitForFunction(t => { const e = document.getElementById('toast'); return e.classList.contains('on') && !e.inert && e.innerText.replace(/Decide|Week report/g, '').trim() === t.replace(/Decide|Week report/g, '').trim(); }, said); await shot('774-message'); await p.waitForTimeout(3800); assert.ok(await p.locator('#toast.on').count(), 'it has its full time again');
   await p.locator('[data-a=weekdetail]:visible').first().click(); assert.match(await p.locator('#dlgt').innerText(), /report/); assert.equal(await p.locator('#dlgx').count(), 0); await p.click('#dlg .report-close button'); assert.equal(await open(), 0);
   // 775
-  await load(slump); const w = await at(); await p.click('#auto'); for (let i = 0; i < 4 && await open(); i++) await p.locator('#dlg .col button').first().click(); await p.waitForTimeout(1700); assert.equal(await at(), w + 1, 'auto-play went on into a recession'); assert.equal(await p.locator('#auto').getAttribute('aria-pressed'), 'false'); assert.match(await p.locator('#toast.on').innerText(), /recession has started/); await shot('775-recession');
-  // 777: the pulse is on what there is to do. Reduced motion turns it off, so look at the rule with motion on
+  await load(slump); const w = await at(); await mapTools(p); await p.click('#auto'); for (let i = 0; i < 4 && await open(); i++) await p.locator('#dlg .col button').first().click(); await p.waitForTimeout(1700); assert.equal(await at(), w + 1, 'auto-play went on into a recession'); assert.equal(await p.locator('#auto').getAttribute('aria-pressed'), 'false'); assert.match(await p.locator('#toast.on').innerText(), /recession has started/); await shot('775-recession');
+  // 777, then #864: nothing pulses to say which way to play. Only the first-weeks guide points, and only at Next week and the week's result. Reduced motion turns it off, so look with motion on
   const pulse = async s => { await p.emulateMedia({ reducedMotion: 'no-preference' }); await load(s); const r = await p.evaluate(() => ['goal', 'next'].map(k => getComputedStyle(document.getElementById(k)).animationName === 'hint')); await p.emulateMedia({ reducedMotion: 'reduce' }); return r; };
-  assert.deepEqual(await pulse(idle), [true, false]); assert.deepEqual(await pulse(wait), [false, true]);
+  assert.deepEqual(await pulse(idle), [false, false]); assert.deepEqual(await pulse(wait), [false, false]);
   await p.click('#goal'); const jobs = p.locator('#body [data-a=work]'); assert.ok(await jobs.count() > 2); for (const t of await jobs.allInnerTexts()) assert.match(t, /Builders on the refresh, \d+ weeks? left/); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1)); await jobs.nth(1).evaluate(e => e.scrollIntoView({ block: 'center' })); await shot('777-builders');
   // every kind of job has a name, a hotel still going up included
   for (const [k, a, say] of [['build', undefined, 'the new building'], ['upgrade', undefined, 'the upgrade'], ['wing', 10, '10 new rooms']]) { const t = copy(wait); t.hotels.find(h => h.o === 'you').work = { k, a, w: 9, paid: 0 }; await load(t); await p.click('#goal'); const all = await p.locator('#body [data-a=work]').allInnerTexts(); assert.ok(all.length > 2 && all.every(x => x.includes(`Builders on ${say}, 9 weeks left`)), `${k}: ${all[0]}`); }
@@ -30,7 +31,7 @@ const one = async (width, colorScheme) => {
   // an event is a choice, so it has no X
   await load(popup); await p.click('#next'); await p.waitForSelector('#dlg[open] .evc'); assert.equal(await p.locator('#dlgx').count(), 0);
   // 778
-  await load(rich); await p.click('#goto'); await p.click('#body [data-a=go][data-v=portfolio]'); const heads = await p.locator('.holdk').allInnerTexts(); assert.deepEqual(heads.map(h => h.split('\n')[0]), ['Stocks', 'Bonds and notes', 'Stocks', 'Bonds and notes', 'Homes and possessions']); assert.match(heads[1], /\$/); assert.doesNotMatch(heads[0], /\$/, 'one line needs no total'); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1)); if (width !== 820) await p.locator('.holdk').first().evaluate(e => e.scrollIntoView({ block: 'start' })); await shot('778-portfolio');
+  await load(rich); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=money]'); await p.click('#body [data-a=go][data-v=portfolio]'); const heads = await p.locator('.holdk').allInnerTexts(); assert.deepEqual(heads.map(h => h.split('\n')[0]), ['Stocks', 'Bonds and notes', 'Stocks', 'Bonds and notes', 'Homes and possessions']); assert.match(heads[1], /\$/); assert.doesNotMatch(heads[0], /\$/, 'one line needs no total'); assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1)); if (width !== 820) await p.locator('.holdk').first().evaluate(e => e.scrollIntoView({ block: 'start' })); await shot('778-portfolio');
   await ctx.close();
 };
 try { await Promise.all([[360, 'light'], [390, 'light'], [390, 'dark'], [820, 'light'], [820, 'dark']].map(a => one(...a)));

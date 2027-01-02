@@ -21,7 +21,7 @@ for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'lig
     if (process.env.SHOT && width !== 360) { await flow.evaluate(e => e.scrollIntoView({ block: 'center' })); await p.screenshot({ path: process.env.SHOT + 'cash-flow-' + width + '-' + colorScheme + '.png' }); }
   };
   await check('#body');
-  await p.click('[data-a=weekdetail]'); await check('#dlg');
+  await p.click('#body [data-a=weekdetail]'); await check('#dlg');
   assert.deepEqual(errors, []); await c.close();
 }
 await b.close(); console.log('Cash flow reconciles on phone and tablet, light and dark.');

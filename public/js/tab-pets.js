@@ -1,4 +1,4 @@
-// Room to Grow: the lobby pet, on a hotel's Run tab. Drawing only; what a pet can be comes from PETS in pets.js.
+// Room to Grow: the lobby pet, at the end of a hotel's Improve tab. Drawing only; what a pet can be comes from PETS in pets.js.
 TABS.pets = U => {
   const { sec, btn, sfx } = U, esc = x => String(x).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   let d = null; // what the player is choosing: { id, k, c, n }. Not saved until they bring it in
