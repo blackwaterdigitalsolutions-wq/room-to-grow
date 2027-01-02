@@ -88,7 +88,21 @@ const wks_ = n => `${n} week${n === 1 ? '' : 's'}`;
 const SAY = { sell: o => `${o.n}. You get ${usd(o.get)}`, shark: o => `Borrow ${usd(o.x)}, owe ${usd(o.owe)} in a year at 18%${o.uncovered ? ` (leaves ${usd(o.uncovered)} of the overdraft and upcoming repayments uncovered)` : ''}`, hold: (o, s) => { const p = holdPlan(s); return `Ask the bank to wait ${p.weeks} weeks. About ${usd(p.week)} a week of interest is added to what you owe, at ${pct2_(p.rate)} a year (your usual ${pct2_(p.usual)} plus 2 points), and your salary stops`; }, own: o => `Put in ${usd(o.x)} of your own` };
 EV.push({ t: 'The account is empty', skip: 1, who: 'bank', f: () => null, b: (h, s) => `"You are ${usd(shortBy(s))} overdrawn. I have seen people come back from worse, and I have seen them wait too long. You have ${wks_(6 - s.late)}.${bankSale(s) ? ' After that I sell a hotel for you, and not for a good price.' : ''} What will you do?"`,
   c: (h, s) => [...rescues(s).filter(o => !o.why).map(o => [SAY[o.k](o, s), s => { rescue(s, o.k); }]), ['I will sort it out myself', () => { }]] });
+// A company with one hotel that owes more than 85% of what it is worth has almost nobody left to help when the account runs dry: the bank gives time once at most,
+// the rescue lender wants a bigger company, and there is no second hotel to sell (#850). The player hears it while the cash still lasts, once every half year while it holds,
+// with how long the cash would last at the pace of the last weeks. Not in the first half year, when every Starlite starts this way. Only news: nothing else changes
+const DEADWARN = 26;
+function deadEnd(s) {
+  const hs = mine(s), c = s.co.you, l = sharkLoan(s), own = s.me ? s.me.cash : 0; if (s.week <= DEADWARN || hs.length !== 1 || !(ltv(s) > .85) || !(hasShark(s) || worth(s) < l.owe * 4) || own >= 5e4) return null;
+  const net = usualNet(s), weeks = c.cash < 0 ? 0 : net < 0 ? Math.floor(c.cash / -net) : null;
+  return weeks === null || weeks > 26 ? null : { weeks, debt: ltv(s), time: !!bankOf(s).hold && !s.hold && !s.held };
+}
+function deadEndWeek(s) {
+  const d = deadEnd(s); if (!d || s.deadWarn && s.week - s.deadWarn < DEADWARN) return; s.deadWarn = s.week; const h = mine(s)[0].name;
+  say(s, `${d.time ? 'If the account runs dry, the bank can give you time once. After that nobody will help' : `If the account runs dry${s.held ? ' again' : ''}, nobody will help`}: you owe ${Math.round(d.debt * 100)}% of what ${h} is worth, and the rescue lender wants a bigger company. ${d.weeks ? `At the pace of the last weeks the cash lasts ${wks_(d.weeks)}. ` : ''}Pay down the loan, cut costs or earn more while you can.`, 'bad', 2);
+}
 function rescueWeek(s) {
+  deadEndWeek(s);
   if (s.hold && s.week >= s.hold) { s.hold = 0; s.holdRate = 0; say(s, `The bank has waited long enough. Loan payments start again, at ${pct2_(rateOf(s))} a year.` + (s.co.you.cash < 0 ? ' The account is still overdrawn by ' + usd(-s.co.you.cash) + '.' : ''), 'bad'); }
   else if (s.hold && s.co.you.cash < 0) say(s, `The bank is waiting: ${usd(-s.co.you.cash)} overdrawn. Payments restart in ${wks_(s.hold - s.week)}. If still overdrawn, the six-week takeover countdown resumes.`, 'bad');
   if (!s.late) s.called = 0;
@@ -97,6 +111,6 @@ function rescueWeek(s) {
     else if (!s.called && !s.ev) { s.called = 1; s.ev = { i: EVI('The account is empty'), x: {} }; }
   }
 }
-function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (s.hold === undefined) s.hold = 0; if (!s.hold) s.holdRate = 0; else if (!(Number.isFinite(s.holdRate) && s.holdRate > 0 && s.holdRate < 1)) s.holdRate = usualRate(s); // a wait that began before #834 gets the rate it was promised
+function moneyStart(s) { if (!s.bk || !s.bk.cur) s.bk = { q: [], cur: newBook(s) }; if (!Number.isInteger(s.deadWarn)) s.deadWarn = 0; if (s.hold === undefined) s.hold = 0; if (!s.hold) s.holdRate = 0; else if (!(Number.isFinite(s.holdRate) && s.holdRate > 0 && s.holdRate < 1)) s.holdRate = usualRate(s); // a wait that began before #834 gets the rate it was promised
   for (const b of [s.bk.cur, ...s.bk.q]) { for (const k of ['rent', 'firm', 'prop', 'town', 'ben', 'tax']) b[k] = b[k] || 0; for (const x of [b.start, b.end]) if (x) { x.prop = x.prop || 0; x.tre = x.tre || 0; } } // books from before the company could invest
 }

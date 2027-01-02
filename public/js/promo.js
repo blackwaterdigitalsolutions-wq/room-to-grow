@@ -54,10 +54,15 @@ function promoCost(s, h) { // what one hotel pays for marketing in a week, with 
 }
 // ---------- what it does: the rules worked out with it and without it ----------
 const promoSpots = (s, h, k) => mine(s).filter(x => !shut(x) && (!PROMO[k] || x.d === h.d)); // your other hotels on the street count too, since some guests only move over
+let promoOff = null; // set while an executive tries every campaign at one hotel, see tuneAds in duties.js
 function promoWorth(s, h, k, e) { // campaign as it would stand; compare the same market with and without it
   const box = PROMO[k] ? h.promo = h.promo || {} : s.promo.on, was = box[k], hs = promoSpots(s, h, k);
   const streets = [...new Set(hs.map(x => x.d))];
   const look = (v, noise) => {
+    const off = !v && !was && promoOff, key = off && `${PROMO[k] ? h.id : 'co'} ${noise}`; if (off && promoOff.has(key)) { delete box[k]; return promoOff.get(key); }
+    const r = look_(v, noise); if (off) promoOff.set(key, r); return r;
+  };
+  const look_ = (v, noise) => {
     if (v) box[k] = v; else delete box[k];
     const nights = new Map(streets.flatMap(d => alloc(s, d, noise)).map(([x, n]) => [x.id, n]));
     return hs.reduce((a, x) => {
@@ -83,19 +88,24 @@ function promoWorth(s, h, k, e) { // campaign as it would stand; compare the sam
       // played (e.g. an event ended). Also price a busy week like the
       // occupancy the player just saw. Do not attribute a running campaign's
       // own guests to the no-campaign market.
+      // That busy week was played at the rate the hotel asked then. After the player moves the rate, the same crowd fills fewer rooms,
+      // so the market is found at the old rate and the campaign is priced at the new one (#827). Saves from before keep today's rate.
       let noise = 1.07;
       if (!was || !was.r) {
-        const target = Math.min(1, h.occ * 1.07);
+        const target = Math.min(1, h.occ * 1.07), now = h.rate, then = h.bill && h.bill.at && h.bill.at.ask;
         const occAt = n => ((alloc(s, h.d, n).find(([x]) => x.id === h.id)?.[1] || 0) + conN(h)) / (full(h) || 1);
-        if (occAt(noise) < target) {
-          let lo = noise, hi = Math.max(noise, 2);
-          while (hi < 8 && occAt(hi) < target) hi *= 2;
-          for (let i = 0; i < 12; i++) {
-            const mid = (lo + hi) / 2;
-            if (occAt(mid) < target) lo = mid; else hi = mid;
+        if (then > 0) h.rate = then;
+        try {
+          if (occAt(noise) < target) {
+            let lo = noise, hi = Math.max(noise, 2);
+            while (hi < 8 && occAt(hi) < target) hi *= 2;
+            for (let i = 0; i < 12; i++) {
+              const mid = (lo + hi) / 2;
+              if (occAt(mid) < target) lo = mid; else hi = mid;
+            }
+            noise = hi;
           }
-          noise = hi;
-        }
+        } finally { h.rate = now; }
       }
       const busy = compare(noise);
       if (busy.net < typical.net) return { ...busy, cautious: true };

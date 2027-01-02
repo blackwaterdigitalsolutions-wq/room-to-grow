@@ -91,7 +91,7 @@ Object.assign(DO.coo, {
   prices(s, x) {
     const w = s.week >> 1, h = turnOf(s, w); if (s.week % 2 || !canWork(h) || shut(h)) return; const q = Math.floor(w / Math.max(1, mine(s).length)), ks = Object.keys(h.kinds || {}), i = q % (ks.length + 3), k = ks[i - 3];
     if (i < 3 && stdOn(s, 'deal') !== undefined) return; const step = k ? Math.max(1, Math.round(kindRate(h, k) * .05)) : 1, set = (h, d) => k ? setKindRate(h, k, d * step) : setDeal(h, i, d);
-    const best = [1, -1].map(d => [d, roomGain(s, h, h => { set(h, d); if (spreadOf(h) > 10) delete h.deal; }).x]).sort((a, b) => b[1] - a[1])[0]; if (best[1] < 100) return; const had = h.deal && [...h.deal]; if (!set(h, best[0])) return; if (spreadOf(h) > 10) { if (had) h.deal = had; else delete h.deal; return; }
+    const base = roomBase(s, h), best = [1, -1].map(d => [d, roomGain(s, h, h => { set(h, d); if (spreadOf(h) > 10) delete h.deal; }, base).x]).sort((a, b) => b[1] - a[1])[0]; if (best[1] < 100) return; const had = h.deal && [...h.deal]; if (!set(h, best[0])) return; if (spreadOf(h) > 10) { if (had) h.deal = had; else delete h.deal; return; }
     note_(s, x, `${best[0] > 0 ? 'raised' : 'lowered'} the price ${k ? `of ${BEDS[k].n.toLowerCase()} rooms` : `for ${['business guests', 'people on vacation', 'groups'][i]}`} at ${h.name}`);
   },
   book(s, x) {

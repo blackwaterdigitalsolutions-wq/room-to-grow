@@ -204,8 +204,12 @@ function lifeStart(s) { roomsStart(s); extrasStart(s); promoStart(s); voiceStart
 // ---------- answers for the screens ----------
 // f averaged over the four seasons, with no festival in town
 function yearly(s, f) { const w = s.week, b = s.boost; s.boost = Array(s.towns * 3).fill(1); let x = 0; for (const q of [0, 13, 26, 39]) { s.week = w + q; x += f(); } s.week = w; s.boost = b; return x / 4; }
-const preFor = (s, h) => { const p = streetPre(s, h.d); p.idx = p.hs.indexOf(h); return p.idx < 0 ? undefined : p; };
-const bestRate = (s, h) => { const f = fair(h), pre = preFor(s, h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r), pre)); return b; };
+// keepPre: while only one hotel's own settings are tried (its reputation, its price list), the rest of the street weighs the same, so it is weighed once a quarter for that hotel (#849).
+// Kept for each hotel on its own: the street holds the tried hotel as it was being tried, which is only right for that same hotel
+let preKeep = null;
+const preFor = (s, h) => { const key = preKeep && `${s.week} ${h.id} ${s.boost[h.d]}`, p = preKeep && preKeep.get(key) || streetPre(s, h.d); if (preKeep) preKeep.set(key, p); p.idx = p.hs.indexOf(h); return p.idx < 0 ? undefined : p; };
+const keepPre = f => { const was = preKeep; preKeep = new Map(); try { return f(); } finally { preKeep = was; } };
+const bestRate = (s, h) => { const f = fair(h), pre = preFor(s, h), fix = profitFix(s, h); let b = -Infinity; for (let r = .65; r < 1.16; r += .1) b = Math.max(b, profitAt(s, h, Math.round(f * r), pre, fix)); return b; };
 const yearProfit = (s, h) => shut(h) ? null : Math.round(yearly(s, () => h.mgr ? bestRate(s, h) : profitAt(s, h, h.rate)) * 52);
 function buyerForecast(s, h) {
   if (shut(h)) return null;
@@ -250,7 +254,7 @@ function roleSaves(s, r, k) {
   const x = Math.round(at({ k }) - at(null)); s.team[r] = was; return x;
 }
 // Same rate search as bestRate, but return the winning rate, or the running cost at it.
-const bestAsk = (s, h) => { const f = fair(h), pre = preFor(s, h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x, pre); if (p > b) { b = p; rate = x; } } return rate; };
+const bestAsk = (s, h) => { const f = fair(h), pre = preFor(s, h), fix = profitFix(s, h); let b = -Infinity, rate = h.rate; for (let r = .65; r < 1.16; r += .1) { const x = Math.round(f * r), p = profitAt(s, h, x, pre, fix); if (p > b) { b = p; rate = x; } } return rate; };
 const bestRateCost = (s, h) => sum(costs(s, h, forecast(s, h, bestAsk(s, h)) * full(h)));
 // What your hotels on one street make a week over the coming year, with every job there finished. Each hotel of yours asks the rate that pays it best, and the other
 // managers move theirs, four weeks at a time. New rooms take guests from your own hotels as well, and the street cuts its rates to win them back. Played on copies, so nothing is changed
@@ -261,8 +265,8 @@ const deskLean = h => { const hi = has(h, 'sharp') ? .81 : .86, f = fair(h), x =
 // the rate that pays one hotel best while the others hold theirs: a wide look first, then closer twice
 function smoothAsk(s, h, pre) {
   const i = pre.hs.indexOf(h); if (i < 0) return { rate: h.rate, p: profitAt(s, h, h.rate) };
-  const f = fair(h); pre.idx = i;
-  let rate = f, p = -Infinity, step = f * .09; const look = r => { const x = profitAt(s, h, r, pre); if (x > p) { p = x; rate = r; } };
+  const f = fair(h), fix = profitFix(s, h); pre.idx = i;
+  let rate = f, p = -Infinity, step = f * .09; const look = r => { const x = profitAt(s, h, r, pre, fix); if (x > p) { p = x; rate = r; } };
   for (let k = 0; k <= 10; k++) look(f * .5 + k * step);
   for (let k = 0; k < 2; k++) { const c = rate; step /= 4; for (const j of [-3, -2, -1, 1, 2, 3]) look(c + j * step); }
   pre.idx = -1; return { rate, p };

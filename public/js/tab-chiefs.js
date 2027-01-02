@@ -13,9 +13,9 @@ TABS.chiefs = U => {
   const payout = s => { const d = dividendHint(s); return d ? `<div class="item"><p><b>${d.x.name} suggests a quarterly dividend of ${usd(d.amt)}</b><br><span class="soft">Now ${d.now ? usd(d.now) : 'none'}. The board votes when you propose it.</span></p>${btn('See it', 'divgo')}</div>` : ''; };
   return {
     // what waits for a yes. It opens People, above everything else, so the badge leads straight to it (#725)
-    desk: () => { const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s), p = payout(s); return a.length || p ? `${sec('money', 'On your desk', a.length ? `${a.length} to decide` : '')}<span id="desk" tabindex="-1"></span>${a.length ? `<div class="memos">${a.map(sheet).join('')}</div>` : ''}${p}` : ''; },
+    desk: () => { const s = U.S; if (!execs(s).length) return ''; const a = U.asks(), p = payout(s); return a.length || p ? `${sec('money', 'On your desk', a.length ? `${a.length} to decide` : '')}<span id="desk" tabindex="-1"></span>${a.length ? `<div class="memos">${a.map(sheet).join('')}</div>` : ''}${p}` : ''; },
     html: () => {
-      const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s);
+      const s = U.S; if (!execs(s).length) return ''; const a = U.asks();
       return `${sec('money', 'What comes to you', a.length ? '' : 'Clear')}${a.length ? '' : '<p class="soft">Nothing waits for a yes.</p>'}
         <h4>They decide alone up to <em>${usd(bigLine(s))}</em></h4><div class="seg lims six" role="group" aria-label="The most they may decide without you">${BIGS.map((n, i) => `<button data-a="bigline" data-v="${i}" aria-pressed="${!s.hq.bigAuto && n === s.hq.big}">${LIM.find(l => l.y === n).n}</button>`).join('')}</div><div class="seg" role="group" aria-label="Automatic decision limit"><button data-a="bigline" data-v="${BIGS.length}" aria-pressed="${s.hq.bigAuto}">Scale with company: ${usd(autoBig(s))}</button></div>${hint("Automatic: 2% of the lower of company cash and net worth, with a $1M minimum. Yearly limits still apply.")}${hint(`Anything bigger comes here first, and never happens without you. ${line(s)}`)}${U.backlog.html()}`;
     },

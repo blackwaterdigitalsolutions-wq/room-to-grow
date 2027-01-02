@@ -41,7 +41,7 @@ function setBen(s, k, n) { if (!Object.hasOwn(BEN, k) || !Number.isInteger(n) ||
 // where a manager's mood is heading with benefits counted in. payAim in voice.js is the part that pay and staffing decide
 const moodAim = (s, h, pay) => clamp(payAim(s, h, pay) + benMood(s, h), 0, 100);
 // extra dollars a week from one more point of reputation at every hotel, once guests have noticed. For the screens
-const repWorth = s => mine(s).reduce((a, h) => { if (shut(h)) return a; const was = h.rep, at = x => { h.rep = clamp(was + x, 0, 100); return yearly(s, () => bestRate(s, h)); }, x = (at(1) - at(-1)) / 2; h.rep = was; return a + x; }, 0);
+const repWorth = s => keepPre(() => mine(s).reduce((a, h) => { if (shut(h)) return a; const was = h.rep, at = x => { h.rep = clamp(was + x, 0, 100); return yearly(s, () => bestRate(s, h)); }, x = (at(1) - at(-1)) / 2; h.rep = was; return a + x; }, 0)); // only one hotel's reputation moves at a time, so each street is weighed once a quarter (#849)
 // stock options: a sliver of new shares each quarter, out of treasury stock first, as in capital.js
 const optShares = s => Math.round(shares(s) * OPTQ);
 function benOptWeek(s) {

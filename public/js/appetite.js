@@ -12,9 +12,9 @@ const GROWBACK = g => .16 - .06 * g, AMENBACK = g => 156 * (1 + g), BUYBACK = (s
 const SCALED = .3, limOf = (s, x) => LIM[x.lim].up ? Math.max(LIM[x.lim].y, Math.floor((idle(s) - HUNGRY.from) * SCALED / 1e4) * 1e4) : LIM[x.lim].y;
 // ---------- jobs worth doing ----------
 // what the property chief would build at one hotel, the best first. most: the dearest they would look at
-function growJobs(s, h, most, g = 0) {
+function growJobs(s, h, most, g = 0, seen = null) { // seen: see workGain in life.js
   const o = []; if (fits(h, 'upgrade') && workCost(s, h, 'upgrade') <= most) { const p = upgradePlan(s, h); if (p && p.gain > 0) { const bill = workBill(s, h, 'upgrade') + p.cost; o.push({ k: 'upgrade', a: undefined, g: p.gain, y: p.gain * 52 / bill }); } }
-  if (h.occ > FULLAT(g)) for (const a of [40, 20]) if (fits(h, 'wing', a) && workCost(s, h, 'wing', a) <= most) { const n = workGain(s, h, 'wing', a); if (n > 0) o.push({ k: 'wing', a, g: n, y: n * 52 / workBill(s, h, 'wing', a) }); break; }
+  if (h.occ > FULLAT(g)) for (const a of [40, 20]) if (fits(h, 'wing', a) && workCost(s, h, 'wing', a) <= most) { const n = workGain(s, h, 'wing', a, false, seen); if (n > 0) o.push({ k: 'wing', a, g: n, y: n * 52 / workBill(s, h, 'wing', a) }); break; }
   return o.sort((a, b) => b.y - a.y);
 }
 // and what the product chief would add or improve there, back: the longest it may take to pay for itself, in weeks
