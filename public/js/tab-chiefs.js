@@ -13,7 +13,7 @@ TABS.chiefs = U => {
   const payout = s => { const d = dividendHint(s); return d ? `<div class="item"><p><b>${d.x.name} suggests a quarterly dividend of ${usd(d.amt)}</b><br><span class="soft">Now ${d.now ? usd(d.now) : 'none'}. The board votes when you propose it.</span></p>${btn('See it', 'divgo')}</div>` : ''; };
   return {
     // what waits for a yes. It opens People, above everything else, so the badge leads straight to it (#725)
-    desk: () => { const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s), p = payout(s); return a.length || p ? `${sec('money', 'On your desk', a.length ? `${a.length} to decide` : '')}<span id="desk" tabindex="-1"></span>${a.length ? `<div class="memos">${a.map(sheet).join('')}</div>` : ''}${p}` : ''; },
+    desk: () => { const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s).sort((a, b) => b.size - a.size), p = payout(s); return a.length || p ? `${sec('money', 'On your desk', a.length ? `${a.length} to decide` : '')}<span id="desk" tabindex="-1"></span>${a.length ? `<div class="memos">${a.map(sheet).join('')}</div>` : ''}${p}` : ''; },
     html: () => {
       const s = U.S; if (!execs(s).length) return ''; const a = asksNow(s);
       return `${sec('money', 'What comes to you', a.length ? '' : 'Clear')}${a.length ? '' : '<p class="soft">Nothing waits for a yes.</p>'}

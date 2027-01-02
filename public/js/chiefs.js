@@ -188,3 +188,15 @@ function chiefsStart(s) {
   q.nope = Object.fromEntries(Object.entries(obj(q.nope)).filter(([k, w]) => Object.hasOwn(DECIDE, k.split(',')[0]) && Number.isInteger(w) && w > s.week && w <= s.week + NOFOR));
   q.asks = Object.fromEntries(Object.entries(obj(q.asks)).filter(([r, a]) => Object.hasOwn(EXEC, r) && q.exec[r] && a && Object.hasOwn(DECIDE, String(a.k)) && Array.isArray(a.a) && a.a.every(v => v === null || arg(v)) && Number.isInteger(a.w) && a.w <= s.week).map(([r, a]) => [r, { k: a.k, a: a.a.map(v => v === null ? undefined : v), w: a.w }]));
 }
+// ---------- who is worth having yet (#860) ----------
+// What a role would take off your hands today, in one line, or '' while you have no such problem. The office brings a role up when it has a line here. Nobody is hired, paid or kept away by it
+const WANT = {
+  coo: s => { const hs = mine(s), worn = hs.filter(h => !h.work && h.cond < 50).length, bare = hs.filter(h => !h.gm).length; return worn > 1 ? `${worn} hotels are wearing out.` : bare > 1 ? `${bare} hotels have no manager.` : ''; },
+  cfo: s => ltv(s) > .45 ? `You owe ${Math.round(ltv(s) * 100)}% of what your hotels are worth.` : s.notes.length ? `You still owe sellers ${usd(s.notes.reduce((a, n) => a + n.amt, 0))}.` : '',
+  cmo: s => { const hs = mine(s).filter(h => !shut(h)), rooms = roomsOf(hs), bare = rooms ? 1 - hs.reduce((a, h) => a + h.occ * h.rooms, 0) / rooms : 0, n = s.bids.filter(b => bidOk(s, b)).length; return n > 1 ? `${n} companies wait for an answer about rooms.` : bare > .35 ? `${Math.round(bare * 100)}% of your rooms stood empty last week.` : ''; },
+  cto: s => { const n = mine(s).filter(h => T[h.t].am - h.am.length > 1).length; return n > 1 ? `${n} hotels have space for more amenities.` : ''; },
+  chro: s => { const hs = mine(s), low = hs.reduce((a, h) => a + leads(h).filter(p => p.mood < 45).length + (h.gm && h.gm.mood < 45 ? 1 : 0), 0), bare = hs.reduce((a, h) => a + Object.keys(POST).filter(r => !leadOf(h, r)).length, 0); return low ? `${low} of your people ${low > 1 ? 'are' : 'is'} unhappy.` : bare > 5 ? `${bare} team posts are empty.` : ''; },
+  cre: s => mine(s).length > 5 && idle(s) > 2e6 ? `${usd(idle(s))} is free to buy or build with.` : '',
+  cio: s => mine(s).length > 9 && loose(s) > investFloor(s) * 4 ? `${usd(loose(s))} earns nothing in the account.` : '',
+  cdo: s => { const n = DESTKEYS.filter(k => destAt(s, k)).length; return n ? `You have ${n} destination${n > 1 ? 's' : ''} to plan and repair.` : ''; } };
+const execWant = (s, r) => WANT[r] ? WANT[r](s) : '';

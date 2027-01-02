@@ -40,11 +40,11 @@ test('Millbrook guest share waits for actual nights; room share is correct from 
     assert.equal(G.wholePcts(b.map(x=>x.guests)).reduce((n,v)=>n+v,0),100);
   }
 });
-test('starting net worth reconciles with assets and debt, and HUD explains the difference', () => {
+test('starting net worth reconciles with assets and debt, and a tap on cash explains the difference', () => {
   const s=G.newGame(1,'normal','starlite',2,'story');
   assert.equal(s.co.you.cash,240000);assert.equal(G.stake(s),58374);
   assert.equal(G.stake(s),s.co.you.cash+G.port(s)-s.co.you.debt);
-  assert.match(ui,/worth-debt.*after debt/);
+  assert.match(extract('hudsummary: () =>','weekdetail: () =>'),/Company debt[\s\S]*Net worth/); // the bar shows cash, and a tap on it sets cash, debt and net worth side by side (#859)
 });
 test('bell has no empty sun circle; confetti only runs with an active visible banner', () => {
   const bell=extract('  const bell =','  function show(');

@@ -23,8 +23,8 @@ try {
       assert.ok(await body.evaluate(e => e.scrollWidth <= e.clientWidth + 1), n + ' overflow');
       if (out && width !== 360) { await p.evaluate(() => document.fonts.ready); await p.screenshot({path: `${out}/${n}-${width}-${colorScheme}.png`, animations: 'disabled'}); }
     };
-    await p.click('#goto'); const company = await body.innerText();
-    assert.ok(company.indexOf('Needs you') < company.indexOf('Around town')); assert.match(company, /Company debt\s+\$750k/); await shot('company-needs');
+    await p.click('#stats [data-v=cash]'); assert.match(await p.locator('#dlg').innerText(), /Company debt\s+\$750k/); await p.locator('#dlg [data-a=x]').first().click(); await p.click('#goto'); const company = await body.innerText();
+    assert.ok(company.indexOf('Needs you') < company.indexOf('Around town')); await shot('company-needs');
     await p.click(`#body [data-a=sel][data-v="${mine.id}"]`);
     assert.equal(await p.locator('#subs [data-v=run]').count(), 1); await p.click('#subs [data-v=run]'); await shot('hotel-run');
     await body.evaluate(e => e.scrollTop = e.scrollHeight); assert.ok(await body.evaluate(e => e.scrollTop > 0));

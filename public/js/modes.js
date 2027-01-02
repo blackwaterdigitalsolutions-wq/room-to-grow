@@ -34,6 +34,8 @@ const nearPick = s => s.hotels.filter(h => h.o === 'ind' && !h.cool && !h.work &
 // dividing the gap by one week's result said "431 weeks" for a wait that took 33 (#526)
 const LOOKAHEAD = 52, RECENT = 4; // how far it looks (past a year the dates were wrong more often than right), and the weeks that count as "now"
 const usualNet = s => { const a = s.opsHistory || []; return a.length ? a.reduce((x, y) => x + y, 0) / a.length - (s.led && s.led.tax || 0) : s.led ? s.led.net : NaN; };
+// weeks of company cash left at the pace of the last four weeks. Infinity while the company earns, NaN before a week is played (#859)
+const runway = s => { const n = usualNet(s), c = s.co.you.cash; return Number.isNaN(n) ? NaN : c <= 0 ? 0 : n >= 0 ? Infinity : Math.floor(c / -n); };
 // cashAt says what the deal takes that week. Your hotels go on earning what they earned lately, and the seller's price holds still. Tried on and put back, so nothing changes
 function weeksToCash(s, cashAt) {
   const net = usualNet(s), c = s.co.you, hs = mine(s), was = hs.map(h => [h.val, h.hist]), debt = c.debt; if (!(net > 0)) return null;
@@ -135,6 +137,20 @@ function modeStart(s, mode, at, funds) {
 }
 // ---------- Tycoon: every screen is open ----------
 for (const k of Object.keys(OPEN)) { const f = OPEN[k]; OPEN[k] = s => s.mode === 'tycoon' || f(s); }
+
+// ---------- what is worth bringing up yet (#860) ----------
+// OPEN says what a company may do, and the rules and the computer players read it. SHOW only says when the screens bring a thing up, so no number in the game changes with it.
+// Each waits for the size at which it starts to matter. They go by the most you were ever worth, what you have done and what you already use, so a thing that came up never goes away. Tycoon shows everything
+const peak = s => Math.max(stake(s), ...s.nw.map(x => x[0])), eventOn = (s, d) => s.cal.some(e => e.d === d && e.w + e.len > s.week);
+const SHOW = {
+  // places around town
+  auction: s => peak(s) >= 1e6 || s.me.art.length > 0, mark: s => peak(s) >= 1e6 || Object.keys(s.marks).length > 0, club: s => peak(s) >= 75e5 || myClubs(s).length > 0, invest: s => peak(s) >= 4e6 || OPEN.public(s), dest: s => OPEN.dest(s),
+  // a hotel's tabs: run it, then read it, then change more about it
+  crew: s => s.week > 1, num: s => s.week > 1, extras: s => s.done.includes(0) || s.week > 8, rooms: s => s.done.includes(2) || mine(s).length > 1 || s.week > 26,
+  // and what its Run page holds under the rate
+  promo: s => s.week > 1, surge: (s, h) => !!h.surge || eventOn(s, h.d), hood: s => mine(s).length > 1 || s.week > 13, reviews: s => s.week > 1, regulars: (s, h) => regsView(s, h).list.length > 0,
+  stars: (s, h) => !!h.plaque || !!(h.insp && h.insp.said) || s.week >= FIRSTVISIT || (GO[nextGoal(s)] || {}).at === 'stars' };
+const shows = (s, k, h) => s.mode === 'tycoon' || !Object.hasOwn(SHOW, k) || !!SHOW[k](s, h);
 
 // ---------- one local weekly challenge (#217) ----------
 // Monday 00:00 UTC is the only clock boundary. No time zone, locale or network

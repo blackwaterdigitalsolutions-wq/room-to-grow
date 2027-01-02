@@ -4,7 +4,7 @@ const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome'
 for (const [width, height, colorScheme] of [[360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [820, 1180, 'dark'], [740, 360, 'light']]) {
   const c = await b.newContext({ viewport: { width, height }, colorScheme, reducedMotion: 'reduce', deviceScaleFactor: process.env.SHOT ? 2 : 1 }), p = await c.newPage(), at = `${width} ${colorScheme}`; p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
   const shot = n => process.env.SHOT ? p.screenshot({ path: `${process.env.SHOT}${n}-${width}-${colorScheme}.png` }) : 0;
-  await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('#title [data-a=new]'); await p.click('dialog [data-a=mode][data-v=tycoon]');
+  await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('#title [data-a=new]'); await p.click('dialog [data-a=fdok]'); await p.click('dialog [data-a=mode][data-v=tycoon]');
   assert.match(await p.locator('#picktown').innerText(), /Port Avalon\s+Fair start/, at); await p.click('#picktown');
   const signs = await p.locator('#atlas .town').allInnerTexts(); assert.equal(signs.length, G.CITY.length); signs.forEach((t, i) => assert.ok(t.includes(G.CITY[i].n) && t.includes(G.startWord(i)), `${at}: ${t}`));
   const hidden = await p.evaluate(() => [...document.querySelectorAll('#atlas .town')].flatMap(t => { t.scrollIntoView({ block: 'center' }); return [t.querySelector('b'), t.querySelector('span')].filter(e => { const r = e.getBoundingClientRect(), x = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !t.contains(x); }).map(e => t.innerText); }));

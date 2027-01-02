@@ -23,13 +23,14 @@ for (const [width, colorScheme] of [[360, 'light'], [390, 'light'], [390, 'dark'
   await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=hq]'); await p.click('[data-a=hqin][data-v=top]');
   assert.equal(await p.locator('[data-a=exshow]').count(), 4);
   assert.deepEqual((await p.locator('.exec-vacant').evaluateAll(a => a.map(x => x.dataset.role))).sort(), ['cdo', 'chro', 'cio']);
-  for (const r of ['chro', 'cdo', 'cio']) assert.match(await p.locator(`.exec-vacant[data-role=${r}]`).innerText(), new RegExp(G.EXEC[r].n));
+  for (const r of ['chro', 'cdo', 'cio']) assert.match(await p.locator(`.exec-vacant[data-role=${r}]`).textContent(), new RegExp(G.EXEC[r].n));
   assert.match(await p.locator('#body').innerText(), /Nobody is looking to be chief real estate officer right now/);
   assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
   if (process.env.SHOT && width !== 360) {
     await p.locator('h3', { hasText: 'Open roles' }).evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await p.screenshot({ path: `${process.env.SHOT}vacancies-${width}-${colorScheme}.png` });
   }
+  await p.locator('#body details').evaluateAll(l => l.forEach(e => { e.open = true; })); // the roles with no work piling up wait behind More roles (#860)
   const who = vacant.hq.pool.find(x => x.r === 'chro'); await p.click('[data-a=exvacant][data-v=chro]');
   assert.match(await p.locator('#dlgt').innerText(), new RegExp(who.name));
   await p.locator('#dlg [data-a=exhireok]').first().click();

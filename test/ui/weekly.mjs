@@ -24,7 +24,7 @@ for (const [width,height,colorScheme] of [[360,740,'light'],[390,844,'dark'],[39
   await p.click('#body [data-a=weeklyleave]'); assert.deepEqual(await normal(p),slots); assert.equal(calls.length,before);
   await p.click('#title [data-a=weeklyopen]'); assert.equal((await read(p)).game.week,2); if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-begun-${width}-${colorScheme}.png`}); await p.click('[data-a=weeklyrestart]'); await p.click('[data-a=weeklyreset]'); assert.equal((await read(p)).game.week,1); assert.deepEqual(await normal(p),slots);
   await p.click('#title [data-a=weeklyleave]'); await p.evaluate(([key,value])=>localStorage.setItem(key,value),[key,G.weeklyEnvelope(spec,complete)]);
-  await p.click('#title [data-a=weeklyopen]'); await p.click('[data-a=weeklyplay]'); assert.match(await p.locator('#dlg').innerText(),/Challenge complete/); assert.equal(await p.locator('#weeklyscore').inputValue(),G.weeklyScoreText(spec,complete)); assert.match(await p.locator('#stats').innerText(), /Year 1, fall[\s\S]*Week 52/); assert.ok(await p.locator('#soon').isHidden());
+  await p.click('#title [data-a=weeklyopen]'); await p.click('[data-a=weeklyplay]'); assert.match(await p.locator('#dlg').innerText(),/Challenge complete/); assert.equal(await p.locator('#weeklyscore').inputValue(),G.weeklyScoreText(spec,complete)); assert.match(await p.locator('#stats').innerText(), /Week 52, fall of year 1/); assert.ok(await p.locator('#soon').isHidden());
   if(process.env.SHOT) await p.screenshot({path:`${process.env.SHOT}weekly-result-${width}-${colorScheme}.png`}); await p.click('#dlg [data-a=weeklyleave]'); assert.deepEqual(await normal(p),slots); assert.equal(calls.length,before);
   await p.context().close();
 }

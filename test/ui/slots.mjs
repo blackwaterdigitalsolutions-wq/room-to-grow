@@ -6,7 +6,7 @@ const p = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width
 await p.goto(URL_); await p.evaluate(s => { localStorage.clear(); localStorage.setItem('roomtogrow1', s); }, JSON.stringify(old)); await p.reload();
 const clear = async () => { while (await p.locator('dialog[open]').count()) await p.locator('dialog[open] button').last().click(); }, week = async () => +(await p.locator('#stats').innerText()).match(/Week (\d+)/)[1], stored = n => p.evaluate(k => { const s = JSON.parse(localStorage.getItem('roomtogrow' + k)); return s && s.week; }, n);
 await p.click('[data-a=play]'); assert.equal(await week(), 61);
-const pick = async story => { await p.click('#menu'); await p.click('#body [data-a=new]'); await p.click('dialog [data-a=mode][data-v=tycoon]'); if (story === 'mess') await p.click('[data-a=scen][data-v=mess]'); else { await pickCity(p, '#picktown', '1'); await p.click('dialog [data-a=level]'); } };
+const pick = async story => { await p.click('#menu'); await p.click('#body [data-a=new]'); await p.click('dialog [data-a=fdok]'); await p.click('dialog [data-a=mode][data-v=tycoon]'); if (story === 'mess') await p.click('[data-a=scen][data-v=mess]'); else { await pickCity(p, '#picktown', '1'); await p.click('dialog [data-a=level]'); } };
 const fresh = async story => { await clear(); await pick(story); await p.click('dialog [data-a=reset][data-v=normal]'); await clear(); };
 await fresh('snow'); assert.equal(await week(), 1); assert.equal(await stored(1), 61); assert.equal(await stored(2), 1);
 await p.click('#next'); await fresh('mess'); assert.equal(await stored(3), 1); assert.equal(await stored(2), 2); assert.equal(await stored(1), 61);

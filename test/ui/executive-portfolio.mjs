@@ -13,9 +13,9 @@ try {
     await p.goto(process.env.URL||'http://localhost:8787/');await p.evaluate(s=>{localStorage.clear();localStorage.setItem('roomtogrow1',JSON.stringify(s));},s);await p.reload();await p.click('[data-a=play]');
     const shot=async name=>{if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+name+'-'+width+'-'+colorScheme+'.png'});};
     const fits=async()=>assert.ok(await p.locator('#body').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
-    await p.click('#stats');assert.match(await p.locator('#dlgt').innerText(),/Company snapshot/);await shot('hud');await p.click('#dlg [data-a=x]');
-    await p.click('#goto');assert.match(await p.locator('#body').innerText(),/Company snapshot/);await fits();await shot('snapshot');
-    await p.click('#body [data-a=go][data-v=portfolio]');assert.match(await p.locator('#body').innerText(),/Company investments/);assert.match(await p.locator('#body').innerText(),/Personal investments/);await fits();await shot('portfolio');
+    await p.click('#stats [data-v=cash]');assert.match(await p.locator('#dlgt').innerText(),/Company snapshot/);await shot('hud');await p.click('#dlg [data-a=x]');
+    await p.click('#goto');await fits();await shot('company');
+    await p.click('#body .tile[data-k=office]');await p.click('#subs [data-v=money]');await p.locator('#body [data-a=go][data-v=portfolio]').first().click();assert.match(await p.locator('#body').innerText(),/Company investments/);assert.match(await p.locator('#body').innerText(),/Personal investments/);await fits();await shot('portfolio');
     await ctx.close();
   }
 } finally {await b.close();}

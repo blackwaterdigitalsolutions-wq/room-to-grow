@@ -11,7 +11,7 @@ for(const [width, colorScheme] of [[360,'light'],[390,'dark'],[820,'light'],[820
   p.setDefaultTimeout(12000); p.on('pageerror',e=>errs.push(e.message));
   await p.addInitScript(save=>{localStorage.setItem('roomtogrow1',save);},JSON.stringify(s));
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]');
-  assert.match(await p.locator('#stats').innerText(),/after debt/i);
+  await p.click('#stats [data-a=hudsummary]'); assert.match(await p.locator('#dlg').innerText(),/Company debt[\s\S]*Net worth/); await p.click('#dlg .report-close button');
   const sel=`[data-a=sel][data-v="${h.id}"]`;
   await p.waitForSelector(sel,{state:'attached'}); await p.locator(sel).first().dispatchEvent('click');
   await p.click('#subs [data-v=fix]');

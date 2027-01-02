@@ -263,10 +263,10 @@ function inside(h, s) {
   return `<svg class="inside" viewBox="0 0 ${W} ${H}" role="img" aria-label="Inside ${h.name}: ${Math.round(h.occ * 100)} percent full"><defs><linearGradient id="in1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient><pattern id="${id}" width="${L0.tile[0]}" height="${L0.tile[1]}" patternUnits="userSpaceOnUse">${L0.tile[2]}</pattern></defs>${g}</svg>`;
 }
 const thumb = h => { const x = slotX(h), b = h.work && h.work.k === 'build' ? aBuild(h, x) : tower(h, false), top = b.top - 6, H = 512 - top, w = Math.max(104, H * .8); return `<svg class="thumb" viewBox="${x + 46 - w / 2} ${top} ${w} ${H}" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${b.s}</svg>`; };
-// what guests will see from the road: your portrait next to your sign. The setup screen redraws it as you choose
-function signArt(f, name) {
-  const [c] = TINT[f.c], w = 262, size = Math.min(30, (w - 78) / Math.max(1, name.length) / .56);
-  return `<svg class="pic" viewBox="0 0 390 120" role="img" aria-label="Your sign: ${name}"><rect width="390" height="120" fill="var(--s1)"/>${R(0, 104, 390, 16, 'var(--walk)') + R(0, 104, 390, 2, 'var(--kerb)') + R(146, 78, 6, 28, '#4b5a5e') + R(336, 78, 6, 28, '#4b5a5e') + R(112, 24, w, 56, '#fff', 'rx="12"') + R(115, 27, w - 6, 50, c, 'rx="9.500"') + aCirc(143, 52, 17, '#ffd34d')}${P(LOGO[f.logo], TINT[f.c][1], 'transform="translate(143 52) scale(2.500)"')}<text x="170" y="${aNum(52 + size * .35)}" font-size="${aNum(size)}" font-weight="800" fill="#fff">${name}</text>${youFace(f, 92).replace('<svg', '<svg x="10" y="14"')}</svg>`;
+// what guests will see from the road: your portrait next to your sign, or the sign alone while you have not picked a portrait. The setup screen redraws it as you choose
+function signArt(f, name, face = true) {
+  const [c] = TINT[f.c], x0 = face ? 0 : 48, w = 262, size = Math.min(30, (w - 78) / Math.max(1, name.length) / .56);
+  return `<svg class="pic" viewBox="${x0} 0 390 120" role="img" aria-label="Your sign: ${name}"><rect x="${x0}" width="390" height="120" fill="var(--s1)"/>${R(x0, 104, 390, 16, 'var(--walk)') + R(x0, 104, 390, 2, 'var(--kerb)') + R(146, 78, 6, 28, '#4b5a5e') + R(336, 78, 6, 28, '#4b5a5e') + R(112, 24, w, 56, '#fff', 'rx="12"') + R(115, 27, w - 6, 50, c, 'rx="9.500"') + aCirc(143, 52, 17, '#ffd34d')}${P(LOGO[f.logo], TINT[f.c][1], 'transform="translate(143 52) scale(2.500)"')}<text x="170" y="${aNum(52 + size * .35)}" font-size="${aNum(size)}" font-weight="800" fill="#fff">${name}</text>${face ? youFace(f, 92).replace('<svg', '<svg x="10" y="14"') : ''}</svg>`;
 }
 // the picture in the paper: one hotel with the rest of its street around it, or whatever the story is about
 function paperPic(s, x) {
