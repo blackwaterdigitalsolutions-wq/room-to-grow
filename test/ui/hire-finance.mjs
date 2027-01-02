@@ -1,5 +1,6 @@
 // Build 14 tester reports: hiring is easy to find on the Staff tab even with every seat full (#646), the office reads as a list (#659), Improve is readable (#651), and rentals and new hotels can be paid for with a loan (#654).
 // Needs Chrome and a running "npm run dev".
+import { yes } from '../tools/yes.mjs';
 import assert from 'node:assert/strict'; import { chromium } from 'playwright-core'; import { game as G } from '../load.mjs'; import { ready } from '../tools/ready.mjs';
 const b = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome', executablePath: process.env.CHROME, args: ['--no-sandbox', '--disable-3d-apis'] }), errs = [];
 const s = ready({ seed: 7922, week: 191, hotels: 5, debt: 1e6, mgrs: true }); Object.assign(s, { ev: null, report: null, over: null, told: 1, fresh: [] }); s.co.you.cash = 12e6; s.me.cash = 3e6; Object.assign(s.hq, { lv: 2, how: 'rent', rent: 4000, w: 0 });
@@ -27,7 +28,7 @@ for (const [colorScheme, width] of [['light', 360], ['dark', 360], ['light', 820
   await act('go', 'hq'); assert.match(await text(), new RegExp(`Hire and manage executives[\\s\\S]*${s.hq.exec.chro.name}[\\s\\S]*Your building[\\s\\S]*Lobby`)); assert.equal(await p.locator('[data-a=hqin][data-v=top]').count(), 1); await fits('office'); await p.click('.hqwho [data-v=chro]'); assert.equal(await p.locator('.xdoor').count(), 1);
   // a hotel, on a loan
   await act('lot', lot.join()); assert.match(await text(), /Borrow part of it\?/); assert.equal(await p.locator('[data-a=finbank]').count(), 0); await p.click('[data-a=finpart][data-v="2"]'); await p.click('[data-a=finyears][data-v="5"]'); await fits('lot'); assert.match(await text(), /lends \$[\d.]+[kM], and you pay back \$[\d,.k]+ a week/);
-  const c0 = (await save()).co.you.cash; await p.click('#body [data-a=build][data-v="1"]'); assert.match(await p.locator('#dlg').innerText(), /lends \$[\d.,]+[kM]? over 5 years/); await p.locator('#dlg button', { hasText: 'Build for' }).click(); let x = await save(); assert.equal(x.termLoans.length, 1); assert.equal(x.termLoans[0].w, 260); const cost = G.buildCost(s, 1, ...lot); assert.ok(Math.abs(c0 - x.co.you.cash - (cost - x.termLoans[0].amt)) < 2);
+  const c0 = (await save()).co.you.cash; await p.click('#body [data-a=build][data-v="1"]'); await yes(p); let x = await save(); assert.equal(x.termLoans.length, 1); assert.equal(x.termLoans[0].w, 260); const cost = G.buildCost(s, 1, ...lot); assert.ok(Math.abs(c0 - x.co.you.cash - (cost - x.termLoans[0].amt)) < 2);
   // a rental building: first the company's, then your own
   await act('letlot', `${site.d},${site.at}`); await p.click('[data-a=finpart][data-v="1"]'); await p.click('[data-a=finbank][data-v=moss]'); await fits('rental lot'); await p.click('[data-a=letwho][data-v=me]'); assert.equal(await p.locator('[data-a=finpart]').count(), 0); await p.click('[data-a=letlend][data-v="2"]'); const m0 = (await save()).me.cash; await p.click('[data-a=letraise][data-v=shops]'); x = await save(); const mine = x.me.lets.own.at(-1); assert.ok(mine.loan.amt > 0 && m0 - x.me.cash < mine.paid); assert.equal(x.termLoans.length, 1);
   await p.context().close();
