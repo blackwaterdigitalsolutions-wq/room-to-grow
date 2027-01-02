@@ -22,7 +22,7 @@ TABS.extras = U => {
     return `<article class="ticket${on ? ' on' : ''}">${stub}<div class="tk"><div class="tt"><h4>${x.n}</h4>${on ? `<b class="${tone(cur.margin)}">${plus(cur.margin)} <span>a week after costs</span></b>` : ''}</div>
       <p>${!on ? today : x.sold === null ? `About ${cur.sold} ${x.one} a week. First sales come in next week.` : `${x.sold} ${x.one} last week${d ? `, ${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} than before` : ''}.`}${on ? ` Each costs you $${cur.cost.toFixed(2)}. ${liked(cur.own)}` : ''}</p>
       <div class="xs" role="group" aria-label="Price for ${x.n.toLowerCase()}">${x.steps.map(y => { const w = near(y.gain); return `<button data-a="xset" data-v="${x.k},${y.i}" aria-pressed="${y.i === x.now}"><b>${y.i ? '$' + y.price : 'Included'}</b><span>${y.sold} ${y.i ? 'sold' : 'given'}</span><em class="${y.i === x.now ? '' : tone(w)}">${y.i === x.now ? 'Now' : w ? plus(w) : 'Same'}</em></button>`; }).join('')}</div>
-      ${x.lot ? '<p class="fine">Charging for an open lot annoys people twice as much. A garage can ask more.</p>' : ''}${on ? `<button class="off" data-a="xset" data-v="${x.k},-1">Take it off the list${near(x.off.gain) ? ` (hotel profit ${plus(near(x.off.gain))} a week)` : ''}</button>` : ''}</div></article>`;
+      ${x.lot ? '<p class="fine">Charging for an open lot annoys people twice as much. A garage can ask more.</p>' : ''}${on ? `<button class="off" data-a="xset" data-v="${x.k},-1">Take it off the list${near(x.off.gain) ? ` (hotel profit ${near(x.off.gain) > 0 ? 'rises' : 'falls'} by ${usd(Math.abs(near(x.off.gain)))} a week)` : ''}</button>` : ''}</div></article>`;
   };
   return {
     html: h => {

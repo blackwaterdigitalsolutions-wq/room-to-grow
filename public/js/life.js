@@ -212,7 +212,23 @@ function buyerForecast(s, h) {
   if (h.o === 'you') return yearProfit(s, h);
   const hotel = { ...h, o: 'you', flag: null, brandK: undefined, surge: 0, war: 0, con: null, gm: null, crew: null, shop: null, deco: null, px: 0, care: null, kept: null, mgr: false };
   const t = { ...s, hotels: s.hotels.map(x => x.id === h.id ? hotel : x) };
-  return yearProfit(t, hotel);
+  return Math.round((asRunStreet(t, hotel.d)[hotel.id] || 0) * 52);
+}
+// A normal year at current operations: only existing managers adjust rates, and
+// current jobs finish on their actual schedule. No speculative events or purchases.
+function asRunStreet(s, d) {
+  const hs = s.hotels.filter(h => h.d === d).map(h => ({ ...h, am: [...h.am], hist: [...(h.hist || [])], work: h.work && { ...h.work } }));
+  const byId = new Map(hs.map(h => [h.id, h]));
+  const t = { ...s, feed: [], fresh: [], boost: Array(s.towns * 3).fill(1), hotels: s.hotels.map(h => byId.get(h.id) || h) };
+  const profit = {};
+  for (let w = 0; w < 52; w++, t.week++) {
+    marketStreet(t, d, 1, false);
+    for (const h of hs) {
+      marketWork(t, h, false);
+      if (h.o === 'you') profit[h.id] = (profit[h.id] || 0) + h.last / 52;
+    }
+  }
+  return profit;
 }
 // Each hotel of yours on one street over a year, once a new one there has settled in: { hotel id: profit a week }. Rates move the way they really do: managers
 // chase a full house (deskRate), so extra rooms can start a price war between your own hotels. Every job on the street is done by then, so a hotel

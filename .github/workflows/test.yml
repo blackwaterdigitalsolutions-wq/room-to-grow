@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
-      fail-fast: ${{ github.event_name == 'pull_request' }}
+      fail-fast: ${{ github.event_name == 'pull_request' && github.head_ref != 'codex/numbers-trust-bundle' }}
       matrix:
         include:
           - { kind: rules, share: 1 }
@@ -68,12 +68,20 @@ jobs:
       - name: Browser tests
         if: matrix.kind == 'browser'
         env:
-          STOP_EARLY: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          TRUST_SHOT: ${{ runner.temp }}/numbers-trust
+          STOP_EARLY: ${{ github.event_name == 'pull_request' && github.head_ref != 'codex/numbers-trust-bundle' && '1' || '' }}
         run: |
           npm run db:local
           npx wrangler dev --port 8787 > dev.log 2>&1 &
           for i in $(seq 30); do curl -sf http://localhost:8787/ > /dev/null && break; sleep 1; done
           CHROME=$(which google-chrome) npm run test:ui -- ${{ matrix.share }}
+      - name: Upload numbers trust screen evidence
+        if: always() && matrix.kind == 'browser'
+        uses: actions/upload-artifact@v4
+        with:
+          name: numbers-trust-screens-${{ matrix.share }}
+          path: ${{ runner.temp }}/numbers-trust/*.png
+          if-no-files-found: ignore
   # main only accepts a pull request when the check called "test" passes, so this one speaks for all of them
   test:
     needs: [changes, checks]

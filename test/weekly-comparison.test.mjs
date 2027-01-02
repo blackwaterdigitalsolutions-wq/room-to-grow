@@ -32,3 +32,14 @@ test('older and malformed report saves still load, and next week generates a rep
   t.led.compare.rows = [{ id: 1 }];
   assert.equal(G.migrate(JSON.parse(JSON.stringify(t))).led.compare, null);
 });
+
+test('event surge uses the actual posted rate in the Run forecast and booked comparison', () => {
+  const s = ready({week:30, hotels:1}), h = G.mine(s)[0];
+  h.rate = 80; h.surge = 20; h.mgr = false;
+  s.cal = [{w:s.week,d:h.d,len:1,n:'Test Fair',up:1.8}];
+  s.boost[h.d] = 1.8;
+  const price = h.rate * 1.2;
+  const shown = G.profitAt(s,h,price);
+  G.step(s);
+  assert.ok(Math.abs(s.led.compare.forecast-shown)<0.01);
+});

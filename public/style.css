@@ -145,7 +145,7 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 #hud #menu{background:#0f5a66;border-radius:16px;width:52px;min-height:52px;box-shadow:0 2px 0 #0003}
 #top{top:calc(84px + var(--safe));left:12px;right:12px}
 #goal .gp{margin:7px 0 0}
-#goal:not(.walt) .gh{display:none}
+
 #where:empty{display:none}
 #show{bottom:12px;display:grid;gap:8px;justify-items:start;right:68px}#show button{border:0;box-shadow:0 2px 0 #0003;font-size:.9375rem}#show .row{gap:8px}#show svg{vertical-align:-4px;margin-right:7px}
 .pins{display:grid;grid-template-columns:auto auto;gap:6px}.pins[hidden]{display:none}
@@ -197,7 +197,7 @@ dialog label{display:block;font-weight:600;margin:8px 0 3px}#fsign svg{height:au
 @media(min-width:1200px) and (min-height:521px){#app.open #toast{left:16px;right:auto;margin:0;max-width:calc(50% - 412px)}}
 /* phones held sideways: short, so the tabs of a place stand on the left instead of taking a row */
 @media(min-width:520px) and (max-width:1000px) and (max-height:520px){
-#app{--foot:368px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal .gp{margin-top:4px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:none}#act{gap:6px}#act button,#act .go{min-height:50px;font-size:.9375rem;padding-inline:8px}#act #goto{flex:1.4;gap:4px}#act .go{flex:1.15}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#app{--foot:368px}#hud{padding-top:calc(8px + var(--safe))}#stats{gap:0 22px;padding:6px 14px 7px}#hud #menu{min-height:48px}#top{top:calc(68px + var(--safe))}#top{display:flex;align-items:flex-start;right:16px}#news{display:none}#goal{width:250px;flex:none;min-height:44px;padding:7px 14px}#goal .gp{margin-top:4px}#soon{min-width:0}#where{flex:none;margin-left:auto}#where .pick{width:190px}#goal .gh{display:block}#act{gap:6px}#act button,#act .go{min-height:50px;font-size:.9375rem;padding-inline:8px}#act #goto{flex:1.4;gap:4px}#act .go{flex:1.15}#show .row button svg{display:none}#show,#city .zoom,.street3 .zoom{bottom:12px}#foot{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 #app.open #sheet{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr)}#sheet header{grid-column:1/3;padding:8px 16px!important}#sheet header #x,#sheet header #next2{height:44px}
 #body{grid-area:2/2;padding:4px 20px 24px!important}#subs{grid-area:2/1;grid-auto-flow:row;grid-auto-columns:auto;align-content:start;width:104px;border-top:0;border-right:1px solid var(--line);padding:4px 6px!important;overflow-y:auto}#subs button{min-height:56px}
 .hero{display:none}#body .figs{grid-template-columns:repeat(3,minmax(0,1fr))}#body .figs>:first-child:nth-last-child(3){grid-column:auto}#body .figs>:first-child:nth-last-child(3) b{--size:1.6875rem}}
@@ -314,7 +314,7 @@ figure.pic{margin-bottom:18px}figure.pic figcaption{font-size:.875rem;color:var(
   #hud #menu{width:44px;min-height:44px;border-radius:8px}
   #goal.walt{display:block}
   #goal.walt>svg{display:none}
-  #goal .gh{display:none}
+  #goal .gh{display:block}
   #goal{padding:6px 10px;border-radius:8px;min-height:44px}
   #goal .gt{font-size:.9375rem;line-height:1.25}
   #goal .part{font-size:.75rem}
@@ -471,3 +471,21 @@ summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;f
 .board .shut{max-width:none;margin:0;padding:9px 0;border-top:1px solid var(--line);font-size:.9375rem;color:var(--soft)}.board .shut b{color:var(--ink)}
 @media(min-width:600px){.lines{display:grid;grid-template-columns:1fr 1fr;column-gap:32px}.door{grid-template-rows:110px auto 1fr}.door img{height:110px}.door::before{top:106px}}
 .run-snapshot>.item{margin-top:16px}.lab .pips{align-self:center}.lab+p{margin-top:8px}
+
+/* A booked week result is readable without waiting for animation. */
+#toast:has(.week-result){max-height:none;width:min(560px,calc(100% - 24px));font-weight:400}
+#toast .week-result .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+#toast .week-result .figs>*{min-width:0;overflow-wrap:anywhere}
+#toast .week-result p{margin:6px 0}
+#foot>#toast.on:has(.week-result) button.report-link,#sheet>#toast.on:has(.week-result) button.report-link{display:inline-block}
+/* Landscape stays readable without hiding the goal explanation or covering
+   the hotel map: omit the decorative portrait and use the spare row width. */
+@media(min-width:520px) and (max-width:1000px) and (max-height:520px){
+  #goal{width:min(320px,calc(100vw - 190px));padding:5px 10px}
+  #goal.walt{display:block}
+  #goal.walt>svg{display:none}
+  #goal .part{font-size:.75rem;margin:0;line-height:1.1}
+  #goal .gt{gap:6px;font-size:.875rem}
+  #goal .gh{font-size:.75rem;line-height:1.2;margin:2px 0}
+  #goal .meter{margin:3px 0 0}
+}

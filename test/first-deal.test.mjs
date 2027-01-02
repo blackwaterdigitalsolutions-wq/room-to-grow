@@ -2,10 +2,11 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { game as G } from './load.mjs'; import { ready } from './tools/ready.mjs';
 const ui = readFileSync(new URL('../public/js/ui.js', import.meta.url), 'utf8');
 
-test('first-deal goal hint states the profit and value cap on the 12% down payment', () => {
+test('first-deal goal hint identifies actual cash needed and the profit and property value cap', () => {
   const hint = G.GO[3].h;
-  assert.match(hint, /as little as 12%/);
-  assert.match(hint, /profit and property value cover the loan/);
+  assert.doesNotMatch(hint, /as little as 12%/);
+  assert.match(hint, /actual company cash needed/);
+  assert.match(hint, /Profit and property value cap the loan/);
 });
 
 test('far-city goal hint explains coverage cap and least-cash selection', () => {
@@ -21,7 +22,7 @@ test('far-city goal hint explains coverage cap and least-cash selection', () => 
 
 test('ui copy explains pay-later debt offset, first-deal cap, and borrow impact', () => {
   assert.match(ui, /The bank counts half of it against its own loan\./);
-  assert.match(ui, /capped by what your profit and property value can cover/);
+  assert.match(ui, /actual cash needed, based on the hotel\'s earnings and the bank\'s lending limit/);
   assert.match(ui, /Borrowing uses up your loan limit, which raises the cash needed for your next hotel\./);
 });
 

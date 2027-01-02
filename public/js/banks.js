@@ -29,7 +29,7 @@ function loanTerms(s, hs, price, carry = 0, taken = 0, down = bankOf(s).down) {
   const recentLoss = hs.length > 0 && hs.every(h => (h.hist || []).slice(-13).length === 13 && h.hist.slice(-13).every(Number.isFinite)) && hs.reduce((sum, h) => sum + h.hist.slice(-13).reduce((a, x) => a + x, 0) - 13 * trustRent(h), 0) < 0;
   const usual = Math.max(0, price * (1 - down) - half), more = recentLoss ? 0 : clamp(pays(b.cover * UNDER.strong) - usual, 0, price * UNDER.more), bears = Math.max(pays(b.cover), usual * UNDER.floor), own = price * (1 - UNDER.cash) - carry, back = room(s, hs, taken + half, more);
   const share = Math.max(0, Math.min(usual + more, own)), most = Math.max(0, Math.round(Math.min(share, bears, back)));
-  return { most, week, recentLoss, more: Math.max(0, Math.round(Math.min(usual + more, own, bears, back) - usual)), least: Math.round(price - carry - share), cover: b.cover, by: s.hold ? 'hold' : back < Math.min(share, bears) ? 'back' : bears < share ? 'hotel' : own < usual + more ? 'cash' : more > 0 ? 'strong' : 'share', pay: x => (x * r + others) / 52, times: x => { const p = (x * r + others) / 52; return p < 1 ? null : week / p; } };
+  return { most, week, recentLoss, more: Math.max(0, Math.round(Math.min(usual + more, own, bears, back) - usual)), least: Math.round(price - carry - most), cover: b.cover, by: s.hold ? 'hold' : back < Math.min(share, bears) ? 'back' : bears < share ? 'hotel' : own < usual + more ? 'cash' : more > 0 ? 'strong' : 'share', pay: x => (x * r + others) / 52, times: x => { const p = (x * r + others) / 52; return p < 1 ? null : week / p; } };
 }
 // ---------- comparing and moving ----------
 // what your company looks like to another bank. Tried on and put back, so nothing changes

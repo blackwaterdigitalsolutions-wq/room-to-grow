@@ -10,7 +10,7 @@ for (const [width, height, scheme] of [[360, 740, 'light'], [390, 844, 'dark'], 
 
   // the hotel and the company are two results, and the lines between them add up
   const s = game({ seed: 3, week: 22, hotels: 1, cash: 53100, cond: 60, rep: 60 }, s => { s.co.you.debt = 9e5; while (s.week < 31) { G.step(s); Object.assign(s, { ev: null, report: null, fresh: [] }); } s.co.you.cash = 53100; }), h = G.mine(s)[0]; await load(s);
-  assert.match(await p.locator('#stats').innerText(), /\$53k/); await fits('top bar'); await hotel(s); assert.match(await body(), /This is the hotel alone\.[^]*The company (made|lost) \$[\d,]+ after \$[\d,]+ in loan interest/); await fits('run'); await shot('run', '.figs');
+  assert.match(await p.locator('#stats').innerText(), /\$53k/); await fits('top bar'); await hotel(s); assert.match(await body(), /Hotel operating result before debt and head office\.[^]*The company (made|lost) \$[\d,]+ last week after \$[\d,]+ in loan interest/); await fits('run'); await shot('run', '.figs');
   await p.click('#subs [data-v=num]'); const rows = await p.locator('#body .acct + .hint + h4 + .ledger .lab b').allInnerTexts(), sums = rows.map(dollars); assert.ok(rows.length > 3); assert.ok(Math.abs(sums.slice(0, -1).reduce((a, x) => a + x, 0) - sums.at(-1)) <= rows.length, rows.join()); await fits('numbers'); await shot('numbers', '#body .acct + .hint');
   assert.equal((await p.locator('.mixl dd').allInnerTexts()).reduce((a, x) => a + parseInt(x), 0), 100); assert.match(await p.locator('.weekx').first().innerText(), /Week \d+[^]*Week 30/); await shot('weeks', '.weekx');
   await p.click('#subs [data-v=rooms]'); assert.equal((await p.locator('.grp span').allInnerTexts()).reduce((a, x) => a + (parseInt(x) || 0), 0), 100);

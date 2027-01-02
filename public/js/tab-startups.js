@@ -3,7 +3,7 @@ TABS.startups = U => {
   let who='me', selected=0;
   const pct=x=>(x*100).toFixed(1)+'%', date=w=>'Year '+Math.ceil(w/52)+', week '+((w-1)%52+1);
   const cash=s=>who==='co'?s.co.you.cash:s.me.cash, holding=c=>c[who];
-  const row=(s,c)=>U.item(startupName(c),startupType(c)[1]+'. '+STARTUP_ROUNDS[c.round]+' - '+(s.week<c.open?'Raising now':'Not raising now')+(holding(c).n?' | You hold '+pct(holding(c).n/c.total):''),U.btn('Prospectus','ventureopen',c.id));
+  const row=(s,c)=>U.item(startupName(c),startupType(c)[1]+'. '+STARTUP_ROUNDS[c.round]+'. '+(s.week<c.open?'Accepting investments':'Round closed')+(holding(c).n?' | You hold '+pct(holding(c).n/c.total):''),U.btn('Prospectus','ventureopen',c.id));
   const detail=(s,c)=>{
     const h=holding(c),t=startupType(c),r=c.rounds.at(-1),offers=startupOffers(s,c,who);
     const asset=c.cash,liab=c.debt,risk=startupRisk(c);
