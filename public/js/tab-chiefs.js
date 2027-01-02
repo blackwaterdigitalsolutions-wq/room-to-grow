@@ -5,7 +5,7 @@ TABS.chiefs = U => {
   const sheet = a => {
     const s = U.S, cash = Math.max(0, s.co.you.cash), few = a.cash > cash, left = ASKFOR - (s.week - a.w);
     return `<article class="memo" id="ask-${a.r}" tabindex="-1"><div class="from">${face(a.x, 48)}<p><b>${a.x.name}</b><br>${EXEC[a.r].n}</p></div><h4 class="ask">${a.n}</h4><p>${a.why}</p>
-      <p class="sum">${a.wk ? `Costs <b>${usd(a.wk)}</b> a week` : a.in ? `Brings in <b>${usd(a.size)}</b>` : `Takes <b>${usd(a.cash)}</b> of our ${usd(cash)}`}</p><div class="sign">${a.in ? btn(a.k === 'borrow' ? 'Yes, borrow' : 'Yes, sell', 'askyes', a.r, false, 'go') : U.moneyBtn(few ? `Yes<small>${usd(a.cash - cash)} short</small>` : 'Yes, go ahead', 'askyes', a.r, few, '', a.wk ? 0 : a.cash)}${btn('No', 'askno', a.r)}</div>${left > 8 ? '' : `<p class="soft">They drop it in ${wks(Math.max(1, left))}.</p>`}</article>`;
+      <p class="sum">${a.see ? `The company pays <b>${usd(a.size)}</b>` : a.wk ? `Costs <b>${usd(a.wk)}</b> a week` : a.in ? `Brings in <b>${usd(a.size)}</b>` : `Takes <b>${usd(a.cash)}</b> of our ${usd(cash)}`}</p><div class="sign">${a.see ? btn('See the full quote', 'asksee', a.see, false, 'go') : a.in ? btn(a.k === 'borrow' ? 'Yes, borrow' : 'Yes, sell', 'askyes', a.r, false, 'go') : U.moneyBtn(few ? `Yes<small>${usd(a.cash - cash)} short</small>` : 'Yes, go ahead', 'askyes', a.r, few, '', a.wk ? 0 : a.cash)}${btn('No', 'askno', a.r)}</div>${left > 8 ? '' : `<p class="soft">They drop it in ${wks(Math.max(1, left))}.</p>`}</article>`;
   };
   // some of them stop sooner, because their whole year is smaller than the line
   const under = s => execs(s).filter(x => soloMax(s, x) < bigLine(s)), line = s => { const few = under(s); return few.length ? `${few.length === execs(s).length ? 'All of them stop' : `${few.map(x => x.name).slice(0, 3).join(', ')}${few.length > 3 ? ` and ${few.length - 3} more` : ''} stop${few.length === 1 ? 's' : ''}`} sooner, at the yearly limit you set on their page.` : ''; };
@@ -21,6 +21,7 @@ TABS.chiefs = U => {
     },
     act: {
       askyes: r => { const s = U.S, a = asksNow(s).find(a => a.r === r), q = s.hq && s.hq.asks && s.hq.asks[r]; if (a && a.k === 'office' && q && U.gate(s, q.a[0])) return; U.free(); s.fresh = []; if (!a) return U.toast('That is no longer possible.', 'dn'); if (sayYes(s, r)) { U.sfx.up(); U.bought(); if (!s.fresh.length) U.toast(`${a.x.name} is on it.`); } else { U.sfx.down(); U.toast(`${a.x.name} could not do it: things changed since they asked.`, 'dn'); } },
+      asksee: y => { U.stock(y); U.jump('foldin-' + y); },
       askno: r => { const x = U.S.hq.exec[r]; if (sayNo(U.S, r)) { U.sfx.down(); if (x) U.toast(`${x.name} drops it for a year.`); } },
       bigline: i => { if (setBig(U.S, +i)) U.sfx.tap(); } } };
 };

@@ -55,7 +55,6 @@ function raidWeek(s) {
     if (!t.run && a >= .05 && t.seen < 5) { t.seen = 5; say(s, `You own ${(a * 100).toFixed(1)}% of ${n}, and now everybody knows it.`); }
     if (!t.run && a >= .1 && t.seen < 10 && ring(s, 'call', { y })) t.seen = 10;
     if (a >= .25 && t.seen === 10 && !t.run) { t.seen = 25; say(s, `You own a quarter of ${n}. ${RSYM[y] ? 'They stop fighting you in the street. ' : ''}${t.mood === 'talk' ? 'They will take a fair offer.' : 'Their board has called its lawyers.'}`, 'good'); }
-    if (RSYM[y] && a >= RAID.all && t.run) { mergeIn(s, y, 1); continue; }
     if (a > RAID.half && !t.run && !t.quiet) { if (hasD(t, 'stag') && s.week < t.def.stag + RAID.stag) { /* only part of their board can be voted out this year */ } else if (!t.asked && ring(s, 'half', { y })) t.asked = 1; }
     if (!t.run && a <= RAID.half && (t.seen === 25 && t.mood !== 'talk' || t.seen >= 10 && t.mood === 'war') && s.week >= t.next && defs(t) < RAID.most && rnd(r) < RAID.luck) defend(s, y, t);
   }
@@ -75,7 +74,7 @@ const mayRun = (s, y) => { const t = raidOf(s, y); return (canOwn(y) || canSub(y
 function takeControl(s, y) {
   if (!mayRun(s, y)) return false; const t = raidT(s, y), o = RSYM[y], q = s.mkt.q[y]; t.run = s.week; t.quiet = 0; t.asked = 1; t.block = 0;
   if (o) { s.co[o].plan = null; mine(s, o).forEach(h => { h.rep = Math.max(20, h.rep - 3); h.war = 0; h.ask = 0; if (s.talk && s.talk.id === h.id) s.talk = null; if (s.talks) s.talks = s.talks.filter(t => t.id !== h.id); }); } else { q.f *= .96; q.p = +(q.p * .96).toFixed(3); subSet(s, y); }
-  say(s, `You run ${nameOf(y)} now. ${canOwn(y) ? `${bossOf(y).name} cleared out the desk, and some good people left too.` : 'Some good people left, and the shares slipped 4%.'}${LISTED[y] ? ` ${LISTED[y].d}.` : ''}`, 'good'); return true;
+  say(s, `You run ${nameOf(y)} now. ${canOwn(y) ? `${bossOf(y).name} cleared out the desk, and some good people left too.` : 'Some good people left, and the shares slipped 4%.'}${o ? ' Fold it into your company whenever you like, from its page on the exchange.' : ''}${LISTED[y] ? ` ${LISTED[y].d}.` : ''}`, 'good'); return true;
 }
 // ---------- a rival group that is yours to run ----------
 // More than half of a rival group puts you in charge of its hotels. The group keeps its own cash, debt and other shareholders until you own all of it:
@@ -88,15 +87,29 @@ function groupRate(s, h, v) { if (!underYou(s, h) || h.war) return false; if (v 
 const groupJobs = h => [['refresh'], ...fits(h, 'upgrade') ? [['upgrade']] : [], ...h.am.length < T[h.t].am ? Object.keys(AM).filter(a => AM[a].t <= h.t && fits(h, 'amen', a) && !h.am.includes(a)).map(a => ['amen', a]) : []];
 const groupJobWhy = (s, h, k, a) => !underYou(s, h) || !groupJobs(h).some(j => j[0] === k && j[1] === a) ? 'no' : h.work ? 'busy' : s.co[h.o].cash < workCost(s, h, k, a) ? 'cash' : '';
 const groupWork = (s, h, k, a) => !groupJobWhy(s, h, k, a) && doWork(s, h, k, a);
-// what the rest would cost: 8% over the market when you already run it. A friendly offer needs their board, and names its own price
-const restCost = (s, y, pct = RAID.merge) => RSYM[y] ? takePlan(s, RSYM[y], pct).price : (subFoldPlan(s, y, pct) || { price: 0 }).price, restCash = (s, y) => RSYM[y] ? takePlan(s, RSYM[y], RAID.merge).cash : (subFoldPlan(s, y) || { need: 0 }).need, debtOf = (s, y) => Math.round(RSYM[y] ? s.co[RSYM[y]].debt : debtFor(s, y));
-const mergeWhy = (s, y) => !runs_(s, y) || s.raid.own[y] ? 'no' : s.co.you.cash < restCash(s, y) ? 'cash' : !buyOk(s, restCost(s, y)) ? 'board' : '';
-const buyRest = (s, y) => !mergeWhy(s, y) && mergeIn(s, y, RAID.merge);
-// it becomes part of your company. A rival group brings its hotels and its debt, as in any buyout, and your own shares go in with it. Any other company keeps its own debt, pays it from its own profit, and pays you for your own shares. See subs.js
-function mergeIn(s, y, pct) {
-  if (RSYM[y]) { s.co[RSYM[y]].cool = 0; return !!takeover(s, RSYM[y], pct).ok; }
-  return subFold(s, y, pct);
+// ---------- folding a group you run into your company (#815) ----------
+// The other shareholders get 8% over net worth. Your own shares are bought at today's price, as when any other company is folded in (subs.js), so they are never given to the company for free.
+// loan: how much of the price the bank lends, from least to most. Left out, the company pays all the cash it can first. Nothing here changes the game
+function foldPlan(s, y, loan) {
+  const o = RSYM[y]; if (!o || !live(s, y) || !runs_(s, y) || stakeOf(s, y) <= RAID.half || !mine(s, o).length) return null;
+  const c = s.co.you, r = s.co[o], hs = mine(s, o), { price: others, overdraft } = takePlan(s, o, RAID.merge), me = heldBy(s, y, 'me'), yours = Math.round(capOf(s, y) * me), price = others + yours, total = price + overdraft;
+  const bank = loanTerms(s, hs, price, 0, r.debt), most = bank.most, least = Math.min(most, Math.max(0, Math.ceil(total - c.cash))), x = loan ?? least, tax = me ? personalSaleQuote(s, yours, s.me.port[y].cost).tax : 0, offset = Math.min(r.debt, heldBond(s, o));
+  return { o, hotels: hs.length, assets: port(s, o), rest: Math.max(0, 1 - stakeOf(s, y)), me, others, yours, tax, net: yours - tax, price, carry: 0, overdraft, total, bank, most, least, loan: x, cash: total - x, debt: r.debt, offset, notes: owedTo(s, o), gets: Math.max(0, Math.round(r.cash)), afterCash: c.cash + r.cash - price + x, afterDebt: c.debt + r.debt + x - offset, afterMe: s.me.cash + yours - tax };
 }
+// the rate on the bank loan and what it takes each week, interest and repayment: now, once the group is in, and the part that is down to what you borrow for it. Tried on and put back, so nothing changes
+function foldPay(s, p) {
+  const c = s.co.you, { cash, debt } = c, notes = s.notes, hs = mine(s, p.o), at = d => { c.debt = d; const r = rateOf(s); return { rate: r, pay: d * (r / 52 + .0005) }; }, now = at(debt);
+  s.notes = notes.filter(n => n.o !== p.o); hs.forEach(h => { h.o = 'you'; }); c.cash = p.afterCash - p.loan; const bare = at(p.afterDebt - p.loan); c.cash = p.afterCash; const then = at(p.afterDebt);
+  s.notes = notes; hs.forEach(h => { h.o = p.o; }); c.cash = cash; c.debt = debt; return { r0: now.rate, r1: then.rate, was: now.pay, now: then.pay, adds: then.pay - bare.pay };
+}
+// what it costs the company to own all of it, and the least cash that could take
+const restCost = (s, y, pct = RAID.merge) => RSYM[y] ? (foldPlan(s, y) || takePlan(s, RSYM[y], pct)).price : (subFoldPlan(s, y, pct) || { price: 0 }).price, restCash = (s, y) => { if (!RSYM[y]) return (subFoldPlan(s, y) || { need: 0 }).need; const p = foldPlan(s, y); return p ? p.total - p.most : takePlan(s, RSYM[y], RAID.merge).cash; }, debtOf = (s, y) => Math.round(RSYM[y] ? s.co[RSYM[y]].debt : debtFor(s, y));
+const mergeWhy = (s, y) => !runs_(s, y) || s.raid.own[y] || RSYM[y] && !foldPlan(s, y) ? 'no' : s.co.you.cash < restCash(s, y) ? 'cash' : !buyOk(s, restCost(s, y)) ? 'board' : '';
+// terms, for a hotel group: { brand: 'keep' or 'retire', loan }. Both are yours to choose, so without them nothing happens, and nobody can fold a group in for you
+const foldOk = (s, y, terms) => { const p = terms && ['keep', 'retire'].includes(terms.brand) && Number.isInteger(terms.loan) && foldPlan(s, y, terms.loan); return !!p && p.loan >= 0 && p.loan <= p.most && p.cash <= s.co.you.cash; };
+const buyRest = (s, y, terms) => !mergeWhy(s, y) && (RSYM[y] ? foldOk(s, y, terms) && !!takeover(s, RSYM[y], RAID.merge, { fold: terms }).ok : mergeIn(s, y, RAID.merge));
+// a listed company that is not a hotel group keeps its own debt, pays it from its own profit, and pays you for your own shares. See subs.js
+const mergeIn = (s, y, pct) => subFold(s, y, pct);
 // ---------- a friendly offer for the whole of a listed company ----------
 // for a rival group this is the buyout the game always had. The hidden number is fixed by the game's seed, and owning a quarter or talking nicely brings it down
 // a rival's board listens to the same two things

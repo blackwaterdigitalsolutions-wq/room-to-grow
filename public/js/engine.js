@@ -292,8 +292,8 @@ const room = (s, xs = [], more = 0, extra = 0) => s.hold ? 0 : Math.max(0, line(
 // ---------- deals ----------
 const lowest = (s, h) => h.o === 'ind' ? h.ask || h.want + .05 : Math.max(.9, h.ask || h.want - (s.co[h.o].cash < 2e5 ? .15 : 0));
 // a hotel that leaves you takes nothing of yours along: no manager or leads, no contract, no interior, no promises
-function release(h) { delete h.brandK; h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; delete h.prot; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
-function give(s, h, to, price) { if (to === 'you') { moodDeal(s, h); hangHotel(s, 'buy', h, { x: Math.round(price) }); } delete h.brandK; if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
+function release(h) { delete h.acquiredBrand; delete h.brandK; h.ask = 0; h.war = 0; h.pledge = 0; h.keep = false; delete h.prot; h.surge = 0; h.flaw = null; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; h.mgr = true; }
+function give(s, h, to, price) { if (to === 'you') { moodDeal(s, h); hangHotel(s, 'buy', h, { x: Math.round(price) }); } delete h.acquiredBrand; delete h.brandK; if (to === 'you') s.grew = 1; if (s.co[h.o]) s.co[h.o].cash += price; if (h.o === 'you') book(s, 'hotels', price); h.o = to; h.grand = 0; h.hung = to === 'you' ? s.week + SHOWS : 0; h.ask = 0; h.war = 0; h.mgr = to !== 'you'; h.cool = 12; h.want = 1.08 + rnd(s) * .2; h.flag = null; h.surge = 0; h.con = null; h.gm = null; h.crew = null; h.shop = null; h.deco = null; h.px = 0; h.care = null; h.kept = null; }
 function offer(s, h, pct, fin) {
   if (!s.cities.includes(cityOf(h))) return { ok: 0, msg: `Open an office in ${CITY[cityOf(h)].n} first.` };
   const price = Math.round(value(h) * pct), loan = Math.min(Math.round(price * fin), loanTerms(s, [h], price, 0, 0, downOf(s, h)).most), c = s.co.you;
@@ -311,16 +311,31 @@ const canCarry = (s, o) => !runs_(s, symOf(o)), takeNeed = (s, o, terms = {}) =>
 function takePlan(s, o, pct, terms = {}) { const g = group(s, o), price = Math.round(g.eq * pct * (1 - heldPct(s, o))), carry = terms.carry && canCarry(s, o) ? Math.round(price * NOTE.part) : 0, bank = loanTerms(s, g.hs, price, carry, s.co[o].debt), loan = bank.most; const overdraft = Math.max(0, -Math.round(s.co[o].cash)); return { price, carry, loan, overdraft, total: price + overdraft, cash: price - carry - loan + overdraft, debt: s.co[o].debt, gets: Math.max(0, Math.round(s.co[o].cash)), bank }; }
 function takeover(s, o, pct, terms = {}) {
   if (!RIV.includes(o) || s.co[o].gone || !mine(s, o).length || !Number.isFinite(pct) || pct <= 0) return { ok: 0, msg: 'That group is no longer for sale.' };
-  const g = group(s, o), { price, carry, loan, cash } = takePlan(s, o, pct, terms), c = s.co.you, r = s.co[o];
-  if (r.cool) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };
+  const y = symOf(o), fold = terms.fold ? foldPlan(s, y, terms.fold.loan) : null;
+  if (terms.fold ? !foldOk(s, y, terms.fold) : runs_(s, y)) return { ok: 0, msg: terms.fold ? 'These terms no longer work.' : `You run ${CO[o]}. Fold it in from its page on the exchange.` };
+  const g = group(s, o), { price, carry, loan, cash } = fold || takePlan(s, o, pct, terms), c = s.co.you, r = s.co[o];
+  if (r.cool && !fold) return { ok: 0, msg: `Their board won't talk for ${r.cool} more week${r.cool === 1 ? '' : 's'}.` };
   if (cash > c.cash) return { ok: 0, msg: `You are ${usd(cash - c.cash)} short in cash.` }; // their overdraft is yours to clear
   if (!buyOk(s, price)) return { ok: 0, msg: boardNo(s) };
   if (pct < takeNeed(s, o, terms) - 1e-9) { r.cool = PEN.groupNo; return { ok: 0, msg: `${CO[o]}'s board turned it down. They want closer to ${Math.round(takeNeed(s, o, terms) * 100)}% of net worth${carry ? ' if part of it is paid later' : ''}. No talks for a quarter.` }; }
   c.cash += r.cash - (price - carry - loan); c.debt += loan + r.debt; book(s, 'hotels', r.cash - price + carry);
   s.notes = s.notes.filter(n => n.o !== o); // what you owed this group you now owe yourself. It was in the price
   if (carry) s.notes.push({ to: `the old owners of ${CO[o]}`, h: `the ${CO[o]} group`, amt: carry, due: s.week + NOTE.weeks, call: 1 }); book(s, 'taken', r.debt);
+  if (fold) {
+    c.debt -= fold.offset; book(s, 'taken', -fold.offset); if (s.me.port[y]) s.me.cash += personalSale(s, fold.yours, s.me.port[y].cost);
+    delete s.bond.held[o]; delete s.bond.riv[o];
+    r.plan = null; r.cool = 0;
+    const p = s.rivalDeals?.pending;
+    if (p && (p.buyer === o || p.target === o)) { s.rivalDeals.pending = null; s.rivalDeals.next = s.week + RIVDEAL.gap; }
+    if (s.ev?.x?.y === y) s.ev = null;
+    if (s.raid.foe?.o === o) { s.raid.foe = null; s.raid.calm = s.week + FOE.calm; if (s.ev && [EVI(EVRAID.foe), EVI(EVRAID.vote)].includes(s.ev.i)) s.ev = null; }
+    const ids = new Set(g.hs.map(h => h.id));
+    if (s.talk && ids.has(s.talk.id)) s.talk = null;
+    if (s.talks) s.talks = s.talks.filter(t => !ids.has(t.id));
+    for (const h of g.hs) { if (terms.fold.brand === 'keep') h.acquiredBrand = o; else delete h.acquiredBrand; }
+  }
   g.hs.forEach(h => { h.o = 'you'; h.grand = 0; h.hung = s.week + SHOWS; h.ask = 0; h.war = 0; h.mgr = true; h.surge = 0; if (!s.cities.includes(cityOf(h))) s.cities.push(cityOf(h)); });
-  pageRival(s, o, g.hs, loan, r.debt, price); delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.`, 'good'); return { ok: 1 };
+  pageRival(s, o, g.hs, loan, r.debt - (fold ? fold.offset : 0), price); delete s.me.port[symOf(o)]; delete s.fund.port[symOf(o)]; delete s.raid.t[symOf(o)]; r.gone = 'bought'; r.cash = r.debt = 0; hang(s, 'rival', { o }); say(s, `You bought out ${CO[o]}. ${g.hs.length === 1 ? 'Their last hotel is' : `All ${g.hs.length} of their hotels are`} yours.${fold && fold.net >= 1 ? ` You were paid ${usd(fold.net)} after tax for your own shares.` : ''}`, 'good'); return { ok: 1 };
 }
 const saleOf = (s, h) => Math.round(value(h) * (s.co.you.cash < 0 ? .8 : .95)); // buyers can tell when you are desperate
 // while you are overdrawn the bank takes its share of a sale first, off the loan

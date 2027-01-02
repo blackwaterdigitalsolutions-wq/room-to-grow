@@ -1,6 +1,6 @@
 // Room to Grow: one company on the exchange. Its price, who owns it, one slider to buy or sell, and what your part of it sets off. Also the vote when somebody is after your company. Drawing only: the rules are in raid.js, and U is what ui.js lends it
 TABS.raid = U => {
-  const { $, usd, pc, wks, btn, face, sfx, hint, item } = U; let at = 0, on = '', bid = {}; // where the slider is, and for which page
+  const { $, usd, pc, wks, btn, face, sfx, hint, item } = U; let at = 0, on = '', bid = {}, brand = {}; // where the slider is, and for which page
   const pct1 = x => `${+(x * 100).toFixed(1)}%`, cents = p => '$' + (p >= 1000 ? Math.round(p).toLocaleString('en-US') : p.toFixed(2)), num = n => n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1), line = (l, v, c = '') => `<dt${c ? ` class="${c}"` : ''}>${l}</dt><dd${c ? ` class="${c}"` : ''}>${v}</dd>`;
   const shade = c => `light-dark(${c},color-mix(in oklab,${c} 62%,#fff))`, pale = c => `color-mix(in oklab,${c} 55%,#fff)`, hue = y => RSYM[y] ? U.OWN[RSYM[y]] : (LISTED[y]?.bg || '#526d78'), tint = (k, y) => ({ me: shade(U.OWN.you), co: pale(U.OWN.you), boss: shade(hue(y)), blk: '#8a6a2f', fund: 'light-dark(#8fa3a6,#6f8a90)', rest: 'var(--line)' })[k], pic = y => face({ ...bossOf(y), bg: undefined, c: hue(y) }, 56);
   // ---------- the price board ----------
@@ -32,14 +32,34 @@ TABS.raid = U => {
   const offerPct = y => bid[y] || 120, offerSum = (s, y) => { const f = offerPct(y) / 100, full = Math.round(capOf(s, y) * f), p = restCost(s, y, f); return line('Full price', usd(full)) + line(`Less your ${pct1(stakeOf(s, y))}`, '-' + usd(full - p)) + line('The company pays', usd(p), 'tot'); };
   const offerShort = (s, y) => Math.max(0, restCost(s, y, offerPct(y) / 100) - s.co.you.cash), offerLabel = (s, y) => offerShort(s, y) ? `Short ${usd(offerShort(s, y))} in company cash` : 'Make the offer';
   const offerBox = (s, y) => { const w = dealWhy(s, y), t = raidOf(s, y); return `<h4>Offer to buy the rest, on good terms</h4>${w === 'cool' ? `<p class="soft">Their board will not talk for ${wks(t.cool - s.week)}.</p>` : `<div class="lab"><label for="rbid">Your offer</label><b id="rbidlab">${offerPct(y)}% of the price</b></div><input type="range" id="rbid" min="90" max="160" value="${offerPct(y)}"><dl class="rdt" id="rbidsum">${offerSum(s, y)}</dl>${U.bigWarn(restCost(s, y, offerPct(y) / 100))}${btn(offerLabel(s, y), 'rbidgo', y, !!offerShort(s, y))}${hint('Bid too low and their board will not talk for 13 weeks.')}`}`; };
-  const rest = (s, y) => { const x = restCost(s, y), w = mergeWhy(s, y), hn = RSYM[y] ? mine(s, RSYM[y]).length : 0; return `<h4>Make it part of your company</h4><p>The company would buy every other share for ${usd(x)}. Your own shares go into the deal${RSYM[y] ? `, and so do ${hn} hotel${hn === 1 ? '' : 's'} and ${usd(debtOf(s, y))} of debt` : ''}.</p>${RSYM[y] ? U.tkLaw(RSYM[y]) : ''}${w === 'cash' ? `<p class="soft">The company is ${usd(restCash(s, y) - s.co.you.cash)} short in cash.</p>` : U.bigWarn(x)}${btn(`Buy the rest for ${usd(x)}`, 'rrest', y, !!w)}`; };
+  // ---------- folding a group in ----------
+  // one quote for the exchange, the group's own page and the investment house. Your own money and the company's each have their slip, and every figure comes from foldPlan and foldPay
+  const rate = r => `${(r * 100).toFixed(2)}%`, brandOf = y => brand[y] || 'keep', many = n => `${n} hotel${n === 1 ? '' : 's'}`;
+  const foldPays = (s, y, x) => {
+    const p = foldPlan(s, y, x), b = foldPay(s, p); return `<dl class="rdt">${line('From company cash', usd(p.cash), 'tot')}${line('Company cash after', usd(p.afterCash))}${line(`Bank debt, now ${usd(s.co.you.debt)}`, usd(p.afterDebt))}${line(`Bank rate, now ${rate(b.r0)}`, rate(b.r1))}${line(`Loan payments a week, now ${usd(b.was)}`, usd(b.now))}${p.loan ? line('Of that, for this loan', usd(b.adds)) : ''}</dl>`;
+  };
+  const fold = (s, y) => {
+    const p = foldPlan(s, y), w = mergeWhy(s, y), n = nameOf(y); if (!p) return '';
+    const go = x => `${foldPays(s, y, x)}${w === 'cash' ? `<p class="bad">The company is ${usd(restCash(s, y) - s.co.you.cash)} short, even with the largest loan.</p>` : ''}${btn('Review the fold-in', 'rrest', `${y},${x}`, !!w, 'go full')}`;
+    return `<h4 id="foldin-${y}" tabindex="-1">Fold ${n} into your company</h4><p>It leaves the exchange and stops being a company of its own.</p>
+      <dl class="rdt">${line(`${many(p.hotels)}, worth`, usd(p.assets))}${p.overdraft ? '' : line('Cash it brings', usd(p.gets))}${line('Debt it brings', usd(p.debt))}${p.offset ? line('Less what it owes you, canceled', usd(-p.offset)) : ''}${p.notes ? line('What you owe it, canceled', usd(p.notes)) : ''}</dl>
+      <h4>${n}'s name on the hotels</h4>${U.seg('rbrand', ['Keep it', 'Drop it'], `${y},${brandOf(y)}`, [`${y},keep`, `${y},retire`])}${hint('Each hotel keeps its own name. The price is the same either way.')}
+      <h4>The price</h4><dl class="rdt">${p.rest > .0005 ? line(`Other shareholders' ${pct1(p.rest)}, 8% over net worth`, usd(p.others)) : ''}${p.yours ? line(`Your own ${pct1(p.me)}, at today's price`, usd(p.yours)) : ''}${p.overdraft ? line('Its overdraft, to clear', usd(p.overdraft)) : ''}${line('The company pays', usd(p.total), 'tot')}</dl>
+      ${p.yours ? `<div class="money-picker" data-purse="me">${U.slipTop('me', 1)}<div class="slip-says"><dl class="rdt">${line(`The company buys your ${pct1(p.me)}`, usd(p.yours))}${line('Personal gains tax', usd(p.tax))}${line('You are paid', usd(p.net), 'tot')}${line('Your own cash after', usd(p.afterMe))}</dl></div></div>` : ''}
+      ${U.tkLaw(p.o)}${U.bigWarn(p.price)}${p.most >= 1 ? U.moneySlider('fold-' + y, p.most, go, { min: p.least, initial: p.least, label: 'Borrow from the bank' }) : `<div class="money-picker" data-purse="co">${U.slipTop('co')}<div class="slip-says">${p.total >= 1 ? '<p class="soft">The bank lends nothing for this now.</p>' : ''}${go(0)}</div></div>`}`;
+  };
+  // the last word before it happens: what folds in, what it costs and who pays, and what you own after
+  const foldAsk = (s, y, x) => {
+    const p = foldPlan(s, y, x), b = foldPay(s, p), own = own1(s);
+    return `<p>${many(p.hotels)} fold${p.hotels === 1 ? 's' : ''} in, with ${usd(p.debt - p.offset)} of debt.</p><dl class="rdt">${line('Company pays', usd(p.total), 'tot')}${line('From its cash', usd(p.cash))}${line(`From the bank${p.loan ? `, at ${rate(b.r1)}` : ''}`, p.loan ? usd(p.loan) : 'None')}${line('Company cash after', usd(p.afterCash))}${line('Loan payments a week', usd(b.now))}${p.yours ? line('Paid to you, after tax', usd(p.net)) : ''}</dl><p><b>You own after:</b> ${pct1(own)} of your company, which owns all ${many(p.hotels)}. ${p.yours ? `You hold no ${nameOf(y)} shares of your own. ` : ''}The hotels ${brandOf(y) === 'keep' ? 'keep' : 'drop'} the ${nameOf(y)} name. This cannot be undone.</p>`;
+  };
   const moves_ = (s, y) => Object.keys((raidOf(s, y) || { def: {} }).def).length;
   const between = (s, y) => {
     const t = raidOf(s, y), a = stakeOf(s, y), run = runs_(s, y), L = LISTED[y], moves = t ? Object.keys(t.def).sort((p, q) => t.def[p] - t.def[q]) : [], wait = t && t.def.stag ? t.def.stag + RAID.stag - s.week : 0;
     return `<h3>${run ? L ? 'How you got here' : 'You run it' : 'You and them'}</h3>${run ? L ? '' : '<p>It makes no moves against you and plans nothing new.</p>' : `<div class="who">${pic(y)}<p><b>${bossOf(y).name}</b><br><span class="soft">${t && t.mood === 'talk' ? 'Would hear a fair offer.' : t && t.mood === 'war' ? 'Knows you want the company.' : t && t.mood ? 'Thinks you are a friendly owner.' : RSYM[y] ? String(moodOf(s, RSYM[y]).why).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) : 'No talks with their board yet.'}</span></p></div>${next(s, y) ? `<p>${next(s, y)}</p>` : ''}${L ? `<p class="soft">What it would do for you: ${L.d.charAt(0).toLowerCase() + L.d.slice(1)}.</p>` : ''}`}
       ${moves.length ? `<h4>What their board did</h4><ul class="rdm">${moves.map(k => `<li>${DID[k]}<span class="soft">${s.week - t.def[k] ? wks(s.week - t.def[k]) + ' ago' : 'This week'}</span></li>`).join('')}</ul>` : ''}
       ${!run && a > RAID.half ? mayRun(s, y) ? btn(`Take over ${nameOf(y)}`, 'rrun', y, false, 'go full') : `<p>You own most of it, and enough of its board can be replaced in ${wks(Math.max(1, wait))}.</p>` : ''}
-      ${run ? L ? '' : rest(s, y) : RSYM[y] && a >= .1 ? btn('Make an offer for the group', 'go', U.OPEN.buyouts && U.OPEN.buyouts(s) ? 'buyouts' : 'rivals') : L && a >= .1 ? offerBox(s, y) : ''}`;
+      ${run ? L ? '' : fold(s, y) : RSYM[y] && a >= .1 ? btn('Make an offer for the group', 'go', U.OPEN.buyouts && U.OPEN.buyouts(s) ? 'buyouts' : 'rivals') : L && a >= .1 ? offerBox(s, y) : ''}`;
   };
   // ---------- pages ----------
     const page = (y, who, held = '') => { const s = U.S; if (s.raid.own[y]) return U.subs.division(s, y); const run = subOn(s, y); return `${board(s, y)}${run ? U.subs.page(s, y, who) : ''}${held}${deal(s, y, who)}${marketStock(y,s) ? owners(s, y) + (startupPublic(s,y) ? '<p class="soft">Portfolio shares only. Together you and the company may hold up to 25%.</p>' : portfolioStock(y,s) && !run ? mayRun(s, y) ? btn(`Take over ${nameOf(y)}`, 'rrun', y, false, 'go full') : '<p class="soft">Past half, you can run it.</p>' : '') : `<p class="soft">${STOCK[y].b < 0 ? 'Holds up when the economy does not.' : 'Prices react to new information, not to the economy card alone.'} ${STOCK[y].sec === 'Fund' ? 'Nobody can take over a fund.' : 'This is a portfolio holding only.'}</p>`}${canOwn(y) && !(run && !moves_(s, y)) ? between(s, y) : ''}`; };
@@ -52,7 +72,7 @@ TABS.raid = U => {
   return {
     // what a big trade or offer takes, and from whose account
     sure: (a, v) => { const s = U.S, [y, w] = v.split(','), t = a === 'rgo' ? sum(s, y, w) : null, me = t && w === 'me', c = t ? t.buy && !t.why ? t.pay : 0 : offerShort(s, y) ? 0 : restCost(s, y, offerPct(y) / 100), cash = me ? s.me.cash : s.co.you.cash; return materialSpend(c, cash) ? [t ? `Buy ${usd(c)} of ${nameOf(y)}?` : `Offer ${usd(c)} for the rest of ${nameOf(y)}?`, `${t ? 'It takes' : 'If they agree, it takes'} ${usd(c)} from ${me ? 'your personal cash' : 'company cash'}, which leaves ${usd(cash - c)}.`, t ? `Buy for ${usd(c)}` : 'Make the offer'] : null; },
-    page, foe,
+    page, foe, fold,
     // the sliders write only the lines that change, so your finger keeps its place
     input: (i, v) => {
       const s = U.S, [y, who] = on.split(','); if (i === 'rtrade' || i === 'rtrade-exact') { const m=purse_(s,who), range=$('rtrade'); if (!range) return; const base=+v>=0?m.cash:(m.port[y]?.n||0)*priceOf(s,y); at = i==='rtrade'?+v:clamp(base>0?+v/base*100:0,+range.min,+range.max); if(i==='rtrade-exact')range.value=at;else $('rtrade-exact').value=Math.round((at>=0?m.cash:(m.port[y]?.n||0)*priceOf(s,y))*at/100); $('rslip').innerHTML = slip(s, y, who); $('rsay').textContent = says(s, y, who); $('rtrade').setAttribute('aria-valuetext', label(s, y, who)); const b = document.querySelector('[data-a=rgo]'); if (b) { b.textContent = label(s, y, who); b.disabled = !at || !!sum(s, y, who).why; } }
@@ -60,7 +80,9 @@ TABS.raid = U => {
     },
     act: {
       rgo: v => { const [y, who] = v.split(','), f = at / 100; if (tradeGo(U.S, who, y, f)) { at = 0; sfx.deal(); U.goals(); } }, rrun: y => { if (takeControl(U.S, y)) { sfx.win(); U.goals(); } }, rbidgo: y => { const r = dealOffer(U.S, y, offerPct(y) / 100); if (r.ok) { sfx.win(); U.goals(); } else { U.toast(r.msg); sfx.down(); } },
-      rrest: y => canSub(y) ? U.subs.sure(U.S, y) : U.ask(`Buy the rest of ${nameOf(y)}?`, `The company pays ${usd(restCost(U.S, y))}, and your own shares go in with it.`, [['Buy it', 'rrestok', y], ['Not now', 'x', '']]), rrestok: y => { U.free(); if (buyRest(U.S, y)) { sfx.win(); if (RSYM[y]) U.bought(RSYM[y]); U.goals(); } },
+      rbrand: v => { const [y, k] = v.split(','); brand[y] = k; },
+      rrest: v => { const [y, x] = v.split(','), s = U.S; if (mergeWhy(s, y)) return; if (!RSYM[y]) return U.subs.sure(s, y); U.ask(`Fold ${nameOf(y)} into your company?`, foldAsk(s, y, +x), [['Fold it in', 'rrestok', `${y},${x},${brandOf(y)}`], ['Not now', 'x', '']]); },
+      rrestok: v => { const [y, x, k] = v.split(','); U.free(); if (buyRest(U.S, y, RSYM[y] ? { brand: k, loan: +x } : undefined)) { sfx.win(); if (RSYM[y]) U.bought(RSYM[y]); U.goals(); } else { U.toast('That is no longer possible on these terms.'); sfx.down(); } },
       rsell: y => U.ask(`Sell ${nameOf(y)}?`, `The company gets ${usd(ownWorth(U.S, y))}. Any gain counts in the quarter's tax.`, [['Keep it', 'x', ''], ['Sell it', 'rsellok', y]]), rsellok: y => { U.free(); if (sellOwn(U.S, y)) sfx.deal(); }, rfoe: k => { if (foeMove(U.S, k)) sfx.deal(); },
     } };
 };
