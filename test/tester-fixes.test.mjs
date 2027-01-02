@@ -23,9 +23,9 @@ test('UI copy avoids Opens in chapter, Harbor Herald nowrap overlap, autofocus h
   assert.match(css, /env\(safe-area-inset-top/);
   assert.match(css, /flex-wrap:\s*wrap/);
   const ui = readFileSync('public/js/ui.js', 'utf8');
-  assert.match(ui, /Separate credit against hotels you already own/);
+  assert.match(ui, /Loans against hotels you already own use up the same limit/);
   assert.match(ui, /Bank loan for this hotel:/);
-  assert.match(ui, /Your office can wait/);
+  assert.match(ui, /Not open yet/);
   assert.doesNotMatch(ui, /id="dlgt"[^>]*autofocus/);
   assert.match(ui, /data-a="rate" data-v="5"/);
   assert.match(ui, /data-a="rate" data-v="-5"/);

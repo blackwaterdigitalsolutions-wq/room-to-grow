@@ -28,7 +28,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   await shot('term-loans');
   await p.click('#subs [data-v=credit]');assert.equal(await p.locator('[data-a=termborrow]').count(),0);
   const current=await saved(), cap='$'+Math.floor(G.room(current)).toLocaleString('en-US');
-  assert.match(await p.locator('#body').innerText(),/Revolving line of credit/);
+  assert.match(await p.locator('#body').innerText(),/Your credit line/);
   assert.ok((await p.locator('#body').innerText()).includes(cap));
   await shot('credit-lines');await p.click('#x');
   await select(target.id);if(await p.locator('[data-a=talk]').count())await p.click('[data-a=talk]');

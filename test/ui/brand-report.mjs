@@ -16,7 +16,7 @@ for (const [colorScheme, mixed] of [['light', false], ['dark', true]]) {
   p.setDefaultTimeout(10000); p.on('pageerror', e => errors.push(e.message));
   await p.addInitScript(state => localStorage.setItem('roomtogrow1', state), JSON.stringify(s));
   await p.goto(URL_); await p.click('[data-a=play]'); await p.click('#goto');
-  await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=team]');
+  await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=team]');
   const figs = p.locator('#body .figs').first();
   const read = label => figs.locator('div').filter({ has: p.locator('span', { hasText: label }) }).locator('b').innerText();
   assert.equal(await read('Franchises'), mixed ? '1' : '0');

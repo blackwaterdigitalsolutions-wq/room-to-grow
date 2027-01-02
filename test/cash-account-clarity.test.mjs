@@ -12,5 +12,5 @@ test('salary explanation reconciles company pay, tax and personal receipt',()=>{
  s.me.pay=0;assert.match(salaryText(s),/No salary/);
  const office=G.office(s);s.me.pay=1;assert.equal(G.office(s)-office,G.PAYS[1]);assert.match(salaryText(s),/company pays \$1,000.*\$300.*\$700/);
  s.infl.p=1.5; G.econ(s); assert.match(salaryText(s),/company pays \$1,500.*\$450.*\$1,050/);
- assert.match(ui,/Hotel purchases use the company account/);assert.match(ui,/Auction bids use your own cash/);
+ assert.match(ui,/The company buys hotels with its own cash, never with yours/);assert.match(ui,/Auction bids use your own cash/);
 });

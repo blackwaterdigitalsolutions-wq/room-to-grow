@@ -5,7 +5,7 @@ const s = ready({ seed: 7922, week: 161, hotels: 3, away: 1, debt: 3e6, mgrs: tr
 for (const [width, colorScheme] of [[360, 'light'], [820, 'dark']]) {
   const p = await (await b.newContext({ viewport: { width, height: 800 }, colorScheme, reducedMotion: 'reduce' })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(s => { if (!localStorage.getItem('roomtogrow1')) { localStorage.setItem('roomtogrow1', s); } }, JSON.stringify(s)); await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]');
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1'))), fits = async () => assert.equal(await p.evaluate(() => { const b = document.querySelector('#body'); return b.scrollWidth > b.clientWidth; }), false);
-  await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); await p.click('[data-a=hqin][data-v=top]'); assert.equal(await p.locator('[data-a=exshow]').count(), 8, 'eight seats in the tower'); assert.equal(await p.locator('.exec-vacant').count(), 0, 'no vacancies with all roles filled');
+  await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=hq]'); await p.click('[data-a=hqin][data-v=top]'); assert.equal(await p.locator('[data-a=exshow]').count(), 8, 'eight seats in the tower'); assert.equal(await p.locator('.exec-vacant').count(), 0, 'no vacancies with all roles filled');
   await p.click('[data-a=exshow][data-v=chro]'); assert.equal(await p.locator('#head').innerText(), 'Chief human resources officer'); assert.equal(await p.locator('.xbar').count(), 3); assert.equal(await p.locator('.xbar .meter').count(), 3); assert.match(await p.locator('.xdoor').innerText(), /Joined year \d+, week \d+/); await fits(); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}exec-${width}.png` });
   const pay = (await saved()).hq.exec.chro.pay; await p.click('[data-a=expay][data-v="chro,1"]'); assert.ok((await saved()).hq.exec.chro.pay > pay); await p.click('[data-a=expay][data-v="chro,-1"]'); await p.click('[data-a=expay][data-v="chro,-1"]'); assert.ok((await saved()).hq.exec.chro.pay < pay);
   await p.click('[data-a=exjob][data-v="chro,grow"]'); assert.equal((await saved()).hq.exec.chro.on.grow, 0); assert.deepEqual(await p.locator('#body button').evaluateAll(a => a.filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.innerText)), []);
@@ -20,15 +20,14 @@ for (const [width, colorScheme] of [[360, 'light'], [390, 'light'], [390, 'dark'
   p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(x => { localStorage.setItem('roomtogrow1', x); }, JSON.stringify(vacant));
   await p.goto(process.env.URL || 'http://localhost:8787/'); await p.click('[data-a=play]');
-  await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=hq]'); await p.click('[data-a=hqin][data-v=top]');
+  await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=hq]'); await p.click('[data-a=hqin][data-v=top]');
   assert.equal(await p.locator('[data-a=exshow]').count(), 4);
-  assert.deepEqual((await p.locator('.exec-vacant').evaluateAll(a => a.map(x => x.dataset.role))).sort(), ['cdo', 'chro', 'cio', 'cre']);
-  for (const r of ['chro', 'cdo', 'cio', 'cre']) assert.match(await p.locator(`.exec-vacant[data-role=${r}]`).innerText(), new RegExp(G.EXEC[r].n));
-  assert.match(await p.locator('.exec-vacant[data-role=cre]').innerText(), /No candidate until the next intake/);
-  assert.equal(await p.locator('.exec-vacant[data-role=cre] button').count(), 0);
+  assert.deepEqual((await p.locator('.exec-vacant').evaluateAll(a => a.map(x => x.dataset.role))).sort(), ['cdo', 'chro', 'cio']);
+  for (const r of ['chro', 'cdo', 'cio']) assert.match(await p.locator(`.exec-vacant[data-role=${r}]`).innerText(), new RegExp(G.EXEC[r].n));
+  assert.match(await p.locator('#body').innerText(), /Nobody is looking to be chief real estate officer right now/);
   assert.ok(await p.locator('#body').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
   if (process.env.SHOT && width !== 360) {
-    await p.locator('h4', { hasText: 'Vacant roles' }).evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await p.locator('h3', { hasText: 'Open roles' }).evaluate(e => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await p.screenshot({ path: `${process.env.SHOT}vacancies-${width}-${colorScheme}.png` });
   }
   const who = vacant.hq.pool.find(x => x.r === 'chro'); await p.click('[data-a=exvacant][data-v=chro]');
@@ -36,7 +35,7 @@ for (const [width, colorScheme] of [[360, 'light'], [390, 'light'], [390, 'dark'
   await p.locator('#dlg [data-a=exhireok]').first().click();
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).hq.exec.chro.name), who.name);
   await p.click('.back');
-  assert.equal(await p.locator('.exec-vacant').count(), 3);
+  assert.equal(await p.locator('.exec-vacant').count(), 2);
   assert.equal(await p.locator('[data-a=exshow][data-v=chro]').count(), 1);
   await p.context().close();
 }

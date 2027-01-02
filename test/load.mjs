@@ -10,7 +10,7 @@ const MORE = {
   entrants: 'ENTRY,GIANT,PRESS,pressTo,giantWeek,giantComing,entrySize,rivalsNow,rivalsWanted,entrantsStart,entrantsWeek,rivalEnters,nextRival,boughtOut',
   compensation: 'COMP,compPeer,compSalary,compNew,compensationStart,compRemaining,compCashOut,compLeave,compVest,compRaiseAt,compRaiseAmount,compVotes,requestRaise,acceptRaise,execBonusTarget,compensationWeek,executiveCashOut',
   personalTax: 'PERSONAL_RATES,personalYear,personalTaxView,personalTaxStart,personalIncome,personalSaleQuote,personalSale,personalNet',
-  steps: 'STEPGOALS,MAINGOALS,stepsOn,stepNow,nearPick,purchaseWait,usualNet,waitShort,appraisal,secondHotelPlan,purchaseHint,saveHint,mainDone,checkGoals,setPromo',
+  steps: 'goalMeasure,talkView,STEPGOALS,MAINGOALS,stepsOn,stepNow,nearPick,purchaseWait,usualNet,waitShort,appraisal,secondHotelPlan,purchaseHint,saveHint,mainDone,checkGoals,setPromo',
   funds: 'FUNDS,fundsOf,WEALTH,BADGE',
   rooms: 'BEDS,BEDKEYS,DEALS,kindSp,kindOpen,kindRooms,kindRate,roomSplit,floorSize,kindCost,floorWhy,redoFloor,moveSpaces,setKindRate,setDeal,kindView,kindStars,roomGain,floorGain,dealGain,spreadRep,openRooms,roomPull,roomRate,roomWare,roomRep,roomsStart,roomsWeek',
   extras: 'extraPull,extraNight,extraCost,extraRep,extrasStart,extrasWeek,EXTRA,extrasView,setExtra,setupExtra,extraOn,extraNeeds,extraPrice,extraSteps,extraTake,setupCost,NICKEL',

@@ -2,9 +2,11 @@
 const PAPER = 'The Harbor Herald';
 const pressMe = s => s.founder.co || s.founder.n || (mine(s)[0] ? `The owner of ${mine(s)[0].name.replace(/^The /, "the ")}` : 'The hotel company');
 const at_ = (s, name) => s.hotels.find(h => h.name === name), where_ = (s, name) => { const h = at_(s, name); return h ? `${h.rooms} rooms ${onSt(h.d)}` : ''; };
+const spot_ = (s, name) => { const w = where_(s, name); return w ? w + '.' : ''; };
 const cost_ = (s, m) => { const w = where_(s, m[1]); return w ? `${w}, for ${m[2]}.` : `The price was ${m[2]}.`; };
 // pattern in the feed, how big the news is, the headline, the line under it, and the hotel in the picture.
 // Lines with no pattern are private business. They stay in the news list and never make the paper.
+// The line under it is left empty when there is nothing to add to the headline. A last 1 marks a line that reads the same every time but for its numbers, which the paper does not run twice in a month (#742)
 const sportOf = n => { const k = Object.keys(CLUBS).find(k => CLUBS[k].s === n); return k && CLUBS[k].sp !== 'base' ? CLUBS[k].sp : 'gulls'; };
 const STORY = [
   [/^(.+) plans to take over (.+) in (\d+) weeks at (\d+)% of net worth\./, 98, m => `${m[1]} bids for ${m[2]}`, m => `The offer is ${m[4]}% of net worth. Other buyers have ${m[3]} weeks to bid.`],
@@ -13,7 +15,7 @@ const STORY = [
   [/^Your company is public\. The listing raised (.+)\.$/, 96, (m, me) => `${me} goes public`, m => `The listing raised ${m[1]}.`],
   [/^(.+) has closed its doors\.$/, 95, m => `${m[1]} closes its doors`, () => 'The group is out of business.'],
   [/^The council in (.+) said yes to (.+?)\. ?/, 79, m => `${m[1]} says yes to ${m[2]}`, (m, me) => `The rule runs for two years. ${me} must follow it too.`],
-  [/^The council in (.+) said no to (.+?)\. ?/, 63, m => `${m[1]} says no to ${m[2]}`, () => 'It will not come back this year.'],
+  [/^The council in (.+) said no to (.+?)\. ?/, 63, m => `${m[1]} says no to ${m[2]}`, () => ''],
   [/^(.+) is the new mayor of (.+?)\./, 90, m => `${m[1]} elected mayor`, m => `${m[2]} wanted a change.`],
   [/^(.+) stays on as mayor of (.+?)\./, 79, m => `${m[1]} stays on as mayor`, m => `${m[2]} voted for two more years.`],
   [/^A recession has started/, 94, () => 'Recession begins', () => 'Travel is falling fast.'],
@@ -45,11 +47,11 @@ const STORY = [
   [/^(Meridian) now owns (.+)\.$/, 74, m => `${m[1]} buys ${m[2]}`, (m, me, s) => `${where_(s, m[2])}.`, 2],
   [/^(.+) is building (.+?) (downtown|(?:on|in|at|by) .+)\.$/, 72, m => `${m[1]} breaks ground ${m[3]}`, m => `The new hotel will be called ${m[2]}.`, 2],
   [/^The economy has settled down/, 71, () => 'The economy settles down', () => 'Travel is back to normal.'],
-  [/^The ([A-Z][A-Za-z ]+) finished (\d+) and (\d+)/, 70, m => `${m[1]} finish ${m[2]} and ${m[3]}`, m => +m[2] > +m[3] + 2 ? 'The city is in a good mood.' : 'There is always next season.', m => sportOf(m[1])],
+  [/^The ([A-Z][A-Za-z ]+) finished (\d+) and (\d+)/, 70, m => `${m[1]} finish ${m[2]} and ${m[3]}`, () => '', m => sportOf(m[1])],
   [/^(.+) is open for business/, 68, m => `${m[1]} opens its doors`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is now a (hotel|grand hotel)\./, 67, m => `${m[1]} reopens as a ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is now a brand\.$/, 66, (m, me) => `${me} launches a brand`, m => `Look for ${m[1]} on a sign near you.`],
-  [/^(.+) sold (.+) to a private buyer/, 65, m => `${m[1]} sells ${m[2]}`, () => 'The buyer is private.', 2],
+  [/^(.+) sold (.+) to a private buyer/, 65, m => `${m[1]} sells ${m[2]}`, (m, me, s) => spot_(s, m[2]), 2],
   [/^(.+) closed (.+) to turn it into a (.+)\.$/, 64, m => `${m[1]} closes ${m[2]} for now`, m => `It comes back as a ${m[3]}.`, 2],
   [/^You won (.+) for (\$[\d,.]*\d[kM]?)/, 62, m => `${m[1]} sells for ${m[2]}`, (m, me, s) => `The winning bid came from ${s.founder.n || me}.`],
   [/^Bank rates went (up|down)/, 61, m => `Bank rates go ${m[1]} half a point`, m => m[1] === 'up' ? 'Loans cost more from this week.' : 'Loans cost less from this week.'],
@@ -60,29 +62,31 @@ const STORY = [
   [/^Fuel and food are running short/, 79, () => 'Fuel and food run short', () => 'Prices are climbing faster.'],
   [/^Work has started on (.+?), your own (.+)\.$/, 76, m => `Work starts on ${m[1]}`, m => `Construction begins on a new ${m[2]}.`],
   [/^Work has started on (.+?)\. (.+)$/, 76, m => `Work starts on ${m[1]}`, m => m[2]],
-  [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => { const e = s.cal.find(e => e.n === m[1] && onSt(e.d) === m[2] && e.w <= s.week && e.w + e.len > s.week); return e ? `Hotel demand is expected to ${e.up < 1 ? "fall" : "rise"} ${Math.round(Math.abs(e.up - 1) * 100)}%.` : `${m[1]} is under way; local bookings may ${f.k === "bad" ? "fall" : "rise"}.`; }, 'street'],
+  [/^(.+) started (downtown|(?:on|in|at|by) .+)\.$/, 60, (m, me, s, f) => f.k === 'bad' ? `${m[1]} ${m[2]}` : `${m[1]} opens ${m[2]}`, (m, me, s, f) => { const e = s.cal.find(e => e.n === m[1] && onSt(e.d) === m[2] && e.w <= s.week && e.w + e.len > s.week); return e ? `Hotel demand is expected to ${e.up < 1 ? "fall" : "rise"} ${Math.round(Math.abs(e.up - 1) * 100)}%.` : `${m[1]} is under way; local bookings may ${f.k === "bad" ? "fall" : "rise"}.`; }, 'street', 1],
   [/^Quarterly profit was (.+)\. Investors expected (.+)\.$/, 57, (m, me, s, f) => `${me} ${f.k === 'good' ? 'beats' : 'misses'} its target`, m => `Profit was ${m[1]}. Investors expected ${m[2]}.`],
-  [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, (m, me, s) => `Sources put ${m[1]}'s plans around week ${s.week + Number(m[3])}.`],
-  [/^(.+) dropped the (.+) flag/, 52, m => `${m[1]} drops the ${m[2]} name`, () => 'The owner wants out.', 1],
+  [/^Word is that (.+) plans to (.+) in about (\d+) weeks/, 55, m => `Rumor: ${m[1]} to ${m[2]}`, (m, me, s) => `Sources put ${m[1]}'s plans around week ${s.week + Number(m[3])}.`, 0, 1],
+  [/^(.+) dropped the (.+) flag/, 52, m => `${m[1]} drops the ${m[2]} name`, () => '', 1],
   [/^(.+) now flies the (.+) flag/, 50, m => `${m[1]} joins ${m[2]}`, (m, me, s) => `${where_(s, m[1])}.`, 1],
   [/^(.+) is short of cash and will sell (.+) below value/, 58, m => `${m[1]} needs cash`, m => `${m[2]} is for sale below its value.`, 2],
-  [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, () => 'Bidding is open.'],
+  [/^The auction house has (.+) up for sale/, 36, m => `${m[1]} goes to auction`, (m, me, s) => s.auc && s.auc.n === m[1] && !s.auc.lead ? `Bidding starts at ${usd(s.auc.price)}.` : ''],
   [/^(.+) on (.+) is for sale\.$/, 35, m => `For sale: ${m[1]}`, (m, me, s) => `${where_(s, m[1])}.`, 1]];
 function story(s, f) {
-  for (const [re, size, head, sub, pic] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : typeof pic === 'function' ? pic(m) : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'fund' ? 'fund' : pic === 'gift' ? Object.keys(GIFTS).find(k => m[1] === giftName(s, k) || m[1] === `${firmTag(s)} ${giftName(s, k).slice(giftName(s, k).lastIndexOf(GIFTS[k].as || GIFTS[k].n.replace(/ w/, ' W')))}`) || '' : '' }; }
+  for (const [re, size, head, sub, pic, rote] of STORY) { const m = f.t.match(re); if (!m) continue; const me = pressMe(s), h = typeof pic === 'number' ? at_(s, m[pic]) : null; return { size, rote: rote ? re : 0, head: head(m, me, s, f), sub: sub(m, me, s, f), id: h ? h.id : 0, pic: typeof pic === 'string' ? pic : typeof pic === 'function' ? pic(m) : '', on: pic === 'street' ? D.findIndex((d, i) => onSt(i) === m[2] || 'on ' + d.name === m[2]) : -1, gift: pic === 'fund' ? 'fund' : pic === 'gift' ? Object.keys(GIFTS).find(k => m[1] === giftName(s, k) || m[1] === `${firmTag(s)} ${giftName(s, k).slice(giftName(s, k).lastIndexOf(GIFTS[k].as || GIFTS[k].n.replace(/ w/, ' W')))}`) || '' : '' }; }
   return null;
 }
 // a week with no big news still has a town in it
 function quietStory(s) {
-  const c = cityOf(mine(s)[0] || s.hotels[0]), hs = s.hotels.filter(h => cityOf(h) === c && !shut(h)), top = f => [...hs].sort((a, b) => f(b) - f(a))[0], n = CITY[c].n; if (!hs.length) return { size: 0, head: `Quiet week in ${n}`, sub: 'Nothing to report.', id: 0, pic: '', on: -1, gift: '' };
+  const c = cityOf(mine(s)[0] || s.hotels[0]), hs = s.hotels.filter(h => cityOf(h) === c && !shut(h)), top = f => [...hs].sort((a, b) => f(b) - f(a))[0], n = CITY[c].n; if (!hs.length) return { size: 0, head: `Quiet week in ${n}`, sub: '', id: 0, pic: '', on: -1, gift: '' };
   const fest = s.cal.filter(e => e.up > 1 && e.w > s.week && Math.floor(e.d / 3) === c).sort((a, b) => a.w - b.w)[0], pick = [
     () => { const h = top(h => h.rep); return [`Guests like ${h.name} best`, `Its reputation is ${Math.round(h.rep)} out of 100, highest among ${hs.length} open hotels.`, h]; },
     () => { const m = tape(s)[1]; return Math.abs(m.c) < .03 ? null : [`${m.n} shares ${m.c > 0 ? 'jump' : 'fall'} ${Math.round(Math.abs(m.c) * 100)}%`, `Shares now trade at ${usd(m.p)}.`, top(h => h.occ)]; },
-    () => { const h = top(h => rt(s, h)); return [`A night at ${h.name} costs $${Math.round(rt(s, h))}`, `Rates across town range from $${Math.round(rt(s, top(h => -rt(s, h))))} to $${Math.round(rt(s, h))}.`, h]; },
+    () => { const k = s.hotels.filter(h => cityOf(h) === c && shut(h)); return k.length > 1 ? [`${k.length} hotels in ${n} are shut for building work`, '', k[0]] : null; },
+    () => { const h = top(h => rt(s, h)); return [`A night at ${h.name} costs $${Math.round(rt(s, h))}`, '', h]; },
     () => { const h = top(h => h.occ), full = hs.reduce((a, h) => a + h.occ * h.rooms, 0) / hs.reduce((a, h) => a + h.rooms, 0); return [`${n} hotels are ${Math.round(full * 100)}% full`, `${h.name} is the busiest, at ${Math.round(h.occ * 100)}%.`, h]; },
     () => fest ? [`${D[fest.d].name} gets ready for the ${fest.n}`, `It starts in ${fest.w - s.week} week${fest.w - s.week === 1 ? '' : 's'}.`, hs.find(h => h.d === fest.d) || hs[0]] : null,
-    () => { const h = top(h => -rt(s, h)); return [`Beds from $${Math.round(rt(s, h))} at ${h.name}`, `The city has ${hs.length} open hotels; this one has ${h.rooms} rooms.`, h]; }];
-  const [head, sub, h] = pick[s.week % pick.length]() || pick[0]();
+    () => { const h = top(h => -rt(s, h)); return [`Beds from $${Math.round(rt(s, h))} at ${h.name}`, '', h]; },
+    () => { const by = {}; for (const h of hs) if (h.o !== 'ind') by[h.o] = (by[h.o] || 0) + 1; const o = Object.keys(by).sort((a, b) => by[b] - by[a])[0]; return by[o] > 1 ? [`${o === 'you' ? pressMe(s) : CO[o]} runs ${by[o]} of the ${hs.length} hotels in ${n}`, '', top(h => h.o === o ? h.rooms : 0)] : null; }];
+  let got = null; for (let i = 0; !got && i < pick.length; i++) got = pick[(s.week + i) % pick.length](); const [head, sub, h] = got;
   return { size: 0, head, sub, id: h.id, pic: '', on: -1, gift: '' };
 }
 // ---------- the message after Next week ----------
@@ -101,8 +105,12 @@ function weekSays_(s, news) {
   return top.map(x => x.t).join(' ') + (more ? ` And ${more} more.` : '');
 }
 // this week's paper. s.ed is the edition being written: it moves on when a week starts, so a whole week lands in one paper
+// A headline that ran in the last quarter is old news, unless it is a big one (#742)
+const OLDNEWS = 13, ROTE = 4, BIGNEWS = 76;
 function edition(s) {
-  const seen = new Set(), all = s.feed.filter(f => (f.e ?? f.w) === s.ed).map(f => story(s, f)).filter(x => x && !seen.has(x.head) && seen.add(x.head)).sort((a, b) => b.size - a.size);
+  const seen = new Set(), past = s.feed.map(f => [s.ed - (f.e ?? f.w), f]).filter(([ago]) => ago > 0 && ago <= OLDNEWS).map(([ago, f]) => [ago, story(s, f)]).filter(x => x[1]), ran = new Set(past.map(x => x[1].head)), said = new Set(past.filter(x => x[0] <= ROTE).map(x => x[1].rote));
+  const all = s.feed.filter(f => (f.e ?? f.w) === s.ed).map(f => story(s, f)).filter(x => x && (x.size >= BIGNEWS || !ran.has(x.head)) && !seen.has(x.head) && seen.add(x.head)).sort((a, b) => b.size - a.size);
+  for (const x of all) if (x.rote) { if (said.has(x.rote)) x.sub = ''; said.add(x.rote); }
   return { lead: all[0] && all[0].size > 34 ? all.shift() : quietStory(s), more: all.slice(0, 4) };
 }
 // the fund, the biggest mover, and every rival still trading

@@ -41,7 +41,7 @@ await Promise.all(['light', 'dark'].map(async scheme => {
 }));
 const p = await open('light'), body = p.locator('#body');
 // managers: one short row each, unhappiest first, and Manage opens that hotel's staff page
-await tile(p, 'money'); await sub(p, 'people'); const gms = G.mine(s).filter(h => h.gm).sort((a, z) => a.gm.mood - z.gm.mood); assert.ok(gms.length > 2);
+await tile(p, 'hq'); await sub(p, 'people'); const gms = G.mine(s).filter(h => h.gm).sort((a, z) => a.gm.mood - z.gm.mood); assert.ok(gms.length > 2);
 assert.equal(await body.locator('.gm').count(), 0); await body.locator('[data-a=visit]').first().click(); assert.equal(await p.locator('#head').textContent(), gms[0].name); await body.locator(".idcard").waitFor();
 // the department head goal lands on the department heads
 await list(p); await p.click('.gogoal'); await p.waitForFunction(() => document.activeElement?.id === 'heads');
@@ -50,7 +50,7 @@ await tile(p, 'deals'); await sub(p, 'cities'); for (const t of await body.locat
 // goals: the next few, and the rest on request
 await tile(p, 'goals'); await sub(p, 'goals'); const some = await body.locator('.goalrow').count(); assert.ok(some <= 6); await body.locator('[data-a=allgoals]').click(); assert.ok(await body.locator('.goalrow').count() > some);
 // the bank offers the full amount, and the loan is that amount
-await tile(p, 'bank'); await p.click('#subs [data-v=credit]'); const most = body.locator('button', { hasText: 'Borrow the most' }); if (await most.count()) { const v = +await most.getAttribute('data-v'), was = await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt); await most.click(); await yes(p); await p.waitForFunction(([w, x]) => Math.abs(JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt - w - x) < 1, [was, v]); }
+await tile(p, 'bank'); await p.click('#subs [data-v=credit]'); const top_ = body.locator('[data-a=moneymost][data-v=borrow]'); if (await top_.count()) { await top_.click(); const most = body.locator('#money-result-borrow [data-a=borrow]'), v = +await most.getAttribute('data-v'), was = await p.evaluate(() => JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt); await most.click(); await yes(p); await p.waitForFunction(([w, x]) => Math.abs(JSON.parse(localStorage.getItem('roomtogrow1')).co.you.debt - w - x) < 1, [was, v]); }
 // a wrong sync code is answered beside the sync box, a wrong save code beside the save box
 if (await p.locator('#x').isVisible()) await p.click('#x'); await p.click('#menu'); await p.fill('#synccode', 'nope'); await p.click('[data-a=syncjoin]'); assert.equal(await p.evaluate(() => document.getElementById('codemsg').previousElementSibling.id), 'syncbox');
 await p.fill('#code', 'nope'); await p.click('[data-a=loadcode]'); await p.waitForFunction(() => document.getElementById('codemsg').previousElementSibling.id === 'codebox');

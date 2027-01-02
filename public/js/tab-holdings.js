@@ -12,7 +12,7 @@ TABS.holdings = U => {
   const side = (who, a, none) => sec(who === 'co' ? 'money' : 'people', who === 'co' ? 'Company investments' : 'Personal investments', a.length ? usd(folioSum(a).value) : '') + (a.length ? rows(a) : empty(none));
   const page = marks => {
     const s = U.S, co = folio(s, 'co'), me = folio(s, 'me'), all = [...co, ...me], t = folioSum(all);
-    return ['Investment portfolio', `${sec('money', 'Everything you hold')}${figs(totals(all))}<p class="soft">Your hotels, your part of the company and cash are not counted here.${t.gain && t.rest ? ' Gain or loss leaves out things with no price to compare, like homes and side businesses.' : ''}</p>${side('co', co, 'The company holds no investments.')}${marks ? `<h4 class="holdk">Landmarks</h4>${marks}` : ''}${side('me', me, 'You hold no investments of your own.')}`];
+    return ['Investment portfolio', `${sec('money', 'Everything you hold')}${figs(totals(all))}<p class="soft">What you bought to hold on to. Hotels and cash are on your other pages.${t.gain && t.rest ? ' Homes and side businesses have no market price, so the gain leaves them out.' : ''}</p>${side('co', co, 'The company holds no investments.')}${marks ? `<h4 class="holdk">Landmarks</h4>${marks}` : ''}${side('me', me, 'You hold no investments of your own.')}`];
   };
   const exchange = () => {
     const s = U.S, co = folio(s, 'co').filter(x => x.mkt), me = folio(s, 'me').filter(x => x.mkt), all = [...co, ...me];

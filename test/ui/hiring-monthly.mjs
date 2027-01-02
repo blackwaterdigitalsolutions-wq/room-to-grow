@@ -38,7 +38,7 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   assert.equal((await p.locator('#body').innerText()).match(new RegExp(countdown.source,'g')).length, 2);
   await shot('hotel-managers','Managers looking for work');
   await shot('hotel-leads','Team leads');
-  await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=money]');
+  await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-k=office]');
   await p.click('#subs [data-v=people]');
   assert.equal((await p.locator('#body').innerText()).match(new RegExp(countdown.source,'g')).length, 2);
   await shot('company-managers','Managers looking for work');

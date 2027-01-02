@@ -16,7 +16,7 @@ for(const width of [360,390,820])for(const colorScheme of ['light','dark']){
   await p.goto(process.env.URL||'http://localhost:8787/');await p.evaluate(x=>{localStorage.clear();localStorage.setItem('roomtogrow1',x);},JSON.stringify(s));await p.reload();await p.click('[data-a=play]');
   await p.click('#goto');await p.click('#body .tile[data-v=stocks]');await p.click('#subs [data-v=vc]');
   await p.click('[data-a=ventureopen][data-v="'+c.id+'"]');
-  assert.match(await p.locator('#body').innerText(),/Pre-money value/);await fits();
+  assert.match(await p.locator('#body').innerText(),/Worth before this round/);await fits();
   await p.click('[data-a=venturebuy][data-v="0"]');
   assert.ok((await saved()).startups.active[0].me.n>0);
   await p.click('[data-a=ventureowner][data-v=co]');await p.click('[data-a=venturebuy][data-v="0"]');await fits();

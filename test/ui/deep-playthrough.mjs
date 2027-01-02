@@ -58,9 +58,9 @@ for (const width of [360,390,820]) for (const colorScheme of ['light','dark']) {
   await p.click('#goto'); await p.click('#body .tile[data-v=bank]');
   assert.doesNotMatch(await p.locator('#body').innerText(), /Emergency reserve/i);
   assert.equal(await p.locator('#body h3#credit').count(), 0); await shot('bank-borrow', '#body h3');
-  await p.click('#subs [data-v=credit]'); assert.match(await p.locator('#body').innerText(), /Covers you automatically when cash runs short/);
+  await p.click('#subs [data-v=credit]'); assert.match(await p.locator('#body').innerText(), /pays the bills by itself when company cash runs out/);
   assert.equal(await p.locator('#body h3#credit').count(), 1); await shot('bank-reserve', '#credit');
-  await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-v=money]'); await p.click('#subs [data-v=people]');
+  await p.click('#x'); await p.click('#goto'); await p.click('#body .tile[data-k=office]'); await p.click('#subs [data-v=people]');
   await shot('recruit-names', '#body h3:has-text("Managers looking for work")');
   await ctx.close();
 }

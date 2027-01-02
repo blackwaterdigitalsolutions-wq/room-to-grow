@@ -58,7 +58,12 @@ function talkLeave(s) { const h = s.talk && s.hotels.find(x => x.id === s.talk.i
 const openingBid = t => Math.round(clamp(t.ask - .1, .75, 1) * 100);
 // what saying yes does, for the question before an offer goes out. over: how much of the price the bank does not see in the hotel, which comes straight off your net worth
 const bidLook = (s, h, pct, terms, fin) => { const p = plan(s, h, pct, terms, fin), v = value(h), match = Math.round(v * Math.ceil(counterPct(s, h, terms) * 100 - 1e-9) / 100); return { ...p, value: v, left: s.co.you.cash - p.cash, over: Math.max(0, p.price - v), above: Math.max(0, p.price - match) }; };
-const counterPct = (s, h, terms) => Math.max(.5, s.talk.ask - talkWorth(s, h, terms));
+const counterPct = (s, h, terms, t = s.talk) => Math.max(.5, t.ask - talkWorth(s, h, terms));
+// talks with this hotel that are still open, at the table or waiting: the patience left, what they want on the terms you left there, and what happens when it runs out (#839)
+function talkView(s, h) {
+  const t = [s.talk, ...s.talks || []].find(t => t && t.id === h.id); if (!t) return null; const terms = t.deal && t.deal.terms || {};
+  return { pat: t.pat, want: Math.ceil(counterPct(s, h, terms, t) * 100 - 1e-9), termed: Object.values(terms).some(Boolean), bids: [...new Set(t.log)], cool: t.log.length ? PEN.youWalk : 0 };
+}
 function closeDeal(s, h, p, terms) {
   const c = s.co.you; c.cash -= p.cash; c.debt += p.loan; book(s, 'hotels', -(p.cash + p.loan)); const flag = h.flag, repair = terms.repair && inspectionDeal(h), seller = h.o; give(s, h, 'you', p.price); if (repair) { if (s.co[seller]) s.co[seller].cash -= repair.cost; h.flaw = null; say(s, 'The seller completed the agreed repair before you took the keys.', 'good'); } h.mgr = false; armFlaw(s, h); h.pledge = terms.staff ? s.week + 26 : 0; if (terms.name) h.keep = true; if (terms.staff) { h.rep = Math.min(100, h.rep + 4); if (!h.staff) h.staff = 1; }
   if (p.carry) { const r = s.co[seller]; if (r) r.cash -= p.carry; s.notes.push({ to: r ? CO[seller] : sellerNote(h), h: h.name, amt: p.carry, due: s.week + NOTE.weeks, call: 1, ...r ? { o: seller } : {} }); } s.talk = null; s.deals = (s.deals || 0) + 1; say(s, `You bought ${h.name} for ${usd(p.price)}.${flag ? ' It already flew your flag.' : ''}`, 'good'); checkGoals(s);
@@ -251,8 +256,36 @@ function goalHint(s, i) {
     const short = []; if (worth(s) < 8e6) short.push(`another ${usd(Math.ceil(8e6 - worth(s)))} in company net worth`); if (mine(s).length < 4) { const n = 4 - mine(s).length; short.push(`${n} more hotel${n === 1 ? '' : 's'}`); }
     return 'You still need ' + short.join(' and ') + ' to go public.';
   }
-  if (i === 20 && s.hq && !s.hq.lv) { const n = hqNext(s); if (s.hq.w) return `The movers are in. It opens in ${s.hq.w} week${s.hq.w === 1 ? '' : 's'}.`; if (n && !n.why) return `You own enough hotels for one now. Rent it for ${usd(n.dep)} down, or buy it for ${usd(n.price)}. Look at your office, under People.`; }
+  if (i === 20 && s.hq && !s.hq.lv) { const n = hqNext(s); if (s.hq.w) return `The movers are in. It opens in ${s.hq.w} week${s.hq.w === 1 ? '' : 's'}.`; if (n && !n.why) return `You own enough hotels for one now. Rent it for ${usd(n.dep)} down, or buy it for ${usd(n.price)}. Look at your office.`; }
   return GO[i].h;
+}
+// What a goal counts, in words, and how full its bar is. A goal with one step has no bar, because it is done or it is not (#736)
+function goalMeasure(s, i) {
+  const g = GO[i], x = clamp(g.p(s), 0, 1), bar = t => ({ t, x }), step = t => ({ t, x: null }), n = mine(s).length, left = w => `${w} week${w === 1 ? '' : 's'} left`;
+  const count = (a, b, what) => bar(`${Math.floor(a)} of ${b} ${what}`), rich = (to, a = stake(s)) => bar(`Net worth ${usd(a)} of ${usd(to)}`), am = best(s, h => h.am.length);
+  if (i === 0) return bar(`Condition ${Math.round(best(s, h => h.cond))} of 85`);
+  if (i === 1) return bar(`Reputation ${Math.round(best(s, h => h.rep))} of 65`);
+  if (i === 2) return step(am ? 'Added' : 'None yet');
+  if (i === 3) return count(n, 2, 'hotels');
+  if (i === 5) { const net = s.led ? s.led.net : 0; return !s.led ? step('No week played yet') : net < 0 ? step(`Lost ${usd(-net)} last week`) : bar(`${usd(net)} of ${usd(15e3)} last week`); }
+  if (i === 6) return rich(2e6);
+  if (i === 7) return count(new Set(mine(s).map(cityOf)).size, 2, 'cities');
+  if (i === 9 || i === 10) return rich(storyWorth(s, i));
+  if (i === 11) return canList(s) ? step('Ready to list') : worth(s) / 8e6 < n / 4 ? rich(8e6, Math.max(0, worth(s))) : count(n, 4, 'hotels');
+  if (i === 13) return rich(50e6);
+  if (i === 16) return s.me && s.me.cash >= THING.loft.c ? step('You can pay for one now') : bar(`Your own cash ${usd(s.me ? s.me.cash : 0)} of ${usd(THING.loft.c)}`);
+  if (i === 18) return bar(`Largest stake ${(x * 10).toFixed(1)}% of 10%`);
+  if (i === 19) return s.me ? rich(richFloor(s).x) : step('Not on it yet');
+  if (i === 20) return s.hq && s.hq.w ? step(`Moving in, ${left(s.hq.w)}`) : n < 3 ? count(n, 3, 'hotels') : step('Ready to move');
+  if (i === 22) return s.hq && s.hq.w ? step(`Moving, ${left(s.hq.w)}`) : bar(`Office size ${s.hq ? s.hq.lv : 0} of 3`);
+  if (i === 23 || i === 25 || i === 26) return rich({ 23: 1e8, 25: 25e7, 26: 5e8 }[i]);
+  if (i === 24) { const a = aimSteps(s); return a.length ? { t: `${a.filter(q => q.p >= 1).length} of ${a.length} steps done`, x } : step('No promise made yet'); }
+  if (i === 28) { const h = [...mine(s)].sort((a, b) => leads(b).length / postsOf(b).length - leads(a).length / postsOf(a).length)[0]; return h ? count(leads(h).length, postsOf(h).length, 'posts filled') : step('No hotel yet'); }
+  if (g.step && g.at === 'amens') return count(am, 2, 'amenities');
+  if (g.step && g.go === 'deals') return bar(`Company cash ${usd(Math.max(0, s.co.you.cash))} of ${usd(15e4)}`);
+  if (g.step && g.at === 'ads') return step('None running');
+  if (g.step && g.at === 'stars') { const c = best(s, h => critNow(s, h).sum), to = STARAT[2]; return bestStars(s) ? step('Earned') : c >= to ? step('Good enough. Waiting for the critic') : bar(`Critic's score ${Math.floor(c)} of ${to}`); }
+  return step('Not yet');
 }
 // real starting cash and loan for a story and level, for the new game screen
 function startOf(scen = 'starlite', level = 'normal', mode, at, funds) { const m = mood, p = priceNow, s = newGame(1, level, scen, 4, mode, at, funds), h = mine(s)[0]; mood = m; priceNow = p; return { cash: s.co.you.cash, debt: Math.round(s.co.you.debt), hotels: mine(s).length, name: h.name, rooms: h.rooms, street: D[h.d].name }; }

@@ -8,7 +8,7 @@ const open = async (width, seed) => { const p = await (await b.newContext({ view
 };
 for (const width of [360, 1280]) {
   const { p, at, press } = await open(width, 2);
-  await press('#city [data-a=sel][data-v="1"]', 'head'); await press('[data-a=sub][data-v=fix]', 'sub fix');
+  await press('#city [data-a=sel][data-v="1"]', 'head'); await press('[data-a=sub][data-v=fix]', 'sub fix'); await press('[data-a=sub][data-v=run]', 'sub run');
   await press('#body [data-a=sell]', 'dlgt'); await p.keyboard.press('Tab');
   assert.ok(await p.evaluate(() => { const d = document.getElementById('dlg'); return d.open && document.getElementById(d.getAttribute('aria-labelledby')).textContent.length > 3 && document.getElementById(d.getAttribute('aria-describedby')).textContent.length > 3; }));
   await p.keyboard.press('Enter'); assert.equal(await at(), 'sell ', width + ' back to Sell after the pop-up');
