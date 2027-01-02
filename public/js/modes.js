@@ -66,12 +66,12 @@ const purchaseHint = (s, cash, cashAt) => {
   if (!p.short) return 'You have the cash at this price.';
   const why = falls ? ` The bank lends more as your hotel${mine(s).length > 1 ? 's gain' : ' gains'} value, so the cash needed should fall to about ${usd(Math.round(p.then / 1e4) * 1e4)} by then.` : '';
   if (s.week <= 1 && !s.led) return `${usd(p.short)} short. Play a week to see how much the company earns, or try different terms.`;
-  if (p.weeks === null) return `${usd(p.short)} short. ${p.far ? 'It is too early to put a date on it. More weekly profit helps twice: it adds cash, and the bank lends more against it.' : 'Get weekly company cash flow positive before saving for this deal.'}`;
+  if (p.weeks === null) return `${usd(p.short)} short. ${(p.far || s.led?.net > 0) ? (s.led?.net > 0 ? `Company cash flow was positive last week (${usd(s.led.net)} after company costs). ` : '') + 'It is too early to put a date on it. Hold cash, improve the room margin and bargain on price; sustained earnings can increase the loan.' : 'Get weekly company cash flow positive before saving for this deal.'}`;
   return `${usd(p.short)} short, about ${waitWeeks(p)} week${p.weeks === 1 ? '' : 's'} away if profit stays like the last month.${why}`;
 };
 const saveHint = s => {
   const f = secondHotelPlan(s);
-  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms. ${purchaseHint(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash)} Keep the rooms earning and hold back on optional spending.` : GO[STEPGOALS[2]].h;
+  return f ? `${f.h.name}: ${usd(f.cash)} company cash at today's opening terms (${(100*f.cash/Math.max(1,f.price)).toFixed(1)}% of the price). ${purchaseHint(s, f.cash, () => plan(s, f.h, f.ask, {}, 1).cash)} Keep the rooms earning and hold back on optional spending. ${f.loan && dealBank(s,f.h,f.price,0).by === 'firstunit' ? 'Your first hotel now helps back this quote.' : 'For first-year expansion lending, aim for condition 85, reputation 65, one amenity and four profitable trading weeks, with no other credit or seller debt.'}` : GO[STEPGOALS[2]].h;
 };
 // the critic comes when she comes, so the hint says what a visit today would find and where the most points are
 function starHint(s) {

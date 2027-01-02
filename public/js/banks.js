@@ -23,13 +23,29 @@ function loanMove(s, x, h = null, carry = 0) { const c = s.co.you, was = c.debt,
 const UNDER = { weeks: 52, strong: 1.5, more: .1, floor: .7, note: .5, cash: .1 };
 // an average week after staff and upkeep, before any loan. Weeks without a record count as usual for a hotel of its kind
 const cashAvg = h => { const a = (h.hist || []).filter(Number.isFinite).slice(-UNDER.weeks), usual = h.val * T[h.t].cap * .8 / 52; return (a.reduce((x, y) => x + y, 0) + (UNDER.weeks - a.length) * usual) / UNDER.weeks - trustRent(h); };
+// First purchase only: a proven, refreshed unit can back an independent with
+// its own earnings as well as the target's. No extra credit line or seller note.
+// The loan still needs cash down, 80% combined collateral and stressed coverage.
+function firstUnitLimit(s, hs, price, carry, taken, down) {
+  if (!firstDeal(s) || hs.length !== 1 || hs[0].o !== 'ind' || hs[0].flag || carry || taken || owed(s) || s.hold || s.sur || s.econ.k >= 2 || s.week > 52 || !(usualNet(s) > 0)) return 0;
+  const h = mine(s)[0], recent = h.hist.slice(-4), target = hs[0], debt = s.co.you.debt;
+  if (h.work || h.cond < 85 || h.rep < 65 || !h.am.length || recent.length < 4 || !recent.every(x => x > 0)) return 0;
+  const earnings = (recent.reduce((a, x) => a + x, 0) / 4 - trustRent(h) + Math.max(0, cashAvg(target)) * .75) * 52;
+  let lo = 0, hi = Math.max(0, Math.min(price * (1 - down), .8 * (value(h) + value(target)) - debt));
+  for (let i = 0; i < 18; i++) {
+    const n = (lo + hi) / 2, rate = loanMove(s, n, target).r1 + .026;
+    if ((debt + n) * rate * bankOf(s).cover <= earnings) lo = n; else hi = n;
+  }
+  const most = Math.floor(lo), pay = x => (debt + x) * (loanMove(s, x, target).r1 + .026) / 52;
+  return { most, week: earnings / 52, pay, times: x => pay(x) < 1 ? null : earnings / 52 / pay(x) };
+}
 // hs: what you buy. carry: what the seller lets you pay later. taken: debt that comes with a group. by: what set the limit
 function loanTerms(s, hs, price, carry = 0, taken = 0, down = bankOf(s).down) {
   const b = bankOf(s), r = rateOf(s) + .026, week = hs.reduce((a, h) => a + cashAvg(h), 0), half = carry * UNDER.note, others = taken * r + half * NOTE.rate, pays = x => (week * 52 / x - others) / r;
   const recentLoss = hs.length > 0 && hs.every(h => (h.hist || []).slice(-13).length === 13 && h.hist.slice(-13).every(Number.isFinite)) && hs.reduce((sum, h) => sum + h.hist.slice(-13).reduce((a, x) => a + x, 0) - 13 * trustRent(h), 0) < 0;
   const usual = Math.max(0, price * (1 - down) - half), more = recentLoss ? 0 : clamp(pays(b.cover * UNDER.strong) - usual, 0, price * UNDER.more), bears = Math.max(pays(b.cover), usual * UNDER.floor), own = price * (1 - UNDER.cash) - carry, back = room(s, hs, taken + half, more);
-  const share = Math.max(0, Math.min(usual + more, own)), most = Math.max(0, Math.round(Math.min(share, bears, back)));
-  return { most, week, recentLoss, more: Math.max(0, Math.round(Math.min(usual + more, own, bears, back) - usual)), least: Math.round(price - carry - share), cover: b.cover, by: s.hold ? 'hold' : back < Math.min(share, bears) ? 'back' : bears < share ? 'hotel' : own < usual + more ? 'cash' : more > 0 ? 'strong' : 'share', pay: x => (x * r + others) / 52, times: x => { const p = (x * r + others) / 52; return p < 1 ? null : week / p; } };
+  const share = Math.max(0, Math.min(usual + more, own)), standard = Math.max(0, Math.round(Math.min(share, bears, back))), expansion = firstUnitLimit(s, hs, price, carry, taken, down), most = Math.max(standard, expansion ? expansion.most : 0);
+  return { most, firstUnit: most > standard ? expansion : null, week, recentLoss, more: Math.max(0, Math.round(Math.min(usual + more, own, bears, back) - usual)), least: Math.round(price - carry - most), cover: b.cover, by: most > standard ? 'firstunit' : s.hold ? 'hold' : back < Math.min(share, bears) ? 'back' : bears < share ? 'hotel' : own < usual + more ? 'cash' : more > 0 ? 'strong' : 'share', pay: x => (x * r + others) / 52, times: x => { const p = (x * r + others) / 52; return p < 1 ? null : week / p; } };
 }
 // ---------- comparing and moving ----------
 // what your company looks like to another bank. Tried on and put back, so nothing changes

@@ -7,12 +7,12 @@ const listOf = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} an
 const shortList = (a, n = 3) => a.length > n + 1 ? `${a.slice(0, n).join(', ')} and ${a.length - n} more` : listOf(a);
 // ---------- trouble in the building ----------
 const troubleGap = s => isBig(s) ? BIGCALL : 6;
-// in a big company a new fault is one line in the news and a row in Go to. Only one that was left alone comes back as a call
+// in a big company a new fault is one line in the news and a row in Company. Only one that was left alone comes back as a call
 const troubleCalls = (s, h) => !isBig(s) || h.flaw.known;
 function troubleList(s) {
   if (!isBig(s)) return; const found = mine(s).filter(h => h.flaw && h.flaw.due && s.week >= h.flaw.due && !h.flaw.known && !shut(h) && !cooFix(s, h)); if (!found.length) return;
   for (const h of found) { h.flaw.known = true; h.flaw.due = s.week + 16; }
-  say(s, `${found.length === 1 ? 'Your people found a fault' : `Your people found ${found.length} faults`}: ${shortList(found.map(h => `${FLAW[h.flaw.k].n.toLowerCase()} at ${h.name}`))}. Repairs cost ${usd(found.reduce((a, h) => a + flawCost(h), 0))}${found.length > 1 ? ' in all' : ''}. See Go to.`, 'bad');
+  say(s, `${found.length === 1 ? 'Your people found a fault' : `Your people found ${found.length} faults`}: ${shortList(found.map(h => `${FLAW[h.flaw.k].n.toLowerCase()} at ${h.name}`))}. Repairs cost ${usd(found.reduce((a, h) => a + flawCost(h), 0))}${found.length > 1 ? ' in all' : ''}. See Company.`, 'bad');
 }
 // ---------- calls only a big company gets ----------
 const oldest = s => mine(s).filter(h => !h.work && !h.keep).sort((a, b) => a.id - b.id)[0], nicest = s => mine(s).filter(h => !shut(h)).sort((a, b) => b.rep - a.rep)[0];

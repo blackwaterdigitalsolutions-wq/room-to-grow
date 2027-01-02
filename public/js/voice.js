@@ -44,15 +44,9 @@ function weekForecast(s) {
           const f = full(x); baseOcc.set(x.id, f ? (n + conN(x)) / f : 0);
         }
       }
-      if (h.surge && s.boost[h.d] > 1) {
-        hs.pre.idx = hs.indexOf(h);
-        occ = forecast(s, h, h.rate, hs.pre);
-        hs.pre.idx = -1;
-      } else {
-        occ = baseOcc.get(h.id) || 0;
-      }
+      occ = baseOcc.get(h.id) || 0;
     }
-    const n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, h.rate, free), cost = sum(costs(s, h, n));
+    const n = occ * full(h), q = conN(h), free = n - q, rate = roomRate(s, h, rt(s, h), free), cost = sum(costs(s, h, n));
     const rev = free * rate + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h);
     rows.push({ id: h.id, occ, n, rate: free > 0 ? rate : 0, ev: s.boost[h.d], rev, cost, profit: rev - cost });
   }

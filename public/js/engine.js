@@ -195,24 +195,29 @@ const profitAt = (s, h, rate, pre) => { const q = conN(h), n = forecast(s, h, ra
 const repAim = (s, h) => clamp(.45 * h.cond + STAFF[h.staff].s + 18 * clamp(fair(h) / rt(s, h), .5, 1.35) + Math.min(6, h.am.length * 1.5) + (h.flag ? 5 : 0) + (h.o === 'you' ? (h.gm ? (h.gm.k - 1) * 1.1 + (has(h, 'warm') ? 4 : 0) : 0) + lvl(s, 'club') * 3.5 + giftRep(s, cityOf(h)) + supplyRep(s, h) + empRep(s) + crewRep(h) + roomRep(h) + extraRep(h) + regRep(s, h) + benRep(s) + sigRep(s) : 0) + townSum(s, cityOf(h), 'rep') - (h.occ > .93 && !h.staff ? 10 : 0) - (h.work ? 6 : 0), 0, 100);
 // a manager moves the room rate a little each week, going by how full the hotel was. Under EMPTYAT they cut it
 const EMPTYAT = .64, deskRate = h => { if (h.occ > (has(h, 'sharp') ? .81 : .86)) h.rate *= 1.035; else if (h.occ < EMPTYAT) h.rate *= .965; h.rate = Math.round(clamp(h.rate, fair(h) * .6, fair(h) * 1.2)); };
-function market(s, sd = .07) {
-  for (let d = 0; d < s.towns * 3; d++) {
-    const noise = 1 + (rnd(s) - .5) * 2 * sd;
-    for (const [h, free] of alloc(s, d, noise)) {
-      const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * roomRate(s, h, rt(s, h), free) + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h); const cs = costs(s, h, n); h.last = Math.round(h.rev - sum(cs)); if (h.o === 'you') { tally(s, h, cs); billWeek(s, h, free, q, n, cs); }
-      if (!h.work) { h.hist.push(h.last + trustRent(h)); if (h.hist.length > 52) h.hist.shift(); }
-      const target = repAim(s, h);
-      h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? (1 - dept(s, 'eng') * .08) * crewWear(h) : 1), 5, 100);
-      if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
-      else if (h.mgr) deskRate(h);
-    }
+// The trading part of a week, also used by the deterministic planning forecast.
+function marketStreet(s, d, noise, actual = true) {
+  for (const [h, free] of alloc(s, d, noise)) {
+    const q = conN(h), n = free + q; h.occ = full(h) ? n / full(h) : 0; h.nights = n; h.rev = free * roomRate(s, h, rt(s, h), free) + (q ? q * h.con.rate : 0) + n * perNight(s, h) + sigLocal(s, h); const cs = costs(s, h, n); h.last = Math.round(h.rev - sum(cs));
+    if (actual && h.o === 'you') { tally(s, h, cs); billWeek(s, h, free, q, n, cs); }
+    if (!h.work) { h.hist.push(h.last + trustRent(h)); if (h.hist.length > 52) h.hist.shift(); }
+    const target = repAim(s, h);
+    h.rep += (target - h.rep) * .08; if (h.d < BASE * 3 || h.o !== 'ind' || s.cities.includes(cityOf(h))) h.cond = clamp(h.cond - (.08 + .24 * h.occ) * (h.cheap ? 1.35 : 1) * (has(h, 'handy') ? .75 : 1) * (h.o === 'you' ? (1 - dept(s, 'eng') * .08) * crewWear(h) : 1), 5, 100);
+    if (h.war) { h.war--; h.rate = Math.round(fair(h) * .62); }
+    else if (h.mgr) deskRate(h);
   }
+}
+function marketWork(s, h, actual = true) {
+  if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
+  if (h.work) {
+    if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (actual && h.o === 'you') { if (trustRent(h)) book(s, 'building', trustRent(h)); billWeek(s, h, 0, 0, 0, cs); } }
+    if (--h.work.w <= 0) finish(s, h);
+  }
+}
+function market(s, sd = .07) {
+  for (let d = 0; d < s.towns * 3; d++) marketStreet(s, d, 1 + (rnd(s) - .5) * 2 * sd);
   for (const h of s.hotels) {
-    if (h.cool) h.cool--; if (h.party && s.week >= h.party) h.party = 0;
-    if (h.work) {
-      if (shut(h)) { const cs = costs(s, h, 0); h.last = -Math.round(sum(cs)); h.occ = 0; h.rev = 0; h.nights = 0; if (h.o === 'you') { if (trustRent(h)) book(s, 'building', trustRent(h)); billWeek(s, h, 0, 0, 0, cs); } }
-      if (--h.work.w <= 0) finish(s, h);
-    }
+    marketWork(s, h);
     if (h.work && h.work.k === 'build') h.val = target(h);
     else if (!h.work) {
       // A strong quarter is not immediate collateral. Paid work is credited separately.
@@ -550,6 +555,13 @@ const EV = [
     c: h => [[`Give them a deal, earn ${usd(h.rooms * 95 * priceNow)}`, s => { pay(s, -h.rooms * 95 * priceNow); h.rep += 5; }], [`Full price, earn ${usd(h.rooms * 170 * priceNow)}`, s => { if (rnd(s) < .55) { pay(s, -h.rooms * 170 * priceNow); say(s, 'The conference paid full price.', 'good'); } else say(s, 'The conference went somewhere cheaper.'); }]] },
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120 * priceNow)}`, s => { pay(s, h.rooms * 120 * priceNow); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
+function queueInformation(s) {
+  if (!s.ev || EV[s.ev.i]?.t !== 'A letter from Uncle Walt') return false;
+  const letter = evView(s);
+  say(s, 'Uncle Walt: ' + letter.b, 'good');
+  s.ev = null;
+  return true;
+}
 function evView(s) { const e = EV[s.ev.i], h = s.hotels.find(x => x.id === s.ev.h); return { who: e.p ? e.p(h, s, s.ev.x) : e.who, t: e.t, b: e.b(h, s, s.ev.x) + coverSays(s, e.t, h), c: e.c(h, s, s.ev.x) }; }
 // Compare the low and high outcomes of the existing event cash-risk rolls.
 // Event cash branches are binary thresholds (including claims on damage).
@@ -604,7 +616,7 @@ const GO = [
   { t: 'Refresh your motel', h: 'Tired rooms are why guests stay away. Open the Starlite, then Improve.', r: 10e3, go: 'fix', p: s => best(s, h => refreshAt(h)) },
   { t: 'Earn a reputation of 65 out of 100', h: 'Good condition, fair rates and enough staff all build it.', r: 10e3, go: 'run', p: s => best(s, h => h.rep) / 65 },
   { t: 'Add an amenity', h: 'Match it to the guests on your street.', r: 15e3, go: 'fix', at: 'amens', p: s => best(s, h => h.am.length) },
-  { t: 'Own two hotels', h: 'Your first deal can put down as little as 12% if your profit and property value cover the loan. Listed hotels are easiest.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },
+  { t: 'Own two hotels', h: 'Your first deal may qualify for a lower cash share. Profit and property value cap the loan. Check actual company cash needed on each offer. Listed hotels are easiest.', r: 25e3, go: 'deals', p: s => mine(s).length / 2 },
   { t: 'Hire a department head', h: 'One good hire helps every hotel you own.', r: 15e3, go: 'people', at: 'heads', p: s => Object.values(s.team).some(Boolean) ? 1 : 0 },
   { t: 'Clear $15,000 in one week', h: 'After interest, payroll and head office.', r: 25e3, go: 'money', p: s => (s.led ? s.led.net : 0) / 15e3 },
   { t: 'Be worth $2M', h: 'Fuller hotels and a smaller loan both count.', r: 50e3, go: 'rivals', p: s => stake(s) / 2e6 },

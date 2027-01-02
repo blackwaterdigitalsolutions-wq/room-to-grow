@@ -182,7 +182,7 @@ EV.push(
     c: h => [['Give her the nights for free', s => { pay(s, h.rate * 2); h.rep += 4; say(s, `A nurse you put up for free told the whole hospital about ${h.name}.`, 'good'); }], ['Offer earplugs and an apology', s => { h.rep -= 2; say(s, 'She was polite about it. Her review was not.'); }]] },
   { t: 'The grand reopening', skip: 1, f: () => null, b: h => `The dust is gone and the sign works. What kind of place is ${h.name} going to be? ${D[h.d].name} gets ${D[h.d].mix.map((m, i) => `${Math.round(m * 100)}% ${SEG[i].toLowerCase()}`).join(', ')}. This choice stays.`,
     c: h => Object.keys(STYLE).map(k => [`${STYLE[k].n}. More ${['business guests', 'leisure guests', 'groups'][STYLE[k].s]}`, s => { h.style = k; h.rep += 2; say(s, `${h.name} reopened: ${STYLE[k].n.toLowerCase()}.`, 'good'); }]) },
-  { t: 'A neighbor stops by', skip: 1, p: (h, s, x) => ({ name: x.who, face: x.face, bg: '#7d6234' }), f: () => null, b: (h, s, x) => `${x.who} owns ${x.at} down the road. "You fixed that place up. I drive past and feel old." They look at your new sign for a long time.`,
+  { t: 'A neighbor stops by', skip: 1, p: (h, s, x) => ({ name: x.who, face: x.face, bg: '#7d6234' }), f: () => null, b: (h, s, x) => `${x.who} owns ${x.at} down the road. "You are giving that place a fresh start. I drive past and feel old." They look at your sign for a long time.`,
     c: (h, s, x) => { const n = () => s.hotels.find(q => q.id === x.id2); return [['Buy them a coffee, and they will ask a little less for their hotel', s => { pay(s, 12); const q = n(); if (q && q.o === 'ind') { q.want -= .05; if (q.ask) q.ask -= .04; } say(s, `${x.who} would rather sell to you than to a chain.`, 'deal'); }], ['Ask what they earn', s => { const q = n(); if (q) say(s, `${x.at} makes about ${usd(noi(q))} a year, by their own account.`, 'deal'); }]]; } },
   { t: 'Crowley introduces himself', who: 'cro', skip: 1, f: () => null, b: h => `"Dex Crowley, Crownline. Cute sign. I own the purple ones. ${h.name} would look good in purple, when you get tired."`,
     c: h => [['"I am just getting started." (reputation +3; he cuts rates for 4 weeks if Crownline has an open hotel in this city)', s => { h.rep += 3; const r = mine(s, 'cro').find(x => cityOf(x) === cityOf(h) && !x.work); if (r) { r.war = 4; say(s, `Crowley cut his rates at ${r.name} for 4 weeks. You got under his skin.`, 'bad'); } }], ['Smile and take his card. He will ask a little less if you ever buy Crownline', s => { s.co.cro.want -= .03; say(s, 'He talks too much. Crownline owes the bank more than he lets on.', 'deal'); }]] });
@@ -210,7 +210,7 @@ function deeper(s) {
   talksWeek(s);
   if (s.week % 52 === 1 && s.week > 2) for (const i of s.cities) { const a = s.hotels.filter(h => cityOf(h) === i && !shut(h)).sort((x, y) => y.rep - x.rep)[0]; if (!a) continue; const you = a.o === 'you'; if (you) { a.rep = Math.min(100, a.rep + 5); if (s.brand) s.brand.str = Math.min(100, s.brand.str + 6); s.awards = (s.awards || 0) + 1; hangHotel(s, 'award', a, { m: 1 }); } say(s, `${a.name} won hotel of the year in ${CITY[i].n}.`, you ? 'good' : 'rival'); }
   if ((s.week - 1) % 13 === 0) {
-    const q = s.qtr, now = stake(s), was = q.nw || now, b = mine(s).filter(h => !h.work && h.hist.length).sort((x, y) => noi(y) / value(y) - noi(x) / value(x)), g = was > 0 ? now / was - 1 : 0;
+    const q = s.qtr, now = stake(s), was = Number.isFinite(q.nw) ? q.nw : now, b = mine(s).filter(h => !h.work && h.hist.length).sort((x, y) => noi(y) / value(y) - noi(x) / value(x)), g = (now - was) / Math.max(1, Math.abs(was));
     s.report = { w: s.week - 1, net: q.net, rev: q.rev, now, was, grade: g > .2 ? 'A' : g > .08 ? 'B' : g > 0 ? 'C' : g > -.1 ? 'D' : 'F', best: b[0] && b[0].id, worst: b.length > 1 ? b[b.length - 1].id : null, riv: RIV.map((o, k) => s.week <= RIVSETTLE || s.co[o].gone || !Number.isFinite((q.riv || [])[k]) ? null : worth(s, o) - q.riv[k]), cover }; s.qtr = { net: 0, rev: 0, nw: now, riv: RIV.map(o => worth(s, o)) };
   }
 }
@@ -249,7 +249,7 @@ function goalHint(s, i) {
   if (GO[i].step && GO[i].at === 'ads') { const a = adPick(s); return a ? `${PROMO[a.k].n} at ${a.h.name} should bring in about ${usd(a.net)} a week more than it costs. Open the hotel, go to Run, then Marketing. No cash reward.` : 'No campaign would pay for itself yet. Wait until more rooms stand empty.'; }
   if (GO[i].step && GO[i].at === 'stars') return starHint(s);
   if (i === 3 || GO[i].step && GO[i].go === 'deals') return saveHint(s);
-  if (i === 7) { const f = farPick(s); if (f) return `${farDeal(s, f.h) ? `On your first hotel out of town, you can put down as little as ${Math.round(FIRST_DOWN * 100)}% in cash if profit and property value cover the loan.` : `The bank wants at least ${Math.round(bankOf(s).down * 100)}% in cash until the slowdown is over.`} The pick that takes the least cash, favoring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}, about ${usd(Math.ceil(f.cash / 1e4) * 1e4)}.`; }
+  if (i === 7) { const f = farPick(s); if (f) return `The pick that takes the least cash, favoring hotels that earn well, is ${f.h.name} in ${CITY[cityOf(f.h)].n}. At today's opening terms, the company needs ${usd(f.cash)} including any office fee. ${f.cash > s.co.you.cash ? usd(Math.ceil(f.cash - s.co.you.cash)) + ' short.' : 'Cash ready.'} How much the bank lends depends on whether profit and property value cover the loan.`; }
   if (i === 11) {
     if (s.pub.on) return 'Your company is public.';
     if (canList(s)) return 'You qualify. Open the Investment house and choose Go public.';
@@ -267,7 +267,7 @@ function goalMeasure(s, i) {
   if (i === 1) return bar(`Reputation ${Math.round(best(s, h => h.rep))} of 65`);
   if (i === 2) return step(am ? 'Added' : 'None yet');
   if (i === 3) return count(n, 2, 'hotels');
-  if (i === 5) { const net = s.led ? s.led.net : 0; return !s.led ? step('No week played yet') : net < 0 ? step(`Lost ${usd(-net)} last week`) : bar(`${usd(net)} of ${usd(15e3)} last week`); }
+  if (i === 5) { const net = s.led ? s.led.net : 0; return !s.led ? step('No week played yet') : net < 0 ? step(`Lost ${usd(-net)} last week`) : bar(`${usd(net)} of ${usd(15e3)} last week after company costs`); }
   if (i === 6) return rich(2e6);
   if (i === 7) return count(new Set(mine(s).map(cityOf)).size, 2, 'cities');
   if (i === 9 || i === 10) return rich(storyWorth(s, i));
