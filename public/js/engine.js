@@ -556,7 +556,7 @@ const EV = [
   { t: 'Guests found bedbugs', f: s => s.week > 8 && pick(s, h => h.cond < 65), b: h => `Two rooms at ${h.name} have bedbugs. Nobody has posted about it yet.`,
     c: h => [[`Treat the whole floor, ${usd(h.rooms * 120 * priceNow)}`, s => { pay(s, h.rooms * 120 * priceNow); h.rep += 1; }], ['Treat two rooms quietly', s => { if (rnd(s) < .5) { h.rep -= 16; say(s, `Bedbugs at ${h.name} made the local news.`, 'bad'); } }]] }];
 function queueInformation(s) {
-  if (!s.ev || EV[s.ev.i].t !== 'A letter from Uncle Walt') return false;
+  if (!s.ev || EV[s.ev.i]?.t !== 'A letter from Uncle Walt') return false;
   const letter = evView(s);
   say(s, 'Uncle Walt: ' + letter.b, 'good');
   s.ev = null;

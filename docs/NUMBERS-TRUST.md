@@ -144,3 +144,55 @@ steady's first acquisition at seeds 31303 (36->29), 31306 (49->42),
 12 person dates were unchanged. These are exploratory results, not
 the final candidate or a claim that the wall is fixed. The risk
 tradeoff requires Trevor's decision before any further financing rule.
+
+Fresh paired buyer results on rtg-197: both branches 144 matching
+purchase IDs and realized profits.
+
+| Metric | rtg-197 | Candidate |
+| --- | ---: | ---: |
+| Wrong profit sign | 8 | 10 |
+| Median weekly forecast | 7189 | 5343 |
+| Median weekly actual | 4355 | 4355 |
+| Median actual / positive quote | 67.5% | 78.3% |
+| p10 ratio | 20.6% | 29.1% |
+| p90 ratio | 106.4% | 129.1% |
+| Weekly mean absolute error | 3652 | 2791 |
+
+23.6% lower MAE, but two extra wrong signs. Needs validated future
+competitor and economic projections, or permission to present
+uncertainty near zero instead of a hard directional prediction.
+
+## Expanded work forecast reproduction on the rebased branch
+
+`node test/tools/numbers-audit.mjs 15 all` uses every combination of
+15 seeds 31301-31315 and weeks 52/104/208. One eligible own hotel per
+job per state; first available type-1 lot per home street. Compare
+cloned whole-game replays with and without the work, over 52 weeks
+after finishing the job, with ample liquidity, no further player
+actions, held economy duration and pending decisions dismissed.
+This is a representative new sample, not the archived all-jobs audit.
+
+| Type | Wrong sign | Mean absolute weekly error |
+| --- | ---: | ---: |
+| Wing 10 | 14/45 | 2242 |
+| Wing 20 | 18/45 | 3495 |
+| Wing 40 | 30/43 | 6493 |
+| Upgrade | 24/45 | 2666 |
+| Refresh | 4/45 | 1477 |
+| Better amenity | 16/45 | 832 |
+| New build | 24/89 | 4846 |
+
+The current work rules are unchanged: non-wing work uses an optimized
+rate at four season snapshots, not the actual manager/rate behavior;
+new build uses a managed settled street. In the actual year, both
+competitors and hotel condition/reputation evolve. The earlier
+as-run replacement improved some wing signs but worsened upgrades
+and shifted builder balance. This verifies #846 remains blocked,
+not an acceptance pass. It needs a model for future competing supply
+and pricing, and holdout checks separated from calibration; no more
+balance tuning without Trevor approval.
+
+Final 3-seed Standard Starlite smoke after withdrawing the financing
+rule: all 15 rows (win, median win week, bust, median worth) identical
+to rtg-197 main. Reckless returned to 67% bust. N=60 all strategies
+on each head is still needed for certification.
