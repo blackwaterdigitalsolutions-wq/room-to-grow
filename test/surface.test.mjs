@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const ink = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 100 }) : () => { }, set: () => true }); globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ink }) };
-const { Box3, Vector3, Color } = await import('three'), { Kit, make, size, addHotels, mats, repaint, weather } = await import('../models/models.js'), { alphaOf, markOf, guess, FRAG } = await import('../models/surface.js'), { FILES } = await import('../models/street.js'), { rental, KINDS } = await import('../models/rentals.js');
+const { Box3, Vector3, Color } = await import('three'), { Kit, make, size, addHotels, mats, repaint, weather } = await import('../models/models.js'), { alphaOf, markOf, guess, FRAG, KIND } = await import('../models/surface.js'), { FILES } = await import('../models/street.js'), { rental, KINDS } = await import('../models/rentals.js');
 const ALL = ['tile', 'slate', 'seam', 'brick', 'log', 'deck', 'slab', 'tar', 'felt', 'lawn', 'sand', 'thatch', 'stone', 'plaster', 'panel', 'gravel'], body = g => g.getObjectByName('body').geometry.attributes.color, marks = c => { const n = {}; for (let i = 0; i < c.count; i++) { const a = Math.round(c.getW(i) * 255); n[a] = (n[a] || 0) + 1; } return n; };
 const cities = []; for (const f of FILES.filter(Boolean)) for (const l of Object.values((await import(`../models/cities/${f}.js`)).city.hotels || {})) { addHotels(l); cities.push(...l.filter(h => typeof h !== 'string')); }
 
 test('every kind has a mark of its own, clear of lit rooms, floors indoors and the marks of Old Carrow, and the shader draws it', () => {
   const m = ALL.map(markOf); assert.equal(new Set(m).size, ALL.length); for (const a of m) { assert.ok(a > 230 && a < 255, `${a}`); assert.ok(![240, 244, 245].includes(a), `${a} is taken`); const rows = ['PIECE', 'EDGE', 'SHADE'].map(n => FRAG.match(new RegExp(`const vec4 ${n}.*`))[0].match(/vec4\([-\d., ]+\)/g)[255 - a]); assert.ok(rows.every(Boolean) && rows.join() !== Array(3).fill('vec4(1.000, 1.000, 1.000, 1.000)').join(), `${a} has no row of numbers`); } assert.throws(() => alphaOf('#ffffff|marble'), /no surface called marble/);
+  for (const l of KIND.split('\n').slice(1)) assert.match(l, /^if \(kind > 0 && kind != 10 && kind != 11/, 'people, cars, trees and rooms have no kind, and keep their colors');
   assert.deepEqual(alphaOf('#ffffff'), ['#ffffff', 255]); assert.deepEqual(alphaOf('#a9573d|brick'), ['#a9573d', markOf('brick')]); assert.deepEqual(alphaOf('#123456', { '#123456': 'tile' }), ['#123456', markOf('tile')]); assert.deepEqual(alphaOf(255), [255, 255]);
 });
 test('every hotel, in every city, and every rental is made of something', () => {

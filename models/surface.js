@@ -44,8 +44,8 @@ float made(int kind) {
   if (c.w > 0.) k += (soft2(p * .3) + .6 * soft2(p * 1.3) - .8) * c.w;
   return k;
 }`;
-// alpha says what it is made of. Below .9 it is a lit room, with nothing on its walls. Walls are a little darker near the ground, so a building stands on its street and does not float
-export const KIND = 'int kind = vColor.a > .9 ? int(floor((1. - vColor.a) * 255. + .5)) : 0;\nif (kind > 0 && kind != 10 && kind != 11) diffuseColor.rgb *= 1. + made(kind);\nif (vColor.a > .9 && kind != 10 && kind != 11 && abs(vFace.y) < .5) diffuseColor.rgb *= 1.03 - .2 * exp(-max(vSpot.y, 0.) * .32);';
+// alpha says what it is made of. Below .9 it is a lit room, with nothing on its walls. The walls of a building are a little darker near the ground, so it stands on its street and does not float. Rooms, people, cars and trees have no kind and stay as they were
+export const KIND = 'int kind = vColor.a > .9 ? int(floor((1. - vColor.a) * 255. + .5)) : 0;\nif (kind > 0 && kind != 10 && kind != 11) diffuseColor.rgb *= 1. + made(kind);\nif (kind > 0 && kind != 10 && kind != 11 && abs(vFace.y) < .5) diffuseColor.rgb *= 1.03 - .2 * exp(-max(vSpot.y, 0.) * .32);';
 export const OUTDOORS = '(kind == 10 || kind == 11 ? 0. : step(.9, vColor.a))', GLOW = '(kind > 0 && kind != 10 && kind != 11 ? 0. : 1. - vColor.a)';
 
 // ---------- windows ----------
